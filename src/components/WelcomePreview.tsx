@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useState } from 'react';
 import { Captions, Check, Heart, Music2, PlayPauseGlyph, SlidersHorizontal } from './Glyphs';
 import { WaveWordmark } from './WaveWordmark';
 import { useT } from '../i18n';
@@ -13,7 +14,6 @@ export function WelcomePreview({
   largeText,
   volumeFix,
   mixEnabled = false,
-  mixPreview = false,
   automaticLyrics,
   wordSources,
   tracks = [],
@@ -24,14 +24,23 @@ export function WelcomePreview({
   largeText: boolean;
   volumeFix: boolean;
   mixEnabled?: boolean;
-  mixPreview?: boolean;
   automaticLyrics: boolean;
   wordSources: boolean;
   tracks?: Track[];
 }) {
   const t = useT();
   const animation = useWaveMotion();
-  const featured = tracks.slice(0, 3);
+  const [rotation, setRotation] = useState(0);
+  useEffect(() => {
+    if (step !== 4 || tracks.length < 2 || !animation.enabled) return;
+    const timer = window.setInterval(() => setRotation((value) => value + 1), 4000);
+    return () => window.clearInterval(timer);
+  }, [step, tracks.length, animation.enabled]);
+  const start = tracks.length ? rotation % tracks.length : 0;
+  const featured = Array.from(
+    { length: Math.min(3, tracks.length) },
+    (_, index) => tracks[(start + index) % tracks.length],
+  );
   const view =
     step === 0
       ? 'home'
@@ -69,10 +78,19 @@ export function WelcomePreview({
                   : t('Your music, your space.')}
               </p>
               <strong>{t('Made for you')}</strong>
-              <div className="welcome-preview-tiles">
-                <i />
-                <i />
-                <i />
+              <div className="welcome-preview-tiles welcome-preview-library">
+                {(featured.length ? featured : [null, null, null]).map((track, index) => (
+                  <div className="welcome-preview-album" key={track?.id ?? index}>
+                    {track ? (
+                      <Artwork track={track} />
+                    ) : (
+                      <i
+                        className={`welcome-sleeve welcome-sleeve--${['one', 'two', 'three'][index]}`}
+                      />
+                    )}
+                    <span>{track?.title ?? t('Example')}</span>
+                  </div>
+                ))}
               </div>
             </>
           )}
@@ -94,9 +112,7 @@ export function WelcomePreview({
             <>
               <p>{t('Your sound')}</p>
               <strong>{t('Fix volume')}</strong>
-              <div
-                className={`welcome-preview-levels${mixPreview && animation.enabled ? ' is-demonstrating' : mixPreview ? ' is-preview' : ''}`}
-              >
+              <div className="welcome-preview-levels">
                 <i />
                 <i />
                 <i />
@@ -105,9 +121,7 @@ export function WelcomePreview({
                 <i />
                 <i />
               </div>
-              <div
-                className={`welcome-preview-mix${mixPreview && animation.enabled ? ' is-demonstrating' : mixPreview ? ' is-preview' : ''}`}
-              >
+              <div className="welcome-preview-mix">
                 <span /> <span />
               </div>
               <div className="welcome-preview-row">
@@ -151,16 +165,25 @@ export function WelcomePreview({
               <div className="welcome-preview-tiles welcome-preview-library">
                 {featured.length ? (
                   featured.map((track) => (
-                    <div className="welcome-preview-album" key={track.id}>
+                    <motion.div
+                      className="welcome-preview-album"
+                      key={track.id}
+                      layout={animation.enabled}
+                      initial={animation.enabled ? { opacity: 0, y: 8 } : false}
+                      animate={{ opacity: 1, y: 0 }}
+                    >
                       <Artwork track={track} />
                       <span>{track.title}</span>
-                    </div>
+                    </motion.div>
                   ))
                 ) : (
                   <>
-                    <i />
-                    <i />
-                    <i />
+                    {['one', 'two', 'three'].map((style) => (
+                      <div className="welcome-preview-album" key={style}>
+                        <i className={`welcome-sleeve welcome-sleeve--${style}`} />
+                        <span>{t('Example')}</span>
+                      </div>
+                    ))}
                   </>
                 )}
               </div>
@@ -177,11 +200,15 @@ export function WelcomePreview({
       </AnimatePresence>
       <div className="welcome-preview-player">
         <span className="welcome-preview-cover">
-          {tracks[0] && view === 'library' ? <Artwork track={tracks[0]} /> : <Music2 size={20} />}
+          {featured[0] && view === 'library' ? (
+            <Artwork track={featured[0]} />
+          ) : (
+            <Music2 size={20} />
+          )}
         </span>
         <span className="welcome-preview-track">
-          <b>{tracks[0] && view === 'library' ? tracks[0].title : t('Your music')}</b>
-          <small>{tracks[0] && view === 'library' ? tracks[0].artist : t('Wave')}</small>
+          <b>{featured[0] && view === 'library' ? featured[0].title : t('Your music')}</b>
+          <small>{featured[0] && view === 'library' ? featured[0].artist : t('Wave')}</small>
         </span>
         <Heart size={18} />
         <PlayPauseGlyph playing={false} size={19} />

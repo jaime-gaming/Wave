@@ -162,6 +162,15 @@ test('palette changes use the native bottom-circle reveal when motion is enabled
       Math.max(geometry.y, geometry.height - geometry.y),
     ),
   );
+  await page.locator('.player-bar').getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.style.getPropertyValue('--palette-origin-y')),
+    )
+    .toBe('0px');
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--wave-hue')))
+    .toBe('226');
 });
 test('light accents retain readable white-label contrast across artwork hues', async ({ page }) => {
   const ratios = await page.evaluate(() => {

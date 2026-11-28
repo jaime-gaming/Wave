@@ -1096,6 +1096,9 @@ public static partial class Localization {
             ["Widen sidebar"] = "Ampliar barra lateral",
             ["Drag the song to reorder, or use Alt and the arrow keys."] = "Arrastra la canción para reordenarla o utiliza Alt y las teclas de dirección.",
             ["Lyrics searches are optional. Your audio stays on this device."] = "La búsqueda de letras es opcional. El audio permanece en este dispositivo.",
+            ["Manage history"] = "Gestionar historial",
+            ["vs last week"] = "respecto a la semana pasada",
+            ["Example"] = "Ejemplo",
         };
 
     public static string Choice { get; private set; } = "system";

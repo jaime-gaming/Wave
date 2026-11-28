@@ -134,6 +134,12 @@ jobs:
           name: wave-android-screenshots
           path: platforms/android/app/build/wave-screenshots/*.png
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: wave-android-r8-mapping
+          path: platforms/android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: error
       - name: Publish the phone screenshots
         if: github.event_name == 'push' && success()
         shell: bash
@@ -148,6 +154,7 @@ jobs:
           {
             echo "### Android package"
             echo "- File: \`Wave.apk\` (signed single-file APK)"
+            echo "- Size: $(stat -c '%s' artifacts/android/Wave.apk) bytes"
             echo "- SHA-256: \`$(sha256sum artifacts/android/Wave.apk | awk '{print $1}')\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4

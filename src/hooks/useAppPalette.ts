@@ -12,6 +12,7 @@ function persistPalette(h: string, s: string) {
 export function useAppPalette(
   artwork?: string,
   blend?: { from?: { artwork?: string }; progress: number; seconds: number } | null,
+  returning = false,
 ) {
   const palette = useArtworkColor(artwork);
   const previous = useArtworkColor(blend?.from?.artwork);
@@ -66,7 +67,7 @@ export function useAppPalette(
       document.startViewTransition
     ) {
       const x = box.left + box.width / 2;
-      const y = Math.min(innerHeight, box.bottom);
+      const y = returning ? 0 : Math.min(innerHeight, box.bottom);
       root.style.setProperty('--palette-origin-x', `${x}px`);
       root.style.setProperty('--palette-origin-y', `${y}px`);
       root.style.setProperty(
@@ -86,7 +87,7 @@ export function useAppPalette(
       generation.current = request + 1;
       active.current?.skipTransition();
     };
-  }, [artwork, hue, saturation, motion.enabled, mixing]);
+  }, [artwork, hue, saturation, motion.enabled, mixing, returning]);
 
   useEffect(() => {
     applyFavicon(Number(hue ?? 226), Number.parseFloat(String(saturation ?? '24%')));

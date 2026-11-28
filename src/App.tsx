@@ -1,5 +1,6 @@
 import { useLibraryClips } from './hooks/useLibraryClips';
 import { dailyMixPlaylistName } from './domain/dailyMixes';
+import { remixPlaylistName } from './domain/remixPlaylist';
 import { greetingFor, greetingGroup } from './domain/greetings';
 import { inferListeningMood } from './domain/mood';
 import { cachedAnalysis } from './audio/mixAnalysis';
@@ -223,6 +224,7 @@ function WaveApp({
   useAppPalette(
     player.state.playing ? player.current?.artwork : undefined,
     player.state.playing ? player.blend : null,
+    !player.state.playing,
   );
   useMusicEnergy(player);
   const lookup = useAutomaticLyrics(
@@ -323,6 +325,16 @@ function WaveApp({
     () => initialRoute.settingsSection ?? (pairLink ? 'devices' : null),
   );
   const [wideRail, setWideRail] = useState(false);
+  const [compactRailViewport, setCompactRailViewport] = useState(
+    () => window.matchMedia('(min-width: 701px) and (max-width: 1099px)').matches,
+  );
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 701px) and (max-width: 1099px)');
+    const update = () => setCompactRailViewport(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const settingsOpener = useRef<HTMLElement | null>(null);
   const openSettings = (section?: SettingsSection | null) => {
     const nextSection = typeof section === 'string' ? section : null;
@@ -1090,7 +1102,13 @@ function WaveApp({
               favorites: favoriteCount,
             }}
           />
-          <main ref={workspaceRef} id="main" tabIndex={-1} className={`workspace ${page}-page`}>
+          <main
+            ref={workspaceRef}
+            id="main"
+            tabIndex={-1}
+            inert={wideRail && compactRailViewport}
+            className={`workspace ${page}-page`}
+          >
             <header ref={headerRef} className="library-header">
               {}
               <div className="title-row">
@@ -1633,7 +1651,10 @@ function WaveApp({
                           });
                         const saved = await collections.create(
                           {
-                            name: `Remix · ${label}`.slice(0, 100),
+                            name: remixPlaylistName(
+                              label,
+                              collections.playlists.map((playlist) => playlist.name),
+                            ),
                             description: t('Saved from Remix for {date}.', {
                               date: label,
                             }),

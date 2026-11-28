@@ -61,7 +61,6 @@ export function WelcomeSetup({
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
-  const [mixPreview, setMixPreview] = useState(false);
   const focusHeading = useCallback(
     (node: HTMLHeadingElement | null) => {
       if (node && step > 0) node.focus({ preventScroll: true });
@@ -76,7 +75,6 @@ export function WelcomeSetup({
     };
   }, []);
   const go = (next: number) => {
-    setMixPreview(false);
     setDirection(next > step ? 1 : -1);
     setStep(next);
   };
@@ -158,7 +156,6 @@ export function WelcomeSetup({
             largeText={largeText}
             volumeFix={volumeFix}
             mixEnabled={mixEnabled}
-            mixPreview={mixPreview}
             automaticLyrics={automaticLyrics}
             wordSources={wordSources}
             tracks={tracks}
@@ -312,26 +309,6 @@ export function WelcomeSetup({
                 )}
                 {step === 2 && (
                   <>
-                    <div className="welcome-demo">
-                      <button
-                        className="tonal-button"
-                        type="button"
-                        aria-pressed={mixPreview}
-                        onClick={() => setMixPreview((value) => !value)}
-                      >
-                        {t(mixPreview ? 'Stop Mix preview' : 'Preview a Mix')}
-                      </button>
-                      <span>{t('Visual demonstration only; no sound or music is played.')}</span>
-                      {mixPreview && (
-                        <div
-                          className={`welcome-demo-bars${animation.enabled ? ' is-animated' : ''}`}
-                          aria-hidden="true"
-                        >
-                          <i />
-                          <i />
-                        </div>
-                      )}
-                    </div>
                     <div className="welcome-options">
                       <div className="welcome-row">
                         <span>

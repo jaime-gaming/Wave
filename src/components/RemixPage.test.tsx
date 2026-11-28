@@ -255,3 +255,14 @@ it('switches periods immediately while outgoing controls are inert', async () =>
   await user.click(screen.getByRole('tab', { name: 'Yearly' }));
   expect(screen.getByRole('combobox', { name: 'Explore a year' })).toBeInTheDocument();
 });
+
+it('reports an unsuccessful playlist save and allows trying again', async () => {
+  const onSave = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const user = userEvent.setup();
+  render(<RemixPage {...props} onSave={onSave} />);
+  await user.click(screen.getByRole('button', { name: 'Save as playlist' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Changes could not be saved');
+  await user.click(screen.getByRole('button', { name: 'Save as playlist' }));
+  expect(onSave).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});

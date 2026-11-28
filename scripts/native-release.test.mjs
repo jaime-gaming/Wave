@@ -177,3 +177,12 @@ test('listening cards share only generated artwork and a Wave link', () => {
   );
   assert.doesNotMatch(ios, /fileName|persistence/);
 });
+
+test('Android release shrinks code and resources and retains its diagnostics mapping', () => {
+  const build = nativeRead('platforms/android/app/build.gradle.kts');
+  assert.match(build, /isMinifyEnabled\s*=\s*true/);
+  assert.match(build, /isShrinkResources\s*=\s*true/);
+  assert.match(build, /proguard-android-optimize\.txt/);
+  assert.match(native, /wave-android-r8-mapping/);
+  assert.match(native, /outputs\/mapping\/release\/mapping\.txt/);
+});
