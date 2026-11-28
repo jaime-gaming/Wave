@@ -32,7 +32,7 @@ uninstalling an app can remove Wave's stored copies. Browser storage and codec s
 
 In the web queue, drag a song itself to reorder it; keyboard users can focus the song and use
 **Alt + Up/Down**. To scroll a long queue on touch, swipe the empty right gutter; dragging a song
-near an edge also scrolls. On a narrow desktop rail, click its right edge to expand it. If a browser blocks
+near an edge also scrolls. On a narrow desktop rail, click its right edge to open a half-screen navigation and compact player; choose a destination to return to the page. Background lights respond to spectral energy where supported, not reliable voice or instrument identification. If a browser blocks
 resume-on-reload, Wave stays paused and asks you to press play. Mix uses a fallback blend for
 supported local sources when analysis is unavailable; YouTube embeds currently play normally
 without overlapping. Blend quality and timing are not guaranteed.

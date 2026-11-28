@@ -739,3 +739,18 @@ body,
     display: none;
   }
 }
+
+/* The presence glow follows midrange energy; it is not a voice classifier. */
+.music-lighting__presence {
+  top: -30vmax;
+  right: -30vmax;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--primary) 60%, var(--secondary-container)) 0%,
+    color-mix(in srgb, var(--primary) 22%, transparent) 32%,
+    transparent 65%
+  );
+  opacity: calc(0.08 + var(--music-presence, 0) * 0.3);
+  transform: translate3d(var(--music-presence-x, 0%), var(--music-presence-y, 0%), 0)
+    scale(calc(0.85 + var(--music-presence, 0) * 0.28));
+}

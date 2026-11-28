@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlayer } from './usePlayer';
 import { makeTrack } from '../test/fixtures';
@@ -129,6 +129,46 @@ it('stops a removed outgoing queue entry during crossfade without restarting the
   expect(elements[1].hasAttribute('src')).toBe(true);
   expect(elements[1].currentTime).toBe(0.4);
   expect(result.current.state.playing).toBe(true);
+});
+it('keeps the mix into the last queued song while AutoPlay prepares a continuation', async () => {
+  const elements: HTMLAudioElement[] = [];
+  vi.stubGlobal(
+    'Audio',
+    class {
+      constructor() {
+        const audio = document.createElement('audio');
+        Object.defineProperty(audio, 'duration', { value: 20, configurable: true });
+        Object.defineProperty(audio, 'readyState', { value: 4, configurable: true });
+        elements.push(audio);
+        return audio;
+      }
+    },
+  );
+  const tracks = ['a', 'b', 'c', 'd'].map((id) => makeTrack({ id, artist: id }));
+  const { result } = renderHook(() => usePlayer(tracks));
+  act(() => result.current.setMixEnabled(true));
+  act(() => result.current.setAutoplay(true));
+  act(() => result.current.play(tracks.slice(0, 2), 'a'));
+  await act(async () => {
+    elements[0].currentTime = 18;
+    elements[0].dispatchEvent(new Event('timeupdate'));
+    await Promise.resolve();
+  });
+  expect(result.current.current?.id).toBe('b');
+  expect(elements[0].hasAttribute('src')).toBe(true);
+  await act(async () => {
+    elements[1].currentTime = 0.2;
+    elements[1].dispatchEvent(new Event('timeupdate'));
+    await Promise.resolve();
+  });
+  expect(result.current.state.queue).toEqual(['a', 'b']);
+  expect(elements[0].hasAttribute('src')).toBe(true);
+  expect(result.current.state.playing).toBe(true);
+  elements[1].currentTime = 2.2;
+  await waitFor(() => expect(elements[0].hasAttribute('src')).toBe(false));
+  await waitFor(() => expect(result.current.state.queue.length).toBeGreaterThan(1));
+  expect(result.current.state.queue[0]).toBe('b');
+  expect(result.current.current?.id).toBe('b');
 });
 it('flushes progress on leaving and restores the selected queue after delayed library hydration', () => {
   const track = makeTrack();

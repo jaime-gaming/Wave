@@ -28,7 +28,7 @@ formatos compatibles dependen también del navegador y sus códecs.
 En la cola web puedes arrastrar la propia canción para reordenarla; con teclado, enfócala y usa
 **Alt + flecha arriba/abajo**. En una cola larga, desliza el espacio vacío del borde derecho para
 hacer scroll; al arrastrar una canción cerca del borde también se desplaza. Cuando la barra lateral
-de escritorio está estrecha, pulsa su borde derecho para ampliarla. Si el navegador bloquea la reanudación al recargar, Wave queda en pausa y
+de escritorio está estrecha, pulsa su borde derecho para abrir la navegación y el reproductor compacto a media pantalla; elige un destino para volver a la página. Las luces reaccionan a la energía de distintas frecuencias cuando es posible, pero no identifican de forma fiable voces ni instrumentos. Si el navegador bloquea la reanudación al recargar, Wave queda en pausa y
 pide que pulses reproducir. Mix utiliza una transición alternativa para archivos locales compatibles
 si falta el análisis; los vídeos de YouTube se reproducen normalmente sin solaparse. No se garantiza
 la calidad ni el momento de la mezcla.
