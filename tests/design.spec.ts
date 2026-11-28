@@ -141,11 +141,27 @@ test('palette changes use the native bottom-circle reveal when motion is enabled
       page.evaluate(() => (window as unknown as { __reveal: string[] }).__reveal.join(' ')),
     )
     .toContain('circle(0');
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as unknown as { __reveal: string[] }).__reveal.join(' ')),
-    )
-    .toContain('100%');
+  const geometry = await page.evaluate(() => {
+    const root = document.documentElement;
+    const bar = document.querySelector('.player-bar')!.getBoundingClientRect();
+    return {
+      x: parseFloat(root.style.getPropertyValue('--palette-origin-x')),
+      y: parseFloat(root.style.getPropertyValue('--palette-origin-y')),
+      radius: parseFloat(root.style.getPropertyValue('--palette-radius')),
+      barX: bar.left + bar.width / 2,
+      barBottom: bar.bottom,
+      width: innerWidth,
+      height: innerHeight,
+    };
+  });
+  expect(geometry.x).toBeCloseTo(geometry.barX, 0);
+  expect(geometry.y).toBeCloseTo(Math.min(geometry.height, geometry.barBottom), 0);
+  expect(geometry.radius).toBeGreaterThanOrEqual(
+    Math.hypot(
+      Math.max(geometry.x, geometry.width - geometry.x),
+      Math.max(geometry.y, geometry.height - geometry.y),
+    ),
+  );
 });
 test('light accents retain readable white-label contrast across artwork hues', async ({ page }) => {
   const ratios = await page.evaluate(() => {

@@ -108,18 +108,26 @@ test('large mobile collections parse off-thread and expose bounded metadata revi
       buffer: wav(`Song ${i}`, 8),
     })),
   );
-  await expect(page.getByRole('status')).toContainText('150 tracks added', { timeout: 45000 });
+  await expect(page.locator('.toast[role=status]')).toContainText('150 tracks added', {
+    timeout: 45000,
+  });
   expect(workers).toBeGreaterThan(0);
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name: 'Library', exact: true })
     .click();
-  await expect(page.locator('.song-row')).toHaveCount(150);
+  await expect(
+    page.getByRole('region', { name: 'Music library' }).locator('[data-count]'),
+  ).toHaveAttribute('data-count', '150');
+  await expect(page.getByRole('button', { name: 'Play Song 149 by Wave Tests' })).toBeVisible();
   await page.getByRole('button', { name: 'Open settings' }).click();
   await settingsMenu(page, 'Library');
-  const section = page.getByRole('region', { name: 'Local metadata' });
+  await page.getByText('Review your library', { exact: true }).click();
+  const section = page.locator('details.auto-fill-review');
   await expect(section.locator('li')).toHaveCount(8);
   await expect(section.getByRole('button', { name: 'Next metadata page' })).toBeEnabled();
+  await section.getByRole('button', { name: 'Next metadata page' }).click();
+  await expect(section.locator('li').first()).toContainText('Song 8');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(page.locator('.music-lighting').first()).toHaveCSS('display', 'none');
