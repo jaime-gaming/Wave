@@ -43,15 +43,15 @@ async function importSong(page: Page) {
 test.beforeEach(async ({ page }) => {
   await page.route('https://lrclib.net/api/**', (r) => r.fulfill({ status: 404, body: '{}' }));
 });
-test('startup morphs the Wave mark and settles without trapping the interface', async ({
+test('startup draws the Wave wordmark and settles without trapping the interface', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   const boot = page.getByRole('progressbar', { name: 'Loading Wave' });
   await expect(boot).toBeVisible();
-  const initial = await boot.locator('path').getAttribute('d');
-  await expect.poll(() => boot.locator('path').getAttribute('d')).not.toBe(initial);
+  await expect(boot.locator('path')).toHaveCount(6);
+  await expect(boot.locator('path').first()).toHaveCSS('animation-name', 'boot-pen');
   await expect(boot).toHaveCount(0);
   await page
     .getByRole('navigation', { name: 'Main navigation' })
