@@ -116,6 +116,9 @@ function PlayerDetails({
 }: PlayerProps & { readerActive?: boolean; time: number; cue?: MixCue | null }) {
   const t = useT();
   const { current, state, duration, volume, dispatch } = player;
+  // The opening title is measured as the destination of the compact-player
+  // morph. Do not independently slide that destination while it is in flight.
+  const [openingTrack] = useState(() => current?.id);
   const animation = useWaveMotion();
   return (
     <>
@@ -161,7 +164,11 @@ function PlayerDetails({
             className="stage-track"
             key={current?.id}
             initial={
-              animation.enabled ? { opacity: 0, y: 12, filter: 'blur(4px)' } : { opacity: 1 }
+              current?.id === openingTrack
+                ? false
+                : animation.enabled
+                  ? { opacity: 0, y: 12, filter: 'blur(4px)' }
+                  : { opacity: 1 }
             }
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             transition={{ ...animation.reveal, delay: animation.enabled ? 0.06 : 0 }}

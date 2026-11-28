@@ -80,7 +80,6 @@ const dayNumber = (at: number) => new Date(at).getDate();
 
 export function RemixPage({
   summary,
-  listenerName,
   recap: currentRecap,
   history,
   monthlyHistory = [],
@@ -199,9 +198,6 @@ export function RemixPage({
         <h2 className="sr-only" tabIndex={-1} ref={heading}>
           {t('Remix')}
         </h2>
-        {listenerName && (
-          <p className="remix-personal">{t('Your Remix, {name}', { name: listenerName })}</p>
-        )}
         <EmptyState
           icon={<AudioLines size={40} strokeWidth={1.4} />}
           title={t('No week to look back on yet')}
@@ -273,9 +269,6 @@ export function RemixPage({
 
       <header className="remix-head">
         <div className="remix-head-copy">
-          {listenerName && (
-            <p className="remix-personal">{t('Your Remix, {name}', { name: listenerName })}</p>
-          )}
           <p className="remix-subtitle">{subtitle}</p>
           {hasMonthOrYear && (
             <div className="remix-period-tabs" role="tablist" aria-label={t('Recap period')}>

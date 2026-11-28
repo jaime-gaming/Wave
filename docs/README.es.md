@@ -25,6 +25,13 @@ Los archivos locales no se suben para reproducirlos. Conserva los originales: bo
 del navegador o desinstalar una aplicación puede eliminar las copias guardadas por Wave. Los
 formatos compatibles dependen también del navegador y sus códecs.
 
+En la cola web puedes arrastrar la propia canción para reordenarla; con teclado, enfócala y usa
+**Alt + flecha arriba/abajo**. Cuando la barra lateral de escritorio está estrecha, pulsa su borde
+derecho para ampliarla. Si el navegador bloquea la reanudación al recargar, Wave queda en pausa y
+pide que pulses reproducir. Mix utiliza una transición alternativa para archivos locales compatibles
+si falta el análisis; los vídeos de YouTube se reproducen normalmente sin solaparse. No se garantiza
+la calidad ni el momento de la mezcla.
+
 ### Aplicaciones nativas
 
 | Plataforma  | Cómo empezar                                                                                                             | A tener en cuenta                                                                                                                                                                                                                         |

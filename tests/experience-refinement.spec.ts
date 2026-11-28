@@ -8,7 +8,6 @@ test('the welcome Mix demo is interactive and does not change the Mix preference
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
   const mix = page.getByRole('switch', { name: 'Mix', exact: true });
   const before = await mix.getAttribute('aria-checked');
   await page.getByRole('button', { name: 'Preview a Mix' }).click();

@@ -82,11 +82,9 @@ export function WelcomeSetup({
   };
   const titles = [
     'Welcome to Wave',
-    'What should we call you?',
     'Make it yours',
     'Your sound',
     'Find lyrics',
-    'Follow every word',
     'Ready to listen',
   ];
   const loading = !!progress;
@@ -240,9 +238,7 @@ export function WelcomeSetup({
                 )}
                 {step === 1 && (
                   <>
-                    <p>
-                      {t('Optional. Your name stays on this device and you can change it later.')}
-                    </p>
+                    <p>{t('Choose what feels right. You can change this later in Settings.')}</p>
                     <label className="welcome-name">
                       <span>{t('Your name')}</span>
                       <input
@@ -253,11 +249,9 @@ export function WelcomeSetup({
                         placeholder={t('Your name')}
                       />
                     </label>
-                  </>
-                )}
-                {step === 2 && (
-                  <>
-                    <p>{t('Choose what feels right. You can change this later in Settings.')}</p>
+                    <p className="welcome-hint">
+                      {t('Optional. Your name stays on this device and you can change it later.')}
+                    </p>
                     <div className="welcome-options">
                       <label className="welcome-row">
                         <span>{t('Language')}</span>
@@ -302,7 +296,7 @@ export function WelcomeSetup({
                     </div>
                   </>
                 )}
-                {step === 3 && (
+                {step === 2 && (
                   <>
                     <p>{t('Make songs sound more even when you listen.')}</p>
                     <div className="welcome-demo">
@@ -351,41 +345,44 @@ export function WelcomeSetup({
                     </div>
                   </>
                 )}
+                {step === 3 && (
+                  <>
+                    <p>{t('Lyrics searches are optional. Your audio stays on this device.')}</p>
+                    <div className="welcome-options welcome-privacy-options">
+                      <div className="welcome-row">
+                        <span>
+                          {t('Find lyrics automatically')}
+                          <small>
+                            {t(
+                              'Song titles and artists are sent to a lyrics service. Your audio stays here.',
+                            )}
+                          </small>
+                        </span>
+                        <MaterialSwitch
+                          label={t('Find lyrics automatically')}
+                          checked={automaticLyrics}
+                          onChange={onAutomaticLyrics}
+                        />
+                      </div>
+                      <div className="welcome-row">
+                        <span>
+                          {t('Try more lyrics sources')}
+                          <small>
+                            {t(
+                              'Also search other services for lyrics that follow each word. Song titles and artists are shared with them.',
+                            )}
+                          </small>
+                        </span>
+                        <MaterialSwitch
+                          label={t('Try more lyrics sources')}
+                          checked={wordSources}
+                          onChange={onWordSources}
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
                 {step === 4 && (
-                  <>
-                    <p>
-                      {t(
-                        'Song titles and artists are sent to a lyrics service. Your audio stays here.',
-                      )}
-                    </p>
-                    <div className="welcome-row">
-                      <span>{t('Find lyrics automatically')}</span>
-                      <MaterialSwitch
-                        label={t('Find lyrics automatically')}
-                        checked={automaticLyrics}
-                        onChange={onAutomaticLyrics}
-                      />
-                    </div>
-                  </>
-                )}
-                {step === 5 && (
-                  <>
-                    <p>
-                      {t(
-                        'Also search other services for lyrics that follow each word. Song titles and artists are shared with them.',
-                      )}
-                    </p>
-                    <div className="welcome-row">
-                      <span>{t('Try more lyrics sources')}</span>
-                      <MaterialSwitch
-                        label={t('Try more lyrics sources')}
-                        checked={wordSources}
-                        onChange={onWordSources}
-                      />
-                    </div>
-                  </>
-                )}
-                {step === 6 && (
                   <>
                     <p>
                       {t(
@@ -439,12 +436,12 @@ export function WelcomeSetup({
                 </button>
               )}
               {step === 0 && (
-                <button className="text-button" type="button" onClick={() => go(6)}>
+                <button className="text-button" type="button" onClick={() => go(titles.length - 1)}>
                   {t('Add music now')}
                 </button>
               )}
               <button
-                className={hasMusic && step === 6 ? 'filled-button' : 'text-button'}
+                className={hasMusic && step === titles.length - 1 ? 'filled-button' : 'text-button'}
                 type="button"
                 onClick={onFinish}
               >

@@ -1082,3 +1082,8 @@
 "Visual demonstration only; no sound or music is played." = "Es solo una demostración visual; no se reproduce sonido ni música.";
 "Add music now" = "Añadir música ahora";
 "Search canceled. Results already found are kept." = "Búsqueda cancelada. Se conservan los resultados ya encontrados.";
+"Playback was blocked by the browser. Press play to continue." = "El navegador ha bloqueado la reproducción. Pulsa reproducir para continuar.";
+"Narrow sidebar" = "Reducir barra lateral";
+"Widen sidebar" = "Ampliar barra lateral";
+"Drag the song to reorder, or use Alt and the arrow keys." = "Arrastra la canción para reordenarla o utiliza Alt y las teclas de dirección.";
+"Lyrics searches are optional. Your audio stays on this device." = "La búsqueda de letras es opcional. El audio permanece en este dispositivo.";

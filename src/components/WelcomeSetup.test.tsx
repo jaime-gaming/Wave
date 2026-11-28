@@ -33,7 +33,6 @@ it('introduces one step at a time, offers preferences and does not finish on add
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Get started' }));
   expect(await screen.findByRole('textbox', { name: 'Your name' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Continue' }));
   expect(await screen.findByRole('switch', { name: 'Larger text' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   expect(await screen.findByRole('switch', { name: 'Fix volume' })).toBeInTheDocument();
@@ -44,7 +43,6 @@ it('introduces one step at a time, offers preferences and does not finish on add
     'aria-checked',
     'false',
   );
-  await user.click(screen.getByRole('button', { name: 'Continue' }));
   expect(await screen.findByRole('switch', { name: 'Try more lyrics sources' })).toHaveAttribute(
     'aria-checked',
     'false',
@@ -65,7 +63,7 @@ it('can go back and skip without enabling online lookups', async () => {
   const user = userEvent.setup();
   render(<WelcomeSetup {...options} />);
   await user.click(screen.getByRole('button', { name: 'Get started' }));
-  await screen.findByRole('heading', { name: 'What should we call you?' });
+  await screen.findByRole('heading', { name: 'Make it yours' });
   await user.click(screen.getByRole('button', { name: 'Back' }));
   expect(await screen.findByRole('heading', { name: 'Welcome to Wave' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Explore Wave' }));
@@ -78,16 +76,14 @@ it('advances with Enter in the name field without hijacking buttons or selectors
   render(<WelcomeSetup {...options} />);
   await user.click(screen.getByRole('button', { name: 'Get started' }));
   const name = await screen.findByRole('textbox', { name: 'Your name' });
-  await user.type(name, 'Alex{Enter}');
-  expect(await screen.findByRole('heading', { name: 'Make it yours' })).toBeInTheDocument();
   const select = screen.getByLabelText('Theme');
   select.focus();
   await user.keyboard('{Enter}');
   expect(screen.getByRole('heading', { name: 'Make it yours' })).toBeInTheDocument();
+  await user.type(name, 'Alex{Enter}');
+  expect(await screen.findByRole('heading', { name: 'Your sound' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Back' }));
-  expect(
-    await screen.findByRole('heading', { name: 'What should we call you?' }),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Make it yours' })).toBeInTheDocument();
 });
 it('updates its decorative preview when personalization changes', () => {
   const options = props();
@@ -103,7 +99,7 @@ it('updates its decorative preview when personalization changes', () => {
 it('lights the remaining lyric lines when extra sources are enabled', async () => {
   const { WelcomePreview } = await import('./WelcomePreview');
   const previewProps = {
-    step: 5,
+    step: 3,
     name: '',
     theme: 'system' as const,
     largeText: false,
@@ -123,7 +119,7 @@ it('shows imported songs in the preview and highlights Explore only after there 
   const user = userEvent.setup();
   const view = render(<WelcomeSetup {...options} />);
   await user.click(screen.getByRole('button', { name: 'Get started' }));
-  for (let step = 0; step < 5; step++) {
+  for (let step = 0; step < 3; step++) {
     await screen.findByRole('button', { name: 'Continue' });
     await user.click(screen.getByRole('button', { name: 'Continue' }));
   }
@@ -144,12 +140,12 @@ it('shows imported songs in the preview and highlights Explore only after there 
 it('shows the current step and a truthful summary of choices', async () => {
   const user = userEvent.setup();
   render(<WelcomeSetup {...props()} mixEnabled wordSources />);
-  expect(screen.getByText('Step 1 of 7')).toBeInTheDocument();
+  expect(screen.getByText('Step 1 of 5')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Get started' }));
-  for (let index = 0; index < 5; index++) {
+  for (let index = 0; index < 3; index++) {
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
   }
-  expect(await screen.findByText('Step 7 of 7')).toBeInTheDocument();
+  expect(await screen.findByText('Step 5 of 5')).toBeInTheDocument();
   const summary = screen.getByLabelText('Your choices');
   expect(summary).toHaveTextContent('Mix: On');
   expect(summary).toHaveTextContent('Fix volume: Off');
@@ -161,7 +157,7 @@ it('offers an interactive silent Mix demonstration without changing settings', a
   const user = userEvent.setup();
   const view = render(<WelcomeSetup {...options} />);
   await user.click(screen.getByRole('button', { name: 'Get started' }));
-  for (let i = 0; i < 2; i++)
+  for (let i = 0; i < 1; i++)
     await user.click(await screen.findByRole('button', { name: 'Continue' }));
   const button = await screen.findByRole('button', { name: 'Preview a Mix' });
   await user.click(button);

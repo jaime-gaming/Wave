@@ -11154,3 +11154,292 @@ button:hover .wave-glyph--volume .glyph-wave-outer {
 .welcome-preview-mix.is-preview span {
   opacity: 0.75;
 }
+
+/* Remix shares its banner with the workspace: no second flex gap below it. */
+.workspace.remix-page {
+  gap: 0;
+}
+.workspace.remix-page > .library-surface {
+  padding-top: clamp(8px, 1vh, 14px);
+}
+
+/* Only the compact vertical rail expands. At phone widths navigation is a bottom bar. */
+@media (min-width: 701px) and (max-width: 1099px) {
+  .app-shell.has-wide-rail {
+    --rail-width: 208px;
+  }
+  .navigation-edge {
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    right: 0;
+    width: 12px;
+    height: 100%;
+    cursor: ew-resize;
+    background: transparent;
+  }
+  .navigation-edge:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -3px;
+  }
+  .navigation-shell {
+    transition: width 0.25s ease;
+  }
+  .workspace {
+    transition: margin-left 0.25s ease;
+  }
+  .player-bar {
+    transition:
+      left 0.25s ease,
+      background-color 0.5s ease,
+      color 0.3s ease;
+  }
+  .has-wide-rail .navigation-shell {
+    padding: 26px 14px 20px;
+    align-items: stretch;
+  }
+  .has-wide-rail .brand {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 0 12px;
+  }
+  .has-wide-rail .wave-wordmark-full {
+    display: block;
+  }
+  .has-wide-rail .wave-wordmark-mark {
+    display: none;
+  }
+  .has-wide-rail .app-navigation {
+    margin-top: 30px;
+    gap: 6px;
+    align-items: stretch;
+  }
+  .has-wide-rail .app-navigation button {
+    flex-direction: row;
+    min-height: 52px;
+    padding: 8px 14px;
+    gap: 12px;
+    text-align: left;
+    justify-content: flex-start;
+    font-size: 14px;
+    border-radius: 18px;
+  }
+  .has-wide-rail .navigation-icon {
+    width: 24px;
+    height: 28px;
+  }
+  .has-wide-rail .rail-collection {
+    display: block;
+    margin-top: 30px;
+    padding: 0 2px;
+    overflow-y: auto;
+    min-height: 0;
+  }
+  .has-wide-rail .rail-collection > p {
+    font-size: 11px;
+    font-weight: 750;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    padding: 0 14px 12px;
+  }
+  .has-wide-rail .rail-collection button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    border-radius: 16px;
+    padding: 8px 12px;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: left;
+  }
+  .has-wide-rail .rail-collection button small {
+    margin-left: auto;
+  }
+  .has-wide-rail .rail-collection button:hover,
+  .has-wide-rail .rail-collection button[aria-pressed='true'] {
+    background: var(--container);
+    color: var(--primary);
+  }
+  .has-wide-rail .rail-settings {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    font-size: 13px;
+  }
+  .has-wide-rail .rail-settings > span {
+    display: block;
+  }
+}
+@media (max-width: 700px), (min-width: 1100px) {
+  .navigation-edge {
+    display: none;
+  }
+}
+
+/* Keep native select accessibility while matching Wave's surfaces. */
+select:not(.sort-control select) {
+  color: var(--text);
+  background-color: var(--container);
+  border: 1px solid color-mix(in srgb, var(--outline) 38%, transparent);
+  border-radius: 14px;
+  padding: 10px 34px 10px 14px;
+  cursor: pointer;
+}
+select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+select option {
+  color: var(--text);
+  background: var(--container);
+}
+@media (prefers-reduced-motion: reduce) {
+  .navigation-shell,
+  .workspace {
+    transition: none;
+  }
+}
+
+/* A calmer, shorter setup: content first, a separate live preview, and clear choices. */
+.welcome-screen .welcome-setup {
+  background: var(--background);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 0.85fr);
+}
+.welcome-screen .welcome-setup::before,
+.welcome-screen .welcome-setup::after,
+.welcome-orbit {
+  display: none;
+}
+.welcome-content {
+  width: min(100%, 690px);
+  padding-inline: clamp(28px, 5vw, 80px);
+}
+.welcome-content > .wave-wordmark {
+  width: 112px;
+}
+.welcome-step {
+  min-height: 0;
+}
+.welcome-content h2 {
+  font-size: clamp(2rem, 3.7vw, 3.2rem);
+}
+.welcome-progress-header {
+  margin-top: 24px;
+}
+.welcome-progress {
+  margin-bottom: 24px;
+}
+.welcome-name {
+  margin: 18px 0 4px;
+  max-width: none;
+}
+.welcome-name > span {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.welcome-hint {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.welcome-options {
+  margin-top: 16px;
+  background: var(--surface);
+  border-color: var(--hairline);
+}
+.welcome-privacy-options .welcome-row {
+  align-items: flex-start;
+}
+.welcome-privacy-options .welcome-row small {
+  max-width: 42ch;
+}
+.welcome-visual {
+  width: min(35vw, 460px);
+  padding: 24px;
+  border-radius: 36px;
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+}
+.welcome-preview {
+  width: 100%;
+}
+.welcome-actions {
+  margin-top: 24px;
+}
+@media (max-width: 760px) {
+  .welcome-screen .welcome-setup {
+    grid-template-columns: 1fr;
+  }
+  .welcome-visual {
+    width: min(65vw, 230px);
+    padding: 12px;
+    border-radius: 24px;
+  }
+  .welcome-content {
+    padding-inline: max(24px, env(safe-area-inset-left));
+  }
+}
+@media (max-height: 580px) and (min-width: 521px) {
+  .welcome-screen .welcome-setup {
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 0.55fr);
+  }
+}
+@media (max-width: 760px) {
+  .welcome-screen .welcome-setup {
+    overflow: clip;
+  }
+  .welcome-visual {
+    width: min(60vw, 230px);
+  }
+  .welcome-actions {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    margin-inline: -12px;
+    padding: 12px;
+    background: var(--background);
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -10px 25px color-mix(in srgb, var(--background) 85%, transparent);
+  }
+}
+
+/* Customizable native pickers retain select semantics and keyboard support. */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+  ::picker(select) {
+    border: 1px solid var(--hairline);
+    border-radius: 18px;
+    padding: 6px;
+    margin-top: 6px;
+    background: var(--container);
+    color: var(--text);
+    box-shadow: var(--elevation-2);
+  }
+  select option {
+    min-height: 40px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text);
+  }
+  select option:hover,
+  select option:focus {
+    background: var(--container-high);
+  }
+  select option:checked {
+    color: var(--primary);
+    font-weight: 700;
+  }
+  select::picker-icon {
+    color: var(--muted);
+  }
+}

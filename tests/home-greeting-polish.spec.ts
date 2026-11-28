@@ -25,3 +25,17 @@ test('the welcome gives way to Home in the same heading and mobile shortcuts sta
   expect(first!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('Remix uses the page heading for the personal greeting without adding a second banner', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('wave-listener-name', 'Jaime'));
+  await page.goto('/Remix');
+  const heading = page.locator('.workspace .library-header h1');
+  await expect(heading).toHaveText('Your Remix, Jaime');
+  await expect(page.locator('.remix-personal')).toHaveCount(0);
+  await expect(page.locator('.workspace.remix-page')).toHaveCSS('gap', '0px');
+  await expect(heading).toHaveText('Remix', { timeout: 8000 });
+});

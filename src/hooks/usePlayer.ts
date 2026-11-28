@@ -601,36 +601,32 @@ export function usePlayer(
     const player = engine.current;
     if (!player || !blob) return;
     let active = true;
-    let gestureUnlock: (() => void) | undefined;
     if (state.playing) {
-      void player.play().catch((reason: unknown) => {
-        if (!active || (reason instanceof DOMException && reason.name === 'AbortError')) return;
-        setBuffering(false);
-        if (reason instanceof DOMException && reason.name === 'NotAllowedError') {
+      void player
+        .play()
+        .then(() => {
+          if (!active) return;
+          setError((error) =>
+            error === 'Playback was blocked by the browser. Press play to continue.' ||
+            error === 'Playback could not start. Press play to try again or choose another track.'
+              ? ''
+              : error,
+          );
+        })
+        .catch((reason: unknown) => {
+          if (!active || (reason instanceof DOMException && reason.name === 'AbortError')) return;
+          setBuffering(false);
+          if (reason instanceof DOMException && reason.name === 'NotAllowedError') {
+            setError('Playback was blocked by the browser. Press play to continue.');
+            dispatch({ type: 'pause' });
+            return;
+          }
+          setError('Playback could not start. Press play to try again or choose another track.');
           dispatch({ type: 'pause' });
-          const unlock = () => {
-            window.removeEventListener('pointerdown', unlock, true);
-            window.removeEventListener('keydown', unlock, true);
-            gestureUnlock = undefined;
-            if (!stateRef.current.playing && stateRef.current.queue.length) {
-              dispatch({ type: 'toggle' });
-            }
-          };
-          gestureUnlock = unlock;
-          window.addEventListener('pointerdown', unlock, true);
-          window.addEventListener('keydown', unlock, true);
-          return;
-        }
-        setError('Playback could not start. Press play to try again or choose another track.');
-        dispatch({ type: 'pause' });
-      });
+        });
     } else player.pause();
     return () => {
       active = false;
-      if (gestureUnlock) {
-        window.removeEventListener('pointerdown', gestureUnlock, true);
-        window.removeEventListener('keydown', gestureUnlock, true);
-      }
     };
   }, [state.playing, blob]);
   useEffect(() => {

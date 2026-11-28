@@ -286,6 +286,7 @@ it('an obsolete play rejection cannot cancel a fresh play intent', async () => {
     .mockImplementationOnce(() => new Promise<void>((_, reject) => (rejectOld = reject)))
     .mockResolvedValue(undefined);
   const stale = engine.play();
+  await Promise.resolve(); // Let the first request reach the media element.
   engine.pause();
   await engine.play();
   rejectOld(new DOMException('Old request', 'NotAllowedError'));
@@ -815,4 +816,31 @@ it('abandons a delayed planned transition without interrupting the outgoing song
   expect(started).not.toHaveBeenCalled();
   expect(engine.active.blob).toBe(a);
   expect(engine.transitioning).toBe(false);
+});
+
+it('does not start a stale play after asynchronous routing is interrupted', async () => {
+  let resume!: () => void;
+  const context = {
+    state: 'suspended',
+    currentTime: 0,
+    destination: {},
+    resume: vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resume = resolve;
+        }),
+    ),
+    close: vi.fn(async () => undefined),
+  };
+  vi.stubGlobal('AudioContext', function AudioContext() {
+    return context;
+  });
+  engine = new MixAudio(callbacks());
+  engine.setMixEnabled(true);
+  engine.load(new Blob(['a']));
+  const pending = engine.play();
+  engine.pause();
+  resume();
+  await pending;
+  expect(elements[0].play).not.toHaveBeenCalled();
 });

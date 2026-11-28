@@ -392,12 +392,16 @@ export class MixAudio {
     this.playing = true;
     try {
       await this.route();
-      const bounds = this.boundsOf(this.active);
+      // Routing can resume an AudioContext asynchronously. A pause or source
+      // change while it is pending must never start a different/current deck.
+      if (intent !== this.playIntent || deck !== this.active || !this.playing) return;
+      const bounds = this.boundsOf(deck);
       const atStart = deck.element.currentTime < 0.2 || deck.element.ended;
       if (deck.element.ended) deck.element.currentTime = 0;
 
       if (atStart && bounds.start > 0) deck.element.currentTime = bounds.start;
-      await this.element.play();
+      await deck.element.play();
+      if (intent !== this.playIntent && deck === this.active && !this.playing) deck.element.pause();
     } catch (error) {
       if (intent !== this.playIntent || deck !== this.active || !this.playing) return;
       this.playing = false;

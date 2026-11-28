@@ -320,8 +320,9 @@ function WaveApp({
   const playerOpener = useRef<HTMLElement | null>(null);
   const settingsPrevious = useRef<Page>('home');
   const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(
-    () => initialRoute.settingsSection ?? null,
+    () => initialRoute.settingsSection ?? (pairLink ? 'devices' : null),
   );
+  const [wideRail, setWideRail] = useState(false);
   const settingsOpener = useRef<HTMLElement | null>(null);
   const openSettings = (section?: SettingsSection | null) => {
     const nextSection = typeof section === 'string' ? section : null;
@@ -960,7 +961,7 @@ function WaveApp({
       !readFlag('wave-welcome-done'));
   return (
     <div
-      className={`app-shell ${player.current ? 'has-current-track' : 'without-track'}`}
+      className={`app-shell ${player.current ? 'has-current-track' : 'without-track'}${wideRail ? ' has-wide-rail' : ''}`}
       onContextMenu={(event) => {
         const target = event.target;
         if (
@@ -1066,6 +1067,8 @@ function WaveApp({
         <>
           <MusicLighting className="music-backdrop" />
           <Navigation
+            wideRail={wideRail}
+            onToggleRail={() => setWideRail((wide) => !wide)}
             page={page}
             onPage={changePage}
             onSettings={() => openSettings()}
@@ -1102,7 +1105,16 @@ function WaveApp({
                     ) : page === 'settings' ? (
                       t('Settings')
                     ) : page === 'remix' ? (
-                      t('Remix')
+                      listenerName.trim() ? (
+                        <HomeGreeting
+                          key={`remix:${listenerName.trim()}`}
+                          active={startupDone && !library.loading}
+                          home={t('Remix')}
+                          greeting={t('Your Remix, {name}', { name: listenerName.trim() })}
+                        />
+                      ) : (
+                        t('Remix')
+                      )
                     ) : (
                       t('Library')
                     )}
@@ -1254,7 +1266,7 @@ function WaveApp({
                 {page === 'settings' ? (
                   <Suspense fallback={<SurfaceLoading />}>
                     <SettingsPage
-                      initialSection={settingsSection ?? (pairLink ? 'devices' : null)}
+                      initialSection={settingsSection}
                       onSectionChange={setSettingsSection}
                       onBack={closeSettings}
                       appearance={
