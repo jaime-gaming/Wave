@@ -383,6 +383,26 @@ test('dragging a queue song to the edge scrolls a long queue', async ({ page }) 
   const first = queue.getByRole('button', { name: 'Play Song 00 from queue' });
   const source = (await first.boundingBox())!,
     bounds = (await list.boundingBox())!;
+  // The list's empty right gutter remains a native touch-scroll surface even
+  // though touching a song itself starts direct drag.
+  const cdp = await page.context().newCDPSession(page);
+  const x = bounds.x + bounds.width - 8,
+    y = bounds.y + bounds.height * 0.7;
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x, y, id: 2 }],
+  });
+  for (let step = 1; step <= 10; step++) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: y - step * 20, id: 2 }],
+    });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(20);
+  await list.evaluate((element) => {
+    element.scrollTop = 0;
+  });
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await page.mouse.down();
   await page.mouse.move(source.x + source.width / 2, bounds.y + bounds.height - 8, { steps: 20 });
