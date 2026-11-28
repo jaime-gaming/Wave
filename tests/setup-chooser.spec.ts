@@ -122,7 +122,7 @@ test('supported native select pickers use Wave surfaces and keep keyboard select
     supported: CSS.supports('appearance', 'base-select'),
     radius: getComputedStyle(element, '::picker(select)').borderRadius,
   }));
-  if (styled.supported) expect(styled.radius).toBe('18px');
+  if (styled.supported) expect(styled.radius).toBe('10px');
   await page.keyboard.press('Home');
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
@@ -144,4 +144,14 @@ test('welcome animations respect reduced motion and setup remains navigable', as
     'aria-checked',
     'false',
   );
+});
+
+test('all welcome steps remain reachable on a short narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: 'Add my music' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Explore Wave' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

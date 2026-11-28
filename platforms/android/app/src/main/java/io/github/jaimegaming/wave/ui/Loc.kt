@@ -1098,6 +1098,9 @@ object Loc {
             "Widen sidebar" to "Ampliar barra lateral",
             "Drag the song to reorder, or use Alt and the arrow keys." to "Arrastra la canción para reordenarla o utiliza Alt y las teclas de dirección.",
             "Lyrics searches are optional. Your audio stays on this device." to "La búsqueda de letras es opcional. El audio permanece en este dispositivo.",
+            "Manage history" to "Gestionar historial",
+            "vs last week" to "respecto a la semana pasada",
+            "Example" to "Ejemplo",
         )
 
         var choice: String by mutableStateOf("system")

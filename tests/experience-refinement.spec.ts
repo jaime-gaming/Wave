@@ -1,25 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { wav } from './helpers/audio';
 
-test('the welcome Mix demo is interactive and does not change the Mix preference', async ({
-  page,
-}) => {
+test('the welcome offers Mix without a preview action', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
-  const mix = page.getByRole('switch', { name: 'Mix', exact: true });
-  const before = await mix.getAttribute('aria-checked');
-  await page.getByRole('button', { name: 'Preview a Mix' }).click();
-  await expect(page.getByRole('button', { name: 'Stop Mix preview' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.locator('.welcome-preview-mix')).toHaveClass(/is-demonstrating/);
-  await expect(mix).toHaveAttribute('aria-checked', before!);
-  await expect(
-    page.getByText('Visual demonstration only; no sound or music is played.'),
-  ).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Mix', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Preview a Mix' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

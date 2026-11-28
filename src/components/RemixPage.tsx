@@ -185,6 +185,7 @@ export function RemixPage({
   );
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -213,6 +214,7 @@ export function RemixPage({
     );
 
   const hero = recap.plays ? recap.mix : [];
+  const playableHero = online ? hero : hero.filter((track) => !isYouTubeTrack(track));
   const delta = recap.seconds - recap.previousSeconds;
   const chartItems =
     period === 'week' || !activePeriodRecap
@@ -247,7 +249,7 @@ export function RemixPage({
       ? t('vs last month')
       : period === 'year'
         ? t('vs last year')
-        : 'vs last week';
+        : t('vs last week');
   const timeHint =
     period === 'month'
       ? historical
@@ -620,7 +622,7 @@ export function RemixPage({
                   <div>
                     <h3>{t('Your Remix')}</h3>
                     <p>
-                      {hero.length === 1 ? '1 song' : `${hero.length} songs`}{' '}
+                      {hero.length} {t(hero.length === 1 ? 'song' : 'songs')}{' '}
                       {period === 'month'
                         ? historical
                           ? t('played in this month.')
@@ -635,16 +637,23 @@ export function RemixPage({
                     </p>
                   </div>
                   <div className="remix-mix-actions">
-                    <button className="filled-button" onClick={() => onPlay(hero, hero[0].id)}>
-                      <Play size={18} fill="currentColor" /> Play Remix
+                    <button
+                      className="filled-button"
+                      disabled={!playableHero.length}
+                      onClick={() => onPlay(playableHero, playableHero[0].id)}
+                    >
+                      <Play size={18} fill="currentColor" /> {t('Play Remix')}
                     </button>
                     <button
                       className="tonal-button"
                       disabled={saving}
                       onClick={async () => {
                         setSaving(true);
+                        setSaveError(false);
                         try {
-                          await onSave(hero, recap);
+                          if (!(await onSave(hero, recap))) setSaveError(true);
+                        } catch {
+                          setSaveError(true);
                         } finally {
                           setSaving(false);
                         }
@@ -654,6 +663,9 @@ export function RemixPage({
                     </button>
                   </div>
                 </div>
+                {saveError && (
+                  <p role="alert">{t('Changes could not be saved. Please try again.')}</p>
+                )}
                 <ol className="remix-list">
                   {hero.map((track, index) => {
                     const entry = recap.topTracks.find((item) => item.track.id === track.id);
@@ -734,7 +746,7 @@ export function RemixPage({
                         <span className="remix-history-note">
                           {quiet
                             ? t('A quiet week')
-                            : `${week.plays} ${week.plays === 1 ? 'play' : 'plays'}${
+                            : `${week.plays} ${t(week.plays === 1 ? 'play' : 'plays')}${
                                 top ? ` · ${top.track.title}` : ''
                               }`}
                         </span>
@@ -759,7 +771,7 @@ export function RemixPage({
                             onClick={() => onPlay(week.mix, week.mix[0].id)}
                             disabled={!week.mix.length}
                           >
-                            Play that week
+                            {t('Play that week')}
                           </button>
                         )}
                       </li>
@@ -782,10 +794,11 @@ export function RemixPage({
 
       <footer className="remix-foot">
         <p>
-          {listeningTime(summary.totalSeconds)} listened all time · {summary.totalPlays}{' '}
-          {summary.totalPlays === 1 ? 'play' : 'plays'} · counted on this device, never uploaded.{' '}
+          {listeningTime(summary.totalSeconds)} {t('listened all time')} · {summary.totalPlays}{' '}
+          {t(summary.totalPlays === 1 ? 'play' : 'plays')} ·{' '}
+          {t('counted on this device, never uploaded.')}{' '}
           <button className="remix-link" onClick={onManageHistory}>
-            Manage history
+            {t('Manage history')}
           </button>
         </p>
       </footer>

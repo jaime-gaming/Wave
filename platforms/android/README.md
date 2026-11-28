@@ -31,7 +31,9 @@ gradle -p platforms/android testDebugUnitTest lintDebug assembleDebug
 
 The project does not include a Gradle wrapper. Android Studio/Gradle may need network access to
 resolve dependencies. Release signing is a separate step: keep signing keys outside the
-repository. See the full [Android build and signing notes](../../docs/PLATFORMS.md#android).
+repository. Release builds shrink unused code and resources; CI retains the R8 mapping as a build
+artifact for diagnostics. Test a signed release APK on a physical device before distributing it.
+See the full [Android build and signing notes](../../docs/PLATFORMS.md#android).
 
 ## Scope
 

@@ -125,3 +125,23 @@ it('starts a colour reveal at the player and does not invent an origin when abse
   expect(start).toHaveBeenCalledTimes(1);
   expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('220');
 });
+
+it('returns to the default blue from the top when playback pauses', () => {
+  player();
+  const start = vi.fn((update: () => void) => {
+    update();
+    return { ready: Promise.resolve(), finished: Promise.resolve(), skipTransition: vi.fn() };
+  });
+  Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
+  const hook = renderHook(
+    ({ artwork, returning }: { artwork?: string; returning: boolean }) =>
+      useAppPalette(artwork, null, returning),
+    {
+      initialProps: { artwork: 'red' as string | undefined, returning: false },
+    },
+  );
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('460px');
+  hook.rerender({ artwork: undefined, returning: true });
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('0px');
+  expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('226');
+});

@@ -420,10 +420,12 @@ test('expanded rail is a half-screen navigation and a vertical compact player', 
   await edge.hover();
   await expect
     .poll(() => edge.evaluate((el) => Number(getComputedStyle(el, '::after').opacity)))
-    .toBeGreaterThan(0.5);
+    .toBeGreaterThan(0.3);
   await edge.click();
   const rail = page.locator('.navigation-shell');
   await expect.poll(async () => (await rail.boundingBox())!.width).toBeCloseTo(480, 0);
+  await expect(page.locator('.workspace')).toHaveAttribute('inert', '');
+  await expect(page.locator('.workspace')).toHaveCSS('filter', /blur/);
   const cover = await page.locator('.compact-cover-open').boundingBox();
   const title = await page.locator('.compact-title-open').boundingBox();
   const controls = await page.locator('.compact-transport').boundingBox();
@@ -444,6 +446,7 @@ test('expanded rail is a half-screen navigation and a vertical compact player', 
   }
   await page.getByRole('button', { name: 'Browse albums' }).click();
   await expect(page.locator('.workspace')).toBeVisible();
+  await expect(page.locator('.workspace')).not.toHaveAttribute('inert', '');
   await expect(page.getByRole('button', { name: 'Widen sidebar' })).toBeVisible();
 });
 

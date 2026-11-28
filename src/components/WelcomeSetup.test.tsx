@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { WelcomeSetup } from './WelcomeSetup';
@@ -152,29 +152,15 @@ it('shows the current step and a truthful summary of choices', async () => {
   expect(summary).toHaveTextContent('Try more lyrics sources: On');
 });
 
-it('offers an interactive silent Mix demonstration without changing settings', async () => {
+it('offers the Mix preference without a preview action', async () => {
   const options = props();
   const user = userEvent.setup();
-  const view = render(<WelcomeSetup {...options} />);
+  render(<WelcomeSetup {...options} />);
   await user.click(screen.getByRole('button', { name: 'Get started' }));
-  for (let i = 0; i < 1; i++)
-    await user.click(await screen.findByRole('button', { name: 'Continue' }));
-  const button = await screen.findByRole('button', { name: 'Preview a Mix' });
-  await user.click(button);
-  expect(screen.getByRole('button', { name: 'Stop Mix preview' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await waitFor(() =>
-    expect(view.container.querySelector('.welcome-preview-mix')).toHaveClass('is-demonstrating'),
-  );
+  await user.click(await screen.findByRole('button', { name: 'Continue' }));
+  expect(await screen.findByRole('switch', { name: 'Mix' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Preview a Mix' })).not.toBeInTheDocument();
   expect(options.onMixEnabled).not.toHaveBeenCalled();
-  await user.click(screen.getByRole('button', { name: 'Continue' }));
-  await user.click(await screen.findByRole('button', { name: 'Back' }));
-  expect(await screen.findByRole('button', { name: 'Preview a Mix' })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
 });
 it('lets a listener go directly to importing music', async () => {
   const options = props();
@@ -184,4 +170,36 @@ it('lets a listener go directly to importing music', async () => {
   await user.click(await screen.findByRole('button', { name: 'Add my music' }));
   expect(options.onAdd).toHaveBeenCalledOnce();
   expect(options.onFinish).not.toHaveBeenCalled();
+});
+
+it('cycles through imported songs in the library preview and cleans up the timer', async () => {
+  const { WelcomePreview } = await import('./WelcomePreview');
+  const { makeTrack } = await import('../test/fixtures');
+  vi.useFakeTimers();
+  try {
+    const view = render(
+      <WelcomePreview
+        step={4}
+        name=""
+        theme="system"
+        largeText={false}
+        volumeFix={false}
+        automaticLyrics={false}
+        wordSources={false}
+        tracks={[
+          makeTrack({ id: 'a', title: 'One' }),
+          makeTrack({ id: 'b', title: 'Two' }),
+          makeTrack({ id: 'c', title: 'Three' }),
+          makeTrack({ id: 'd', title: 'Four' }),
+        ]}
+      />,
+    );
+    expect(view.container.querySelector('.welcome-preview-track b')).toHaveTextContent('One');
+    act(() => vi.advanceTimersByTime(4000));
+    expect(view.container.querySelector('.welcome-preview-track b')).toHaveTextContent('Two');
+    expect(view.container.querySelector('.welcome-preview-library')).toHaveTextContent('Four');
+    view.unmount();
+  } finally {
+    vi.useRealTimers();
+  }
 });
