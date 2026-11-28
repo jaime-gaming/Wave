@@ -2,7 +2,16 @@ import { searchText } from './musicIdentity';
 import type { Track } from './types';
 
 export type MatchKind =
-  'exact' | 'prefix' | 'word' | 'combined' | 'letters' | 'artist' | 'album' | 'other' | 'near';
+  | 'exact'
+  | 'prefix'
+  | 'word'
+  | 'combined'
+  | 'letters'
+  | 'artist'
+  | 'album'
+  | 'other'
+  | 'near'
+  | 'lyrics';
 
 const WORD = /\s+/u;
 
@@ -86,7 +95,13 @@ export function rankMatch(track: Track, rawQuery: string): MatchKind | null {
 
 const index = new WeakMap<
   Track,
-  { title: string; artist: string; album: string; haystack: string; filename: string }
+  {
+    title: string;
+    artist: string;
+    album: string;
+    haystack: string;
+    filename: string;
+  }
 >();
 function fields(track: Track) {
   let cached = index.get(track);
@@ -104,12 +119,37 @@ function fields(track: Track) {
   }
   return cached;
 }
+const lyricsIndex = new WeakMap<NonNullable<Track['lyrics']>, string>();
+function savedLyricText(track: Track): string {
+  const lyrics = track.lyrics;
+  if (!lyrics) return '';
+  let cached = lyricsIndex.get(lyrics);
+  if (cached === undefined) {
+    cached = searchText(
+      lyrics.lines
+        .map((line) => line.text)
+        .join(' ')
+        .slice(0, 100_000),
+    );
+    lyricsIndex.set(lyrics, cached);
+  }
+  return cached;
+}
 function normalizedMatch(track: Track, query: string): MatchKind | null {
   if (!query) return 'other';
   const { title, artist, album, haystack, filename } = fields(track);
 
-  if (!containsWords(haystack, query) && !containsWords(filename, query))
-    return nearWords(haystack, query) || nearWords(filename, query) ? 'near' : null;
+  if (!containsWords(haystack, query) && !containsWords(filename, query)) {
+    if (nearWords(haystack, query) || nearWords(filename, query)) return 'near';
+    // Require a meaningful phrase: short common words should not flood results.
+    if (
+      query.length >= 12 &&
+      query.split(WORD).length >= 2 &&
+      savedLyricText(track).includes(query)
+    )
+      return 'lyrics';
+    return null;
+  }
   if (title === query) return 'exact';
   if (title.startsWith(query)) return 'prefix';
 
@@ -143,6 +183,7 @@ const WEIGHT: Record<MatchKind, number> = {
   album: 6,
   other: 7,
   near: 8,
+  lyrics: 9,
 };
 
 export function rankTracks(tracks: Track[], query: string, limit = Infinity): Track[] {

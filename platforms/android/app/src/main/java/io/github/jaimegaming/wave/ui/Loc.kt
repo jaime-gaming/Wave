@@ -1087,6 +1087,12 @@ object Loc {
             "Look up missing lyrics for the song you play. Its title and artist are sent to LRCLIB; your audio stays here." to "Busca letras que faltan para la canción que reproduces. Se envían el título y el artista a LRCLIB; el audio permanece aquí.",
             "Compare more catalogues" to "Comparar más catálogos",
             "With Auto Fill on, compare new searches with Deezer and MusicBrainz. Song titles and artists are sent to those services. Existing manual edits are kept." to "Con Auto Fill activado, compara las nuevas búsquedas con Deezer y MusicBrainz. Los títulos y artistas se envían a esos servicios. Se conservan las ediciones manuales.",
+            "Search names, genres, years or a phrase from saved lyrics. Accents and word order do not matter for names." to "Busca nombres, géneros, años o una frase de las letras guardadas. En los nombres no importan los acentos ni el orden de las palabras.",
+            "Stop Mix preview" to "Detener demostración de Mix",
+            "Preview a Mix" to "Ver demostración de Mix",
+            "Visual demonstration only; no sound or music is played." to "Es solo una demostración visual; no se reproduce sonido ni música.",
+            "Add music now" to "Añadir música ahora",
+            "Search canceled. Results already found are kept." to "Búsqueda cancelada. Se conservan los resultados ya encontrados.",
         )
 
         var choice: String by mutableStateOf("system")

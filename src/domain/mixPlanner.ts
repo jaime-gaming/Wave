@@ -22,7 +22,8 @@ export const RUBATO_SECONDS = 12;
 
 export const TARGET_SECONDS = 20;
 
-export const DRIFT_BEATS = 1.5;
+// Bound phase drift to half a beat; otherwise the kick hits audibly separate.
+export const DRIFT_BEATS = 0.5;
 
 export const MAX_CUE_LEAD = 6;
 

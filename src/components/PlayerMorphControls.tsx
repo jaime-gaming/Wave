@@ -24,6 +24,16 @@ type Pair = {
   toFont?: number;
   fromSubtitle?: number;
   toSubtitle?: number;
+  fromColor?: string;
+  toColor?: string;
+  fromBackground?: string;
+  toBackground?: string;
+  fromShadow?: string;
+  toShadow?: string;
+  fromRadius?: number;
+  toRadius?: number;
+  fromIcon?: number;
+  toIcon?: number;
 };
 const selectors = [
   ['.mini-previous', '.stage-skip:first-child', 'previous'],
@@ -141,11 +151,34 @@ export function PlayerMorphControls({
             const value = node ? Number.parseFloat(getComputedStyle(node).fontSize) : NaN;
             return Number.isFinite(value) && value > 0 ? value : fallbackSize;
           };
+          const fromStyle = sourceElement ? getComputedStyle(sourceElement) : undefined;
+          const toStyle = targetElement ? getComputedStyle(targetElement) : undefined;
+          const size = (node: Element | null | undefined, defaultSize: number) => {
+            const width = node?.getBoundingClientRect().width ?? 0;
+            return width > 0 ? width : defaultSize;
+          };
+          const radius = (value: string | undefined, defaultValue: number, rect: DOMRect) => {
+            const parsed = Number.parseFloat(value ?? '');
+            if (!Number.isFinite(parsed)) return defaultValue;
+            return value?.endsWith('%')
+              ? (parsed * Math.min(rect.width, rect.height)) / 100
+              : parsed;
+          };
           next.push({
             from: box(from),
             to: box(to),
             kind,
             fallback,
+            fromColor: fromStyle?.color || undefined,
+            toColor: toStyle?.color || undefined,
+            fromBackground: kind === 'play' ? fromStyle?.backgroundColor || undefined : undefined,
+            toBackground: kind === 'play' ? toStyle?.backgroundColor || undefined : undefined,
+            fromShadow: kind === 'play' ? fromStyle?.boxShadow : undefined,
+            toShadow: kind === 'play' ? toStyle?.boxShadow : undefined,
+            fromRadius: radius(fromStyle?.borderTopLeftRadius, 12, from),
+            toRadius: radius(toStyle?.borderTopLeftRadius, 27, to),
+            fromIcon: size(sourceElement?.querySelector('svg'), 24),
+            toIcon: size(targetElement?.querySelector('svg'), 24),
             ...(kind === 'title'
               ? {
                   fromFont: fontSize(sourceElement?.querySelector('strong'), 13),
@@ -226,74 +259,138 @@ export function PlayerMorphControls({
   }, [barRef, hasTrack]);
   return (
     <>
-      {pairs.map(({ from, to, kind, fallback, fromFont, toFont, fromSubtitle, toSubtitle }) => (
-        <motion.div
-          key={kind}
-          className={`player-morph-control player-morph-control--${kind}`}
-          aria-hidden="true"
-          style={{ visibility: settled && present ? 'hidden' : 'visible' }}
-          initial={{
-            ...from,
-            opacity: fallback ? 0 : 1,
-            ...(kind === 'title' ? { fontSize: fromFont ?? 13 } : {}),
-          }}
-          animate={{
-            ...(present ? to : from),
-            opacity: present ? 1 : fallback ? 0 : 1,
-            ...(kind === 'title' ? { fontSize: present ? (toFont ?? 22) : (fromFont ?? 13) } : {}),
-          }}
-          transition={{
-            duration: 0.48,
-            ease: [0.22, 1, 0.36, 1],
-            opacity: { duration: present ? (fallback ? 0.28 : 0.14) : 0, ease: 'easeInOut' },
-          }}
-          onAnimationComplete={() => {
-            if (present && !settled) {
-              const dialog = document.querySelector('dialog.player-modal');
-              dialog?.querySelectorAll<HTMLElement>('.player-morph-control').forEach((node) => {
-                node.style.visibility = 'hidden';
-              });
-              dialog?.classList.remove('player-controls-morphing');
-              setSettled(true);
-            }
-          }}
-        >
-          {kind === 'play' ? (
-            <PlayPauseGlyph playing={playing} size={24} />
-          ) : kind === 'title' ? (
-            <>
-              <strong>{track?.title}</strong>
-              <motion.span
-                initial={{ fontSize: fromSubtitle ?? 11 }}
-                animate={{ fontSize: present ? (toSubtitle ?? 14) : (fromSubtitle ?? 11) }}
+      {pairs.map(
+        ({
+          from,
+          to,
+          kind,
+          fallback,
+          fromFont,
+          toFont,
+          fromSubtitle,
+          toSubtitle,
+          fromColor,
+          toColor,
+          fromBackground,
+          toBackground,
+          fromShadow,
+          toShadow,
+          fromRadius,
+          toRadius,
+          fromIcon,
+          toIcon,
+        }) => (
+          <motion.div
+            key={kind}
+            className={`player-morph-control player-morph-control--${kind}`}
+            aria-hidden="true"
+            style={{ visibility: settled && present ? 'hidden' : 'visible' }}
+            initial={{
+              ...from,
+              opacity: fallback ? 0 : 1,
+              color: fromColor,
+              ...(kind === 'play'
+                ? { backgroundColor: fromBackground, borderRadius: fromRadius }
+                : {}),
+              ...(kind === 'title' ? { fontSize: fromFont ?? 13 } : {}),
+            }}
+            animate={{
+              ...(present ? to : from),
+              opacity: present ? 1 : fallback ? 0 : 1,
+              color: present ? toColor : fromColor,
+              ...(kind === 'play'
+                ? {
+                    backgroundColor: present ? toBackground : fromBackground,
+                    borderRadius: present ? toRadius : fromRadius,
+                  }
+                : {}),
+              ...(kind === 'title'
+                ? { fontSize: present ? (toFont ?? 22) : (fromFont ?? 13) }
+                : {}),
+            }}
+            transition={{
+              duration: 0.48,
+              ease: [0.22, 1, 0.36, 1],
+              opacity: { duration: present ? (fallback ? 0.28 : 0.14) : 0, ease: 'easeInOut' },
+            }}
+            onAnimationComplete={() => {
+              if (present && !settled) {
+                const dialog = document.querySelector('dialog.player-modal');
+                dialog?.querySelectorAll<HTMLElement>('.player-morph-control').forEach((node) => {
+                  node.style.visibility = 'hidden';
+                });
+                dialog?.classList.remove('player-controls-morphing');
+                setSettled(true);
+              }
+            }}
+          >
+            {kind === 'play' && (
+              <>
+                <motion.span
+                  className="player-morph-shadow"
+                  style={{ boxShadow: fromShadow }}
+                  initial={{ opacity: 1 }}
+                  animate={{ opacity: present ? 0 : 1 }}
+                  transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                />
+                <motion.span
+                  className="player-morph-shadow"
+                  style={{ boxShadow: toShadow }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: present ? 1 : 0 }}
+                  transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                />
+              </>
+            )}
+            {kind !== 'title' && kind !== 'seek' ? (
+              <motion.div
+                className="player-morph-icon"
+                initial={{ width: fromIcon, height: fromIcon }}
+                animate={{
+                  width: present ? toIcon : fromIcon,
+                  height: present ? toIcon : fromIcon,
+                }}
                 transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
               >
-                {track?.artist}
-              </motion.span>
-            </>
-          ) : kind === 'seek' ? (
-            <LiveMorphSeek clock={clock} time={time} duration={duration} playing={playing} />
-          ) : kind === 'shuffle' ? (
-            <Shuffle size={24} style={{ opacity: shuffled ? 1 : 0.7 }} />
-          ) : kind === 'repeat' ? (
-            repeat === 'one' ? (
-              <Repeat1 size={24} />
-            ) : (
-              <Repeat size={24} style={{ opacity: repeat === 'all' ? 1 : 0.7 }} />
-            )
-          ) : kind === 'volume' ? (
-            volume ? (
-              <Volume2 size={24} />
-            ) : (
-              <VolumeX size={24} />
-            )
-          ) : kind === 'previous' ? (
-            <SkipBack size={24} />
-          ) : (
-            <SkipForward size={24} />
-          )}
-        </motion.div>
-      ))}
+                {kind === 'play' ? (
+                  <PlayPauseGlyph playing={playing} size={24} />
+                ) : kind === 'shuffle' ? (
+                  <Shuffle size={24} style={{ opacity: shuffled ? 1 : 0.7 }} />
+                ) : kind === 'repeat' ? (
+                  repeat === 'one' ? (
+                    <Repeat1 size={24} />
+                  ) : (
+                    <Repeat size={24} style={{ opacity: repeat === 'all' ? 1 : 0.7 }} />
+                  )
+                ) : kind === 'volume' ? (
+                  volume ? (
+                    <Volume2 size={24} />
+                  ) : (
+                    <VolumeX size={24} />
+                  )
+                ) : kind === 'previous' ? (
+                  <SkipBack size={24} />
+                ) : (
+                  <SkipForward size={24} />
+                )}
+              </motion.div>
+            ) : kind === 'title' ? (
+              <>
+                <strong>{track?.title}</strong>
+                <motion.span
+                  initial={{ fontSize: fromSubtitle ?? 11 }}
+                  animate={{ fontSize: present ? (toSubtitle ?? 14) : (fromSubtitle ?? 11) }}
+                  transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  {track?.artist}
+                </motion.span>
+              </>
+            ) : kind === 'seek' ? (
+              <LiveMorphSeek clock={clock} time={time} duration={duration} playing={playing} />
+            ) : null}
+          </motion.div>
+        ),
+      )}
     </>
   );
 }

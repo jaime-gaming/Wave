@@ -193,7 +193,11 @@ export const SearchPage = memo(function SearchPage({
       {!query.trim() ? (
         <div className="search-start">
           <h2>{t('Browse your collection')}</h2>
-          <p>{t('Accents and word order do not matter. The closest name comes first.')}</p>
+          <p>
+            {t(
+              'Search names, genres, years or a phrase from saved lyrics. Accents and word order do not matter for names.',
+            )}
+          </p>
           {!!recent.length && (
             <div className="search-recent">
               <div className="search-recent-head">

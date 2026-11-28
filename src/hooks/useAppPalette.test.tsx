@@ -11,8 +11,27 @@ afterEach(() => {
   Reflect.deleteProperty(document, 'startViewTransition');
   document.documentElement.style.removeProperty('--wave-hue');
   document.documentElement.style.removeProperty('--wave-saturation');
+  document.querySelectorAll('.test-palette-player').forEach((node) => node.remove());
 });
+function player(className = 'player-bar') {
+  const element = document.createElement('div');
+  element.className = `${className} test-palette-player`;
+  element.getBoundingClientRect = () => ({
+    left: 100,
+    top: 400,
+    right: 300,
+    bottom: 460,
+    width: 200,
+    height: 60,
+    x: 100,
+    y: 400,
+    toJSON: () => ({}),
+  });
+  document.body.append(element);
+  return element;
+}
 it('ignores stale palette callbacks after rapid track/pause changes', () => {
+  player();
   const updates: (() => void)[] = [],
     skip = vi.fn();
   Object.defineProperty(document, 'startViewTransition', {
@@ -83,4 +102,26 @@ it('honors motion opt-out during overlap and persists the final palette without 
     saturation: '30%',
   });
   expect(start).not.toHaveBeenCalled();
+});
+
+it('starts a colour reveal at the player and does not invent an origin when absent', () => {
+  const start = vi.fn((update: () => void) => {
+    update();
+    return { ready: Promise.resolve(), finished: Promise.resolve(), skipTransition: vi.fn() };
+  });
+  Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
+  const bar = player();
+  const hook = renderHook(({ artwork }) => useAppPalette(artwork), {
+    initialProps: { artwork: 'red' },
+  });
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-x')).toBe('200px');
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('430px');
+  expect(
+    parseFloat(document.documentElement.style.getPropertyValue('--palette-radius')),
+  ).toBeGreaterThan(0);
+  bar.remove();
+  hook.rerender({ artwork: 'blue' });
+  expect(start).toHaveBeenCalledTimes(1);
+  expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('220');
 });

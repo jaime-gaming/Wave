@@ -61,3 +61,23 @@ it('returns Deezer suggestions from the same-origin service without audio URLs',
   ]);
   expect(fetcher.mock.calls[0][0]).toBe('/api/deezer-search');
 });
+
+it('cancels promptly even while waiting for the provider rate limit', async () => {
+  vi.resetModules();
+  vi.useFakeTimers();
+  try {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({ ok: true, text: async () => '{"recordings":[]}' }),
+    );
+    const { searchMusicBrainz } = await import('./musicBrainz');
+    await searchMusicBrainz('First song');
+    const controller = new AbortController();
+    const waiting = searchMusicBrainz('Second song', controller.signal);
+    controller.abort();
+    await expect(waiting).resolves.toEqual([]);
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});

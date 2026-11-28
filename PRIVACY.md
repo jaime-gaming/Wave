@@ -8,6 +8,10 @@ Wave does not implement accounts, advertising, analytics, telemetry, cloud libra
 
 Keep your originals: clearing website data, browser eviction, uninstalling Android, or removing Windows app data may erase Wave's copies. Removing a web song removes its saved copy/references, not the original on your disk. Android offers explicit removal after confirmation: it deletes Wave-owned copies only when they are inside its audio directory and are not referenced by another song. MediaStore originals and files outside that directory are not deleted. Windows data can also be cleared through the operating system after exiting. Disabling automatic lyrics does not erase saved text. Web song editing can remove saved lyrics.
 
+Web library search runs on the device, including searches through saved lyrics. Recent library
+searches are stored locally and can be cleared on the Search page. This is separate from the online
+lookups described below.
+
 ## Optional song-detail lookups
 
 On the web, Auto Fill can look up incomplete song details. It is **off by default** in Settings →
@@ -30,8 +34,9 @@ When you explicitly choose **Find song details** in the web song editor, the ent
 are sent directly to Apple and MusicBrainz and to Wave's same-origin service for forwarding to
 Deezer. MusicBrainz sees the browser's connection information; Deezer sees the service's connection
 information, and the service receives the browser's request. Results are suggestions, not verified
-identity; choosing one applies its fields. The searches do not send audio, existing artwork,
-accounts or listening history.
+identity; choosing one applies its fields. Results appear as providers respond and the remaining
+requests can be canceled, although a provider may already have received a query. The searches do
+not send audio, existing artwork, accounts or listening history.
 
 The catalogue's servers necessarily see connection information such as an IP address; HTTPS does
 not hide that from the recipient. Requests are spaced out, bounded, and skipped entirely while the

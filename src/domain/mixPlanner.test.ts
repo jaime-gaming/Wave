@@ -103,23 +103,23 @@ describe('Mix transition planning', () => {
     expect(JSON.stringify(plan)).not.toMatch(/Rate"/);
   });
 
-  it('keeps the full overlap for close tempos and shortens a gap that would drift', () => {
+  it('limits audible pulse drift and falls back when the tempo gap is too wide', () => {
     const close = planTransition(
       analysis(),
       analysis({ beats: { bpm: 125, offset: 0, confidence: 0.9 } }),
     );
     expect(close.mode).toBe('beatmatched');
-    expect(close.seconds).toBeGreaterThanOrEqual(12);
+    expect(close.seconds * Math.abs(1 - 125 / 120)).toBeLessThanOrEqual(
+      (DRIFT_BEATS * 60) / 120 + 0.01,
+    );
     expect(close.notes.join(' ')).toMatch(/neither song is stretched/i);
 
     const gap = planTransition(
       analysis(),
       analysis({ beats: { bpm: 140, offset: 0, confidence: 0.9 } }),
     );
-    expect(gap.mode).toBe('beatmatched');
-    const drift = gap.seconds * Math.abs(1 - 140 / 120);
-    expect(drift).toBeLessThanOrEqual(DRIFT_BEATS + 0.01);
-    expect(gap.bars).toBeLessThan(close.bars);
+    expect(gap.mode).toBe('crossfade');
+    expect(gap.phaseAligned).toBe(false);
 
     const wide = planTransition(
       analysis({ beats: { bpm: 112, offset: 0.05, confidence: 0.85 } }),
@@ -262,14 +262,17 @@ describe('gain curves', () => {
       analysis({ beats: { bpm: 80, offset: 0.05, confidence: 0.9 } }),
     );
     expect(slow.mode).toBe('beatmatched');
-    expect(slow.bars).toBe(8);
+    expect(slow.bars).toBe(4);
     expect(slow.seconds).toBeGreaterThan(10);
     const fast = planTransition(
       analysis({ beats: { bpm: 172, offset: 0.05, confidence: 0.9 } }),
       analysis({ beats: { bpm: 174, offset: 0.05, confidence: 0.9 } }),
     );
-    expect(fast.bars).toBe(16);
-    expect(fast.seconds).toBeLessThan(slow.seconds);
+    expect(fast.bars).toBeGreaterThanOrEqual(2);
+    expect(fast.seconds * Math.abs(1 - 174 / 172)).toBeLessThanOrEqual(
+      (DRIFT_BEATS * 60) / 172 + 0.01,
+    );
+    expect(fast.bars).toBeGreaterThan(slow.bars);
   });
 
   it('reuses the plan for the same pair instead of planning fifty times a second', () => {

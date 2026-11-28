@@ -46,6 +46,8 @@ not automatically move your music. See [platform support and build steps](docs/P
 - **Build your collection:** import supported local files, browse songs, albums and artists,
   make playlists and mark favourites. Web imports support MP3, WAV, M4A, OGG and FLAC up to
   200 MB per file; actual playback depends on your browser and codecs.
+- **Search your collection:** on the web, find names, genres, years or a phrase in saved lyrics
+  locally. Results from lyrics appear after closer metadata matches.
 - **Enjoy your music:** use the queue, local Daily Mixes, listening recaps and Mix transitions.
   The implementations vary by platform and Mix quality depends on the recordings and device.
 - **Follow the words:** import lyrics; timed LRC follows playback. Online lyric lookup is optional
