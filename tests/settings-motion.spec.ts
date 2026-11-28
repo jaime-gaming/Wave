@@ -56,3 +56,30 @@ for (const reduced of [false, true]) {
     await expect(page.locator('.wave-ripple')).toHaveCount(0);
   });
 }
+
+test('settings navigation returns to the hub and the sidebar edge widens the rail', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 900 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Playback', exact: true }).click();
+  await expect(page.getByRole('switch', { name: 'Fix volume' })).toBeVisible();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Playback', exact: true })).toBeVisible();
+  const rail = page.locator('.navigation-shell');
+  const before = (await rail.boundingBox())!.width;
+  await page.getByRole('button', { name: 'Widen sidebar' }).click();
+  await expect.poll(async () => (await rail.boundingBox())!.width).toBeGreaterThan(before + 40);
+  await expect(page.getByRole('group', { name: 'Collection shortcuts' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Browse albums' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button'),
+  ).toHaveCount(4);
+  await expect(page.getByRole('button', { name: 'Narrow sidebar' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Narrow sidebar' }).press('Enter');
+  await expect.poll(async () => (await rail.boundingBox())!.width).toBeLessThan(before + 2);
+});

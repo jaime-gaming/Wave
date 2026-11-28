@@ -313,3 +313,57 @@ it('does not cue or start Mix from a local song into a YouTube embed', async () 
   expect(result.current.current?.id).toBe(online.id);
   unmount();
 });
+
+it('reports blocked autoplay as paused and does not invert the next play gesture', async () => {
+  const track = makeTrack();
+  vi.mocked(element.play).mockRejectedValueOnce(new DOMException('Blocked', 'NotAllowedError'));
+  const { result } = renderHook(() => usePlayer([track]));
+  await act(async () => {
+    result.current.play([track], track.id);
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(result.current.state.playing).toBe(false);
+  expect(result.current.error).toMatch(/blocked/i);
+  await act(async () => {
+    window.dispatchEvent(new Event('pointerdown'));
+    result.current.dispatch({ type: 'toggle' });
+    await Promise.resolve();
+  });
+  expect(result.current.state.playing).toBe(true);
+});
+
+it('keeps a blocked resume-on-reload paused until the user explicitly presses play', async () => {
+  const track = makeTrack();
+  localStorage.setItem('wave-resume-on-reload', 'true');
+  localStorage.setItem(
+    'wave-playback-session-v1',
+    JSON.stringify({
+      version: 1,
+      queue: [track.id],
+      orderedQueue: [track.id],
+      currentId: track.id,
+      repeat: 'off',
+      shuffled: false,
+      wasPlaying: true,
+      positions: { [track.id]: 7 },
+    }),
+  );
+  vi.mocked(element.play).mockRejectedValueOnce(new DOMException('Blocked', 'NotAllowedError'));
+  const { result } = renderHook(() => usePlayer([track]));
+  await act(async () => {
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+  });
+  expect(result.current.state.playing).toBe(false);
+  expect(result.current.time).toBe(7);
+  expect(result.current.error).toMatch(/blocked/i);
+  await act(async () => {
+    window.dispatchEvent(new Event('pointerdown'));
+    result.current.dispatch({ type: 'toggle' });
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+  });
+  expect(result.current.state.playing).toBe(true);
+  expect(element.play).toHaveBeenCalledTimes(2);
+  expect(result.current.error).toBe('');
+});

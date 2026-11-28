@@ -15,19 +15,14 @@ for (const size of [
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Welcome to Wave' })).toBeVisible();
     await page.getByRole('button', { name: 'Get started' }).click();
-    for (const heading of [
-      'What should we call you?',
-      'Make it yours',
-      'Your sound',
-      'Find lyrics',
-    ]) {
+    for (const heading of ['Make it yours', 'Your sound']) {
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
       await page.getByRole('button', { name: 'Continue' }).click();
     }
-    await expect(page.getByRole('heading', { name: 'Follow every word' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Find lyrics' })).toBeVisible();
     await page.getByRole('switch', { name: 'Try more lyrics sources' }).click();
     await expect(page.locator('.welcome-preview-lyrics')).toHaveClass(/is-expanded/);
-    const titleBox = await page.getByRole('heading', { name: 'Follow every word' }).boundingBox();
+    const titleBox = await page.getByRole('heading', { name: 'Find lyrics' }).boundingBox();
     expect(titleBox!.x).toBeGreaterThanOrEqual(0);
     expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(size.width + 1);
     expect(await page.locator('.welcome-setup').evaluate((element) => element.scrollLeft)).toBe(0);
@@ -45,7 +40,7 @@ for (const size of [
 test('setup previews imported songs and promotes the finish action', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 3; i++) {
     await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
     await page.getByRole('button', { name: 'Continue' }).click();
   }
@@ -114,4 +109,22 @@ test('attached add menus open, close on scroll and give access to the original c
   expect(collectionPanel!.x + collectionPanel!.width).toBeLessThanOrEqual(390);
   await page.keyboard.press('Escape');
   await expect(add).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('supported native select pickers use Wave surfaces and keep keyboard selection', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  const theme = page.getByLabel('Theme');
+  await theme.click();
+  const styled = await theme.evaluate((element) => ({
+    supported: CSS.supports('appearance', 'base-select'),
+    radius: getComputedStyle(element, '::picker(select)').borderRadius,
+  }));
+  if (styled.supported) expect(styled.radius).toBe('18px');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await expect(theme).toHaveValue('light');
 });

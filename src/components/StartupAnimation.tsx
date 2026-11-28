@@ -27,20 +27,16 @@ export function StartupAnimation({
           aria-label={t('Loading Wave')}
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
-          exit={
-            animation.enabled ? { opacity: 0, scale: 1.025, filter: 'blur(6px)' } : { opacity: 0 }
-          }
+          exit={{ opacity: 0 }}
           transition={
             animation.enabled ? { duration: 0.28, ease: [0.4, 0, 1, 1] } : animation.effects
           }
         >
           <motion.div
             className="boot-wordmark"
-            initial={animation.enabled ? { opacity: 0, scale: 0.92, y: 8 } : false}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={
-              animation.enabled ? { duration: 0.85, ease: [0.16, 1, 0.3, 1] } : { duration: 0 }
-            }
+            initial={animation.enabled ? { opacity: 0 } : false}
+            animate={{ opacity: 1 }}
+            transition={animation.enabled ? { duration: 0.24, ease: 'linear' } : { duration: 0 }}
           >
             <WaveWordmark variant="full" />
           </motion.div>

@@ -63,7 +63,7 @@ describe('application', () => {
     await screen.findByRole('dialog', { name: 'Welcome to Wave' }, { timeout: 4000 });
     await user.click(screen.getByRole('button', { name: 'Get started' }));
     await user.type(await screen.findByRole('textbox', { name: 'Your name' }), 'Alex');
-    for (let step = 0; step < 5; step++) {
+    for (let step = 0; step < 3; step++) {
       await user.click(await screen.findByRole('button', { name: 'Continue' }));
     }
     await user.click(await screen.findByRole('button', { name: 'Add my music' }));

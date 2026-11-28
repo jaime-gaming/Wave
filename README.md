@@ -30,6 +30,12 @@ and public downloads may be older and may not contain every feature shown here. 
 Your local files are not uploaded for playback. Keep the originals: clearing browser data or
 uninstalling an app can remove Wave's stored copies. Browser storage and codec support vary.
 
+In the web queue, drag a song itself to reorder it; keyboard users can focus the song and use
+**Alt + Up/Down**. On a narrow desktop rail, click its right edge to expand it. If a browser blocks
+resume-on-reload, Wave stays paused and asks you to press play. Mix uses a fallback blend for
+supported local sources when analysis is unavailable; YouTube embeds currently play normally
+without overlapping. Blend quality and timing are not guaranteed.
+
 ### Install a native app
 
 | Platform    | How to start                                                                                                                        | Important to know                                                                                                                                                                                                                  |

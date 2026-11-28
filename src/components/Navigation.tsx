@@ -7,6 +7,8 @@ import { useT } from '../i18n';
 export type Page = 'home' | 'search' | 'library' | 'remix' | 'settings';
 export function Navigation({
   page,
+  wideRail,
+  onToggleRail,
   onPage,
   onSettings,
   view,
@@ -14,6 +16,8 @@ export function Navigation({
   counts,
 }: {
   page: Page;
+  wideRail: boolean;
+  onToggleRail: () => void;
   onPage: (page: Page) => void;
   onSettings: () => void;
   view: LibraryView;
@@ -24,6 +28,12 @@ export function Navigation({
   const animation = useWaveMotion();
   return (
     <aside className="navigation-shell">
+      <button
+        className="navigation-edge"
+        aria-label={t(wideRail ? 'Narrow sidebar' : 'Widen sidebar')}
+        aria-pressed={wideRail}
+        onClick={onToggleRail}
+      />
       <a className="brand" href="#main" aria-label={t('Wave home')} onClick={() => onPage('home')}>
         {}
         <WaveWordmark variant="full" className="wave-wordmark wave-wordmark-full" />

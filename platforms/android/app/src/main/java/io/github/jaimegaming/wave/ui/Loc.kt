@@ -1093,6 +1093,11 @@ object Loc {
             "Visual demonstration only; no sound or music is played." to "Es solo una demostración visual; no se reproduce sonido ni música.",
             "Add music now" to "Añadir música ahora",
             "Search canceled. Results already found are kept." to "Búsqueda cancelada. Se conservan los resultados ya encontrados.",
+            "Playback was blocked by the browser. Press play to continue." to "El navegador ha bloqueado la reproducción. Pulsa reproducir para continuar.",
+            "Narrow sidebar" to "Reducir barra lateral",
+            "Widen sidebar" to "Ampliar barra lateral",
+            "Drag the song to reorder, or use Alt and the arrow keys." to "Arrastra la canción para reordenarla o utiliza Alt y las teclas de dirección.",
+            "Lyrics searches are optional. Your audio stays on this device." to "La búsqueda de letras es opcional. El audio permanece en este dispositivo.",
         )
 
         var choice: String by mutableStateOf("system")

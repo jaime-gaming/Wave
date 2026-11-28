@@ -525,38 +525,15 @@ body,
   display: none;
 }
 
-.queue-drag {
-  flex: 0 0 30px;
-  width: 30px;
-  min-width: 30px;
-  touch-action: none;
-  cursor: grab;
-}
-.queue-drag:active {
-  cursor: grabbing;
-}
-.queue-order-actions {
-  display: flex;
-  flex: 0 0 auto;
-  padding-right: 4px;
-}
-.queue-order-actions .icon-button {
-  width: 32px;
-  min-width: 32px;
-  height: 40px;
-}
 .queue-entry {
   position: relative;
 }
-.listening-queue[data-editing='true'] .queue-entry__play {
-  padding-left: 2px;
-  gap: 8px;
+.queue-entry__play {
+  touch-action: none;
+  cursor: grab;
 }
-.listening-queue[data-editing='true'] .queue-entry .artwork {
-  flex-basis: 38px;
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
+.queue-entry__play:active {
+  cursor: grabbing;
 }
 .listening-queue__summary {
   flex-wrap: wrap;
@@ -564,9 +541,6 @@ body,
 }
 .listening-queue__summary > span {
   flex: 1;
-}
-.queue-edit {
-  background: var(--container);
 }
 .context-menu {
   position: fixed;
@@ -723,12 +697,6 @@ body,
     width: 36px;
     height: 36px;
     flex-basis: 36px;
-  }
-  .queue-order-actions .icon-button {
-    min-height: 44px;
-  }
-  .queue-drag {
-    min-height: 44px;
   }
   .context-menu [role='menuitem'] {
     min-height: 48px;

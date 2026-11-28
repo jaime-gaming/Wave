@@ -93,28 +93,35 @@ const playing = (page: Page) =>
 test('queue reordering preserves native playback and survives reload, with keyboard and drag controls', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 960, height: 900 });
   await setup(page);
+  const bar = page.locator('.player-bar');
+  const oldLeft = (await bar.boundingBox())!.x;
+  await page.getByRole('button', { name: 'Widen sidebar' }).click();
+  await expect.poll(async () => (await bar.boundingBox())!.x).toBeGreaterThan(oldLeft + 40);
+  await page.getByRole('button', { name: 'Narrow sidebar' }).click();
   await page.getByRole('button', { name: 'Show queue', exact: true }).click();
   const queue = page.getByRole('dialog', { name: 'Queue', exact: true }),
     titles = queue.locator('.queue-entry__info strong');
   await expect(titles).toHaveText(['A', 'B', 'C']);
   const before = await playing(page);
-  await queue.getByRole('button', { name: 'Reorder queue', exact: true }).click();
-  await queue.getByRole('button', { name: 'Move A down', exact: true }).click();
+  await expect(queue.locator('.queue-drag, .queue-order-actions')).toHaveCount(0);
+  const song = queue.getByRole('button', { name: 'Play A from queue' });
+  await song.press('Alt+ArrowDown');
   await expect(titles).toHaveText(['B', 'A', 'C']);
   expect((await playing(page)).src).toBe(before.src);
   expect((await playing(page)).time).toBeGreaterThanOrEqual(before.time);
-  const handle = queue.getByRole('button', { name: 'Drag A to reorder' });
-  await handle.press('Alt+ArrowDown');
+  await song.press('Alt+ArrowDown');
   await expect(titles).toHaveText(['B', 'C', 'A']);
   await expect(queue.locator('[aria-live="polite"]')).toHaveText('A, position 3 of 3');
-  const drag = queue.getByRole('button', { name: 'Drag B to reorder' }),
+  const drag = queue.getByRole('button', { name: 'Play B from queue' }),
     box = await drag.boundingBox();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.mouse.down();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2 + 85, { steps: 12 });
   await page.mouse.up();
   await expect(titles).toHaveText(['C', 'B', 'A']);
+  expect((await playing(page)).src).toBe(before.src);
   for (const [width, height] of [
     [320, 568],
     [700, 360],
@@ -124,7 +131,9 @@ test('queue reordering preserves native playback and survives reload, with keybo
     expect(await queue.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
   await page.reload();
-  await page.getByRole('button', { name: 'Show queue', exact: true }).click();
+  if (!(await queue.isVisible())) {
+    await page.getByRole('button', { name: 'Show queue', exact: true }).click();
+  }
   await expect(titles).toHaveText(['C', 'B', 'A']);
   await expect(queue.locator('[aria-current="true"] .queue-entry__info strong')).toHaveText('A');
 });
@@ -319,4 +328,64 @@ test('Mix can be disabled and remembered without a manual duration control', asy
       ),
     ),
   ).toBeGreaterThan(16);
+});
+
+test('the whole queue song can be dragged on touch without starting that song', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setup(page);
+  await page.getByRole('button', { name: 'Show queue', exact: true }).click();
+  const queue = page.getByRole('dialog', { name: 'Queue', exact: true });
+  const before = await playing(page);
+  const row = queue.getByRole('button', { name: 'Play B from queue' });
+  const box = (await row.boundingBox())!;
+  const x = box.x + box.width * 0.7,
+    y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x, y, id: 1 }],
+  });
+  for (let step = 1; step <= 12; step++) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y: y + step * 7, id: 1 }],
+    });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(queue.locator('.queue-entry__info strong')).toHaveText(['A', 'C', 'B']);
+  expect((await playing(page)).src).toBe(before.src);
+  await queue.getByRole('button', { name: 'Play C from queue' }).click();
+  await expect(queue.locator('[aria-current="true"] .queue-entry__info strong')).toHaveText('C');
+});
+
+test('dragging a queue song to the edge scrolls a long queue', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await page.goto('/');
+  await page.getByLabel('Import audio files').setInputFiles(
+    Array.from({ length: 14 }, (_, index) => ({
+      name: `Song ${String(index).padStart(2, '0')}.wav`,
+      mimeType: 'audio/wav',
+      buffer: wav(`Song ${String(index).padStart(2, '0')}`, 5),
+    })),
+  );
+  await expect(page.locator('.toast[role=status]')).toContainText('14 tracks added');
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Library', exact: true })
+    .click();
+  await page.getByRole('combobox', { name: 'Sort tracks' }).selectOption('title');
+  await page.getByRole('button', { name: 'Play all songs', exact: true }).click();
+  await page.getByRole('button', { name: 'Show queue', exact: true }).click();
+  const queue = page.getByRole('dialog', { name: 'Queue', exact: true });
+  const list = queue.locator('.queue-list');
+  const first = queue.getByRole('button', { name: 'Play Song 00 from queue' });
+  const source = (await first.boundingBox())!,
+    bounds = (await list.boundingBox())!;
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(source.x + source.width / 2, bounds.y + bounds.height - 8, { steps: 20 });
+  await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(20);
+  await page.mouse.up();
 });

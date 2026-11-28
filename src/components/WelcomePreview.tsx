@@ -33,13 +33,13 @@ export function WelcomePreview({
   const animation = useWaveMotion();
   const featured = tracks.slice(0, 3);
   const view =
-    step < 2
+    step === 0
       ? 'home'
-      : step === 2
+      : step === 1
         ? 'appearance'
-        : step === 3
+        : step === 2
           ? 'sound'
-          : step < 6
+          : step === 3
             ? 'lyrics'
             : 'library';
   return (
@@ -128,17 +128,19 @@ export function WelcomePreview({
               </p>
               <strong>{t('Follow every word')}</strong>
               <div
-                className={`welcome-preview-lyrics${automaticLyrics ? ' is-on' : ''}${step === 5 && wordSources ? ' is-expanded' : ''}`}
+                className={`welcome-preview-lyrics${automaticLyrics ? ' is-on' : ''}${wordSources ? ' is-expanded' : ''}`}
               >
                 <span />
                 <span />
                 <span />
               </div>
               <div className="welcome-preview-row">
-                <span>
-                  {t(step === 4 ? 'Find lyrics automatically' : 'Try more lyrics sources')}
-                </span>
-                <i className={(step === 4 ? automaticLyrics : wordSources) ? 'is-on' : ''} />
+                <span>{t('Find lyrics automatically')}</span>
+                <i className={automaticLyrics ? 'is-on' : ''} />
+              </div>
+              <div className="welcome-preview-row">
+                <span>{t('Try more lyrics sources')}</span>
+                <i className={wordSources ? 'is-on' : ''} />
               </div>
             </>
           )}

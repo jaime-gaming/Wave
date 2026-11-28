@@ -116,7 +116,7 @@ it('starts a colour reveal at the player and does not invent an origin when abse
   });
   expect(start).toHaveBeenCalledTimes(1);
   expect(document.documentElement.style.getPropertyValue('--palette-origin-x')).toBe('200px');
-  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('430px');
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('460px');
   expect(
     parseFloat(document.documentElement.style.getPropertyValue('--palette-radius')),
   ).toBeGreaterThan(0);

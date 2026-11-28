@@ -40,7 +40,8 @@ export function SettingsPage(
   },
 ) {
   const t = useT();
-  const [selected, setSelectedState] = useState<Section | null>(props.initialSection ?? null);
+  const [uncontrolled, setSelectedState] = useState<Section | null>(props.initialSection ?? null);
+  const selected = props.onSectionChange ? (props.initialSection ?? null) : uncontrolled;
   const setSelected = (next: Section | null) => {
     setSelectedState(next);
     props.onSectionChange?.(next);

@@ -52,7 +52,7 @@ export function mixWindowReached(currentTime: number, duration: number, window: 
 }
 
 export const MIX_FLOOR_SECONDS = 12;
-export const MIX_CEILING_SECONDS = 24;
+export const MIX_CEILING_SECONDS = 30;
 
 export function automaticMixSeconds(outgoing: number, incoming: number) {
   if (!Number.isFinite(outgoing) || !Number.isFinite(incoming) || outgoing <= 0 || incoming <= 0)
@@ -61,7 +61,7 @@ export function automaticMixSeconds(outgoing: number, incoming: number) {
 
   return Math.min(
     MIX_CEILING_SECONDS,
-    Math.max(Math.min(MIX_FLOOR_SECONDS, shortest / 4), shortest * 0.12),
+    Math.max(Math.min(MIX_FLOOR_SECONDS, shortest / 4), shortest * 0.14),
     shortest / 2,
   );
 }

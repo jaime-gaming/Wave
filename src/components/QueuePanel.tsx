@@ -1,15 +1,6 @@
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Reorder, useDragControls } from 'motion/react';
-import {
-  ListMusic,
-  Plus,
-  AudioLines,
-  Pause,
-  GripVertical,
-  ArrowUp,
-  ArrowDown,
-  Check,
-} from './Glyphs';
+import { ListMusic, Plus, AudioLines, Pause } from './Glyphs';
 import { Artwork } from './Artwork';
 import { EmptyState } from './EmptyState';
 import { formatTime, type Track } from '../domain/types';
@@ -22,19 +13,20 @@ import { useT } from '../i18n';
 function QueueRow({
   track,
   index,
-  count,
-  editing,
   player,
   onMove,
+  onDragPosition,
+  onDragEnd,
 }: {
   track: Track;
   index: number;
-  count: number;
-  editing: boolean;
   player: ReturnType<typeof usePlayer>;
   onMove: (direction: -1 | 1) => void;
+  onDragPosition: (clientY: number) => void;
+  onDragEnd: () => void;
 }) {
   const controls = useDragControls(),
+    dragged = useRef(false),
     animation = useWaveMotion(),
     t = useT(),
     online = useOnline(),
@@ -45,6 +37,13 @@ function QueueRow({
       value={track.id}
       dragListener={false}
       dragControls={controls}
+      onDragStart={() => {
+        dragged.current = true;
+      }}
+      onDrag={(event) => {
+        if ('clientY' in event) onDragPosition(event.clientY);
+      }}
+      onDragEnd={onDragEnd}
       layout={animation.enabled ? 'position' : undefined}
       transition={animation.fast}
       className={`queue-entry ${current ? 'current' : ''}${offlineTrack ? ' is-offline-track' : ''}`}
@@ -53,26 +52,24 @@ function QueueRow({
       data-past={index < player.state.index}
       data-track-id={track.id}
     >
-      {editing && (
-        <button
-          className="icon-button queue-drag"
-          aria-label={t('Drag {title} to reorder', { title: track.title })}
-          onPointerDown={(e) => controls.start(e)}
-          onKeyDown={(e) => {
-            if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
-              e.preventDefault();
-              onMove(e.key === 'ArrowUp' ? -1 : 1);
-            }
-          }}
-        >
-          <GripVertical size={17} />
-        </button>
-      )}
       <button
         className="queue-entry__play"
-        disabled={offlineTrack}
+        aria-disabled={offlineTrack || undefined}
+        aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+        aria-description={t('Drag the song to reorder, or use Alt and the arrow keys.')}
+        onPointerDown={(event) => {
+          dragged.current = false;
+          controls.start(event);
+        }}
+        onKeyDown={(event) => {
+          if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+            event.preventDefault();
+            onMove(event.key === 'ArrowUp' ? -1 : 1);
+          }
+        }}
         onClick={() => {
-          if (!offlineTrack) player.dispatch({ type: 'jump', id: track.id });
+          if (!dragged.current && !offlineTrack) player.dispatch({ type: 'jump', id: track.id });
+          dragged.current = false;
         }}
         aria-label={
           offlineTrack
@@ -80,19 +77,17 @@ function QueueRow({
             : t('Play {title} from queue', { title: track.title })
         }
       >
-        {!editing && (
-          <span className="queue-entry__number" aria-hidden="true">
-            {current ? (
-              player.state.playing ? (
-                <AudioLines size={18} />
-              ) : (
-                <Pause size={18} />
-              )
+        <span className="queue-entry__number" aria-hidden="true">
+          {current ? (
+            player.state.playing ? (
+              <AudioLines size={18} />
             ) : (
-              index + 1
-            )}
-          </span>
-        )}
+              <Pause size={18} />
+            )
+          ) : (
+            index + 1
+          )}
+        </span>
         <Artwork track={track} />
         <span className="queue-entry__info">
           <strong>
@@ -101,36 +96,15 @@ function QueueRow({
           </strong>
           <span>{track.artist}</span>
         </span>
-        {!editing && <span className="queue-entry__time">{formatTime(track.duration)}</span>}
+        <span className="queue-entry__time">{formatTime(track.duration)}</span>
       </button>
-      {editing ? (
-        <span className="queue-order-actions">
-          <button
-            className="icon-button"
-            aria-label={t('Move {title} up', { title: track.title })}
-            disabled={index === 0}
-            onClick={() => onMove(-1)}
-          >
-            <ArrowUp size={16} />
-          </button>
-          <button
-            className="icon-button"
-            aria-label={t('Move {title} down', { title: track.title })}
-            disabled={index === count - 1}
-            onClick={() => onMove(1)}
-          >
-            <ArrowDown size={16} />
-          </button>
-        </span>
-      ) : (
-        <button
-          className="icon-button queue-entry__remove"
-          onClick={() => player.dispatch({ type: 'remove', id: track.id })}
-          aria-label={t('Remove {title} from queue', { title: track.title })}
-        >
-          <span aria-hidden="true">×</span>
-        </button>
-      )}
+      <button
+        className="icon-button queue-entry__remove"
+        onClick={() => player.dispatch({ type: 'remove', id: track.id })}
+        aria-label={t('Remove {title} from queue', { title: track.title })}
+      >
+        <span aria-hidden="true">×</span>
+      </button>
     </Reorder.Item>
   );
 }
@@ -146,8 +120,36 @@ export function QueuePanel({
   const t = useT();
   const list = useRef<HTMLOListElement>(null),
     animation = useWaveMotion();
-  const [editing, setEditing] = useState(false),
-    [announcement, setAnnouncement] = useState('');
+  const [announcement, setAnnouncement] = useState('');
+  const scrollSpeed = useRef(0),
+    scrollFrame = useRef<number | null>(null);
+  const stopScrolling = useCallback(() => {
+    scrollSpeed.current = 0;
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+    scrollFrame.current = null;
+  }, []);
+  const onDragPosition = (y: number) => {
+    const bounds = list.current?.getBoundingClientRect();
+    if (!bounds) return;
+    const edge = Math.min(48, bounds.height / 4);
+    scrollSpeed.current =
+      y < bounds.top + edge
+        ? -Math.min(12, Math.max(0, (bounds.top + edge - y) / 3))
+        : y > bounds.bottom - edge
+          ? Math.min(12, Math.max(0, (y - bounds.bottom + edge) / 3))
+          : 0;
+    if (scrollFrame.current !== null || !scrollSpeed.current) return;
+    const scroll = () => {
+      if (!list.current || !scrollSpeed.current) {
+        scrollFrame.current = null;
+        return;
+      }
+      list.current.scrollTop += scrollSpeed.current;
+      scrollFrame.current = requestAnimationFrame(scroll);
+    };
+    scrollFrame.current = requestAnimationFrame(scroll);
+  };
+  useEffect(() => stopScrolling, [stopScrolling]);
   const byId = useMemo(() => new Map(tracks.map((t) => [t.id, t])), [tracks]);
   const queue = useMemo(
     () => player.state.queue.flatMap((id) => byId.get(id) ?? []),
@@ -160,29 +162,17 @@ export function QueuePanel({
       ?.scrollIntoView({ block: 'nearest', behavior: animation.enabled ? 'smooth' : 'instant' });
   }, [player.current?.id, animation.enabled]);
   return (
-    <aside className="listening-queue" aria-label={t('Playback queue')} data-editing={editing}>
+    <aside className="listening-queue" aria-label={t('Playback queue')}>
       <div className="listening-queue__summary">
         <span>
           {queue.length} {t(queue.length === 1 ? 'song' : 'songs')}
           {total > 0 ? ` · ${formatTime(total)}` : ''}
         </span>
-        <button
-          className="icon-button queue-edit"
-          aria-label={editing ? t('Finish reordering queue') : t('Reorder queue')}
-          aria-pressed={editing}
-          disabled={queue.length < 2 && !editing}
-          onClick={() => setEditing((v) => !v)}
-        >
-          {editing ? <Check size={19} /> : <GripVertical size={19} />}
-        </button>
         <button className="tonal-button" onClick={onAdd}>
           <Plus size={18} />
           {t('Add songs to queue')}
         </button>
       </div>
-      {editing && (
-        <p className="queue-order-hint">{t('Drag a handle or use the arrows to reorder.')}</p>
-      )}
       <span className="sr-only" aria-live="polite">
         {announcement}
       </span>
@@ -202,9 +192,7 @@ export function QueuePanel({
           axis="y"
           layoutScroll
           values={player.state.queue}
-          onReorder={(ids) => {
-            if (editing) player.reorderQueue(ids);
-          }}
+          onReorder={player.reorderQueue}
           className="queue-list listening-queue__list"
         >
           {queue.map((track, index) => (
@@ -212,9 +200,9 @@ export function QueuePanel({
               key={track.id}
               track={track}
               index={index}
-              count={queue.length}
-              editing={editing}
               player={player}
+              onDragPosition={onDragPosition}
+              onDragEnd={stopScrolling}
               onMove={(direction) => {
                 const ids = moveId(player.state.queue, track.id, direction);
                 player.reorderQueue(ids);

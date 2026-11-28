@@ -49,34 +49,24 @@ export function useAppPalette(
       root.style.setProperty('--wave-saturation', s);
       persistPalette(h, s);
     };
-    // A colour wave must originate at a visible player, never at an arbitrary
-    // viewport fallback while the player is absent or has not been laid out.
-    const origins = [
-      document.querySelector<HTMLElement>('dialog.player-modal[open] .idle-sleeve'),
-      document.querySelector<HTMLElement>('dialog.player-modal[open] .stage-cover'),
-      document.querySelector<HTMLElement>('.player-bar .compact-cover-open'),
-      document.querySelector<HTMLElement>('.player-bar'),
-    ];
-    const box = origins
-      .map((element) => element?.getBoundingClientRect())
-      .find(
-        (rect) =>
-          rect &&
-          rect.width > 0 &&
-          rect.height > 0 &&
-          rect.bottom > 0 &&
-          rect.right > 0 &&
-          rect.top < innerHeight &&
-          rect.left < innerWidth,
-      );
+    // The reveal emerges from the centre of the compact player, not its cover.
+    // When the player has not been laid out, apply without inventing a wave.
+    const bar = document.querySelector<HTMLElement>('.player-bar');
+    const box = bar?.getBoundingClientRect();
     if (
       motion.enabled &&
       box &&
+      box.width > 0 &&
+      box.height > 0 &&
+      box.bottom > 0 &&
+      box.right > 0 &&
+      box.top < innerHeight &&
+      box.left < innerWidth &&
       document.visibilityState === 'visible' &&
       document.startViewTransition
     ) {
       const x = box.left + box.width / 2;
-      const y = box.top + box.height / 2;
+      const y = Math.min(innerHeight, box.bottom);
       root.style.setProperty('--palette-origin-x', `${x}px`);
       root.style.setProperty('--palette-origin-y', `${y}px`);
       root.style.setProperty(
