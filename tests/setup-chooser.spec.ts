@@ -128,3 +128,20 @@ test('supported native select pickers use Wave surfaces and keep keyboard select
   await page.keyboard.press('Enter');
   await expect(theme).toHaveValue('light');
 });
+
+test('welcome animations respect reduced motion and setup remains navigable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Welcome to Wave' })).toBeVisible();
+  await expect(page.locator('.welcome-visual')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.welcome-wave path').first()).toHaveCSS('animation-name', 'none');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await expect(page.getByLabel('Theme')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('switch', { name: 'Find lyrics automatically' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+});

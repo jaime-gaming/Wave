@@ -228,22 +228,23 @@ test('mix uses silence-safe cue points and animates artwork palette over real tw
     )
     .toBe(2);
   await expect(page.locator('html')).toHaveAttribute('data-palette-transition', 'mix');
+  // Graph-routed decks keep element.volume at the master level; their actual
+  // crossfade gains are verified by the MixAudio/MixGraph unit tests.
   const data = await page.evaluate(() => {
     const all = (window as unknown as { __mixAudio: HTMLAudioElement[] }).__mixAudio.filter(
       (a) => !a.paused,
     );
     return {
       incoming: Math.min(...all.map((a) => a.currentTime)),
-      power: all.reduce((sum, a) => sum + a.volume ** 2, 0),
     };
   });
   expect(data.incoming).toBeGreaterThanOrEqual(1.8);
-  expect(data.power).toBeCloseTo(1, 3);
   const hue = await page.locator('html').evaluate((el) => el.style.getPropertyValue('--wave-hue'));
   await expect
     .poll(() => page.locator('html').evaluate((el) => el.style.getPropertyValue('--wave-hue')))
     .not.toBe(hue);
-  await expect(page.locator('.stage-aura i')).toHaveCount(3);
+  await expect(page.locator('.stage-aura i')).toHaveCount(4);
+  await expect(page.locator('.stage-aura .music-lighting__presence')).toHaveCount(1);
   await expect(page.locator('.stage-aura svg')).toHaveCount(0);
   expect(
     await page
@@ -408,4 +409,75 @@ test('dragging a queue song to the edge scrolls a long queue', async ({ page }) 
   await page.mouse.move(source.x + source.width / 2, bounds.y + bounds.height - 8, { steps: 20 });
   await expect.poll(() => list.evaluate((element) => element.scrollTop)).toBeGreaterThan(20);
   await page.mouse.up();
+});
+
+test('expanded rail is a half-screen navigation and a vertical compact player', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 900 });
+  await setup(page);
+  const edge = page.getByRole('button', { name: 'Widen sidebar' });
+  await edge.hover();
+  await expect
+    .poll(() => edge.evaluate((el) => Number(getComputedStyle(el, '::after').opacity)))
+    .toBeGreaterThan(0.5);
+  await edge.click();
+  const rail = page.locator('.navigation-shell');
+  await expect.poll(async () => (await rail.boundingBox())!.width).toBeCloseTo(480, 0);
+  const cover = await page.locator('.compact-cover-open').boundingBox();
+  const title = await page.locator('.compact-title-open').boundingBox();
+  const controls = await page.locator('.compact-transport').boundingBox();
+  expect(cover!.x).toBeGreaterThanOrEqual(480);
+  expect(cover!.width).toBeGreaterThan(200);
+  expect(title!.y).toBeGreaterThanOrEqual(cover!.y + cover!.height - 1);
+  expect(controls!.y).toBeGreaterThan(title!.y + title!.height);
+  await expect(page.getByRole('dialog', { name: 'Now playing' })).not.toBeVisible();
+  for (const width of [720, 1098]) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect.poll(async () => (await rail.boundingBox())!.width).toBeCloseTo(width / 2, 0);
+    expect((await page.locator('.compact-cover-open').boundingBox())!.x).toBeGreaterThanOrEqual(
+      width / 2,
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
+  await page.getByRole('button', { name: 'Browse albums' }).click();
+  await expect(page.locator('.workspace')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Widen sidebar' })).toBeVisible();
+});
+
+test('AutoPlay does not interrupt the mix into the final queued song', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('wave-autoplay', 'true'));
+  await setup(page, { mix: true });
+  await page.getByRole('button', { name: 'Next track', exact: true }).first().click();
+  await expect(page.locator('.player-bar')).toHaveAttribute('data-track-id', /.+/);
+  await expect(page.locator('.compact-title-open strong')).toHaveText('B');
+  await page.evaluate(() => {
+    const active = (window as unknown as { __mixAudio: HTMLAudioElement[] }).__mixAudio.find(
+      (a) => !a.paused,
+    )!;
+    active.currentTime = 17.4;
+    active.dispatchEvent(new Event('timeupdate'));
+  });
+  await expect(page.locator('.compact-title-open strong')).toHaveText('C');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { __mixAudio: HTMLAudioElement[] }).__mixAudio.filter(
+            (a) => !a.paused,
+          ).length,
+      ),
+    )
+    .toBe(2);
+  await page.waitForTimeout(600);
+  expect(
+    await page.evaluate(
+      () =>
+        (window as unknown as { __mixAudio: HTMLAudioElement[] }).__mixAudio.filter(
+          (a) => !a.paused,
+        ).length,
+    ),
+  ).toBe(2);
 });

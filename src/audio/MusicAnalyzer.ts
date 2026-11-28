@@ -17,6 +17,7 @@ export class MusicAnalyzer {
       this.context = new AudioContext({ latencyHint: 'playback' });
       this.analyser = this.context.createAnalyser();
       this.analyser.fftSize = this.samples.length;
+      this.analyser.smoothingTimeConstant = 0.55;
       this.source = this.context.createMediaStreamSource(this.stream);
       this.source.connect(this.analyser);
 

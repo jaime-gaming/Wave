@@ -1070,10 +1070,19 @@ function WaveApp({
             wideRail={wideRail}
             onToggleRail={() => setWideRail((wide) => !wide)}
             page={page}
-            onPage={changePage}
-            onSettings={() => openSettings()}
+            onPage={(next) => {
+              setWideRail(false);
+              changePage(next);
+            }}
+            onSettings={() => {
+              setWideRail(false);
+              openSettings();
+            }}
             view={view}
-            onView={browse}
+            onView={(next) => {
+              setWideRail(false);
+              browse(next);
+            }}
             counts={{
               albums: albums.length,
               artists: artists.length,

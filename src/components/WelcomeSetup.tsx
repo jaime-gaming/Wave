@@ -122,7 +122,21 @@ export function WelcomeSetup({
         transition={animation.reveal}
       >
         <div className="welcome-glow" aria-hidden="true" />
+        <div className="welcome-ambient" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
         <div className="welcome-visual" aria-hidden="true">
+          <svg
+            className="welcome-wave"
+            viewBox="0 0 600 180"
+            fill="none"
+            preserveAspectRatio="none"
+          >
+            <path d="M0 90 C65 90 65 30 130 30 S195 150 260 150 S325 45 390 45 S465 130 530 95 S580 65 600 65" />
+            <path d="M0 110 C75 110 75 65 145 65 S210 130 275 130 S340 70 405 70 S465 105 530 85 S580 80 600 80" />
+          </svg>
           <motion.div
             className="welcome-orbit welcome-orbit-outer"
             animate={animation.enabled ? { rotate: step * 32, scale: 1 } : { rotate: 0, scale: 1 }}
@@ -190,9 +204,13 @@ export function WelcomeSetup({
                 className="welcome-step"
                 custom={direction}
                 variants={{
-                  enter: (d: number) => ({ opacity: 0, y: animation.enabled ? d * 14 : 0 }),
-                  center: { opacity: 1, y: 0 },
-                  exit: (d: number) => ({ opacity: 0, y: animation.enabled ? d * -8 : 0 }),
+                  enter: (d: number) => ({
+                    opacity: 0,
+                    x: animation.enabled ? d * 28 : 0,
+                    y: animation.enabled ? 10 : 0,
+                  }),
+                  center: { opacity: 1, x: 0, y: 0 },
+                  exit: (d: number) => ({ opacity: 0, x: animation.enabled ? d * -18 : 0, y: 0 }),
                 }}
                 initial="enter"
                 animate="center"
@@ -238,7 +256,6 @@ export function WelcomeSetup({
                 )}
                 {step === 1 && (
                   <>
-                    <p>{t('Choose what feels right. You can change this later in Settings.')}</p>
                     <label className="welcome-name">
                       <span>{t('Your name')}</span>
                       <input
@@ -249,9 +266,6 @@ export function WelcomeSetup({
                         placeholder={t('Your name')}
                       />
                     </label>
-                    <p className="welcome-hint">
-                      {t('Optional. Your name stays on this device and you can change it later.')}
-                    </p>
                     <div className="welcome-options">
                       <label className="welcome-row">
                         <span>{t('Language')}</span>
@@ -298,7 +312,6 @@ export function WelcomeSetup({
                 )}
                 {step === 2 && (
                   <>
-                    <p>{t('Make songs sound more even when you listen.')}</p>
                     <div className="welcome-demo">
                       <button
                         className="tonal-button"

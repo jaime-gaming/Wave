@@ -19,6 +19,8 @@ export function useMusicEnergy(player: ReturnType<typeof usePlayer>) {
       root.style.setProperty('--music-energy', '0');
       root.style.setProperty('--music-pulse', '0');
       root.dataset.musicActive = 'false';
+      for (const band of ['bass', 'body', 'air', 'presence'])
+        root.style.setProperty(`--music-${band}`, '0');
       return;
     }
     let stopped = false,
@@ -30,8 +32,8 @@ export function useMusicEnergy(player: ReturnType<typeof usePlayer>) {
       last = 0,
       triedAt = -Infinity,
       attempts = 0;
-    const bands = { bass: 0, body: 0, air: 0 },
-      phases = { bass: 0, body: 1.7, air: 3.4 };
+    const bands = { bass: 0, body: 0, air: 0, presence: 0 },
+      phases = { bass: 0, body: 1.7, air: 3.4, presence: 4.8 };
 
     const written = new Map<string, string>();
     const write = (name: string, value: string) => {
@@ -53,7 +55,8 @@ export function useMusicEnergy(player: ReturnType<typeof usePlayer>) {
       root.style.setProperty('--music-energy', '0');
       root.style.setProperty('--music-pulse', '0');
       root.dataset.musicActive = 'false';
-      for (const band of ['bass', 'body', 'air']) root.style.setProperty(`--music-${band}`, '0');
+      for (const band of ['bass', 'body', 'air', 'presence'])
+        root.style.setProperty(`--music-${band}`, '0');
       delete root.dataset.musicAnalysis;
       written.clear();
     };
@@ -113,9 +116,9 @@ export function useMusicEnergy(player: ReturnType<typeof usePlayer>) {
         if (root.dataset.musicAnalysis !== analysisState)
           root.dataset.musicAnalysis = analysisState;
         const measured = blob && canRead ? live?.readBands() : undefined;
-        for (const band of ['bass', 'body', 'air'] as const) {
+        for (const band of ['bass', 'body', 'air', 'presence'] as const) {
           const target = measured
-            ? Math.min(1, Math.pow(measured[band] * current.volume, 0.48) * 1.62)
+            ? Math.pow(measured[band] * current.volume, 0.65)
             : !blob
               ? Math.max(
                   0,
@@ -131,9 +134,8 @@ export function useMusicEnergy(player: ReturnType<typeof usePlayer>) {
                 )
               : energy;
 
-          const attack = band === 'bass' ? 0.18 : band === 'body' ? 0.15 : 0.13;
-          const release = band === 'bass' ? 0.055 : 0.045;
-          bands[band] += (target - bands[band]) * (target > bands[band] ? attack : release);
+          const rate = target > bands[band] ? (band === 'bass' ? 9 : 6) : 2.2;
+          bands[band] += (target - bands[band]) * (1 - Math.exp(-rate * delta));
           if (energy > 0.001 && bands[band] > 0.006)
             phases[band] +=
               delta *

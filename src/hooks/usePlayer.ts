@@ -395,7 +395,9 @@ export function usePlayer(
         } else if (!extend(true)) dispatch({ type: 'ended' });
       },
       tick: () => {
-        extend();
+        // Continuation replaces the consumed queue. Wait until the outgoing deck has
+        // finished fading, or removing its entry cancels the mix into the last song.
+        if (!player.transitioning) extend();
         const latest = stateRef.current;
         const repeatRow = context.current.trackById.get(latest.queue[latest.index]);
         const repeatPlayable = resolvePlayable(repeatRow, context.current.tracks);
