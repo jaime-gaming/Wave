@@ -3847,7 +3847,9 @@ section.settings-page {
     clip-path: circle(0 at var(--palette-origin-x, 50%) var(--palette-origin-y, 100%));
   }
   to {
-    clip-path: circle(160vmax at var(--palette-origin-x, 50%) var(--palette-origin-y, 100%));
+    clip-path: circle(
+      var(--palette-radius, 160vmax) at var(--palette-origin-x, 50%) var(--palette-origin-y, 100%)
+    );
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -11037,4 +11039,118 @@ button:hover .wave-glyph--volume .glyph-wave-outer {
       stroke-dashoffset: 0;
     }
   }
+}
+
+/* The first-run Mix demonstration is visual and never starts playback. */
+.welcome-demo {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0;
+}
+.welcome-demo button {
+  white-space: nowrap;
+}
+.welcome-demo-bars {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 5px;
+  height: 5px;
+}
+.welcome-demo-bars i {
+  flex: 1;
+  border-radius: 8px;
+  background: var(--primary);
+  opacity: 0.65;
+}
+.welcome-demo-bars.is-animated i:first-child {
+  animation: welcome-mix-out 3s ease-in-out infinite;
+}
+.welcome-demo-bars.is-animated i:last-child {
+  animation: welcome-mix-in 3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-demo-bars.is-animated i {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .welcome-demo-bars.is-animated i {
+  animation: none;
+}
+.welcome-demo span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.welcome-preview-mix {
+  display: flex;
+  height: 5px;
+  gap: 3px;
+  margin: 9px 0;
+}
+.welcome-preview-mix span {
+  flex: 1;
+  border-radius: 8px;
+  background: var(--primary);
+  opacity: 0.25;
+  transform-origin: center;
+}
+.welcome-preview-mix.is-demonstrating span:first-child {
+  animation: welcome-mix-out 3s ease-in-out infinite;
+}
+.welcome-preview-mix.is-demonstrating span:last-child {
+  animation: welcome-mix-in 3s ease-in-out infinite;
+}
+.welcome-preview-levels.is-demonstrating i {
+  animation: welcome-level 1s ease-in-out infinite alternate;
+}
+.welcome-preview-levels.is-demonstrating i:nth-child(even) {
+  animation-delay: -0.5s;
+}
+@keyframes welcome-mix-out {
+  0%,
+  15% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  85%,
+  100% {
+    opacity: 0.18;
+    transform: scaleX(0.35);
+  }
+}
+@keyframes welcome-mix-in {
+  0%,
+  15% {
+    opacity: 0.18;
+    transform: scaleX(0.35);
+  }
+  85%,
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+@keyframes welcome-level {
+  from {
+    transform: scaleY(0.55);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-preview-mix.is-demonstrating span,
+  .welcome-preview-levels.is-demonstrating i {
+    animation: none;
+  }
+}
+:root[data-motion='reduced'] .welcome-preview-mix.is-demonstrating span,
+:root[data-motion='reduced'] .welcome-preview-levels.is-demonstrating i {
+  animation: none;
+}
+
+.welcome-preview-mix.is-preview span {
+  opacity: 0.75;
 }

@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
+import type { CSSProperties } from 'react';
 import { MixVisual } from './MixVisual';
 import { MixCueLabel, MixCueVisual } from './MixCueVisual';
 import { Artwork } from './Artwork';
@@ -46,7 +47,7 @@ export function IdleStage({
   const hasLyrics = !!track.lyrics?.lines.length;
   const progress = duration > 0 ? clamp01(time / duration) : 0;
   const remaining = Math.max(0, duration - time);
-  const label = t('Now playing');
+  const label = t(playing ? 'Now playing' : 'Paused');
 
   return (
     <motion.div
@@ -65,16 +66,22 @@ export function IdleStage({
       </div>
 
       <div className="immersive-art idle-art">
-        <div className="immersive-cover immersive-cover-frame idle-sleeve">
-          {blend ? (
-            <MixVisual blend={blend} artworkClassName="immersive-cover-art" />
-          ) : pending ? (
-            <MixCueVisual cue={pending} artworkClassName="immersive-cover-art" />
-          ) : (
-            <Artwork track={track} className="immersive-cover-art" />
-          )}
+        <div className="idle-cover-wrap">
+          <div
+            className="idle-cover-ring"
+            aria-hidden="true"
+            style={{ '--idle-progress': `${progress * 100}%` } as CSSProperties}
+          />
+          <div className="immersive-cover immersive-cover-frame idle-sleeve">
+            {blend ? (
+              <MixVisual blend={blend} artworkClassName="immersive-cover-art" />
+            ) : pending ? (
+              <MixCueVisual cue={pending} artworkClassName="immersive-cover-art" />
+            ) : (
+              <Artwork track={track} className="immersive-cover-art" />
+            )}
+          </div>
         </div>
-
         <div className="immersive-credit idle-credit">
           <p className="idle-eyebrow">{label}</p>
           <h2>{track.title}</h2>

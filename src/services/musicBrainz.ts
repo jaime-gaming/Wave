@@ -78,7 +78,18 @@ export async function searchMusicBrainz(
   const now = Date.now();
   const wait = Math.max(0, nextRequestAt - now);
   nextRequestAt = Math.max(now, nextRequestAt) + 1100;
-  if (wait) await new Promise<void>((resolve) => setTimeout(resolve, wait));
+  if (wait) {
+    await new Promise<void>((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', done);
+        resolve();
+      };
+      const timer = setTimeout(done, wait);
+      signal?.addEventListener('abort', done, { once: true });
+      if (signal?.aborted) done();
+    });
+  }
   if (signal?.aborted) return [];
   const controller = new AbortController();
   const abort = () => controller.abort();

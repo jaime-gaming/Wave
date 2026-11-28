@@ -155,3 +155,37 @@ it('shows the current step and a truthful summary of choices', async () => {
   expect(summary).toHaveTextContent('Fix volume: Off');
   expect(summary).toHaveTextContent('Try more lyrics sources: On');
 });
+
+it('offers an interactive silent Mix demonstration without changing settings', async () => {
+  const options = props();
+  const user = userEvent.setup();
+  const view = render(<WelcomeSetup {...options} />);
+  await user.click(screen.getByRole('button', { name: 'Get started' }));
+  for (let i = 0; i < 2; i++)
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+  const button = await screen.findByRole('button', { name: 'Preview a Mix' });
+  await user.click(button);
+  expect(screen.getByRole('button', { name: 'Stop Mix preview' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await waitFor(() =>
+    expect(view.container.querySelector('.welcome-preview-mix')).toHaveClass('is-demonstrating'),
+  );
+  expect(options.onMixEnabled).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
+  await user.click(await screen.findByRole('button', { name: 'Back' }));
+  expect(await screen.findByRole('button', { name: 'Preview a Mix' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+});
+it('lets a listener go directly to importing music', async () => {
+  const options = props();
+  const user = userEvent.setup();
+  render(<WelcomeSetup {...options} />);
+  await user.click(screen.getByRole('button', { name: 'Add music now' }));
+  await user.click(await screen.findByRole('button', { name: 'Add my music' }));
+  expect(options.onAdd).toHaveBeenCalledOnce();
+  expect(options.onFinish).not.toHaveBeenCalled();
+});

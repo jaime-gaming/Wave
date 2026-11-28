@@ -212,3 +212,33 @@ it('prioritizes a song matching both artist and title over incidental file-name 
     ['intended', 'incidental'],
   );
 });
+
+it('finds a meaningful phrase in saved lyrics after metadata matches, without searching short fragments', () => {
+  const song = makeTrack({
+    id: 'lyrics',
+    title: 'The Journey',
+    lyrics: {
+      raw: 'placeholder',
+      source: 'local',
+      offsetMs: 0,
+      lines: [{ text: 'La ciudad duerme bajo la luz' }, { text: 'Hasta mañana' }],
+    },
+  });
+  const title = makeTrack({ id: 'title', title: 'Ciudad duerme bajo', artist: 'Wave' });
+  expect(rankTracks([song, title], 'CIUDAD duerme bajo').map((track) => track.id)).toEqual([
+    'title',
+    'lyrics',
+  ]);
+  expect(rankMatch(song, 'ciudad')).toBeNull();
+  expect(rankMatch(song, 'luz hasta mañana')).toBe('lyrics');
+  expect(rankMatch({ ...song, lyrics: undefined }, 'ciudad duerme bajo')).toBeNull();
+  expect(
+    rankMatch(
+      {
+        ...song,
+        lyrics: { ...song.lyrics!, lines: [{ text: 'Otra frase completamente distinta' }] },
+      },
+      'ciudad duerme bajo',
+    ),
+  ).toBeNull();
+});

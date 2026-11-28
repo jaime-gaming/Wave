@@ -3,8 +3,16 @@ import { motion, useIsPresent } from 'motion/react';
 import { Artwork } from './Artwork';
 import type { Track } from '../domain/types';
 
-type Box = { left: number; top: number; width: number; height: number };
-function validMorphBox(box: Box): boolean {
+type Box = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  radius: number;
+  filter: string;
+  shadow: string;
+};
+function validMorphBox(box: Pick<Box, 'left' | 'top' | 'width' | 'height'>): boolean {
   return (
     [box.left, box.top, box.width, box.height].every(Number.isFinite) &&
     box.width > 0 &&
@@ -32,16 +40,44 @@ export function PlayerMorphArtwork({
     let dialog: HTMLDialogElement | null = null;
     let observer: ResizeObserver | undefined;
     const measure = () => {
-      const mini = sourceBar?.querySelector('.compact-cover-open')?.getBoundingClientRect();
-      const full = dialog?.querySelector('.stage-cover')?.getBoundingClientRect();
-      if (!mini || !full || !validMorphBox(mini) || !validMorphBox(full)) return false;
-      const box = ({ left, top, width, height }: Box) => ({ left, top, width, height });
-      const next = { mini: box(mini), full: box(full) };
+      const miniElement = sourceBar?.querySelector<HTMLElement>('.compact-cover-open');
+      const fullElement = dialog?.querySelector<HTMLElement>('.stage-cover');
+      const mini = miniElement?.getBoundingClientRect();
+      const full = fullElement?.getBoundingClientRect();
+      if (
+        !mini ||
+        !full ||
+        !miniElement ||
+        !fullElement ||
+        !validMorphBox(mini) ||
+        !validMorphBox(full)
+      )
+        return false;
+      const box = (rect: DOMRect, element: HTMLElement, fallbackRadius: number): Box => {
+        const style = getComputedStyle(element);
+        const radius = Number.parseFloat(style.borderTopLeftRadius);
+        const artwork = element.querySelector('.artwork');
+        const filter = artwork ? getComputedStyle(artwork).filter : 'none';
+        return {
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height,
+          radius: Number.isFinite(radius)
+            ? style.borderTopLeftRadius.endsWith('%')
+              ? (radius * Math.min(rect.width, rect.height)) / 100
+              : radius
+            : fallbackRadius,
+          filter: filter && filter !== 'none' ? filter : 'brightness(1)',
+          shadow: style.boxShadow,
+        };
+      };
+      const next = { mini: box(mini, miniElement, 12), full: box(full, fullElement, 30) };
       setBounds((previous) => {
         if (
           previous &&
           (['mini', 'full'] as const).every((key) =>
-            (['left', 'top', 'width', 'height'] as const).every(
+            (['left', 'top', 'width', 'height', 'radius', 'filter', 'shadow'] as const).every(
               (field) => previous[key][field] === next[key][field],
             ),
           )
@@ -89,8 +125,8 @@ export function PlayerMorphArtwork({
         top: bounds.mini.top,
         width: bounds.mini.width,
         height: bounds.mini.height,
-        borderRadius: 12,
-        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
+        borderRadius: bounds.mini.radius,
+        filter: bounds.mini.filter,
         opacity: 1,
       }}
 
@@ -101,8 +137,8 @@ export function PlayerMorphArtwork({
               top: bounds.full.top,
               width: bounds.full.width,
               height: bounds.full.height,
-              borderRadius: 30,
-              boxShadow: '0 20px 64px rgba(0, 0, 0, 0.28)',
+              borderRadius: bounds.full.radius,
+              filter: bounds.full.filter,
               opacity: 1,
             }
           : {
@@ -110,8 +146,8 @@ export function PlayerMorphArtwork({
               top: bounds.mini.top,
               width: bounds.mini.width,
               height: bounds.mini.height,
-              borderRadius: 12,
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
+              borderRadius: bounds.mini.radius,
+              filter: bounds.mini.filter,
               opacity: 1,
             }
       }
@@ -129,6 +165,20 @@ export function PlayerMorphArtwork({
       }}
     >
       <Artwork track={track} />
+      <motion.span
+        className="player-morph-shadow"
+        style={{ boxShadow: bounds.mini.shadow }}
+        initial={{ opacity: 1 }}
+        animate={{ opacity: present ? 0 : 1 }}
+        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+      />
+      <motion.span
+        className="player-morph-shadow"
+        style={{ boxShadow: bounds.full.shadow }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: present ? 1 : 0 }}
+        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+      />
     </motion.div>
   );
 }

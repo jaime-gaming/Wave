@@ -1,5 +1,5 @@
 import { AudioTrimEditor } from './AudioTrimEditor';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RotateCcw, Save, Search, SlidersHorizontal, AudioLines } from './Glyphs';
 import { formatTime, type Track, type TrackMetadata } from '../domain/types';
 import { catalogueQuery, scoreRelease, type CatalogueRelease } from '../domain/catalogue';
@@ -53,6 +53,8 @@ export function TrackEditor({
   const [matchingOpen, setMatchingOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState(() => catalogueQuery(track));
   const [searching, setSearching] = useState(false);
+  const catalogueRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => catalogueRequest.current?.abort(), []);
   const [matches, setMatches] = useState<Array<{ release: CatalogueRelease; score: number }>>([]);
   const [searchNote, setSearchNote] = useState('');
   const [applyingCover, setApplyingCover] = useState(false);
@@ -67,7 +69,10 @@ export function TrackEditor({
   const runCatalogueSearch = async (termOverride?: string) => {
     const query = (termOverride ?? searchTerm).trim();
     if (!query || searching) return;
+    const controller = new AbortController();
+    catalogueRequest.current = controller;
     setSearching(true);
+    setMatches([]);
     setSearchNote('');
     const previewTrack: Track = {
       ...track,
@@ -75,28 +80,36 @@ export function TrackEditor({
       artist: metadata.artist,
       album: metadata.album,
     };
-    const [apple, musicBrainz, deezer] = await Promise.all([
-      searchCatalogue(query, { country: preferredCountry() }),
-      searchMusicBrainz(query),
-      searchDeezer(query),
+    let results: CatalogueRelease[] = [];
+    const add = (releases: CatalogueRelease[]) => {
+      if (controller.signal.aborted) return;
+      results = [...results, ...releases];
+      setMatches(
+        results
+          .map((release) => ({ release, score: scoreRelease(previewTrack, release) }))
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 9),
+      );
+    };
+    await Promise.allSettled([
+      searchCatalogue(query, { country: preferredCountry(), signal: controller.signal }).then(
+        (releases) =>
+          add(releases.map((release) => ({ ...release, provider: 'Apple Music' as const }))),
+      ),
+      searchMusicBrainz(query, controller.signal).then(add),
+      searchDeezer(query, controller.signal).then(add),
     ]);
-    const results: CatalogueRelease[] = [
-      ...apple.map((release) => ({ ...release, provider: 'Apple Music' as const })),
-      ...musicBrainz,
-      ...deezer,
-    ];
-    const ranked = results
-      .map((release) => ({ release, score: scoreRelease(previewTrack, release) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 9);
-    setMatches(ranked);
-    if (!ranked.length) {
+    if (controller.signal.aborted) return;
+    catalogueRequest.current = null;
+    if (!results.length)
       setSearchNote(t('No matching releases found. Try adjusting the artist or title.'));
-    }
     setSearching(false);
   };
 
   const applyMatch = async (release: CatalogueRelease) => {
+    catalogueRequest.current?.abort();
+    catalogueRequest.current = null;
+    setSearching(false);
     setMetadata((current) => ({
       ...current,
       title: release.title || current.title,
@@ -124,7 +137,10 @@ export function TrackEditor({
       closeDisabled={busy}
       className="editor-modal"
       onClose={() => {
-        if (!busy) onClose();
+        if (!busy) {
+          catalogueRequest.current?.abort();
+          onClose();
+        }
       }}
     >
       {!trimming && (
@@ -190,6 +206,11 @@ export function TrackEditor({
                   onClick={() => {
                     const nextOpen = !matchingOpen;
                     setMatchingOpen(nextOpen);
+                    if (!nextOpen) {
+                      catalogueRequest.current?.abort();
+                      catalogueRequest.current = null;
+                      setSearching(false);
+                    }
                     if (nextOpen && !matches.length) {
                       const nextTerm = catalogueQuery({
                         ...track,
@@ -233,7 +254,25 @@ export function TrackEditor({
                         {searching ? t('Searching…') : t('Search')}
                       </button>
                     </div>
-                    {searchNote && <p className="metadata-matcher-note">{searchNote}</p>}
+                    {searching && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => {
+                          catalogueRequest.current?.abort();
+                          catalogueRequest.current = null;
+                          setSearching(false);
+                          setSearchNote(t('Search canceled. Results already found are kept.'));
+                        }}
+                      >
+                        {t('Cancel search')}
+                      </button>
+                    )}
+                    {searchNote && (
+                      <p className="metadata-matcher-note" role="status">
+                        {searchNote}
+                      </p>
+                    )}
                     {!!matches.length && (
                       <div className="metadata-matcher-list">
                         {matches.map(({ release, score }, index) => {

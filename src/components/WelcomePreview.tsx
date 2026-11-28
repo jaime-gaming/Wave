@@ -13,6 +13,7 @@ export function WelcomePreview({
   largeText,
   volumeFix,
   mixEnabled = false,
+  mixPreview = false,
   automaticLyrics,
   wordSources,
   tracks = [],
@@ -23,6 +24,7 @@ export function WelcomePreview({
   largeText: boolean;
   volumeFix: boolean;
   mixEnabled?: boolean;
+  mixPreview?: boolean;
   automaticLyrics: boolean;
   wordSources: boolean;
   tracks?: Track[];
@@ -92,7 +94,9 @@ export function WelcomePreview({
             <>
               <p>{t('Your sound')}</p>
               <strong>{t('Fix volume')}</strong>
-              <div className="welcome-preview-levels">
+              <div
+                className={`welcome-preview-levels${mixPreview && animation.enabled ? ' is-demonstrating' : mixPreview ? ' is-preview' : ''}`}
+              >
                 <i />
                 <i />
                 <i />
@@ -100,6 +104,11 @@ export function WelcomePreview({
                 <i />
                 <i />
                 <i />
+              </div>
+              <div
+                className={`welcome-preview-mix${mixPreview && animation.enabled ? ' is-demonstrating' : mixPreview ? ' is-preview' : ''}`}
+              >
+                <span /> <span />
               </div>
               <div className="welcome-preview-row">
                 <span>{t('Mix')}</span>

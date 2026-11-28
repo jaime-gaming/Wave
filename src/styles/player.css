@@ -2473,9 +2473,14 @@
 .player-morph-art {
   position: fixed;
   z-index: 10;
-  overflow: hidden;
+  overflow: visible;
   pointer-events: none;
-  box-shadow: 0 14px 48px #0003;
+}
+.player-morph-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
 }
 .player-morph-art .artwork {
   width: 100%;
@@ -2536,11 +2541,13 @@
 .player-morph-control--seek {
   padding: 0 6px;
 }
-.player-morph-control--play svg,
-.player-morph-control--previous svg,
-.player-morph-control--next svg {
-  width: 55%;
-  height: 55%;
+.player-morph-icon {
+  display: grid;
+  place-items: center;
+}
+.player-morph-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .player-modal > .modal-heading,
@@ -2582,12 +2589,6 @@
 .player-modal.player-controls-morph-ready.morph-has-volume[inert] .stage-volume button {
   opacity: 0;
   pointer-events: none;
-}
-.player-morph-control--shuffle svg,
-.player-morph-control--repeat svg,
-.player-morph-control--volume svg {
-  width: 55%;
-  height: 55%;
 }
 
 @keyframes stage-details-arrive {

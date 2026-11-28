@@ -69,3 +69,14 @@ describe('IdleStage — the Wave 3.0 listening room', () => {
     expect(container.querySelector('.idle-time__remaining')).toBeNull();
   });
 });
+
+it('shows a real progress ring and a paused state without adding controls', () => {
+  const { container } = stage({ playing: false, time: 15, duration: 60 });
+  expect(screen.getByText('Paused')).toBeInTheDocument();
+  expect(
+    container
+      .querySelector<HTMLElement>('.idle-cover-ring')
+      ?.style.getPropertyValue('--idle-progress'),
+  ).toBe('25%');
+  expect(container.querySelectorAll('button')).toHaveLength(0);
+});

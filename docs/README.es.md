@@ -39,6 +39,8 @@ música automáticamente. Las funciones no son idénticas: consulta la [comparat
 ## Qué puedes hacer
 
 - Organizar canciones, álbumes, artistas, favoritos y listas; crear mezclas diarias y explorar Remix.
+- Buscar en la web nombres, géneros, años o una frase de las letras guardadas, sin enviar la
+  consulta a un servicio externo. Las coincidencias por letra aparecen después de los metadatos.
 - Importar letras LRC y seguirlas mientras suena la música. Las búsquedas en línea son opcionales
   y envían datos de la canción al proveedor elegido.
 - En la web, buscar o añadir enlaces públicos de YouTube y reproducirlos en su reproductor
