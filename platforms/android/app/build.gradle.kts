@@ -16,10 +16,7 @@ android {
     }
     buildTypes {
         getByName("release") {
-            // Shrink release code and resources; debug remains unminified for tests.
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            isMinifyEnabled = false
             val releaseSigning = signingConfigs.getByName("release")
             if (releaseSigning.storeFile != null) {
                 signingConfig = releaseSigning

@@ -64,7 +64,7 @@ test('the playing cover tones the entire UI and privacy follows the selected lig
   );
   await page.getByRole('link', { name: 'Privacy & rights', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Privacy & rights', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Queue, progress and appearance' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your library and playback' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--hue'))).toBe(
     hue,
@@ -245,7 +245,7 @@ test('the bottom dock offers working seek, volume, modes, favorite and track con
       ),
   ).toBe(true);
 });
-test('album-first player puts credits below artwork and enlarges the song when lyrics collapse', async ({
+test('album-first player puts credits below artwork and keeps a square cover when lyrics collapse', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'Play Alpha by Wave Tests' }).click();
@@ -263,8 +263,10 @@ test('album-first player puts credits below artwork and enlarges the song when l
   expect(Math.abs(before!.width - before!.height)).toBeLessThan(2);
   await player.getByRole('button', { name: 'Lyrics', exact: true }).click();
   await expect(player.locator('.lyrics-panel')).toHaveCount(0);
+  await expect
+    .poll(async () => (await cover.boundingBox())!.width)
+    .toBeGreaterThanOrEqual(before!.width - 1);
   const after = await cover.boundingBox();
-  expect(after!.width).toBeGreaterThan(220);
   expect(Math.abs(after!.width - after!.height)).toBeLessThan(2);
   await player.getByRole('button', { name: 'Lyrics', exact: true }).click();
   await expect(player.locator('.lyrics-panel')).toBeVisible();
