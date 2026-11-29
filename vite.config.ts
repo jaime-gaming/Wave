@@ -1,11 +1,34 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import type { ViteDevServer, PreviewServer } from 'vite';
 import playlistWorker from './src/worker/index.ts';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+
+function installDocsRoutes(server: ViteDevServer | PreviewServer) {
+  server.middlewares.use((req, res, next) => {
+    const base = server.config.base;
+    const path = (req.url ?? '').split('?')[0];
+    const relative = path.startsWith(base) ? path.slice(base.length) : '';
+    const match = relative.match(/^docs(?:\/(es|guide|guia|privacy))?(\/)?$/);
+    if (match) {
+      if (!match[2]) {
+        res.statusCode = 308;
+        res.setHeader(
+          'Location',
+          `${path}/${(req.url ?? '').includes('?') ? '?' + (req.url ?? '').split('?').slice(1).join('?') : ''}`,
+        );
+        res.end();
+        return;
+      }
+      req.url = `${base}docs/${match[1] ? match[1] + '/' : ''}index.html`;
+    }
+    next();
+  });
+}
 
 export default defineConfig({
   plugins: [
@@ -21,6 +44,11 @@ export default defineConfig({
           .update('\0')
           .update(html)
           .update(readFileSync(resolve(outDir, 'docs/index.html')))
+          .update(readFileSync(resolve(outDir, 'docs/es/index.html')))
+          .update(readFileSync(resolve(outDir, 'docs/guide/index.html')))
+          .update(readFileSync(resolve(outDir, 'docs/guia/index.html')))
+          .update(readFileSync(resolve(outDir, 'docs/privacy/index.html')))
+          .update(readFileSync(resolve(outDir, 'docs/docs.css')))
           .update(readFileSync(resolve(outDir, 'help.html')))
           .update(readFileSync(resolve(outDir, 'help-en.html')))
           .update(readFileSync(resolve(outDir, 'help.css')))
@@ -40,20 +68,11 @@ export default defineConfig({
     },
     {
       name: 'wave-local-playlist-api',
+      configurePreviewServer(server) {
+        installDocsRoutes(server);
+      },
       configureServer(server) {
-        // The development SPA fallback otherwise serves the player for this static directory.
-        server.middlewares.use((req, res, next) => {
-          const base = server.config.base;
-          const path = (req.url ?? '').split('?')[0];
-          if (path === `${base}docs`) {
-            res.statusCode = 308;
-            res.setHeader('Location', `${base}docs/`);
-            res.end();
-            return;
-          }
-          if (path === `${base}docs/`) req.url = `${base}docs/index.html`;
-          next();
-        });
+        installDocsRoutes(server);
         server.middlewares.use('/api', async (req, res) => {
           let body = '';
           for await (const chunk of req) {

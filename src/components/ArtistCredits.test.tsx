@@ -24,9 +24,11 @@ describe('artist credits', () => {
       <ArtistCredits artist="Tyler, the Creator, B" onArtist={onArtist} />,
     );
     expect(container.textContent).toBe('Tyler, the Creator, B');
-    const creator = screen.getAllByRole('button', { name: 'Open artist Tyler, the Creator' });
-    expect(creator.map((button) => button.textContent)).toEqual(['Tyler', 'the Creator']);
-    await userEvent.click(creator[1]);
+    const creator = screen.getByRole('button', { name: 'Open artist Tyler, the Creator' });
+    expect(creator).toHaveTextContent('Tyler, the Creator');
+    await userEvent.click(creator.querySelector('[data-artist-comma]')!);
+    expect(onArtist).not.toHaveBeenCalled();
+    await userEvent.click(creator);
     expect(onArtist).toHaveBeenCalledWith('Tyler, the Creator');
     expect(screen.getByRole('button', { name: 'Open artist B' })).toBeInTheDocument();
   });

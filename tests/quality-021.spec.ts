@@ -83,7 +83,7 @@ for (const viewport of [
   });
 }
 
-for (const width of [360, 1280]) {
+for (const width of [320, 360, 701, 768, 1024, 1280]) {
   test(`Remix highlights fit at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.evaluate(async () => {

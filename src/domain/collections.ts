@@ -56,7 +56,7 @@ export function artistCredits(artist: string): string[] {
   const protectedNames: string[] = [];
   let protectedValue = value;
   for (const name of [...COMMA_NAMES].sort((a, b) => b.length - a.length)) {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&').replace(/,\s+/gu, ',\\s*');
     protectedValue = protectedValue.replace(new RegExp(escaped, 'giu'), (match) => {
       protectedNames.push(match);
       return `\uE000${protectedNames.length - 1}\uE001`;

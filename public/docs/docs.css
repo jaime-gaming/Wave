@@ -1,0 +1,325 @@
+.docs-body {
+  max-width: 1260px;
+  padding: 32px clamp(20px, 5vw, 70px) 48px;
+  line-height: 1.5;
+}
+.docs-body a {
+  text-decoration: none;
+}
+.docs-body a:focus-visible {
+  outline-offset: 4px;
+}
+.docs-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.docs-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.docs-brand img {
+  width: 105px;
+  height: 30px;
+}
+.docs-languages {
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 4px;
+  gap: 2px;
+}
+.docs-languages a {
+  color: var(--muted);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.docs-languages [aria-current] {
+  background: color-mix(in srgb, var(--accent) 19%, var(--surface));
+  color: var(--ink);
+}
+.docs-back {
+  display: inline-block;
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 14px;
+  margin-top: 30px;
+}
+.docs-back:hover {
+  color: var(--ink);
+}
+.docs-heading {
+  padding: clamp(48px, 7vw, 84px) 0 24px;
+  max-width: 780px;
+}
+.docs-eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+.docs-heading h1 {
+  margin: 14px 0 18px;
+  font-size: clamp(38px, 6vw, 70px);
+  line-height: 1.08;
+}
+.docs-heading > p:last-child {
+  max-width: 58ch;
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 0;
+}
+.docs-notice {
+  margin: 4px 0 28px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  max-width: 75ch;
+}
+.docs-feature {
+  overflow: hidden;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(180px, 0.8fr);
+  min-height: 280px;
+  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--accent) 27%, var(--line));
+  color: var(--ink);
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--accent) 16%, var(--surface)),
+    var(--surface)
+  );
+}
+.docs-feature-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(26px, 4vw, 48px);
+}
+.docs-feature-label {
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  font-weight: 800;
+}
+.docs-feature-copy > strong {
+  font-size: clamp(26px, 3vw, 38px);
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.docs-feature-copy > span:nth-child(3) {
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.docs-feature-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 800;
+  font-size: 13px;
+}
+.docs-feature-action svg,
+.docs-card-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+.docs-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  overflow: hidden;
+}
+.docs-visual::before {
+  content: '';
+  position: absolute;
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  filter: blur(35px);
+}
+.docs-visual img {
+  position: relative;
+  z-index: 1;
+  width: clamp(70px, 11vw, 140px);
+}
+.docs-visual-ring {
+  position: absolute;
+  width: min(70%, 260px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--accent) 27%, transparent);
+}
+.docs-visual-ring-two {
+  width: min(92%, 340px);
+  opacity: 0.5;
+}
+.docs-body h2 {
+  margin: 52px 0 20px;
+  font-size: 22px;
+  letter-spacing: -0.025em;
+}
+.docs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.docs-card {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  min-height: 230px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.docs-card-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+.docs-card-icon svg {
+  width: 23px;
+  height: 23px;
+}
+.docs-card-copy {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.docs-card-copy strong {
+  font-size: 17px;
+}
+.docs-card-copy > span {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.docs-card-arrow {
+  color: var(--accent);
+  margin-top: auto;
+}
+.docs-card,
+.docs-feature {
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+@media (hover: hover) {
+  .docs-card:hover,
+  .docs-feature:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+  }
+}
+.docs-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  margin-top: 70px;
+  padding-top: 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.docs-footer span:first-child {
+  color: var(--ink);
+  font-weight: 800;
+}
+#content:focus {
+  outline: none;
+}
+@media (max-width: 720px) {
+  .docs-grid {
+    grid-template-columns: 1fr;
+  }
+  .docs-card {
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 18px;
+    gap: 16px;
+    align-items: center;
+  }
+  .docs-card-arrow {
+    margin: 0;
+  }
+}
+@media (max-width: 480px) {
+  .docs-body {
+    padding: 16px 16px 36px;
+  }
+  .docs-top {
+    gap: 8px;
+  }
+  .docs-brand img {
+    width: 82px;
+  }
+  .docs-languages a {
+    padding: 8px 10px;
+  }
+  .docs-feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .docs-feature-copy {
+    padding: 26px;
+  }
+  .docs-visual {
+    display: none;
+  }
+  .docs-body h2 {
+    margin-top: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-card,
+  .docs-feature {
+    transition: none;
+  }
+  .docs-card:hover,
+  .docs-feature:hover {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .docs-card,
+  .docs-feature,
+  .docs-languages {
+    border: 1px solid CanvasText;
+  }
+  .docs-feature-action {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+  }
+}

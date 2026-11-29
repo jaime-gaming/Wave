@@ -39,40 +39,58 @@ test('help pages stay available offline without replacing the app shell', async 
   await context.setOffline(true);
   await page.goto(`${base}/docs`);
   await expect(page).toHaveURL(/\/docs\/$/);
-  await expect(page.getByRole('heading', { name: 'Documentación de Wave' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Make yourself at home.' })).toBeVisible();
+  await page.goto(`${base}/docs/es`);
+  await expect(page.getByRole('heading', { name: 'Como en casa.' })).toBeVisible();
+  await page.goto(`${base}/docs/privacy`);
+  await expect(page.getByRole('heading', { name: 'Privacy & rights' })).toBeVisible();
+  await page.goto(`${base}/docs/guia`);
+  await expect(page.getByRole('heading', { name: 'Guía de Wave' })).toBeVisible();
   await page.goto(`${base}/help-en.html`);
   await expect(page.getByRole('heading', { name: 'Wave guide' })).toBeVisible();
   await page.goto(base);
   await expect(page.locator('#root')).toBeVisible();
 });
 
-test('settings provides a guide link and navigation announces the current section', async ({
+test('settings and About provide documentation without separate guide or privacy links', async ({
   page,
 }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page.locator('[data-page-announcement]')).toHaveText('Search');
   await page.goto('/Settings');
-  const link = page.getByRole('link', { name: 'Help and user guide' });
-  await expect(link).toHaveAttribute('href', '/help-en.html');
-  await link.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Wave guide' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Help and user guide' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Privacy & rights' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Documentation' })).toHaveAttribute('href', '/docs/');
+  await page.getByRole('button', { name: /About/ }).click();
+  await expect(page.getByRole('link', { name: 'Documentation' })).toHaveCount(2);
+  await page.locator('.settings-documentation').click();
+  await expect(page.getByRole('heading', { name: 'Make yourself at home.' })).toBeVisible();
 });
 
-test('documentation hub opens the guide and privacy page', async ({ page }) => {
-  await page.goto('/Settings');
-  await page.getByRole('link', { name: 'Documentation' }).click();
+test('documentation offers English first, Spanish, and clean addresses', async ({ page }) => {
+  await page.goto('/docs');
   await expect(page).toHaveURL(/\/docs\/$/);
-  await expect(page.getByRole('heading', { name: 'Documentación de Wave' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Saltar al contenido' })).toBeFocused();
-  await page.getByRole('link', { name: 'Guía de uso' }).click();
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main')).toBeFocused();
+  await page.getByRole('link', { name: 'Español' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.getByRole('heading', { name: 'Como en casa.' })).toBeVisible();
+  await page.getByRole('link', { name: /La guía de Wave/ }).click();
+  await expect(page).toHaveURL(/\/docs\/guia\/$/);
   await expect(page.getByRole('heading', { name: 'Guía de Wave' })).toBeVisible();
-  await page.goBack();
-  await page
-    .getByRole('navigation', { name: 'Documentación en español' })
-    .getByRole('link', { name: 'Privacy & rights' })
-    .click();
+  await page.goto('/docs/privacy');
+  await expect(page).toHaveURL(/\/docs\/privacy\/$/);
   await expect(page.getByRole('heading', { name: 'Privacy & rights' })).toBeVisible();
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto('/docs/');
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
+  }
 });
