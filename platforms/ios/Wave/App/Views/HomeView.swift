@@ -32,6 +32,10 @@ struct HomeView: View {
                     collectionOverview
 
                     if state.songs.isEmpty {
+                        Text(WaveTheme.loc("Wave does not come with songs. Add music from this device to get started."))
+                            .font(.subheadline)
+                            .foregroundStyle(WaveTheme.muted)
+                            .padding(.horizontal)
                         EmptyStateView(
                             title: WaveTheme.loc("No songs yet"),
                             actionTitle: WaveTheme.loc("Import music"),

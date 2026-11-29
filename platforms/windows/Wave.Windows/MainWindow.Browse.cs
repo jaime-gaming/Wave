@@ -161,6 +161,13 @@ public partial class MainWindow
             shortcuts.Children.Add(Shortcut(icon, count, Localization.T(label), destination, i == 0));
         }
         CollectionHeader.Children.Add(shortcuts);
+        if (tracks.Count == 0) {
+            var intro = Label(Localization.T("Wave does not come with songs. Add music from this device to get started."), 15);
+            intro.TextWrapping = TextWrapping.Wrap;
+            intro.Foreground = (Brush)Application.Current.Resources["MutedBrush"];
+            intro.Margin = new Thickness(4, 8, 4, 8);
+            CollectionHeader.Children.Add(intro);
+        }
 
         var daily = DailyGroups();
         if (importingFiles && tracks.Count >= 7 && daily.Count == 0)

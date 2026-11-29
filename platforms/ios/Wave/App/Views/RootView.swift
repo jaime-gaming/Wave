@@ -22,6 +22,7 @@ struct RootView: View {
     @EnvironmentObject private var state: WaveState
     @State private var importing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     private func tabButton(_ title: String, icon: String, tag: Int) -> some View {
         let selected = state.selectedTab == tag
@@ -43,13 +44,19 @@ struct RootView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
+    private var importBinding: Binding<Bool> {
+        Binding(get: { importing }, set: { value in
+            if !value || state.importProgress == nil { importing = value }
+        })
+    }
+
     var body: some View {
         GeometryReader { geometry in
             TabView(selection: $state.selectedTab) {
-                HomeView(importing: $importing)
+                HomeView(importing: importBinding)
                     .tabItem { Label(WaveTheme.loc("Home"), systemImage: "house.fill") }
                     .tag(0)
-                LibraryView(importing: $importing)
+                LibraryView(importing: importBinding)
                     .id(state.libraryNavigationID)
                     .tabItem { Label(WaveTheme.loc("Library"), systemImage: "music.note.list") }
                     .tag(1)
@@ -59,12 +66,27 @@ struct RootView: View {
                 RemixView()
                     .tabItem { Label(WaveTheme.loc("Remix"), systemImage: "chart.bar.fill") }
                     .tag(3)
-                SettingsView(importing: $importing)
+                SettingsView(importing: importBinding)
                     .tabItem { Label(WaveTheme.loc("Settings"), systemImage: "gearshape") }
                     .tag(4)
             }
             .toolbar(.hidden, for: .tabBar)
             .modifier(PlayerBarInset())
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let progress = state.importProgress {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(WaveTheme.loc("Adding music"))
+                            .font(.footnote.weight(.semibold))
+                        ProgressView(value: Double(progress.done), total: Double(max(1, progress.total)))
+                        Text("\(progress.done) / \(progress.total)").font(.caption)
+                    }
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(WaveTheme.surface)
+                    .accessibilityElement(children: .combine)
+                }
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack(spacing: 4) {
                     tabButton("Home", icon: "house.fill", tag: 0)
@@ -97,6 +119,17 @@ struct RootView: View {
             )) {
                 Button(WaveTheme.loc("Close")) { state.playbackError = nil }
             } message: { Text(state.playbackError ?? "") }
+            .alert(WaveTheme.loc("Adding music"), isPresented: Binding(
+                get: { state.importMessage != nil },
+                set: { if !$0 { state.importMessage = nil } }
+            )) {
+                Button(WaveTheme.loc("Close")) { state.importMessage = nil }
+            } message: {
+                Text(state.importMessage ?? "")
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { state.checkSleepTimer() }
+            }
             .fileImporter(
                 isPresented: $importing,
                 allowedContentTypes: [.audio],

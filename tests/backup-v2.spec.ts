@@ -15,12 +15,12 @@ test('encrypted backup verifies the original device, rejects wrong passwords and
   await expect(page.getByRole('status')).toContainText('1 track added');
   await page.goto('/Settings/Storage');
   const card = page.locator('.storage-backup');
-  await expect(card.getByText('This device fingerprint')).toBeVisible();
+  await expect(card.getByText('Your security code')).toBeVisible();
   const fingerprint = await card.locator('.backup-fingerprint code').first().innerText();
-  await card.getByLabel('Backup password').fill('a secure test password');
+  await card.getByLabel('Password for your copy').fill('a secure test password');
   await card.getByLabel('Confirm password').fill('a secure test password');
   const downloading = page.waitForEvent('download');
-  await card.getByRole('button', { name: 'Export library' }).click();
+  await card.getByRole('button', { name: 'Save a copy' }).click();
   const download = await downloading;
   const exported = await readFile((await download.path())!);
   expect(exported.subarray(0, 8).toString()).toBe('WAVEBK2\n');
@@ -32,7 +32,7 @@ test('encrypted backup verifies the original device, rejects wrong passwords and
     const target = await other.newPage();
     await target.goto('/Settings/Storage');
     const restore = target.locator('.storage-backup');
-    await restore.getByLabel('Import library').setInputFiles({
+    await restore.getByLabel('Open a copy').setInputFiles({
       name: 'library.wavebackup',
       mimeType: 'application/octet-stream',
       buffer: exported,
@@ -45,15 +45,17 @@ test('encrypted backup verifies the original device, rejects wrong passwords and
             ?.width ?? 0,
       )
       .toBeGreaterThanOrEqual((target.viewportSize()?.width ?? 0) - 1);
-    await restore.getByLabel('Backup password').fill('incorrect');
-    await restore.getByRole('button', { name: 'Verify backup' }).click();
-    await expect(target.getByRole('alert').filter({ hasText: 'Wrong password' })).toBeVisible();
-    await restore.getByLabel('Backup password').fill('a secure test password');
-    await restore.getByRole('button', { name: 'Verify backup' }).click();
+    await restore.getByLabel('Password for your copy').fill('incorrect');
+    await restore.getByRole('button', { name: 'Check my copy' }).click();
+    await expect(
+      target.getByRole('alert').filter({ hasText: 'The password is wrong' }),
+    ).toBeVisible();
+    await restore.getByLabel('Password for your copy').fill('a secure test password');
+    await restore.getByRole('button', { name: 'Check my copy' }).click();
     await expect(restore.getByText(fingerprint)).toBeVisible();
     await expect(restore.getByText(/Songs to restore: 1/)).toBeVisible();
     await expect(restore.getByRole('button', { name: 'Restore library' })).toBeDisabled();
-    await restore.getByLabel('I compared the device fingerprint.').check();
+    await restore.getByLabel('I compared the security code.').check();
     const reloaded = target.waitForEvent('load');
     await restore.getByRole('button', { name: 'Restore library' }).click();
     await reloaded;
@@ -120,13 +122,13 @@ test('legacy review stays usable on a narrow screen with reduced motion', async 
   prefix.write('WAVEBK1\n');
   prefix.writeUInt32LE(manifest.length, 8);
   const card = page.locator('.storage-backup');
-  await card.getByLabel('Import library').setInputFiles({
+  await card.getByLabel('Open a copy').setInputFiles({
     name: 'old.wavebackup',
     mimeType: 'application/octet-stream',
     buffer: Buffer.concat([prefix, manifest]),
   });
   await expect(page.getByRole('dialog', { name: 'Restore your library' })).toBeVisible();
-  await expect(card.getByText(/This older backup has no encryption/)).toBeVisible();
+  await expect(card.getByText(/This older copy is not password-protected/)).toBeVisible();
   await expect(card.getByRole('button', { name: 'Restore library' })).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const review = card.locator('.backup-review');

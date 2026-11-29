@@ -224,3 +224,9 @@ Remix credits each recognized collaborator independently on the web, Android, Wi
 On the web, a planned Mix overlap now reaches the outgoing song's audible end when the incoming song has enough room; otherwise it falls back to an ordinary overlap. This is a fade, not a synthesized echo or reverb. Sound can still depend on the source and browser; this change has not been verified on physical devices.
 
 The Android download endpoint skips test-only packages and selects the official package from a stable release, falling back to the known public release when necessary. Native builds remain separate from public releases; these source changes are not automatically available as downloads.
+
+### User experience and iOS additions
+
+The web copy screen now explains what is saved, what is not, how to keep the password and security code, and that recovery requires an empty web library. It does not imply that native apps can open web copies. The web welcome screen and empty native libraries clarify that Wave does not include songs.
+
+iOS adds local, clearable recent searches and a session-only sleep timer. The timer pauses both players and is checked when playback runs or the app returns to the foreground; iOS may suspend the app, and it cannot operate after termination. The iOS file picker now copies selected files in small batches off the main interface, shows progress, saves each batch, and reports how many were added. It does not yet provide a folder picker or a resumable import after the app is closed. These changes do not provide full feature parity or web-compatible native device linking. Physical device testing remains necessary.

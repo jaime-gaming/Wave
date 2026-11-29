@@ -21,14 +21,14 @@ it('does not start a reset during an import', () => {
 it('offers backup controls and prevents restoring over a library or while importing', async () => {
   const { makeTrack } = await import('../test/fixtures');
   const view = render(<StorageSettings tracks={[makeTrack()]} />);
-  expect(screen.getByRole('button', { name: 'Export library' })).toBeEnabled();
-  expect(screen.getByLabelText('Import library')).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Save a copy' })).toBeEnabled();
+  expect(screen.getByLabelText('Open a copy')).toBeDisabled();
   expect(
-    screen.getByText(/Settings, device links and remembered folders are not included/),
+    screen.getByText(/Your settings, connected devices and chosen folders are not included/),
   ).toBeInTheDocument();
   view.rerender(<StorageSettings tracks={[]} importing />);
-  expect(screen.getByRole('button', { name: 'Export library' })).toBeDisabled();
-  expect(screen.getByLabelText('Import library')).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Save a copy' })).toBeDisabled();
+  expect(screen.getByLabelText('Open a copy')).toBeDisabled();
   view.rerender(<StorageSettings tracks={[]} />);
-  expect(screen.getByLabelText('Import library')).toBeEnabled();
+  expect(screen.getByLabelText('Open a copy')).toBeEnabled();
 });

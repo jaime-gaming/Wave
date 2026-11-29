@@ -48,6 +48,9 @@ final class WaveState: ObservableObject {
         didSet { rebuildQueueAroundCurrent() }
     }
     @Published var repeatMode: RepeatMode = .off
+    @Published private(set) var sleepTimerMinutes = 0
+    @Published private(set) var importProgress: (done: Int, total: Int)?
+    @Published var importMessage: String?
     @Published var playerExpanded = false
     @Published var selectedTab = 0
     @Published var librarySection: LibrarySection = .songs
@@ -61,6 +64,8 @@ final class WaveState: ObservableObject {
 
     private let defaults: UserDefaults
     private var pendingMix: PendingMix?
+    private var sleepDeadline: TimeInterval?
+    private var sleepTask: Task<Void, Never>?
     private var automaticLyricsTask: Task<Void, Never>?
     private var automaticLyricsKey: String?
     private var automaticLyricsGeneration = 0
@@ -97,6 +102,7 @@ final class WaveState: ObservableObject {
         player.onTick = { [weak self] time in
             guard let self else { return }
             self.currentTime = time
+            if self.checkSleepTimer() { return }
             self.startPendingMix(at: time)
             self.updateNowPlaying()
         }
@@ -142,15 +148,30 @@ final class WaveState: ObservableObject {
 
 
     func importFiles(_ urls: [URL]) {
-        let added = persistence.importFiles(urls)
-        guard !added.isEmpty else { return }
-        var next = snapshot
-        next.songs = WaveLibrary.deduplicated(next.songs + added)
-        snapshot = next
-        persist()
-        rebuildQueueAroundCurrent()
+        guard importProgress == nil, !urls.isEmpty else { return }
+        importProgress = (0, urls.count)
+        importMessage = nil
+        Task {
+            var addedCount = 0
+            for start in stride(from: 0, to: urls.count, by: 20) {
+                let batch = Array(urls[start..<min(start + 20, urls.count)])
+                let imported = await Task.detached(priority: .userInitiated) {
+                    LibraryPersistence().importFiles(batch)
+                }.value
+                var next = snapshot
+                next.songs = WaveLibrary.deduplicated(next.songs + imported)
+                snapshot = next
+                addedCount += imported.count
+                persist()
+                importProgress = (min(start + batch.count, urls.count), urls.count)
+            }
+            rebuildQueueAroundCurrent()
+            importProgress = nil
+            importMessage = WaveTheme.loc("Added {count} of {total} selected songs.")
+                .replacingOccurrences(of: "{count}", with: String(addedCount))
+                .replacingOccurrences(of: "{total}", with: String(urls.count))
+        }
     }
-
 
 
     func importLyrics(from url: URL) {
@@ -379,6 +400,30 @@ final class WaveState: ObservableObject {
             isPlaying = player.isPlaying
         }
         updateNowPlaying()
+    }
+
+    func setSleepTimer(minutes: Int) {
+        sleepTask?.cancel()
+        sleepTask = nil
+        sleepDeadline = WaveSleepTimer.deadline(minutes: minutes, now: ProcessInfo.processInfo.systemUptime)
+        sleepTimerMinutes = sleepDeadline == nil ? 0 : minutes
+        guard sleepDeadline != nil else { return }
+        sleepTask = Task { [weak self] in
+            do { try await Task.sleep(nanoseconds: UInt64(minutes) * 60_000_000_000) }
+            catch { return }
+            self?.checkSleepTimer()
+        }
+    }
+
+    @discardableResult
+    func checkSleepTimer() -> Bool {
+        guard WaveSleepTimer.expired(deadline: sleepDeadline, now: ProcessInfo.processInfo.systemUptime) else { return false }
+        sleepDeadline = nil
+        sleepTimerMinutes = 0
+        sleepTask?.cancel()
+        sleepTask = nil
+        pauseFromRemote()
+        return true
     }
 
     private func resumeFromRemote() {

@@ -186,7 +186,7 @@ final class AudioPlayer: ObservableObject {
         guard let deck else { return }
         time = deck.currentTime
         onTick?(deck.currentTime)
-        if activePlan == nil, !endReported, deck.duration > 0, deck.currentTime >= deck.duration - 0.12 {
+        if isPlaying, activePlan == nil, !endReported, deck.duration > 0, deck.currentTime >= deck.duration - 0.12 {
             endReported = true
             onFinished?()
         }
