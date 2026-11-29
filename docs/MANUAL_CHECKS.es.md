@@ -4,31 +4,37 @@ Esta guía está preparada para que puedas revisar Wave a tu ritmo y contar qué
 
 ## Antes de empezar
 
-- [ ] Anota la fecha, qué versión de Wave estás probando y si es la web pública o una vista previa. Apunta también el dispositivo, sistema y navegador.
-- [ ] Guarda tus canciones originales fuera de Wave. Para las pruebas de copia, utiliza una biblioteca de prueba, no tu única copia de música importante.
-- [ ] Prepara unas canciones cortas y largas, una colaboración con «A, B», una canción con tres artistas y, si tienes, un artista cuyo nombre lleve una coma. Añade una canción con carátula, una sin ella y una con letra.
-- [ ] Prueba primero con una biblioteca pequeña y, cuando te resulte cómodo, con una grande. No compartas contraseñas, copias privadas, canciones personales ni capturas con datos sensibles.
+- [x] Anota la fecha, qué versión de Wave estás probando y si es la web pública o una vista previa. Apunta también el dispositivo, sistema y navegador.
+      29/11/2026. v0.3.0
+- [x] Guarda tus canciones originales fuera de Wave. Para las pruebas de copia, utiliza una biblioteca de prueba, no tu única copia de música importante.
+- [x] Prepara unas canciones cortas y largas, una colaboración con «A, B», una canción con tres artistas y, si tienes, un artista cuyo nombre lleve una coma. Añade una canción con carátula, una sin ella y una con letra.
+- [x] Prueba primero con una biblioteca pequeña y, cuando te resulte cómodo, con una grande. No compartas contraseñas, copias privadas, canciones personales ni capturas con datos sensibles.
 
 ## 1. Artistas y comas en la web
 
 - [ ] En la biblioteca, localiza una canción de «A, B». Debe leerse como una frase: «A, B», sin flechas ni botones separados por grandes huecos.
-- [ ] Pulsa A: debe abrirse la página de A con la canción. Vuelve y pulsa B: debe abrirse la página de B con la misma canción. Al pulsar un nombre no debe empezar otra canción.
-- [ ] Pulsa directamente la coma y el espacio entre los nombres: no deben abrir un artista, reproducir la canción ni hacer otra acción.
+      Hay un hueco grande entre los artistas
+- [x] Pulsa A: debe abrirse la página de A con la canción. Vuelve y pulsa B: debe abrirse la página de B con la misma canción. Al pulsar un nombre no debe empezar otra canción.
+- [x] Pulsa directamente la coma y el espacio entre los nombres: no deben abrir un artista, reproducir la canción ni hacer otra acción.
 - [ ] Repite con tres artistas y comprueba los tres destinos. Prueba también un nombre conocido que lleva coma, como «Tyler, the Creator»: sus partes deben llevar al mismo artista, no crear artistas falsos.
-- [ ] Revisa las canciones en Inicio, búsqueda, biblioteca, favoritos, listas y Daily Mix; revisa también las tarjetas de álbumes y la página de un artista. Abre los dos artistas allí donde se muestren sus nombres.
-- [ ] Reproduce la canción y repite la prueba en el reproductor pequeño y en el reproductor abierto. Abre la cola y comprueba que los nombres se pueden abrir sin cambiar la canción ni mover la cola. Prueba también la vista de escucha a pantalla completa.
+      Esto es un error, lo marca como dos artistas distintos
+- [x] Revisa las canciones en Inicio, búsqueda, biblioteca, favoritos, listas y Daily Mix; revisa también las tarjetas de álbumes y la página de un artista. Abre los dos artistas allí donde se muestren sus nombres.
+- [x] Reproduce la canción y repite la prueba en el reproductor pequeño y en el reproductor abierto. Abre la cola y comprueba que los nombres se pueden abrir sin cambiar la canción ni mover la cola. Prueba también la vista de escucha a pantalla completa.
 - [ ] Escucha la canción lo suficiente para que aparezca en Remix. Comprueba la tarjeta de canción, sus detalles y la lista de canciones; cada nombre debe abrir su artista y la coma no debe reaccionar.
-- [ ] Usa solo Tabulador y Mayús + Tabulador para recorrer los nombres. El foco debe verse en cada nombre, nunca en la coma; Intro o Espacio deben abrir el artista correcto. Con un lector de pantalla, comprueba que se anuncia qué artista se va a abrir.
+      A veces, cuando se ajusta a la pantalla la pagina de Remix hay unos cuantos errores. Arreglalo para que se ajuste a cualquier pantalla
+- [x] Usa solo Tabulador y Mayús + Tabulador para recorrer los nombres. El foco debe verse en cada nombre, nunca en la coma; Intro o Espacio deben abrir el artista correcto. Con un lector de pantalla, comprueba que se anuncia qué artista se va a abrir.
 - [ ] Repite en una pantalla estrecha, con texto grande y con nombres largos. Comprueba que los nombres no se pisan, que las acciones siguen alcanzables y que la canción, el álbum y la cola siguen funcionando.
+      El nombre, normalmente si es largo lo tapa el reproductor pequeño
 - [ ] Si algún nombre se separa mal, anota exactamente cómo está escrito en el archivo. Wave intenta respetar algunos nombres con coma, pero no puede adivinar todos los nombres de grupos y colaboraciones.
 
 ## 2. Documentación y publicación
 
-- [ ] Desde Ajustes, abre Documentación. Debe reunir la guía, privacidad, versiones y documentación del proyecto; vuelve a Wave usando el enlace superior.
-- [ ] Abre la guía en español e inglés y revisa que los enlaces llevan al lugar correcto. La página de privacidad está actualmente en inglés; comprueba que se indica antes de abrirla.
-- [ ] Abre directamente la dirección terminada en `/docs/`, recarga y prueba los enlaces. Después de abrir Wave con conexión, corta la conexión y comprueba que puedes abrir la documentación, las guías y privacidad ya guardadas. Los enlaces externos necesitan conexión.
-- [ ] Prueba en móvil y escritorio, con zoom al 200 %, texto grande, tema claro y oscuro. No debería faltar contenido ni aparecer desplazamiento horizontal innecesario.
-- [ ] Recorre la documentación con teclado: el primer enlace debe permitir saltar al contenido, el foco debe verse y los enlaces deben poder abrirse con Intro. Repite con un lector de pantalla.
+- [x] Desde Ajustes, abre Documentación. Debe reunir la guía, privacidad, versiones y documentación del proyecto; vuelve a Wave usando el enlace superior.
+- [x] Abre la guía en español e inglés y revisa que los enlaces llevan al lugar correcto. La página de privacidad está actualmente en inglés; comprueba que se indica antes de abrirla.
+- [x] Abre directamente la dirección terminada en `/docs/`, recarga y prueba los enlaces. Después de abrir Wave con conexión, corta la conexión y comprueba que puedes abrir la documentación, las guías y privacidad ya guardadas. Los enlaces externos necesitan conexión.
+      Esto esta bien, pero no quiero que lleven a (por ejemplo) wave.jaime-gaming.com/docs/privacy **.html** (el archivo quitalo, no hace falta
+- [x] Prueba en móvil y escritorio, con zoom al 200 %, texto grande, tema claro y oscuro. No debería faltar contenido ni aparecer desplazamiento horizontal innecesario.
+- [x] Recorre la documentación con teclado: el primer enlace debe permitir saltar al contenido, el foco debe verse y los enlaces deben poder abrirse con Intro. Repite con un lector de pantalla.
 - [ ] Compara la guía con la versión que realmente vayas a ofrecer. Comprueba en Releases los archivos publicados y sus avisos: la 0.2.2 pública no incluye Windows; el ZIP anterior no está firmado. No desactives las protecciones de Windows.
 - [ ] Después de autorizar y hacer el despliegue, abre la web pública en una sesión nueva y vuelve a comprobar `/docs/`. Subir cambios al proyecto no actualiza automáticamente la web ni crea una descarga.
 
