@@ -37,6 +37,9 @@ test('help pages stay available offline without replacing the app shell', async 
   await page.goto(`${base}/help.html`);
   await expect(page.getByRole('heading', { name: 'Guía de Wave' })).toBeVisible();
   await context.setOffline(true);
+  await page.goto(`${base}/docs`);
+  await expect(page).toHaveURL(/\/docs\/$/);
+  await expect(page.getByRole('heading', { name: 'Documentación de Wave' })).toBeVisible();
   await page.goto(`${base}/help-en.html`);
   await expect(page.getByRole('heading', { name: 'Wave guide' })).toBeVisible();
   await page.goto(base);
@@ -55,4 +58,21 @@ test('settings provides a guide link and navigation announces the current sectio
   await link.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Wave guide' })).toBeVisible();
+});
+
+test('documentation hub opens the guide and privacy page', async ({ page }) => {
+  await page.goto('/Settings');
+  await page.getByRole('link', { name: 'Documentation' }).click();
+  await expect(page).toHaveURL(/\/docs\/$/);
+  await expect(page.getByRole('heading', { name: 'Documentación de Wave' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Saltar al contenido' })).toBeFocused();
+  await page.getByRole('link', { name: 'Guía de uso' }).click();
+  await expect(page.getByRole('heading', { name: 'Guía de Wave' })).toBeVisible();
+  await page.goBack();
+  await page
+    .getByRole('navigation', { name: 'Documentación en español' })
+    .getByRole('link', { name: 'Privacy & rights' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Privacy & rights' })).toBeVisible();
 });

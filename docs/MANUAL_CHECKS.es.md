@@ -1,27 +1,69 @@
-# Comprobaciones manuales antes de publicar
+# Guía de verificación manual de Wave
 
-Marca cada punto solo después de probarlo en la versión que se vaya a publicar. Las pruebas automáticas y los simuladores no sustituyen estas comprobaciones. Utiliza canciones de prueba y guarda una copia de tus archivos originales.
+Esta guía está preparada para que puedas revisar Wave a tu ritmo y contar qué funciona y qué no. Las casillas están sin marcar: las pruebas automáticas no sustituyen tu revisión. No hace falta probarlo todo de una vez.
 
-## Guía y publicación
+## Antes de empezar
 
-- [ ] Revisar las guías en español e inglés, sus enlaces y la página de privacidad. Compararlas con la web y las descargas que realmente se van a ofrecer, no solo con el código en preparación.
-- [ ] En Ajustes, abrir la ayuda en ambos idiomas y volver a Wave. Probar la página en móvil, escritorio, con texto grande y sin conexión después de haber abierto Wave con conexión.
-- [ ] Antes de actualizar una descarga, comprobar qué archivos están publicados en Releases y que el aviso de Windows describe ese archivo concreto. La 0.2.2 pública no incluye Windows; el ZIP anterior no está firmado. No recomendar desactivar las protecciones de Windows.
-- [ ] Tras autorizar y realizar el despliegue, comprobar la página pública y su ayuda desde una sesión nueva. Publicar el código o una descarga no despliega automáticamente la web.
+- [ ] Anota la fecha, qué versión de Wave estás probando y si es la web pública o una vista previa. Apunta también el dispositivo, sistema y navegador.
+- [ ] Guarda tus canciones originales fuera de Wave. Para las pruebas de copia, utiliza una biblioteca de prueba, no tu única copia de música importante.
+- [ ] Prepara unas canciones cortas y largas, una colaboración con «A, B», una canción con tres artistas y, si tienes, un artista cuyo nombre lleve una coma. Añade una canción con carátula, una sin ella y una con letra.
+- [ ] Prueba primero con una biblioteca pequeña y, cuando te resulte cómodo, con una grande. No compartas contraseñas, copias privadas, canciones personales ni capturas con datos sensibles.
 
-## Accesibilidad
+## 1. Artistas y comas en la web
 
-- [ ] Recorrer la configuración inicial, navegación, búsqueda, biblioteca, reproductor, cola, listas, ajustes y ventanas usando solo Tabulador, Mayús + Tabulador, Intro, Espacio y Escape. Comprobar que el foco siempre se ve, no queda atrapado y vuelve a un lugar lógico al cerrar cada ventana.
-- [ ] Con un lector de pantalla, comprobar títulos, nombres de controles, estados seleccionados, avisos de error, cambios de pantalla y mensajes de progreso. Probar NVDA con Firefox o Chrome en Windows, VoiceOver con Safari en iPhone y TalkBack con Chrome en Android, además de las aplicaciones instaladas que se vayan a ofrecer.
-- [ ] Revisar texto ampliado, zoom al 200 %, contraste alto, tamaños de pantalla pequeños y movimiento reducido. Comprobar que no se pierden controles ni contenido y que el sonido sigue funcionando.
-- [ ] Anotar los fallos y resolverlos antes de afirmar compatibilidad completa; estas pruebas no son una certificación de accesibilidad.
+- [ ] En la biblioteca, localiza una canción de «A, B». Debe leerse como una frase: «A, B», sin flechas ni botones separados por grandes huecos.
+- [ ] Pulsa A: debe abrirse la página de A con la canción. Vuelve y pulsa B: debe abrirse la página de B con la misma canción. Al pulsar un nombre no debe empezar otra canción.
+- [ ] Pulsa directamente la coma y el espacio entre los nombres: no deben abrir un artista, reproducir la canción ni hacer otra acción.
+- [ ] Repite con tres artistas y comprueba los tres destinos. Prueba también un nombre conocido que lleva coma, como «Tyler, the Creator»: sus partes deben llevar al mismo artista, no crear artistas falsos.
+- [ ] Revisa las canciones en Inicio, búsqueda, biblioteca, favoritos, listas y Daily Mix; revisa también las tarjetas de álbumes y la página de un artista. Abre los dos artistas allí donde se muestren sus nombres.
+- [ ] Reproduce la canción y repite la prueba en el reproductor pequeño y en el reproductor abierto. Abre la cola y comprueba que los nombres se pueden abrir sin cambiar la canción ni mover la cola. Prueba también la vista de escucha a pantalla completa.
+- [ ] Escucha la canción lo suficiente para que aparezca en Remix. Comprueba la tarjeta de canción, sus detalles y la lista de canciones; cada nombre debe abrir su artista y la coma no debe reaccionar.
+- [ ] Usa solo Tabulador y Mayús + Tabulador para recorrer los nombres. El foco debe verse en cada nombre, nunca en la coma; Intro o Espacio deben abrir el artista correcto. Con un lector de pantalla, comprueba que se anuncia qué artista se va a abrir.
+- [ ] Repite en una pantalla estrecha, con texto grande y con nombres largos. Comprueba que los nombres no se pisan, que las acciones siguen alcanzables y que la canción, el álbum y la cola siguen funcionando.
+- [ ] Si algún nombre se separa mal, anota exactamente cómo está escrito en el archivo. Wave intenta respetar algunos nombres con coma, pero no puede adivinar todos los nombres de grupos y colaboraciones.
 
-## Música y seguridad
+## 2. Documentación y publicación
 
-- [ ] Añadir canciones y carpetas pequeñas y grandes; escuchar formatos diferentes, buscar, crear listas y cambiar el orden de la cola. Probar también canciones dañadas o que ya no estén disponibles.
-- [ ] Escuchar Mix y cambios de canción con auriculares y altavoces reales, canciones cortas y largas, interrupciones, Bluetooth y cambios de dispositivo. No dar por perfecto el resultado por haber pasado una prueba automática.
-- [ ] Guardar una copia web de prueba, conservar contraseña y código por separado, abrirla en una biblioteca web vacía y comparar el código. Probar contraseña incorrecta, falta de espacio y una copia dañada. No probar con la única copia de música valiosa.
-- [ ] Probar la conexión entre dos navegadores y comparar los seis números; comprobar qué ocurre al cortar la red. Las aplicaciones instaladas aún no comparten esta función ni abren la copia de la web.
-- [ ] Probar búsquedas, vídeos y letras en los servicios reales, y revisar qué se comparte y qué permisos se piden. Probar el clip en teléfonos reales y compartirlo realmente en WhatsApp si se pretende prometer esa opción.
-- [ ] En Android y Windows comprobar instalación y actualización con los archivos reales; en iPhone y iPad probar en un dispositivo físico solo cuando haya una versión firmada disponible. Probar audio en segundo plano, llamadas, Bluetooth y consumo de batería.
-- [ ] Revisar los resultados recientes de pruebas y compilaciones, y solicitar una revisión de privacidad, derechos y seguridad antes de distribuir. No considerar una compilación correcta como prueba de firma o de funcionamiento en todos los dispositivos.
+- [ ] Desde Ajustes, abre Documentación. Debe reunir la guía, privacidad, versiones y documentación del proyecto; vuelve a Wave usando el enlace superior.
+- [ ] Abre la guía en español e inglés y revisa que los enlaces llevan al lugar correcto. La página de privacidad está actualmente en inglés; comprueba que se indica antes de abrirla.
+- [ ] Abre directamente la dirección terminada en `/docs/`, recarga y prueba los enlaces. Después de abrir Wave con conexión, corta la conexión y comprueba que puedes abrir la documentación, las guías y privacidad ya guardadas. Los enlaces externos necesitan conexión.
+- [ ] Prueba en móvil y escritorio, con zoom al 200 %, texto grande, tema claro y oscuro. No debería faltar contenido ni aparecer desplazamiento horizontal innecesario.
+- [ ] Recorre la documentación con teclado: el primer enlace debe permitir saltar al contenido, el foco debe verse y los enlaces deben poder abrirse con Intro. Repite con un lector de pantalla.
+- [ ] Compara la guía con la versión que realmente vayas a ofrecer. Comprueba en Releases los archivos publicados y sus avisos: la 0.2.2 pública no incluye Windows; el ZIP anterior no está firmado. No desactives las protecciones de Windows.
+- [ ] Después de autorizar y hacer el despliegue, abre la web pública en una sesión nueva y vuelve a comprobar `/docs/`. Subir cambios al proyecto no actualiza automáticamente la web ni crea una descarga.
+
+## 3. Accesibilidad de Wave
+
+- [ ] Recorre la primera configuración, navegación, búsqueda, biblioteca, reproductor, cola, listas, ajustes y ventanas usando solo Tabulador, Mayús + Tabulador, Intro, Espacio y Escape.
+- [ ] En cada ventana, comprueba que el foco se ve, no se queda atrapado y vuelve a un lugar lógico al cerrarla. Comprueba también el enlace para saltar a la biblioteca.
+- [ ] Con un lector de pantalla, revisa títulos, nombres de controles, estados seleccionados, errores, cambios de pantalla y progreso. Prueba NVDA con Firefox o Chrome en Windows, VoiceOver con Safari en iPhone y TalkBack con Chrome en Android.
+- [ ] Si vas a distribuir aplicaciones instaladas, prueba también sus controles con el lector de pantalla y el teclado disponibles en cada dispositivo.
+- [ ] Comprueba contraste alto, movimiento reducido, texto grande, zoom al 200 %, pantalla pequeña y orientación horizontal. Revisa que no falten controles y que el sonido siga funcionando.
+- [ ] Anota los problemas y resuélvelos antes de afirmar compatibilidad completa. Esta lista no es una certificación de accesibilidad.
+
+## 4. Música y reproducción
+
+- [ ] Añade archivos y carpetas pequeñas y grandes. Comprueba títulos, artistas, álbumes, carátulas, duración y búsqueda; prueba también archivos dañados o que hayan dejado de estar disponibles.
+- [ ] Reproduce, pausa, avanza y retrocede. Prueba la cola, repetir, aleatorio, favoritos y listas. Cambia el orden de la cola y de una lista, recarga y comprueba qué se conserva.
+- [ ] Escucha Mix con auriculares y altavoces reales: canciones cortas y largas, principios y finales suaves, canciones en directo y formatos distintos. Comprueba también qué sucede si la siguiente canción falla.
+- [ ] Prueba llamadas, interrupciones, bloqueo de pantalla, Bluetooth, cambio de salida de audio y reproducción en segundo plano en los dispositivos que vayas a ofrecer.
+- [ ] Revisa Daily Mix y Remix después de escuchar varias canciones; compara sus datos con lo que has escuchado. Comprueba la calidad y el volumen con música diferente.
+
+## 5. Copias, dispositivos y servicios
+
+- [ ] Guarda una copia web de prueba desde Ajustes y conserva la contraseña y el código de seguridad por separado. Ábrela en una biblioteca web vacía y compara el código guardado antes de confirmar.
+- [ ] Comprueba canciones, listas e historial después de recuperarla. Prueba una contraseña incorrecta, una copia dañada y falta de espacio sin poner en peligro tu música original.
+- [ ] Conecta dos navegadores desde Ajustes → Dispositivos, compara los seis números y transfiere una canción de prueba. Prueba también a cancelar y a cortar la red.
+- [ ] Recuerda que las aplicaciones instaladas aún no abren la copia de la web ni participan en esa conexión; no elimines una biblioteca antes de verificar tus archivos y copias.
+- [ ] Prueba búsquedas, vídeos y letras con los servicios reales. Comprueba qué información se comparte y qué permisos se piden; prueba también sin conexión.
+- [ ] En teléfonos reales, crea un clip y compártelo de verdad en WhatsApp si se va a ofrecer esa opción. Comprueba imagen, luces, sonido, duración y aceptación del archivo.
+
+## 6. Aplicaciones y revisión final
+
+- [ ] En Android y Windows, instala y actualiza con los archivos que realmente se vayan a publicar. Comprueba que las advertencias coinciden con la descarga y que no se pierden los datos.
+- [ ] En iPhone y iPad, prueba en un dispositivo físico solo cuando haya una versión firmada disponible. Comprueba audio, interrupciones, Bluetooth, controles del sistema y batería.
+- [ ] Revisa los resultados recientes de las pruebas y solicita una revisión de privacidad, derechos y seguridad antes de distribuir. Una compilación correcta no garantiza firma, accesibilidad ni funcionamiento en todos los dispositivos.
+
+## Cómo contarme un problema
+
+Para cada problema, indica: **dispositivo y navegador**, versión o dirección probada, pasos que seguiste, qué esperabas y qué ocurrió. Si puedes, añade una captura o vídeo sin información personal. Indica también si ocurre siempre o solo a veces. Puedes enviarme los resultados por partes; dime qué casillas has podido comprobar y cuáles no.

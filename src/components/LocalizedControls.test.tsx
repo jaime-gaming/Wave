@@ -21,6 +21,7 @@ it('localizes actionable names in the library and the trim editor', () => {
         query=""
         group={null}
         onGroup={vi.fn()}
+        onArtist={vi.fn()}
         onClearSearch={vi.fn()}
         onAdd={vi.fn()}
         playing={false}

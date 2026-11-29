@@ -11,6 +11,7 @@ const SHELL = [
   './help.html',
   './help-en.html',
   './help.css',
+  './docs/index.html',
 ];
 const FALLBACK = './index.html';
 
@@ -94,6 +95,32 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+
+  if (request.mode === 'navigate' && url.pathname.endsWith('/docs')) {
+    url.pathname += '/';
+    event.respondWith(Response.redirect(url.href, 308));
+    return;
+  }
+
+  if (
+    request.mode === 'navigate' &&
+    (url.pathname.endsWith('/docs/') || url.pathname.endsWith('/docs/index.html'))
+  ) {
+    const refresh = fetch(request).then(async (response) => {
+      if (response.ok && response.type === 'basic') {
+        const cache = await caches.open(CACHE);
+        await cache.put(new URL('./docs/index.html', self.registration.scope), response.clone());
+      }
+      return response;
+    });
+    event.waitUntil(refresh.catch(() => undefined));
+    event.respondWith(
+      caches
+        .match(new URL('./docs/index.html', self.registration.scope))
+        .then((cached) => cached ?? refresh.catch(() => Response.error())),
+    );
+    return;
+  }
 
   if (
     request.mode === 'navigate' &&

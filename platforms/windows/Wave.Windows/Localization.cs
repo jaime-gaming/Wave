@@ -1178,6 +1178,8 @@ public static partial class Localization {
             ["Added {count} of {total} selected songs."] = "Se han añadido {count} de las {total} canciones elegidas.",
             ["Getting the devices ready to connect…"] = "Preparando los dispositivos para conectarlos…",
             ["Help and user guide"] = "Ayuda y guía de uso",
+            ["Documentation"] = "Documentación",
+            ["Leave without saving your changes?"] = "¿Salir sin guardar los cambios?",
         };
 
     public static string Choice { get; private set; } = "system";

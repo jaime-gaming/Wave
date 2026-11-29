@@ -1,3 +1,4 @@
+import { ArtistCredits } from './components/ArtistCredits';
 import { useLibraryClips } from './hooks/useLibraryClips';
 import { ShareClipDialog } from './components/ShareClipDialog';
 import { WaveSelect } from './components/WaveSelect';
@@ -1813,6 +1814,7 @@ function WaveApp({
                     {selectedArtist && (
                       <ArtistHeader
                         artist={selectedArtist}
+                        onArtist={openArtist}
                         photo={artistPhotos.get(selectedArtist.name)}
                         onEditPhoto={() =>
                           setEditingArtist({
@@ -2065,6 +2067,11 @@ function WaveApp({
               player={player}
               tracks={library.tracks}
               onAdd={() => setAddingQueue(true)}
+              onArtist={(name) => {
+                setQueueOpen(false);
+                setPlayerOpen(false);
+                openArtist(name);
+              }}
             />
           </Modal>
         )}
@@ -2084,7 +2091,13 @@ function WaveApp({
               <Artwork track={trackOptions} />
               <div className="track-info">
                 <strong>{trackOptions.title}</strong>
-                <span>{trackOptions.artist}</span>
+                <ArtistCredits
+                  artist={trackOptions.artist}
+                  onArtist={(name) => {
+                    setTrackOptions(null);
+                    openArtist(name);
+                  }}
+                />
               </div>
             </div>
             <button
@@ -2317,6 +2330,10 @@ function WaveApp({
         {reordering && (
           <ReorderSongs
             key={`order-${reordering.id}`}
+            onArtist={(name) => {
+              setReordering(null);
+              openArtist(name);
+            }}
             tracks={reordering.tracks}
             name={reordering.name}
             onClose={() => setReordering(null)}
@@ -2333,6 +2350,12 @@ function WaveApp({
         {addingQueue && (
           <AddSongsDialog
             key="add-queue"
+            onArtist={(name) => {
+              setAddingQueue(false);
+              setQueueOpen(false);
+              setPlayerOpen(false);
+              openArtist(name);
+            }}
             title="Add songs to queue"
             destination="the queue"
             existingIds={player.state.queue}
@@ -2396,6 +2419,10 @@ function WaveApp({
         {addingSongs && selectedPlaylist && (
           <AddSongsDialog
             key="add-songs"
+            onArtist={(name) => {
+              setAddingSongs(false);
+              openArtist(name);
+            }}
             playlist={selectedPlaylist}
             tracks={library.tracks}
             onClose={() => setAddingSongs(false)}

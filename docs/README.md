@@ -1,6 +1,6 @@
 # Wave documentation
 
-Start with the guide that matches your goal. These are source documents, not a second published app.
+Start with the guide that matches your goal. The web documentation hub is built from `public/docs/index.html` and must be deployed with the app; this repository index links the source documents.
 
 - [Guía de presentación en español](README.es.md) · [English project overview](../README.md) · [Platform screenshots](../README.md#screenshots)
 

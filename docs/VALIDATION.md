@@ -2,6 +2,12 @@
 
 Development target: 0.3 in progress. Entries below are dated historical snapshots, not a current certification. In particular, historical claims about Windows signing, releases, unavailable browsers and CI status describe earlier revisions only. For the current unsigned Windows packaging and public-release distinction see [Windows release](WINDOWS_RELEASE.md). For a current device checklist see [manual checks](MANUAL_CHECKS.es.md). Check the latest CI and release assets independently before publication.
 
+## Artist credits and documentation hub — 19 November 2026
+
+- Web song credits now use separate artist controls with plain comma separators across library rows, album cards, playback views, queue, Remix and song-selection/order dialogs. Clicking a comma in a song row or compact player no longer triggers the surrounding action. Editor/search-result previews and external provider text are not artist links; artist parsing cannot unambiguously identify every group name. Selection/order dialogs ask before discarding unsaved changes.
+- Added a documentation hub under `/docs/`, links from Settings and the help/privacy pages, and an expanded Spanish manual checklist. Chromium verified the hub, links and offline navigation in a production preview, but the public site was not deployed. The privacy notice remains English.
+- Local checks: 985 unit/component tests, 44 release checks, build, formatting and lint passed; 53 browser smoke cases passed and the offline-only case passed separately in production preview. Six additional player continuity cases passed. Three additional historical listening-layout cases failed their hit-test with overlapping seek inputs; the same three failed when rerun against the unchanged parent revision. They require further investigation and are not part of the required smoke run. Real devices and screen readers were not tested.
+
 ## User help and accessibility follow-up — 19 November 2026
 
 - Added English and Spanish help for the development version from one maintained source, linked from Settings; both guides and the repository copies are checked for drift. Privacy disclosures now describe optional reload playback and normal Mix speed consistently. The Windows guidance distinguishes the public 0.2.2 release, the older unsigned ZIP and the current unsigned build workflow.

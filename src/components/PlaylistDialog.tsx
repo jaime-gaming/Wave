@@ -1,3 +1,4 @@
+import { ArtistCredits } from './ArtistCredits';
 import { useState } from 'react';
 import { Check, Plus, Search } from './Glyphs';
 import { Modal } from './Modal';
@@ -107,7 +108,9 @@ export function AddSongsDialog({
   tracks,
   onAdd,
   onClose,
+  onArtist,
 }: {
+  onArtist?: (name: string) => void;
   playlist?: Playlist;
   existingIds?: string[];
   destination?: string;
@@ -150,29 +153,40 @@ export function AddSongsDialog({
       </div>
       <div className="song-picker">
         {visible.map((track) => (
-          <label
-            key={track.id}
-            className={`picker-row ${selected.has(track.id) ? 'selected' : ''}`}
-          >
-            <input
-              type="checkbox"
-              disabled={saving}
-              checked={selected.has(track.id)}
-              onChange={(event) =>
-                setSelected((current) => {
-                  const next = new Set(current);
-                  if (event.target.checked) next.add(track.id);
-                  else next.delete(track.id);
-                  return next;
-                })
+          <div key={track.id} className={`picker-row ${selected.has(track.id) ? 'selected' : ''}`}>
+            <label className="picker-row-select">
+              <input
+                type="checkbox"
+                disabled={saving}
+                checked={selected.has(track.id)}
+                onChange={(event) =>
+                  setSelected((current) => {
+                    const next = new Set(current);
+                    if (event.target.checked) next.add(track.id);
+                    else next.delete(track.id);
+                    return next;
+                  })
+                }
+              />
+              <Artwork track={track} />
+              <span className="track-info">
+                <strong>{track.title}</strong>
+                <span aria-hidden="true">&nbsp;</span>
+              </span>
+            </label>
+            <ArtistCredits
+              artist={track.artist}
+              onArtist={
+                !saving && onArtist
+                  ? (name) => {
+                      if (!selected.size || window.confirm(t('Leave without saving your changes?')))
+                        onArtist(name);
+                    }
+                  : undefined
               }
+              className="picker-row-artists"
             />
-            <Artwork track={track} />
-            <span className="track-info">
-              <strong>{track.title}</strong>
-              <span>{track.artist}</span>
-            </span>
-          </label>
+          </div>
         ))}
         {!visible.length && (
           <p className="picker-empty">

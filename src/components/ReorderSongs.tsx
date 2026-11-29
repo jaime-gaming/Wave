@@ -1,3 +1,4 @@
+import { ArtistCredits } from './ArtistCredits';
 import { useState } from 'react';
 import { Reorder, useDragControls } from 'motion/react';
 import { GripVertical, ArrowUp, ArrowDown, Save } from './Glyphs';
@@ -13,12 +14,14 @@ function OrderRow({
   count,
   busy,
   onMove,
+  onArtist,
 }: {
   track: Track;
   index: number;
   count: number;
   busy: boolean;
   onMove: (direction: -1 | 1) => void;
+  onArtist?: (name: string) => void;
 }) {
   const controls = useDragControls(),
     animation = useWaveMotion(),
@@ -51,7 +54,7 @@ function OrderRow({
       <Artwork track={track} />
       <span className="track-info">
         <strong>{track.title}</strong>
-        <span>{track.artist}</span>
+        <ArtistCredits artist={track.artist} onArtist={busy ? undefined : onArtist} />
       </span>
       <button
         className="icon-button"
@@ -77,7 +80,9 @@ export function ReorderSongs({
   name,
   onSave,
   onClose,
+  onArtist,
 }: {
+  onArtist?: (name: string) => void;
   tracks: Track[];
   name: string;
   onSave: (ids: string[]) => Promise<boolean>;
@@ -116,6 +121,15 @@ export function ReorderSongs({
               <OrderRow
                 key={id}
                 track={track}
+                onArtist={
+                  onArtist
+                    ? (name) => {
+                        const changed = ids.some((id, i) => id !== tracks[i]?.id);
+                        if (!changed || window.confirm(t('Leave without saving your changes?')))
+                          onArtist(name);
+                      }
+                    : undefined
+                }
                 index={index}
                 count={ids.length}
                 busy={busy}

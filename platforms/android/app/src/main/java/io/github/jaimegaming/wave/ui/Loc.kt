@@ -1180,6 +1180,8 @@ object Loc {
             "Added {count} of {total} selected songs." to "Se han añadido {count} de las {total} canciones elegidas.",
             "Getting the devices ready to connect…" to "Preparando los dispositivos para conectarlos…",
             "Help and user guide" to "Ayuda y guía de uso",
+            "Documentation" to "Documentación",
+            "Leave without saving your changes?" to "¿Salir sin guardar los cambios?",
         )
 
         var choice: String by mutableStateOf("system")

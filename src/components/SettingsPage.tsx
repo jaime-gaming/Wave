@@ -125,6 +125,7 @@ export function SettingsPage(
         <a href={`${import.meta.env.BASE_URL}${language === 'es' ? 'help.html' : 'help-en.html'}`}>
           {t('Help and user guide')}
         </a>
+        <a href={`${import.meta.env.BASE_URL}docs/`}>{t('Documentation')}</a>
         <a href={`${import.meta.env.BASE_URL}privacy.html`}>{t('Privacy & rights')}</a>
         <span>Wave {__WAVE_VERSION__}</span>
       </footer>

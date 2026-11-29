@@ -77,7 +77,7 @@ describe('the Remix page', () => {
     await userEvent.click(screen.getByRole('button', { name: /1.*Wave Tests.*3 plays/ }));
     expect(props.onArtist).toHaveBeenCalledWith('Wave Tests');
     await userEvent.click(screen.getByRole('button', { name: /Top song/ }));
-    const top = await screen.findByRole('button', { name: /1.*Signal.*Wave Tests.*2 plays/ });
+    const top = await screen.findByRole('button', { name: 'Play Signal by Wave Tests' });
     await userEvent.click(top);
     expect(props.onPlay).toHaveBeenCalledWith(expect.any(Array), 'signal');
   });
@@ -216,7 +216,7 @@ it('explores an earlier week with its full chart, artists and songs', async () =
   expect(screen.getByRole('region', { name: 'Listening per day' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Top song/ }));
   expect(
-    await screen.findByRole('button', { name: /1.*Later still.*Wave Tests.*1 play/ }),
+    await screen.findByRole('button', { name: 'Play Later still by Wave Tests' }),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole('combobox', { name: 'Explore a week' }));
   expect(screen.getAllByRole('option')).toHaveLength(2);
@@ -282,7 +282,7 @@ it('opens individual artist profiles from a collaboration without playing the so
       onPlay={onPlay}
     />,
   );
-  await userEvent.click(screen.getByRole('button', { name: 'B ↗' }));
+  await userEvent.click(screen.getAllByRole('button', { name: 'Open artist B' })[0]);
   expect(onArtist).toHaveBeenCalledWith('B');
   expect(onPlay).not.toHaveBeenCalled();
 });

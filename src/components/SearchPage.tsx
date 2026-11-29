@@ -333,7 +333,7 @@ export const SearchPage = memo(function SearchPage({
               </h2>
               <div className="group-grid">
                 {albums.map((a) => (
-                  <AlbumCard key={a.id} album={a} onOpen={onAlbum} />
+                  <AlbumCard key={a.id} album={a} onOpen={onAlbum} onArtist={onArtist} />
                 ))}
               </div>
             </section>

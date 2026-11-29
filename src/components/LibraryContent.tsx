@@ -1,3 +1,4 @@
+import { ArtistCredits } from './ArtistCredits';
 import { PlayerActionButton } from './PlayerActionButton';
 import { memo } from 'react';
 import { collectAlbums, artistCredits } from '../domain/collections';
@@ -164,7 +165,7 @@ export const LibraryContent = memo(function LibraryContent({
         <div className={`group-grid ${view === 'artists' ? 'artist-grid' : ''}`}>
           {view === 'albums'
             ? collectAlbums(tracks).map((album) => (
-                <AlbumCard key={album.id} album={album} onOpen={onGroup} />
+                <AlbumCard key={album.id} album={album} onOpen={onGroup} onArtist={onArtist} />
               ))
             : [...groups].map(([name, songs]) => (
                 <button
@@ -209,7 +210,7 @@ export const LibraryContent = memo(function LibraryContent({
                     aria-disabled={offlineTrack || undefined}
                     onClick={(event) => {
                       if (offlineTrack) return;
-                      if (!(event.target as HTMLElement).closest('button,a,input'))
+                      if (!(event.target as HTMLElement).closest('button,a,input,.artist-credits'))
                         onPlay(tracks, track.id);
                     }}
                   >
@@ -275,14 +276,11 @@ export const LibraryContent = memo(function LibraryContent({
                             <span className="offline-track-pill">{t('Offline')}</span>
                           )}
                         </button>
-                        <button
-                          className="metadata-link song-artist-link"
-                          onClick={() => onArtist?.(track.artist)}
-                          aria-label={t('Open artist {artist}', { artist: track.artist })}
-                          title={track.artist}
-                        >
-                          {track.artist}
-                        </button>
+                        <ArtistCredits
+                          artist={track.artist}
+                          onArtist={onArtist}
+                          className="song-artist-link"
+                        />
                       </div>
                     </div>
                     <button
