@@ -2684,3 +2684,44 @@
   line-height: 1.4;
   text-align: center;
 }
+
+/* One persistent embed sits behind the top-layer player instead of being rebuilt. */
+.video-backdrop.youtube-persistent-visible {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 30;
+  opacity: 1;
+  border-radius: 0;
+}
+.player-modal.has-youtube-video {
+  background: transparent;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .video-backdrop.youtube-persistent-visible {
+    height: 56.25vw;
+    border-radius: 0 0 22px 22px;
+  }
+  .player-modal.has-youtube-video {
+    background: linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 56.25vw,
+      var(--background) 56.25vw
+    );
+  }
+}
+
+.player-modal.player-background-morphing:not(.has-youtube-video) {
+  background: transparent;
+}
+.player-morph-background {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.player-modal:not(.player-background-morphing) > .player-morph-background {
+  visibility: hidden;
+}

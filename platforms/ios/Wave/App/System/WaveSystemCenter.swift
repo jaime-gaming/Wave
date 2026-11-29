@@ -11,12 +11,30 @@ import WaveCore
 
 
 
+// Only restore playback that was active before the interruption, and only for the same song.
+struct InterruptionResume {
+    private var songID: String?
+
+    mutating func begin(playing: Bool, songID: String?) {
+        self.songID = playing ? songID : nil
+    }
+
+    mutating func finish(shouldResume: Bool, playing: Bool, songID: String?) -> Bool {
+        defer { self.songID = nil }
+        guard let interruptedID = self.songID else { return false }
+        return shouldResume && !playing && songID == interruptedID
+    }
+
+    mutating func cancel() { songID = nil }
+}
+
 @MainActor
 final class WaveSystemCenter: NSObject, ObservableObject {
     private weak var state: WaveState?
     private var activity: Activity<WaveActivityAttributes>?
     private var handoff: NSUserActivity?
     private var observers: [NSObjectProtocol] = []
+    private var interruption = InterruptionResume()
 
     func connect(state: WaveState) {
         self.state = state
@@ -79,10 +97,12 @@ final class WaveSystemCenter: NSObject, ObservableObject {
                 Task { @MainActor in
                     guard let self else { return }
                     if type == .began {
+                        self.interruption.begin(playing: self.state?.isPlaying == true, songID: self.state?.currentID)
                         self.state?.pauseFromSystem()
                     } else if type == .ended {
                         let optionsRaw = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
-                        if AVAudioSession.InterruptionOptions(rawValue: optionsRaw).contains(.shouldResume) {
+                        let allowed = AVAudioSession.InterruptionOptions(rawValue: optionsRaw).contains(.shouldResume)
+                        if self.interruption.finish(shouldResume: allowed, playing: self.state?.isPlaying == true, songID: self.state?.currentID) {
                             self.state?.resumeFromSystem()
                         }
                     }
@@ -99,7 +119,10 @@ final class WaveSystemCenter: NSObject, ObservableObject {
                     let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                     raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
                 else { return }
-                Task { @MainActor in self?.state?.pauseFromSystem() }
+                Task { @MainActor in
+                    self?.interruption.cancel()
+                    self?.state?.pauseFromSystem()
+                }
             }
         )
     }

@@ -9,8 +9,7 @@ import {
   Shuffle,
   Repeat,
   Repeat1,
-  Volume2,
-  VolumeX,
+  VolumeLevel,
 } from './Glyphs';
 import type { Track } from '../domain/types';
 
@@ -363,11 +362,7 @@ export function PlayerMorphControls({
                     <Repeat size={24} style={{ opacity: repeat === 'all' ? 1 : 0.7 }} />
                   )
                 ) : kind === 'volume' ? (
-                  volume ? (
-                    <Volume2 size={24} />
-                  ) : (
-                    <VolumeX size={24} />
-                  )
+                  <VolumeLevel level={volume} size={24} />
                 ) : kind === 'previous' ? (
                   <SkipBack size={24} />
                 ) : (

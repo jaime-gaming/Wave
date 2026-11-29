@@ -40,7 +40,7 @@ describe('adaptive greetings', () => {
     );
     expect(
       greetingGroup({ now, signals: [signal], playing: true, mood: mood('upbeat', 0.1) }),
-    ).toBe('afternoon');
+    ).toBe('listening');
     expect(
       greetingGroup({
         now,
@@ -48,7 +48,7 @@ describe('adaptive greetings', () => {
         playing: true,
         mood: mood('upbeat'),
       }),
-    ).toBe('afternoon');
+    ).toBe('listening');
     expect(
       greetingGroup({
         now,
@@ -56,7 +56,7 @@ describe('adaptive greetings', () => {
         playing: true,
         mood: mood('upbeat'),
       }),
-    ).toBe('afternoon');
+    ).toBe('listening');
   });
   it('recognizes a longer listening day or a return without treating new listeners as absent', () => {
     const now = at(14);
@@ -82,5 +82,6 @@ describe('adaptive greetings', () => {
       }),
     ).toBe('afternoon');
     expect(greetingGroup({ now, signals: [], playing: false })).toBe('afternoon');
+    expect(greetingGroup({ now, signals: [], playing: true })).toBe('listening');
   });
 });

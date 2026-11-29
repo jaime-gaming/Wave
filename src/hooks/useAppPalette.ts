@@ -27,6 +27,7 @@ export function useAppPalette(
   const saturation = (palette as Record<string, unknown>)['--art-saturation'];
   useEffect(() => {
     if (mixing) {
+      delete document.documentElement.dataset.paletteReveal;
       generation.current++;
       active.current?.skipTransition();
       return;
@@ -35,6 +36,7 @@ export function useAppPalette(
     const request = ++generation.current;
     active.current?.skipTransition();
     const root = document.documentElement;
+    delete root.dataset.paletteReveal;
     const h = String(hue ?? 226),
       s = String(saturation ?? '24%');
     if (
@@ -67,24 +69,31 @@ export function useAppPalette(
       document.startViewTransition
     ) {
       const x = box.left + box.width / 2;
-      const y = returning ? 0 : Math.min(innerHeight, box.bottom);
+      const y = Math.min(innerHeight, box.bottom);
       root.style.setProperty('--palette-origin-x', `${x}px`);
       root.style.setProperty('--palette-origin-y', `${y}px`);
       root.style.setProperty(
         '--palette-radius',
         `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 2}px`,
       );
+      if (returning) root.dataset.paletteReveal = 'return';
       try {
         const transition = document.startViewTransition(apply);
         active.current = transition;
         void transition.ready.catch(() => {});
-        void transition.finished.catch(() => {});
+        void transition.finished
+          .catch(() => {})
+          .finally(() => {
+            if (request === generation.current) delete root.dataset.paletteReveal;
+          });
       } catch {
+        delete root.dataset.paletteReveal;
         apply();
       }
     } else apply();
     return () => {
       generation.current = request + 1;
+      delete root.dataset.paletteReveal;
       active.current?.skipTransition();
     };
   }, [artwork, hue, saturation, motion.enabled, mixing, returning]);

@@ -1119,7 +1119,7 @@ function WaveApp({
                         t('Daily mixes')
                       ) : listenerName.trim() ? (
                         <HomeGreeting
-                          key={listenerName.trim()}
+                          key={`${listenerName.trim()}:${greetingPlaying}`}
                           active={startupDone && !library.loading}
                           home={t('Home')}
                           greeting={t(greeting, { name: listenerName.trim() })}

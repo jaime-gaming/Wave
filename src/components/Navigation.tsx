@@ -51,6 +51,7 @@ export function Navigation({
         ).map(({ id, name, icon: Icon }) => (
           <motion.button
             key={id}
+            layout={animation.enabled}
             whileTap={animation.enabled ? { scale: 0.94 } : undefined}
             whileHover={animation.hoverEnabled ? { y: -1 } : undefined}
             transition={animation.lateral}
