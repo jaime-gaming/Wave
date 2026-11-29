@@ -1,5 +1,7 @@
 # Wave Design & Architecture Overview
 
+This document contains accumulated design notes, including historical decisions. For current product behavior and platform gaps use [Platforms](PLATFORMS.md), and for practical accessibility checks use [the manual checklist](MANUAL_CHECKS.es.md). Older statements do not certify present behavior.
+
 **Current review: 0.3 development · 19 November 2026.** The detailed architecture notes below include historical 0.2.2 decisions; consult [Platforms](PLATFORMS.md) and [Privacy](../PRIVACY.md) for current capabilities and data practices.
 
 ## Current design principles

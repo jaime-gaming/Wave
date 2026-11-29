@@ -1,0 +1,30 @@
+.guide-contents,
+.guide-section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: clamp(20px, 4vw, 32px);
+  margin: 16px 0;
+}
+.guide-contents ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px 24px;
+  padding-left: 24px;
+}
+.guide-section p {
+  max-width: 75ch;
+}
+.guide-section h2 {
+  scroll-margin-top: 16px;
+}
+#guide-main:focus {
+  outline: none;
+}
+@media (forced-colors: active) {
+  a:focus-visible,
+  .guide-skip:focus {
+    outline: 3px solid Highlight;
+    outline-offset: 4px;
+  }
+}

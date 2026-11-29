@@ -4,6 +4,12 @@ Start with the guide that matches your goal. These are source documents, not a s
 
 - [Guía de presentación en español](README.es.md) · [English project overview](../README.md) · [Platform screenshots](../README.md#screenshots)
 
+## User help
+
+- [User guide](USER_GUIDE.md) · [Guía de uso en español](USER_GUIDE.es.md) — the same content as the website help pages.
+- [Manual verification checklist](MANUAL_CHECKS.es.md) — practical checks before distribution, in Spanish.
+- Edit `user-guide.json`, then run `npm run docs:guide`; generated guides and public pages must be committed together. CI checks for drift.
+
 ## Experience and direction
 
 - [Why Wave](WHY_WAVE.md) — product principles and privacy.

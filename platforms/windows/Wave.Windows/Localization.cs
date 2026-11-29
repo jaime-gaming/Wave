@@ -1177,6 +1177,7 @@ public static partial class Localization {
             ["Recent searches stay on this device."] = "Las búsquedas recientes permanecen en este dispositivo.",
             ["Added {count} of {total} selected songs."] = "Se han añadido {count} de las {total} canciones elegidas.",
             ["Getting the devices ready to connect…"] = "Preparando los dispositivos para conectarlos…",
+            ["Help and user guide"] = "Ayuda y guía de uso",
         };
 
     public static string Choice { get; private set; } = "system";

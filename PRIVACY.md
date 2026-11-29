@@ -91,8 +91,7 @@ The production website, https://wave.jaime-gaming.com, is served by Cloudflare W
 Mix runs on the device. Wave analyses a downmixed copy of the two songs while they play and plans
 the handover in memory; nothing is uploaded and no catalogue is consulted. During the overlap only
 playback changes: the decks are faded against each other, the low end swaps, the outgoing song's
-top is rolled off with a Web Audio low-pass and the incoming deck may be tempo-matched with pitch
-preserved. Every one of those is reverted when the overlap ends. The stored file, its sample rate,
+top is rolled off with a Web Audio low-pass. Both songs stay at their normal speed. The playback adjustments end with the overlap. The stored file, its sample rate,
 its bit depth and its bitrate are never modified, and no processed copy is kept.
 
 ## Video clips and YouTube songs
@@ -125,7 +124,7 @@ No nonessential tracking cookies are implemented. Local-player storage is used t
 
 ## Web listening and appearance details
 
-Queue/order IDs, the current selection, repeat/shuffle and per-track playback positions are saved locally to restore a paused session. They are not sent to an account or remote listening-history service. The selected track IDs reference the local library; clearing site data removes both saved library data and the session. These data are scoped to the browser profile and website origin, not shared across deployments/devices.
+Queue/order IDs, the current selection, repeat/shuffle and per-track playback positions are saved locally to restore a paused session. If Resume playback on reload is enabled, Wave may also try to resume playback, subject to browser permission. They are not sent to an account or remote listening-history service. The selected track IDs reference the local library; clearing site data removes both saved library data and the session. These data are scoped to the browser profile and website origin, not shared across deployments/devices.
 
 Artwork colors are sampled on-device. Automatically composed playlist SVG icons and their mixed palettes are computed in memory from local artwork; no external image or color-analysis service is contacted. The selected theme and last hue/saturation can be remembered locally (`wave-theme`, `wave-palette`) so the standalone privacy page matches the application. No audio or artwork is copied into these appearance preferences. Existing online-lyrics consent, license and provider limitations are unchanged.
 

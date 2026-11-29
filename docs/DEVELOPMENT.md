@@ -17,6 +17,7 @@ Vite listens on `0.0.0.0` and permits configured `.e2b.app` preview hosts. Use r
 
 ```bash
 npm run build:i18n       # after changing i18n/es.json
+npm run docs:guide       # after changing docs/user-guide.json
 npm run format:check
 npm run lint
 npm test
@@ -27,6 +28,8 @@ python3 -m unittest discover -s scripts -p test_package_release.py
 npx playwright install chromium
 npm run test:smoke
 npx playwright test tests/backup-v2.spec.ts --workers=1
+# Offline help: build and serve dist, then run:
+# WAVE_PREVIEW_URL=http://localhost:4174 npx playwright test tests/user-guide.spec.ts
 ```
 
 `npm run test:e2e` is the larger historical diagnostic suite, not a claim that every historical case passes. Linux may need Playwright's system dependencies; `CHROMIUM_EXECUTABLE_PATH` can select an existing Chromium. Browser tests generate synthetic audio. `npm run deploy:check` is a dry run, not a release; deployment and publication require separate authorization. Vite writes ignored `dist/`; Playwright reports and traces may contain local metadata and should be reviewed before sharing.

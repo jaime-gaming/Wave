@@ -8,6 +8,9 @@ const SHELL = [
   './privacy.html',
   './privacy.css',
   './privacy-theme.js',
+  './help.html',
+  './help-en.html',
+  './help.css',
 ];
 const FALLBACK = './index.html';
 
@@ -91,6 +94,24 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+
+  if (
+    request.mode === 'navigate' &&
+    (url.pathname.endsWith('/help.html') || url.pathname.endsWith('/help-en.html'))
+  ) {
+    const refresh = fetch(request).then(async (response) => {
+      if (response.ok && response.type === 'basic') {
+        const cache = await caches.open(CACHE);
+        await cache.put(request, response.clone());
+      }
+      return response;
+    });
+    event.waitUntil(refresh.catch(() => undefined));
+    event.respondWith(
+      caches.match(request).then((cached) => cached ?? refresh.catch(() => Response.error())),
+    );
+    return;
+  }
 
   if (request.mode === 'navigate' && url.pathname.endsWith('/privacy.html')) {
     const refresh = fetch(request).then(async (response) => {

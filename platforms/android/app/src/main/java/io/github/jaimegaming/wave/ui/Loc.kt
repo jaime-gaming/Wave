@@ -1179,6 +1179,7 @@ object Loc {
             "Recent searches stay on this device." to "Las búsquedas recientes permanecen en este dispositivo.",
             "Added {count} of {total} selected songs." to "Se han añadido {count} de las {total} canciones elegidas.",
             "Getting the devices ready to connect…" to "Preparando los dispositivos para conectarlos…",
+            "Help and user guide" to "Ayuda y guía de uso",
         )
 
         var choice: String by mutableStateOf("system")

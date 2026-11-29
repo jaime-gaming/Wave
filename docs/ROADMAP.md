@@ -14,8 +14,7 @@ home on every screen. Features should be understandable without technical knowle
 ## Playback and music
 
 - [x] Local playback, queue, playlists, shuffle and repeat on the web and native projects.
-- [x] Web Mix with local analysis and two decks. Automatic handovers preserve the
-      recorded opening and ending unless the listener explicitly trims a song.
+- [x] Web Mix with local analysis and two decks; transitions depend on source readiness and browser behavior and are not guaranteed gapless.
 - [x] Local recommendations, Daily Mixes, listening history and Remix recaps, with
       differences between clients documented in the platform matrix.
 - [ ] Listen to transitions on real devices with short tracks, quiet intros, live albums,

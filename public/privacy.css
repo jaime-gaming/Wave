@@ -251,3 +251,19 @@ body {
 .privacy-subtopic p {
   max-width: 72ch;
 }
+
+.guide-skip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  transform: translateY(-180%);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+}
+.guide-skip:focus {
+  transform: translateY(0);
+}
