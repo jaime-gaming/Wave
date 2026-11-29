@@ -30,6 +30,18 @@ lyrics and listening history into it. It does not need your own library. Inspect
 and the log before using them. The [web workflow](../.github/workflows/ci.yml) runs this against a
 built preview on branch pushes; capture publication is best effort and can lag the source.
 
+### First-run setup
+
+![Spanish appearance step on a phone](media/setup-mobile.png)
+
+The [desktop capture](media/setup-desktop.png) shows the same step. Both are real browser captures with the example name “Mar” and no personal music. To refresh them from the running app:
+
+```sh
+WAVE_CAPTURE_SETUP=1 npx playwright test tests/setup-chooser.spec.ts -g 'full personal setup' --workers=1
+```
+
+The test also exercises the journey at narrow, short, landscape and desktop sizes with Spanish and larger text. Screenshots do not establish behavior on physical devices.
+
 ## Android
 
 The native Compose screenshot tests use a demo library in the Android test harness, not a physical

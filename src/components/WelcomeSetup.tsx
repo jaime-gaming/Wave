@@ -73,15 +73,13 @@ export function WelcomeSetup({
   const [direction, setDirection] = useState(1);
   const [furthest, setFurthest] = useState(0);
   const [previewExpanded, setPreviewExpanded] = useState(false);
-  const focusHeading = useCallback(
-    (node: HTMLHeadingElement | null) => {
-      if (node && step > 0) node.focus({ preventScroll: true });
-    },
-    [step],
-  );
+  const focusHeading = useCallback((node: HTMLHeadingElement | null) => {
+    if (node) node.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
+    element?.querySelector<HTMLHeadingElement>('#welcome-title')?.focus({ preventScroll: true });
     return () => {
       element?.close();
     };
@@ -155,6 +153,7 @@ export function WelcomeSetup({
               disabled={loading || index > furthest}
               aria-current={index === step ? 'step' : undefined}
               onClick={() => go(index)}
+              aria-label={`${String(index + 1).padStart(2, '0')} ${t(title)}`}
             >
               <span>{String(index + 1).padStart(2, '0')}</span>
               <span>{t(title)}</span>
@@ -238,16 +237,26 @@ export function WelcomeSetup({
                   ))}
                 </div>
                 <h2 id="welcome-title" tabIndex={-1} ref={focusHeading}>
-                  {t(titles[step])}
+                  {step === 6 && name.trim()
+                    ? t('Ready to listen, {name}', { name: name.trim() })
+                    : t(titles[step])}
                 </h2>
                 {step === 0 && (
                   <>
                     <p>{t('Your music, your space. Let’s set it up together.')}</p>
                     <p className="welcome-hint">
                       {t(
-                        'Your music stays on this device. You can skip setup or change these choices later.',
+                        'Your local music stays on this device unless you choose to share it. You can change these choices later.',
                       )}
                     </p>
+                    <a
+                      className="welcome-privacy-link"
+                      href={`${import.meta.env.BASE_URL}privacy.html`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t('Privacy & rights')}
+                    </a>
                   </>
                 )}
                 {step === 2 && (
@@ -255,12 +264,17 @@ export function WelcomeSetup({
                     <label className="welcome-name">
                       <span>{t('Your name')}</span>
                       <input
+                        aria-label={t('Your name')}
+                        aria-describedby="welcome-name-optional"
                         value={name}
                         maxLength={40}
                         autoComplete="off"
                         onChange={(event) => onName(event.target.value)}
                         placeholder={t('Your name')}
                       />
+                      <small id="welcome-name-optional">
+                        {t('Optional. Your name stays on this device and you can change it later.')}
+                      </small>
                     </label>
                     <div className="welcome-options">
                       <div className="welcome-row">
@@ -453,18 +467,22 @@ export function WelcomeSetup({
           {!loading && (
             <div className="welcome-actions">
               {step > 0 && (
-                <button className="text-button" type="button" onClick={() => go(step - 1)}>
+                <button
+                  className="text-button welcome-back"
+                  type="button"
+                  onClick={() => go(step - 1)}
+                >
                   {t('Back')}
                 </button>
               )}
               {step === 1 && (
-                <button className="tonal-button" type="button" onClick={onAdd}>
+                <button className="tonal-button welcome-add" type="button" onClick={onAdd}>
                   {t(hasMusic ? 'Add more music' : 'Add my music')}
                 </button>
               )}
-              {step > 1 && (
+              {hasMusic && step > 1 && (
                 <button
-                  className="text-button"
+                  className="text-button welcome-preview-action"
                   type="button"
                   aria-pressed={previewExpanded}
                   onClick={() => setPreviewExpanded((value) => !value)}
@@ -473,30 +491,33 @@ export function WelcomeSetup({
                 </button>
               )}
               {hasMusic && onPreviewPlay && step > 1 && (
-                <button className="tonal-button" type="button" onClick={onPreviewPlay}>
+                <button
+                  className="tonal-button welcome-preview-action"
+                  type="button"
+                  onClick={onPreviewPlay}
+                >
                   {t(previewPlaying ? 'Pause preview' : 'Play preview')}
                 </button>
               )}
               {step < titles.length - 1 ? (
-                <button className="filled-button" type="button" onClick={() => go(step + 1)}>
+                <button
+                  className="filled-button welcome-next"
+                  type="button"
+                  onClick={() => go(step + 1)}
+                >
                   {t(step === 0 ? 'Get started' : 'Continue')}
                 </button>
               ) : (
                 <button
-                  className={hasMusic ? 'tonal-button' : 'filled-button'}
+                  className={`${hasMusic ? 'tonal-button' : 'filled-button'} welcome-add`}
                   type="button"
                   onClick={onAdd}
                 >
                   {t(hasMusic ? 'Add more music' : 'Add my music')}
                 </button>
               )}
-              {step === 0 && (
-                <button className="text-button" type="button" onClick={() => go(1)}>
-                  {t('Add music now')}
-                </button>
-              )}
               <button
-                className={hasMusic && step === titles.length - 1 ? 'filled-button' : 'text-button'}
+                className={`${hasMusic && step === titles.length - 1 ? 'filled-button welcome-next' : 'text-button welcome-skip'}`}
                 type="button"
                 onClick={onFinish}
               >
@@ -505,7 +526,10 @@ export function WelcomeSetup({
             </div>
           )}
         </div>
-        <aside className="welcome-visual" aria-hidden="true">
+        <aside
+          className={`welcome-visual${hasMusic ? ' is-personal' : ''}${step === 0 ? ' is-intro' : ''}`}
+          aria-hidden="true"
+        >
           <div className="welcome-stage-label">
             <span>WAVE / {String(step + 1).padStart(2, '0')}</span>
             <span>{t(titles[step])}</span>

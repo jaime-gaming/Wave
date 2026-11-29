@@ -292,7 +292,6 @@ object Loc {
             "Only the link is sent. Audio is never downloaded." to "Solo se envía el enlace. El audio nunca se descarga.",
             "Open now playing" to "Abrir lo que está sonando",
             "Open settings" to "Abrir los ajustes",
-            "Optional" to "Opcional",
             "Order could not be saved. The collection may have changed; reopen it and try again." to "No se pudo guardar el orden. Puede que la colección haya cambiado; vuelve a abrirla e inténtalo otra vez.",
             "Original audio" to "Audio original",
             "Original information could not be restored." to "No se pudo restaurar la información original.",
@@ -1144,6 +1143,10 @@ object Loc {
             "Choose a song on this device between 15 seconds and 10 minutes. Very large files may not work." to "Elige una canción de este dispositivo que dure entre 15 segundos y 10 minutos. Los archivos muy grandes pueden no funcionar.",
             "Choose WhatsApp when sharing, then select Status. This may not work on every phone." to "Elige WhatsApp al compartir y después selecciona Estado. Puede que no funcione en todos los teléfonos.",
             "If WhatsApp does not appear, download the clip and choose it from your gallery." to "Si no aparece WhatsApp, descarga el clip y elígelo desde tu galería.",
+            "Ready to listen, {name}" to "Todo listo para escuchar, {name}",
+            "Your music, {name}" to "Tu música, {name}",
+            "Your local music stays on this device unless you choose to share it. You can change these choices later." to "Tu música guardada permanece en este dispositivo salvo que decidas compartirla. Puedes cambiar estas opciones más adelante.",
+            "Your local music stays on this device unless you choose to share it." to "Tu música guardada permanece en este dispositivo salvo que decidas compartirla.",
         )
 
         var choice: String by mutableStateOf("system")

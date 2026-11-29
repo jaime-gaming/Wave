@@ -19,6 +19,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -1508,7 +1510,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                         Divider()
                         SettingSwitch("Animations", "Gentle movement and interaction feedback.", motionChoice?.enabled != false) { motionChoice?.select?.invoke(it) }
                         Divider()
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
                             listOf("dark", "light", "system").forEach { mode ->
                                 val active = appearance?.mode == mode
                                 Text(
@@ -1518,7 +1520,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                                     style = MaterialTheme.typography.labelLarge,
                                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
                                         .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
-                                        .clickable { appearance?.select?.invoke(mode) }.padding(vertical = 12.dp),
+                                        .selectable(selected = active, role = Role.RadioButton) { appearance?.select?.invoke(mode) }.padding(vertical = 12.dp),
                                 )
                             }
                         }
@@ -1526,7 +1528,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                         SectionTitle("Language")
 
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
                             listOf("system", "en", "es").forEach { option ->
                                 val active = Loc.choice == option
                                 Text(
@@ -1536,7 +1538,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                                     style = MaterialTheme.typography.labelLarge,
                                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
                                         .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
-                                        .clickable { Loc.setChoice(languageContext, option) }.padding(vertical = 12.dp),
+                                        .selectable(selected = active, role = Role.RadioButton) { Loc.setChoice(languageContext, option) }.padding(vertical = 12.dp),
                                 )
                             }
                         }
@@ -1568,7 +1570,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                     }
                     "Lyrics" -> SettingSwitch(
                         "Look up lyrics online",
-                        "Off by default. Wave asks a lyric service for the song that is playing.",
+                        "Look up missing lyrics for the song you play. Its title and artist are sent to LRCLIB; your audio stays here.",
                         state.onlineLyrics,
                     ) { state.setLyricsOnline(it) }
                     "Library" -> {
