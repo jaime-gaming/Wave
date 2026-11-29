@@ -61,6 +61,11 @@ test('the same YouTube iframe survives player expansion and collapse', async ({ 
   await expect(page.getByRole('button', { name: 'Open now playing' })).toBeVisible();
   expect(await sameFrame()).toBe(true);
   await expect(page.locator('.youtube-silent')).toHaveCount(1);
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+  for (const name of ['Search', 'Library', 'Remix', 'Home']) {
+    await navigation.getByRole('button', { name, exact: true }).click();
+    expect(await sameFrame(), name).toBe(true);
+  }
 });
 
 test('a named Home greeting responds to play and pause', async ({ page }) => {
