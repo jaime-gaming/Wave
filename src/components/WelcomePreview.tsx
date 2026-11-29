@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Captions, Check, Heart, Music2, PlayPauseGlyph, SlidersHorizontal } from './Glyphs';
-import { WaveWordmark } from './WaveWordmark';
 import { useT } from '../i18n';
 import { useWaveMotion } from '../ui/motion';
 import { Artwork } from './Artwork';
 import type { Track } from '../domain/types';
 
+/** A different visual story for each chapter, not a second interactive app. */
 export function WelcomePreview({
   step,
   name,
@@ -55,36 +55,40 @@ export function WelcomePreview({
             : step === 5
               ? 'review'
               : 'library';
+  const themeName = t(theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System');
+  const tiles = featured.length ? featured : [null, null, null];
   return (
     <div
-      className={`welcome-preview welcome-preview--${theme}${largeText ? ' is-large-text' : ''}`}
+      className={`welcome-preview welcome-preview--${theme} welcome-preview--${view}${largeText ? ' is-large-text' : ''}`}
     >
-      <div className="welcome-preview-chrome">
-        <WaveWordmark variant="mark" />
-        <span />
-        <span />
-        <span />
+      <div className="welcome-preview-kicker">
+        <span>W / {String(step + 1).padStart(2, '0')}</span>
+        <Music2 size={18} />
       </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={view}
           className="welcome-preview-body"
-          initial={animation.enabled ? { opacity: 0, y: 12, scale: 0.97 } : false}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={animation.enabled ? { opacity: 0, y: -8, scale: 0.98 } : { opacity: 0 }}
-          transition={animation.enabled ? { duration: 0.24 } : { duration: 0 }}
+          initial={animation.enabled ? { opacity: 0, y: 18 } : false}
+          animate={{ opacity: 1, y: 0 }}
+          exit={animation.enabled ? { opacity: 0, y: -12 } : { opacity: 0 }}
+          transition={{ duration: animation.enabled ? 0.28 : 0 }}
         >
-          {view === 'home' && (
+          {(view === 'home' || view === 'library') && (
             <>
               <p>
-                {name.trim()
+                {view === 'home' && name.trim()
                   ? t('Your Remix, {name}', { name: name.trim() })
                   : t('Your music, your space.')}
               </p>
-              <strong>{t('Made for you')}</strong>
+              <strong>{t(view === 'home' ? 'Made for you' : 'Library')}</strong>
               <div className="welcome-preview-tiles welcome-preview-library">
-                {(featured.length ? featured : [null, null, null]).map((track, index) => (
-                  <div className="welcome-preview-album" key={track?.id ?? index}>
+                {tiles.map((track, index) => (
+                  <motion.div
+                    className="welcome-preview-album"
+                    key={track?.id ?? index}
+                    layout={animation.enabled}
+                  >
                     {track ? (
                       <Artwork track={track} />
                     ) : (
@@ -93,18 +97,31 @@ export function WelcomePreview({
                       />
                     )}
                     <span>{track?.title ?? t('Example')}</span>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
+              {view === 'library' && (
+                <div className="welcome-preview-meta">
+                  <span>
+                    {featured.length ? `${tracks.length} · ${t('Songs')}` : t('Ready to listen')}
+                  </span>
+                  <Check size={18} />
+                </div>
+              )}
             </>
           )}
           {view === 'appearance' && (
             <>
               <p>{t('Make it yours')}</p>
               <strong>{t('Appearance')}</strong>
-              <div className="welcome-preview-row">
+              <div className="welcome-theme-samples">
+                <span />
+                <span />
+                <span />
+              </div>
+              <div className="welcome-preview-meta">
                 <span>{t('Theme')}</span>
-                <b>{t(theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System')}</b>
+                <b>{themeName}</b>
               </div>
               <div className="welcome-preview-row">
                 <span>{t('Larger text')}</span>
@@ -115,22 +132,19 @@ export function WelcomePreview({
           {view === 'sound' && (
             <>
               <p>{t('Your sound')}</p>
-              <strong>{t('Fix volume')}</strong>
+              <strong>{t('Mix')}</strong>
               <div
                 className={`welcome-preview-levels${mixEnabled && animation.enabled ? ' is-demonstrating' : mixEnabled ? ' is-preview' : ''}`}
               >
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
+                {Array.from({ length: 13 }, (_, index) => (
+                  <i key={index} />
+                ))}
               </div>
               <div
                 className={`welcome-preview-mix${mixEnabled && animation.enabled ? ' is-demonstrating' : mixEnabled ? ' is-preview' : ''}`}
               >
-                <span /> <span />
+                <span />
+                <span />
               </div>
               <div className="welcome-preview-row">
                 <span>{t('Mix')}</span>
@@ -170,79 +184,32 @@ export function WelcomePreview({
             <>
               <p>{t('Your choices')}</p>
               <strong>{t('Review choices')}</strong>
-              <div className="welcome-preview-row">
-                <span>{t('Theme')}</span>
-                <b>{t(theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System')}</b>
-              </div>
-              <div className="welcome-preview-row">
-                <span>{t('Mix')}</span>
-                <i className={mixEnabled ? 'is-on' : ''} />
-              </div>
-              <div className="welcome-preview-row">
-                <span>{t('Fix volume')}</span>
-                <i className={volumeFix ? 'is-on' : ''} />
-              </div>
-              <div className="welcome-preview-row">
-                <span>{t('Find lyrics automatically')}</span>
-                <i className={automaticLyrics ? 'is-on' : ''} />
-              </div>
-            </>
-          )}
-          {view === 'library' && (
-            <>
-              <p>{t('Your music, your space.')}</p>
-              <strong>{t('Library')}</strong>
-              <div className="welcome-preview-tiles welcome-preview-library">
-                {featured.length ? (
-                  featured.map((track) => (
-                    <motion.div
-                      className="welcome-preview-album"
-                      key={track.id}
-                      layout={animation.enabled}
-                      initial={animation.enabled ? { opacity: 0, y: 8 } : false}
-                      animate={{ opacity: 1, y: 0 }}
-                    >
-                      <Artwork track={track} />
-                      <span>{track.title}</span>
-                    </motion.div>
-                  ))
-                ) : (
-                  <>
-                    {['one', 'two', 'three'].map((style) => (
-                      <div className="welcome-preview-album" key={style}>
-                        <i className={`welcome-sleeve welcome-sleeve--${style}`} />
-                        <span>{t('Example')}</span>
-                      </div>
-                    ))}
-                  </>
-                )}
-              </div>
-              <div className="welcome-preview-row">
-                <Music2 size={18} />
-                <span>
-                  {featured.length ? `${tracks.length} · ${t('Songs')}` : t('Ready to listen')}
-                </span>
-                <Check size={18} />
-              </div>
+              {[
+                [t('Theme'), themeName],
+                [t('Mix'), t(mixEnabled ? 'On' : 'Off')],
+                [t('Fix volume'), t(volumeFix ? 'On' : 'Off')],
+                [t('Find lyrics automatically'), t(automaticLyrics ? 'On' : 'Off')],
+              ].map(([label, value]) => (
+                <div className="welcome-preview-meta" key={label}>
+                  <span>{label}</span>
+                  <b>{value}</b>
+                </div>
+              ))}
             </>
           )}
         </motion.div>
       </AnimatePresence>
       <motion.div
         layout={animation.enabled}
-        transition={{ duration: animation.enabled ? 0.48 : 0, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: animation.enabled ? 0.48 : 0 }}
         className={`welcome-preview-player${expanded ? ' is-expanded' : ''}`}
       >
-        <motion.span
-          layout={animation.enabled}
-          transition={{ duration: animation.enabled ? 0.48 : 0, ease: [0.22, 1, 0.36, 1] }}
-          className="welcome-preview-cover"
-        >
+        <motion.span layout={animation.enabled} className="welcome-preview-cover">
           {featured[0] ? <Artwork track={featured[0]} /> : <Music2 size={20} />}
         </motion.span>
         <span className="welcome-preview-track">
-          <b>{featured[0] ? featured[0].title : t('Your music')}</b>
-          <small>{featured[0] ? featured[0].artist : t('Wave')}</small>
+          <b>{featured[0]?.title ?? t('Your music')}</b>
+          <small>{featured[0]?.artist ?? t('Wave')}</small>
         </span>
         <Heart size={18} />
         <PlayPauseGlyph playing={false} size={19} />
