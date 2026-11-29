@@ -1,5 +1,7 @@
 # Wave Internal API Reference
 
+This reference includes historical sections and is not a complete or guaranteed current API contract. Verify signatures against the source and tests. Start with [Architecture](ARCHITECTURE.md), [Development](DEVELOPMENT.md), and the current [platform matrix](PLATFORMS.md).
+
 **Version: 0.2.2 · Prepared 16 November 2026.**
 
 This document describes the implemented TypeScript modules (`src/audio/dsp.ts`, `src/audio/mixGraph.ts`, `src/audio/MixAudio.ts`, `src/domain/mixPlanner.ts`, `src/domain/mood.ts`, `src/domain/dailyMixes.ts`, `src/domain/listening.ts`, `src/domain/continuation.ts`, and `src/worker/index.ts`). Wave has no user database or account backend; bounded Worker endpoints exist strictly for CORS-free public playlist and YouTube metadata/search lookups. These interfaces are internal and may change during `0.x` development.

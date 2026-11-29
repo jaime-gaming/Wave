@@ -20,6 +20,11 @@ export default defineConfig({
           .update(version)
           .update('\0')
           .update(html)
+          .update(readFileSync(resolve(outDir, 'help.html')))
+          .update(readFileSync(resolve(outDir, 'help-en.html')))
+          .update(readFileSync(resolve(outDir, 'help.css')))
+          .update(readFileSync(resolve(outDir, 'privacy.html')))
+          .update(readFileSync(resolve(outDir, 'privacy.css')))
           .digest('hex')
           .slice(0, 12);
         const swPath = resolve(outDir, 'sw.js');

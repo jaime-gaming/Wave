@@ -1069,6 +1069,19 @@ function WaveApp({
       }}
     >
       {!setupRequired && <LocalFeedback />}
+      <div className="sr-only" aria-live="polite" aria-atomic="true" data-page-announcement>
+        {t(
+          page === 'home'
+            ? 'Home'
+            : page === 'search'
+              ? 'Search'
+              : page === 'library'
+                ? 'Library'
+                : page === 'remix'
+                  ? 'Remix'
+                  : 'Settings',
+        )}
+      </div>
       {!setupRequired && (
         <a className="skip-link" href="#main">
           {t('Skip to library')}

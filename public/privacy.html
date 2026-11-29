@@ -8,11 +8,12 @@
     <script src="privacy-theme.js" defer></script>
   </head>
   <body>
+    <a class="guide-skip" href="#privacy-main">Skip to privacy information</a>
     <header class="privacy-nav">
       <a class="back-link" href="./">← Back to Wave</a
       ><span class="wordmark"><img src="wave.svg" alt="" />Wave</span>
     </header>
-    <main>
+    <main id="privacy-main" tabindex="-1">
       <header class="privacy-hero">
         <p class="eyebrow">YOUR MUSIC, YOUR DEVICE</p>
         <h1>Privacy &amp; rights</h1>
@@ -49,7 +50,8 @@
             <h3>Queue, progress and appearance</h3>
             <p>
               Your selected song, queue order, repeat/shuffle and playback positions are saved in
-              this browser. Reloading restores a paused session, never automatic playback. This is a
+              this browser. Reloading normally restores a paused session; if you enable Resume
+              playback on reload, Wave can try to resume, subject to browser permission. This is a
               current-session bookmark, not an account or a cloud backup. It is scoped to this
               website origin; a different browser, device or deployment address has separate
               storage.
@@ -75,9 +77,9 @@
               Mix works on the device. Wave analyses a downmixed copy of two songs while they play
               and plans the handover in memory; nothing is uploaded. During an overlap only the
               <em>playback</em> changes: the two decks are faded against each other, the low end
-              changes hands, the outgoing song loses its top and the incoming one may be
-              tempo-matched with pitch preserved. All of it is reverted when the overlap ends, and
-              the stored file, its sample rate, its bit depth and its bitrate are never touched.
+              changes hands, the outgoing song loses its top and both songs stay at their normal
+              speed. The playback adjustments end with the overlap, and the stored file, its sample
+              rate, its bit depth and its bitrate are never touched.
             </p>
           </section>
           <section class="privacy-subtopic">

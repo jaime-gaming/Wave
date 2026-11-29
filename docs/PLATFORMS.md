@@ -195,7 +195,7 @@ The phone screens in `docs/media/android-*.png` are rendered by `ScreenshotTest`
 
 ## Publication gates
 
-Run checks at the latest revision, perform real target-device playback/accessibility/DPI checks, state the reduced native scope, review exact runtime notices and sign using credentials kept outside the repository. At the approved merge, tag its actual merged commit with the approved release version and create the GitHub Release. Never include signing keys or personal music. [Privacy](../PRIVACY.md) and existing rights restrictions remain applicable.
+Run checks at the latest revision, perform real target-device playback/accessibility/DPI checks, state the reduced native scope, review exact runtime notices, sign Android with the appropriate release key and clearly disclose that the current Windows workflow produces an unsigned executable. Keep signing credentials outside the repository. At the approved merge, tag its actual merged commit with the approved release version and create the GitHub Release. Never include signing keys or personal music. [Privacy](../PRIVACY.md) and existing rights restrictions remain applicable.
 
 ### Lyric-service traffic
 

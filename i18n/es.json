@@ -1168,5 +1168,6 @@
   "Wave will pause your music after the chosen time. The timer ends when you close the app.": "Wave pausará la música cuando pase el tiempo elegido. El temporizador termina al cerrar la aplicación.",
   "Recent searches stay on this device.": "Las búsquedas recientes permanecen en este dispositivo.",
   "Added {count} of {total} selected songs.": "Se han añadido {count} de las {total} canciones elegidas.",
-  "Getting the devices ready to connect…": "Preparando los dispositivos para conectarlos…"
+  "Getting the devices ready to connect…": "Preparando los dispositivos para conectarlos…",
+  "Help and user guide": "Ayuda y guía de uso"
 }

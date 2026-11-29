@@ -12,7 +12,7 @@ import {
 } from './Glyphs';
 import { motion } from 'motion/react';
 import { useWaveMotion } from '../ui/motion';
-import { useT } from '../i18n';
+import { useI18n } from '../i18n';
 const sections = [
   { id: 'appearance', title: 'Appearance', note: 'Theme, larger text and motion', icon: Palette },
   {
@@ -39,7 +39,7 @@ export function SettingsPage(
     onSectionChange?: (section: Section | null) => void;
   },
 ) {
-  const t = useT();
+  const { t, language } = useI18n();
   const [uncontrolled, setSelectedState] = useState<Section | null>(props.initialSection ?? null);
   const selected = props.onSectionChange ? (props.initialSection ?? null) : uncontrolled;
   const setSelected = (next: Section | null) => {
@@ -122,6 +122,9 @@ export function SettingsPage(
         </motion.div>
       )}
       <footer className="settings-hub-footer">
+        <a href={`${import.meta.env.BASE_URL}${language === 'es' ? 'help.html' : 'help-en.html'}`}>
+          {t('Help and user guide')}
+        </a>
         <a href={`${import.meta.env.BASE_URL}privacy.html`}>{t('Privacy & rights')}</a>
         <span>Wave {__WAVE_VERSION__}</span>
       </footer>

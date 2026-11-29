@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -9,6 +10,13 @@ const documents = [
   'README.md',
   'docs/README.es.md',
   'docs/README.md',
+  'docs/USER_GUIDE.md',
+  'docs/USER_GUIDE.es.md',
+  'docs/MANUAL_CHECKS.es.md',
+  'docs/ARCHITECTURE.md',
+  'docs/DEVELOPMENT.md',
+  'docs/PLATFORMS.md',
+  'docs/WINDOWS_RELEASE.md',
   'docs/SCREENSHOTS.md',
   'docs/WHY_WAVE.md',
   'PRIVACY.md',
@@ -139,4 +147,29 @@ test('local documentation section links resolve to a heading', () => {
       );
     }
   }
+});
+
+test('public and repository user guides are generated from the same source', () => {
+  execFileSync(process.execPath, ['scripts/generate-user-guide.mjs', '--check'], { cwd: root });
+  const data = JSON.parse(read('docs/user-guide.json'));
+  for (const lang of ['en', 'es']) {
+    assert.equal(
+      new Set(data[lang].sections.map((section) => section.id)).size,
+      data[lang].sections.length,
+    );
+    assert.ok(data[lang].sections.length >= 7);
+  }
+  assert.match(
+    data.en.sections.find((section) => section.id === 'platforms').paragraphs.join(' '),
+    /0\.2\.2 has no Windows download/,
+  );
+  assert.match(
+    data.es.sections.find((section) => section.id === 'plataformas').paragraphs.join(' '),
+    /0\.2\.2 no incluye descarga de Windows/,
+  );
+  assert.match(read('public/privacy.html'), /enable Resume\s+playback on reload/);
+  assert.doesNotMatch(
+    read('public/privacy.html'),
+    /never automatic playback|tempo-matched with pitch preserved/,
+  );
 });

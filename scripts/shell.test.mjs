@@ -220,3 +220,17 @@ test('privacy has its own offline cache entry and cannot replace the app shell',
   assert.doesNotMatch(privacyBranch, /cache\.put\(FALLBACK/);
   assert.match(sw, /ignoreVary: url\.pathname\.includes\('\/assets\/'\)/);
 });
+
+test('both user guides have their own offline entries and are versioned with the shell', () => {
+  const sw = read('public/sw.js');
+  for (const file of ['help.html', 'help-en.html', 'help.css']) {
+    assert.ok(sw.includes(`'./${file}'`));
+    assert.ok(read('vite.config.ts').includes(`'${file}'`));
+  }
+  const branch = sw.slice(
+    sw.indexOf("url.pathname.endsWith('/help.html')"),
+    sw.indexOf("url.pathname.endsWith('/privacy.html')"),
+  );
+  assert.match(branch, /cache\.put\(request, response\.clone\(\)\)/);
+  assert.doesNotMatch(branch, /cache\.put\(FALLBACK/);
+});

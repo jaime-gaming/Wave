@@ -12,6 +12,8 @@ navegador y también explorar las aplicaciones nativas de Windows, Android e iOS
 [versiones descargables](https://github.com/jaime-gaming/Wave/releases) pueden ser anteriores y
 no incluir todavía todo lo que se muestra aquí.
 
+[Guía de uso y ayuda](USER_GUIDE.es.md) · [Comprobaciones manuales](MANUAL_CHECKS.es.md)
+
 ## Empezar
 
 ### En el navegador
