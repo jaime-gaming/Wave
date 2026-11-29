@@ -168,3 +168,60 @@ test('chapters revisit completed choices without skipping ahead', async ({ page 
   await chapters.getByRole('button', { name: '03 Make it yours' }).click();
   await expect(page.getByRole('heading', { name: 'Make it yours' })).toBeVisible();
 });
+
+for (const size of [
+  { width: 320, height: 480 },
+  { width: 390, height: 844 },
+  { width: 667, height: 375 },
+  { width: 1440, height: 900 },
+]) {
+  test(`the full personal setup is usable in Spanish at ${size.width} × ${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.addInitScript(() => localStorage.setItem('wave-language', 'es'));
+    await page.goto('/');
+    const dialog = page.getByRole('dialog');
+    const privacy = page.getByRole('link', { name: 'Privacidad y derechos' });
+    await expect(privacy).toHaveAttribute('href', /privacy\.html$/);
+    await expect(privacy).toHaveAttribute('target', '_blank');
+    await page.getByRole('button', { name: 'Empezar' }).click();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await page.getByRole('textbox', { name: 'Tu nombre' }).fill('Mar');
+    await page.getByRole('switch', { name: 'Texto más grande' }).click();
+    const colorSwitch = page.getByRole('switch', { name: 'Colores de la portada del álbum' });
+    const colorLabel = colorSwitch.locator('xpath=../span');
+    const labelBox = (await colorLabel.boundingBox())!;
+    const switchBox = (await colorSwitch.boundingBox())!;
+    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(switchBox.x + 1);
+    expect(
+      Math.abs(labelBox.y + labelBox.height / 2 - (switchBox.y + switchBox.height / 2)),
+    ).toBeLessThan(3);
+    if (process.env.WAVE_CAPTURE_SETUP && [390, 1440].includes(size.width)) {
+      await page.mouse.move(0, 0);
+      await page.screenshot({
+        path: `docs/media/setup-${size.width === 390 ? 'mobile' : 'desktop'}.png`,
+      });
+    }
+    for (let step = 3; step <= 6; step++) {
+      const next = page.getByRole('button', { name: 'Continuar', exact: true });
+      await next.scrollIntoViewIfNeeded();
+      await expect(next).toBeInViewport();
+      const box = (await next.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width + 1);
+      expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+      await next.click();
+      if (step === 4) {
+        await expect(
+          page.getByRole('switch', { name: 'Buscar letras automáticamente' }),
+        ).toHaveAttribute('aria-checked', 'false');
+      }
+    }
+    await expect(
+      page.getByRole('heading', { name: 'Todo listo para escuchar, Mar' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Explorar Wave' }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole('button', { name: 'Explorar Wave' })).toBeInViewport();
+  });
+}

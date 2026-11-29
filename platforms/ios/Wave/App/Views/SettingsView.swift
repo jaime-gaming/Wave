@@ -67,7 +67,9 @@ struct SettingsView: View {
                         Text(WaveTheme.version)
                             .foregroundStyle(WaveTheme.muted)
                     }
-                    Text(WaveTheme.loc("Your music stays on this device. Wave does not upload your library or lyrics."))
+                    Link(WaveTheme.loc("Privacy & rights"), destination: URL(string: "https://wave.jaime-gaming.com/privacy.html")!)
+                        .tint(WaveTheme.accent)
+                    Text(WaveTheme.loc("Your local music stays on this device unless you choose to share it."))
                         .font(.footnote)
                         .foregroundStyle(WaveTheme.muted)
                 }

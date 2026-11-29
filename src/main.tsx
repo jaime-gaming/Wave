@@ -8,6 +8,7 @@ import './styles.css';
 import './styles/player.css';
 import './styles/listening.css';
 import './styles/idle.css';
+import './styles/welcome.css';
 import { registerServiceWorker } from './ui/offline';
 import { RESET_MARKER } from './data/reset';
 import { startReset } from './components/ResetScreen';

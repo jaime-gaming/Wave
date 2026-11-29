@@ -1,10 +1,18 @@
 # Wave Design & Architecture Overview
 
-**Version: 0.2.2 · Prepared 16 November 2026.**
+**Current review: 0.3 development · 19 November 2026.** The detailed architecture notes below include historical 0.2.2 decisions; consult [Platforms](PLATFORMS.md) and [Privacy](../PRIVACY.md) for current capabilities and data practices.
+
+## Current design principles
+
+- Give the listener a clear primary action, a way back, and an honest exit; do not represent example music as their library. Use Wave's type, colors, rounded surfaces and shared iconography rather than a separate visual brand.
+- Fit content to the viewport: allow scrolling on short screens and enlarged text, preserve touch targets, and avoid clipping choices or disclosures. Decorative previews must never block the controls.
+- Motion should explain changes and respond to preferences. Both the system reduced-motion setting and Wave's animation switch must suppress nonessential movement.
+- The web first run is a linear seven-step journey with a compact progress indicator. Completed steps can be revisited, but future steps cannot be skipped through the indicator. The name is optional and kept locally. Local and optional online choices remain clearly distinguished; online lyric searches are off by default. The preview uses imported music only when available.
+- Android, iOS and Windows remain independently implemented, not identical copies of the web. Keep their native accessibility and platform conventions, truthful privacy information, and the known feature differences in the platform matrix. Visual captures and automated checks do not replace physical-device, screen-reader or real-world playback testing.
 
 ## Scope and platform decision
 
-Wave's first implementation is a browser application built with React and TypeScript, complemented by independent Kotlin/Compose Android and C#/WPF Windows 11 apps with shared iconography (`Glyphs.tsx` / `WaveIcons.kt` / `App.xaml`), shared motion principles (including the cubic Bezier Shuffle uncross-to-parallel animation and borderless live sticky section-heading handoff), complete-only Daily Mixes (7–20 songs, max 3, day-locked covers), Weekly/Monthly/Yearly Remix, and 100% local on-device Mood engines. See `PLATFORMS.md` for full cross-platform details.
+Wave's browser application is complemented by independent Kotlin/Compose Android, SwiftUI iOS and C#/WPF Windows apps with shared iconography (`Glyphs.tsx` / `WaveIcons.kt` / `App.xaml`), shared motion principles (including the cubic Bezier Shuffle uncross-to-parallel animation and borderless live sticky section-heading handoff), complete-only Daily Mixes (7–20 songs, max 3, day-locked covers), Weekly/Monthly/Yearly Remix, and 100% local on-device Mood engines. See `PLATFORMS.md` for full cross-platform details.
 
 The first milestone is a working vertical slice: import local music, persist it, browse and search it, then play it, organize playlists, and optionally edit local metadata. There is no cloud library or authentication. The optional public-playlist URL reader uses one bounded Cloudflare Worker endpoint; playback and matching stay local. Optional automatic lyrics uses LRCLIB directly from the browser; audio remains local.
 

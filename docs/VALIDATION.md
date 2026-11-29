@@ -2,6 +2,12 @@
 
 Development target: 0.3 in progress · 19 November 2026. Historical run dates are retained below.
 
+## Compact setup and design review — 19 November 2026
+
+- Web setup now uses a compact, linear layout, a single primary action, revisitable completed steps, responsive surfaces and restrained chapter/preview motion. The optional name stays local and personalizes the final step. The introductory privacy link and lyric disclosures preserve explicit choices; no online lyric lookup is enabled by setup alone. The Spanish mobile and desktop screenshots in [Screenshots](SCREENSHOTS.md#first-run-setup) are real browser captures with a fictional name and no personal music.
+- Android appearance controls expose their selected state to accessibility services and its lyric setting names the information sent to LRCLIB. iOS Settings links to the privacy notice. The design and privacy documents now distinguish the current scope from historical architecture. These are targeted changes, not a claim of identical native interfaces or completed feature parity.
+- Local checks: 976 unit/component tests (four workers, 20-second timeout), 15 setup browser tests, 48 broader browser smoke cases, lint, build, formatting, 42 release contracts and release metadata passed. The setup checks include Spanish, larger text, reduced motion, keyboard choices, privacy defaults and short, landscape and desktop viewports. A first smoke attempt was stopped after the long-lived local development server cached a transient empty module during an edit; refreshing that server's module followed by a full run passed all 48 cases. Native builds for these latest changes and physical-device, assistive-technology and live provider checks remain separate.
+
 ## Clip lighting and native follow-up — 19 November 2026
 
 - The web divider changes its own border color when hovered in both rail widths; the artwork color switch has no subtitle. The clip uses the same Wave wordmark paths as the interface and soft lights that respond to audio. The refreshed screenshot is an actual Wave clip with synthetic audio and artwork, not a WhatsApp publication.

@@ -281,7 +281,6 @@
 "Only the link is sent. Audio is never downloaded." = "Solo se envía el enlace. El audio nunca se descarga.";
 "Open now playing" = "Abrir lo que está sonando";
 "Open settings" = "Abrir los ajustes";
-"Optional" = "Opcional";
 "Order could not be saved. The collection may have changed; reopen it and try again." = "No se pudo guardar el orden. Puede que la colección haya cambiado; vuelve a abrirla e inténtalo otra vez.";
 "Original audio" = "Audio original";
 "Original information could not be restored." = "No se pudo restaurar la información original.";
@@ -1133,3 +1132,7 @@
 "Choose a song on this device between 15 seconds and 10 minutes. Very large files may not work." = "Elige una canción de este dispositivo que dure entre 15 segundos y 10 minutos. Los archivos muy grandes pueden no funcionar.";
 "Choose WhatsApp when sharing, then select Status. This may not work on every phone." = "Elige WhatsApp al compartir y después selecciona Estado. Puede que no funcione en todos los teléfonos.";
 "If WhatsApp does not appear, download the clip and choose it from your gallery." = "Si no aparece WhatsApp, descarga el clip y elígelo desde tu galería.";
+"Ready to listen, {name}" = "Todo listo para escuchar, {name}";
+"Your music, {name}" = "Tu música, {name}";
+"Your local music stays on this device unless you choose to share it. You can change these choices later." = "Tu música guardada permanece en este dispositivo salvo que decidas compartirla. Puedes cambiar estas opciones más adelante.";
+"Your local music stays on this device unless you choose to share it." = "Tu música guardada permanece en este dispositivo salvo que decidas compartirla.";

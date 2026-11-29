@@ -175,7 +175,7 @@ it('lets a listener go directly to importing music', async () => {
   const options = props();
   const user = userEvent.setup();
   render(<WelcomeSetup {...options} />);
-  await user.click(screen.getByRole('button', { name: 'Add music now' }));
+  await user.click(screen.getByRole('button', { name: 'Get started' }));
   await user.click(await screen.findByRole('button', { name: 'Add my music' }));
   expect(options.onAdd).toHaveBeenCalledOnce();
   expect(options.onFinish).not.toHaveBeenCalled();
@@ -233,4 +233,16 @@ it('reflects the Mix setting in the sound preview', async () => {
   expect(view.container.querySelector('.welcome-preview-mix')?.className).toMatch(
     /is-(demonstrating|preview)/,
   );
+});
+
+it('explains sharing and offers privacy information without enabling lookups', async () => {
+  const options = props();
+  render(<WelcomeSetup {...options} />);
+  expect(screen.getByText(/unless you choose to share it/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Privacy & rights' })).toHaveAttribute(
+    'href',
+    '/privacy.html',
+  );
+  expect(options.onAutomaticLyrics).not.toHaveBeenCalled();
+  expect(options.onWordSources).not.toHaveBeenCalled();
 });

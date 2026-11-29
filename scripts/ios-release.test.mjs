@@ -106,10 +106,22 @@ test('the iOS app has a complete source-only tree with bounded opt-in lookups', 
         /URLSession|URLRequest/,
         `${path} must not make network requests`,
       );
-      if (path !== 'platforms/ios/Wave/App/System/WaveShareSheet.swift')
-        assert.doesNotMatch(source, /https:\/\//, `${path} must not call a service`);
+      if (path !== 'platforms/ios/Wave/App/System/WaveShareSheet.swift') {
+        // A user-opened privacy link is not a background network lookup.
+        const allowedLink = path.endsWith('/Views/SettingsView.swift')
+          ? source.replace('https://wave.jaime-gaming.com/privacy.html', '')
+          : source;
+        assert.doesNotMatch(allowedLink, /https:\/\//, `${path} must not call a service`);
+      }
     }
   }
+});
+
+test('iOS settings offer an explicit privacy link', () => {
+  has(
+    'platforms/ios/Wave/App/Views/SettingsView.swift',
+    /Link\(WaveTheme\.loc\("Privacy & rights"\), destination: URL\(string: "https:\/\/wave\.jaime-gaming\.com\/privacy\.html"\)/,
+  );
 });
 
 test('the Xcode project builds an unsigned app, XCTest target and widget extension', () => {

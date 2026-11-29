@@ -62,7 +62,7 @@ export function WelcomePreview({
       className={`welcome-preview welcome-preview--${theme} welcome-preview--${view}${largeText ? ' is-large-text' : ''}`}
     >
       <div className="welcome-preview-kicker">
-        <span>W / {String(step + 1).padStart(2, '0')}</span>
+        <span>WAVE</span>
         <Music2 size={18} />
       </div>
       <AnimatePresence mode="wait" initial={false}>
@@ -77,8 +77,8 @@ export function WelcomePreview({
           {(view === 'home' || view === 'library') && (
             <>
               <p>
-                {view === 'home' && name.trim()
-                  ? t('Your Remix, {name}', { name: name.trim() })
+                {name.trim()
+                  ? t('Your music, {name}', { name: name.trim() })
                   : t('Your music, your space.')}
               </p>
               <strong>{t(view === 'home' ? 'Made for you' : 'Library')}</strong>

@@ -8,6 +8,8 @@ Wave does not implement accounts, advertising, analytics, telemetry or cloud lib
 
 Keep your originals: clearing website data, browser eviction, uninstalling Android, or removing Windows app data may erase Wave's copies. Removing a web song removes its saved copy/references, not the original on your disk. Android offers explicit removal after confirmation: it deletes Wave-owned copies only when they are inside its audio directory and are not referenced by another song. MediaStore originals and files outside that directory are not deleted. Windows data can also be cleared through the operating system after exiting. Disabling automatic lyrics does not erase saved text. Web song editing can remove saved lyrics.
 
+The optional name entered during web setup is stored in local browser preferences and used to personalize the interface. It can be changed or removed in Settings. It is not an account and is not sent as part of lyric lookups. Clearing site data can remove it.
+
 Web library search runs on the device, including searches through saved lyrics. Recent library
 searches are stored locally and can be cleared on the Search page. This is separate from the online
 lookups described below.
