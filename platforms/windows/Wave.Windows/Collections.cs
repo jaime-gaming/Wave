@@ -2,6 +2,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 namespace Wave.Windows;
 
 public record NativePlaylist(string Id, string Name, string Description, List<string> TrackIds);
@@ -210,6 +211,32 @@ public static class NativeMood
 
 public static class NativeCollections
 {
+    // Keep ambiguous conjunctions intact; split explicit collaborators as on the web.
+    public static List<string> ArtistCredits(string? artist)
+    {
+        string original = artist?.Trim() ?? "";
+        if (original.Length == 0) return [original];
+        var protectedNames = new List<string>();
+        string text = original;
+        string marker = "\uE000";
+        while (original.Contains(marker)) marker += "\uE000";
+        string[] names = ["crosby, stills, nash & young", "marilyn manson, the beautiful people", "crosby, stills & nash", "earth, wind & fire", "tyler, the creator"];
+        foreach (string name in names)
+            text = Regex.Replace(text, Regex.Escape(name), match => {
+                protectedNames.Add(match.Value);
+                return $"{marker}{protectedNames.Count - 1}\uE001";
+            }, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        text = Regex.Replace(text, @"\s*[\(\[]\s*(?:feat(?:uring)?\.?|ft\.?)\s+([^\]\)]+)[\]\)]\s*", "; $1", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var parts = Regex.Split(text, @"\s*(?:[,;](?![^\(\)\[\]]*[\)\]])|\b(?:feat(?:uring)?\.?|ft\.?)\s+)\s*", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
+            .Select(part => Regex.Replace(part, Regex.Escape(marker) + "(\\d+)\uE001", match => int.TryParse(match.Groups[1].Value, out var index) && index < protectedNames.Count ? protectedNames[index] : match.Value).Trim())
+            .Where(part => part.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        return parts.Count > 0 ? parts : [original];
+    }
+
+    public static IEnumerable<IGrouping<string, Song>> ArtistGroups(IEnumerable<Song> songs) =>
+        songs.SelectMany(song => ArtistCredits(song.Artist).Select(name => (name, song)))
+            .GroupBy(item => item.name, item => item.song);
+
     public const int MinDailyMixTracks = 7;
     public const int MaxDailyMixTracks = 20;
     public const int MaxDailyMixes = 3;

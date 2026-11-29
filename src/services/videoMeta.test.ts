@@ -143,3 +143,48 @@ describe('video metadata', () => {
     expect(meta?.artist).toBe('Sault');
   });
 });
+
+describe('YouTube catalog search', () => {
+  it('uses a mirror without waiting for a slow worker and cancels the worker', async () => {
+    const { searchYouTubeCatalog } = await import('./videoMeta');
+    let workerSignal: AbortSignal | null = null;
+    const fetcher = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).startsWith('/api/')) {
+        workerSignal = init?.signal as AbortSignal;
+        return new Promise<Response>(() => {});
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          items: [{ url: '/watch?v=dQw4w9WgXcQ', title: 'Artist - Test', uploaderName: 'Artist' }],
+        }),
+      } as Response);
+    });
+    const started = Date.now();
+    const result = await searchYouTubeCatalog('slow worker unique query', {
+      fetcher,
+      useWorker: true,
+      timeoutMs: 2000,
+    });
+    expect(result).toHaveLength(1);
+    expect(Date.now() - started).toBeLessThan(1800);
+    expect((workerSignal as AbortSignal | null)?.aborted).toBe(true);
+  });
+  it('does not cache failures, so a later retry can succeed', async () => {
+    const { searchYouTubeCatalog } = await import('./videoMeta');
+    const fetcher = vi.fn().mockRejectedValueOnce(new Error('offline'));
+    fetcher.mockRejectedValue(new Error('offline'));
+    await expect(
+      searchYouTubeCatalog('retry unique query', { fetcher, useWorker: false }),
+    ).resolves.toEqual([]);
+    fetcher.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        items: [{ url: '/watch?v=dQw4w9WgXcQ', title: 'Artist - Test', uploaderName: 'Artist' }],
+      }),
+    });
+    expect(
+      await searchYouTubeCatalog('retry unique query', { fetcher, useWorker: false }),
+    ).toHaveLength(1);
+  });
+});

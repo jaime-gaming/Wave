@@ -39,7 +39,7 @@ public partial class MainWindow
             var counts = new Dictionary<string, int> {
                 ["Library"] = tracks.Count,
                 ["Albums"] = tracks.Select(AlbumKey).Distinct().Count(),
-                ["Artists"] = tracks.Select(track => track.Artist).Distinct().Count(),
+                ["Artists"] = NativeCollections.ArtistGroups(tracks).Count(),
                 ["Playlists"] = playlists.Count,
                 ["Favorites"] = tracks.Count(track => track.Favorite),
             };
@@ -57,7 +57,7 @@ public partial class MainWindow
     {
         if (page == "Favorites") return tracks.Where(s => s.Favorite).ToList();
         if (page == "Albums") return collection == null ? [] : tracks.Where(s => AlbumKey(s) == collection).ToList();
-        if (page == "Artists") return collection == null ? [] : tracks.Where(s => s.Artist == collection).ToList();
+        if (page == "Artists") return collection == null ? [] : tracks.Where(s => NativeCollections.ArtistCredits(s.Artist).Contains(collection)).ToList();
         if (page == "Playlists") return NativeCollections.Resolve(playlists.Find(p => p.Id == collection)?.TrackIds ?? [], tracks);
         if (page == "Daily mix") return DailyGroups().FirstOrDefault(g => g.Id == collection)?.Songs ?? [];
         if (page == "Remix") return ListeningNow().Recent;
@@ -105,7 +105,7 @@ public partial class MainWindow
             });
             foreach (var row in rows) panel.Children.Add(MatchRow(title == "Artists" ? "artist" : title == "Albums" ? "disc" : "queue", row.Name, row.Detail, row.Open));
         }
-        Group("Artists", Search.Names(tracks.GroupBy(track => track.Artist), searchQuery, group => group.Key)
+        Group("Artists", Search.Names(NativeCollections.ArtistGroups(tracks), searchQuery, group => group.Key)
             .Select(group => (group.Key, SongCount(group.Count()), (Action)(() => ShowPage("Artists", group.Key)))));
         Group("Albums", Search.Names(tracks.GroupBy(AlbumKey), searchQuery, group => group.First().Album, group => group.First().Artist)
             .Select(group => (group.First().Album, $"{group.First().Artist} · {SongCount(group.Count())}", (Action)(() => ShowPage("Albums", group.Key)))));
@@ -152,7 +152,7 @@ public partial class MainWindow
         var collection = new[] {
             ("Library", "Songs", tracks.Count, "library"),
             ("Albums", "Albums", tracks.Select(AlbumKey).Distinct().Count(), "disc"),
-            ("Artists", "Artists", tracks.Select(s => s.Artist).Distinct().Count(), "artist"),
+            ("Artists", "Artists", NativeCollections.ArtistGroups(tracks).Count(), "artist"),
             ("Playlists", "Playlists", playlists.Count, "queue"),
             ("Favorites", "Favorites", tracks.Count(s => s.Favorite), "heart"),
         };
@@ -402,9 +402,10 @@ public partial class MainWindow
     private void RenderGroups(string kind)
     {
         var cards = new WrapPanel();
-        foreach (var group in tracks.GroupBy(s => kind == "Albums" ? AlbumKey(s) : s.Artist)) {
+        var groups = kind == "Albums" ? tracks.GroupBy(AlbumKey) : NativeCollections.ArtistGroups(tracks);
+        foreach (var group in groups) {
             var first = group.First(); string key = group.Key;
-            cards.Children.Add(Card(kind == "Albums" ? first.Album : first.Artist, NativeCollections.Count(group.Count(), "song"), first.Artwork, () => ShowPage(kind, key)));
+            cards.Children.Add(Card(kind == "Albums" ? first.Album : key, NativeCollections.Count(group.Count(), "song"), first.Artwork, () => ShowPage(kind, key)));
         }
         CollectionHeader.Children.Add(cards);
     }

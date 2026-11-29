@@ -15,7 +15,7 @@ for (const size of [
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Welcome to Wave' })).toBeVisible();
     await page.getByRole('button', { name: 'Get started' }).click();
-    for (const heading of ['Make it yours', 'Your sound']) {
+    for (const heading of ['Your library', 'Make it yours', 'Your sound']) {
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
       await page.getByRole('button', { name: 'Continue' }).click();
     }
@@ -40,18 +40,18 @@ for (const size of [
 test('setup previews imported songs and promotes the finish action', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
-  for (let i = 0; i < 3; i++) {
-    await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
-    await page.getByRole('button', { name: 'Continue' }).click();
-  }
   await page.getByRole('button', { name: 'Add my music' }).click();
   await page.getByLabel('Choose music files').setInputFiles({
     name: 'Signal.wav',
     mimeType: 'audio/wav',
     buffer: wav('Signal', 5),
   });
-  await expect(page.getByRole('button', { name: 'Add more music' })).toHaveClass(/tonal-button/);
-  await expect(page.getByRole('button', { name: 'Explore Wave' })).toHaveClass(/filled-button/);
+  await expect(page.getByRole('button', { name: 'Add more music' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Show expanded player' }).click();
+  await expect(page.locator('.welcome-preview-player')).toHaveClass(/is-expanded/);
+  await page.getByRole('button', { name: 'Play preview' }).click();
+  await expect(page.getByRole('button', { name: 'Pause preview' })).toBeVisible();
   await expect(page.locator('.welcome-preview')).toContainText('Signal');
 });
 
@@ -111,22 +111,18 @@ test('attached add menus open, close on scroll and give access to the original c
   await expect(add).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('supported native select pickers use Wave surfaces and keep keyboard selection', async ({
-  page,
-}) => {
+test('Wave menus open from their trigger and keep keyboard selection', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
-  const theme = page.getByLabel('Theme');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const theme = page.getByRole('combobox', { name: 'Theme' });
   await theme.click();
-  const styled = await theme.evaluate((element) => ({
-    supported: CSS.supports('appearance', 'base-select'),
-    radius: getComputedStyle(element, '::picker(select)').borderRadius,
-  }));
-  if (styled.supported) expect(styled.radius).toBe('10px');
+  await expect(page.getByRole('listbox', { name: 'Theme' })).toBeVisible();
   await page.keyboard.press('Home');
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
-  await expect(theme).toHaveValue('light');
+  await expect(theme).toContainText('Light');
+  await expect(theme).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('welcome animations respect reduced motion and setup remains navigable', async ({ page }) => {
@@ -137,6 +133,7 @@ test('welcome animations respect reduced motion and setup remains navigable', as
   await expect(page.locator('.welcome-visual')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.welcome-wave path').first()).toHaveCSS('animation-name', 'none');
   await page.getByRole('button', { name: 'Get started' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByLabel('Theme')).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -150,7 +147,7 @@ test('all welcome steps remain reachable on a short narrow screen', async ({ pag
   await page.setViewportSize({ width: 320, height: 480 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
-  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Continue' }).click();
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('button', { name: 'Add my music' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Explore Wave' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

@@ -71,7 +71,8 @@ async function setup(
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name: 'Library', exact: true })
     .click();
-  await page.getByRole('combobox', { name: 'Sort tracks' }).selectOption('title');
+  await page.getByRole('combobox', { name: 'Sort tracks' }).click();
+  await page.getByRole('option', { name: 'Title A–Z' }).click();
   await page.getByRole('button', { name: 'Play all songs', exact: true }).click();
   await expect
     .poll(() =>
@@ -292,7 +293,8 @@ test('Mix can be disabled and remembered without a manual duration control', asy
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name: 'Library', exact: true })
     .click();
-  await page.getByRole('combobox', { name: 'Sort tracks' }).selectOption('title');
+  await page.getByRole('combobox', { name: 'Sort tracks' }).click();
+  await page.getByRole('option', { name: 'Title A–Z' }).click();
   await page.getByRole('button', { name: 'Play all songs', exact: true }).click();
   await expect
     .poll(() =>
@@ -376,7 +378,8 @@ test('dragging a queue song to the edge scrolls a long queue', async ({ page }) 
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name: 'Library', exact: true })
     .click();
-  await page.getByRole('combobox', { name: 'Sort tracks' }).selectOption('title');
+  await page.getByRole('combobox', { name: 'Sort tracks' }).click();
+  await page.getByRole('option', { name: 'Title A–Z' }).click();
   await page.getByRole('button', { name: 'Play all songs', exact: true }).click();
   await page.getByRole('button', { name: 'Show queue', exact: true }).click();
   const queue = page.getByRole('dialog', { name: 'Queue', exact: true });

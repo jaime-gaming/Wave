@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from 'motion/react';
-import type { CSSProperties } from 'react';
 import { MixVisual } from './MixVisual';
 import { MixCueLabel, MixCueVisual } from './MixCueVisual';
 import { Artwork } from './Artwork';
@@ -62,16 +61,10 @@ export function IdleStage({
       {}
       <div className="idle-room" aria-hidden="true">
         <span className="idle-room__glow" />
-        <span className="idle-room__orbit" />
       </div>
 
       <div className="immersive-art idle-art">
         <div className="idle-cover-wrap">
-          <div
-            className="idle-cover-ring"
-            aria-hidden="true"
-            style={{ '--idle-progress': `${progress * 100}%` } as CSSProperties}
-          />
           <div className="immersive-cover immersive-cover-frame idle-sleeve">
             {blend ? (
               <MixVisual blend={blend} artworkClassName="immersive-cover-art" />

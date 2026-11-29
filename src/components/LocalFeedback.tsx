@@ -40,9 +40,10 @@ function write(value: RecordState): boolean {
   }
 }
 
-export function LocalFeedback({ page }: { page?: string }) {
+export function LocalFeedback() {
   const t = useT();
   const animation = useWaveMotion();
+  const [thanks, setThanks] = useState(false);
   const [feature, setFeature] = useState<string | null>(null);
   const [topDialog, setTopDialog] = useState<HTMLDialogElement | null>(null);
   useEffect(() => {
@@ -73,10 +74,6 @@ export function LocalFeedback({ page }: { page?: string }) {
     return () => window.removeEventListener('wave:feature-used', used);
   }, []);
   useEffect(() => {
-    if (page && FEATURES.has(page))
-      window.dispatchEvent(new CustomEvent('wave:feature-used', { detail: page }));
-  }, [page]);
-  useEffect(() => {
     if (!feature) return;
     const update = () =>
       setTopDialog(
@@ -94,8 +91,17 @@ export function LocalFeedback({ page }: { page?: string }) {
     return () => observer.disconnect();
   }, [feature]);
   if (!feature) return null;
-  const issue = (helpful: boolean) =>
-    `https://github.com/jaime-gaming/Wave/issues/new?${new URLSearchParams({ title: `Feedback: ${feature}`, body: `My experience with ${feature}: ${helpful ? 'I like it.' : 'It could be better.'}\n\n` })}`;
+  const rate = (helpful: boolean) => {
+    const record = read(Date.now());
+    record.ratings = [...record.ratings, { feature, helpful, at: Date.now() }].slice(-10);
+    if (write(record)) setThanks(true);
+  };
+  const disable = () => {
+    const record = read(Date.now());
+    record.disabled = true;
+    write(record);
+    setFeature(null);
+  };
   const card = (
     <motion.aside
       initial={animation.enabled ? { opacity: 0, y: 10 } : false}
@@ -110,39 +116,56 @@ export function LocalFeedback({ page }: { page?: string }) {
         }
       }}
     >
-      <h3>{t('What do you think of {feature}?', { feature: t(feature) })}</h3>
-      <div className="feedback-actions">
-        <a
-          className="feedback-choice"
-          href={issue(true)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t('Share positive feedback on GitHub')}
-          title={t('Share positive feedback on GitHub')}
-          onClick={() => setFeature(null)}
-        >
-          <ThumbsUp size={20} />
-        </a>
-        <a
-          className="feedback-choice"
-          href={issue(false)}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={t('Share feedback on GitHub')}
-          title={t('Share feedback on GitHub')}
-          onClick={() => setFeature(null)}
-        >
-          <ThumbsDown size={20} />
-        </a>
-        <button
-          type="button"
-          className="icon-button feedback-close"
-          aria-label={t('Close')}
-          onClick={() => setFeature(null)}
-        >
-          <X size={18} />
-        </button>
-      </div>
+      {thanks ? (
+        <>
+          <h3>{t('Thank you for your feedback')}</h3>
+          <p>{t('Your answer is saved on this device only; it is not sent to Wave.')}</p>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              setFeature(null);
+              setThanks(false);
+            }}
+          >
+            {t('Done')}
+          </button>
+        </>
+      ) : (
+        <>
+          <h3>{t('What do you think of {feature}?', { feature: t(feature) })}</h3>
+          <p>{t('Your answer stays on this device and is not sent to Wave.')}</p>
+          <div className="feedback-actions">
+            <button
+              type="button"
+              className="feedback-choice"
+              aria-label={t('I like it')}
+              onClick={() => rate(true)}
+            >
+              <ThumbsUp size={20} />
+            </button>
+            <button
+              type="button"
+              className="feedback-choice"
+              aria-label={t('It could be better')}
+              onClick={() => rate(false)}
+            >
+              <ThumbsDown size={20} />
+            </button>
+            <button
+              type="button"
+              className="icon-button feedback-close"
+              aria-label={t('Close')}
+              onClick={() => setFeature(null)}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <button type="button" className="text-button" onClick={disable}>
+            {t('Do not ask again')}
+          </button>
+        </>
+      )}
     </motion.aside>
   );
   return topDialog ? createPortal(card, topDialog) : card;

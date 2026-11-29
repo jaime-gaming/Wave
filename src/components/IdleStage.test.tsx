@@ -70,13 +70,13 @@ describe('IdleStage — the Wave 3.0 listening room', () => {
   });
 });
 
-it('shows a real progress ring and a paused state without adding controls', () => {
+it('shows a paused state without a border or background orbit', () => {
   const { container } = stage({ playing: false, time: 15, duration: 60 });
   expect(screen.getByText('Paused')).toBeInTheDocument();
-  expect(
-    container
-      .querySelector<HTMLElement>('.idle-cover-ring')
-      ?.style.getPropertyValue('--idle-progress'),
-  ).toBe('25%');
+  expect(container.querySelector('.idle-cover-ring')).toBeNull();
+  expect(container.querySelector('.idle-room__orbit')).toBeNull();
+  expect(container.querySelector<HTMLElement>('.idle-progress > span')?.style.transform).toBe(
+    'scaleX(0.25)',
+  );
   expect(container.querySelectorAll('button')).toHaveLength(0);
 });

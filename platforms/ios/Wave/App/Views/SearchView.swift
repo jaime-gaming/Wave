@@ -47,6 +47,46 @@ struct SearchView: View {
                         }
                     }
                     .listRowBackground(WaveTheme.background)
+                    let matchingArtists = WaveLibrary.artists(in: state.songs).filter { $0.localizedStandardContains(query) }
+                    if !matchingArtists.isEmpty {
+                        Section(WaveTheme.loc("Artists")) {
+                            ForEach(matchingArtists, id: \.self) { artist in
+                                let songs = WaveLibrary.songs(by: artist, in: state.songs)
+                                NavigationLink(artist) {
+                                    List(songs) { song in
+                                        SongRow(song: song) { state.playSelection(songs, startingAt: song) }
+                                            .listRowBackground(WaveTheme.background)
+                                    }
+                                    .scrollContentBackground(.hidden)
+                                    .background(WaveTheme.background.ignoresSafeArea())
+                                    .navigationTitle(artist)
+                                }
+                            }
+                        }.listRowBackground(WaveTheme.background)
+                    }
+                    let matchingAlbums = WaveLibrary.albumGroups(in: state.songs).filter {
+                        $0.title.localizedStandardContains(query) || $0.artist.localizedStandardContains(query)
+                    }
+                    if !matchingAlbums.isEmpty {
+                        Section(WaveTheme.loc("Albums")) {
+                            ForEach(matchingAlbums) { album in
+                                NavigationLink {
+                                    List(album.songs) { song in
+                                        SongRow(song: song) { state.playSelection(album.songs, startingAt: song) }
+                                            .listRowBackground(WaveTheme.background)
+                                    }
+                                    .scrollContentBackground(.hidden)
+                                    .background(WaveTheme.background.ignoresSafeArea())
+                                    .navigationTitle(album.title)
+                                } label: {
+                                    VStack(alignment: .leading) {
+                                        Text(album.title)
+                                        Text(album.artist).font(.caption).foregroundStyle(WaveTheme.muted)
+                                    }
+                                }
+                            }
+                        }.listRowBackground(WaveTheme.background)
+                    }
                     Section(WaveTheme.loc("YouTube")) {
                         if let videoID = WaveLibrary.youtubeVideoID(from: query) {
                             Button(WaveTheme.loc("Play")) {

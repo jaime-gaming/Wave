@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useI18n } from '../i18n';
 import { useWaveMotion } from '../ui/motion';
 import { MaterialSwitch } from './MaterialSwitch';
+import { WaveSelect } from './WaveSelect';
 import { WaveWordmark } from './WaveWordmark';
 import { WelcomePreview } from './WelcomePreview';
 import type { Track } from '../domain/types';
@@ -32,6 +33,8 @@ export function WelcomeSetup({
   message,
   onAdd,
   onFinish,
+  onPreviewPlay,
+  previewPlaying = false,
 }: {
   animations: boolean;
   onAnimations: (value: boolean) => void;
@@ -55,12 +58,15 @@ export function WelcomeSetup({
   message: string;
   onAdd: () => void;
   onFinish: () => void;
+  onPreviewPlay?: () => void;
+  previewPlaying?: boolean;
 }) {
   const { t, choice, setChoice } = useI18n();
   const animation = useWaveMotion();
   const dialog = useRef<HTMLDialogElement>(null);
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [previewExpanded, setPreviewExpanded] = useState(false);
   const focusHeading = useCallback(
     (node: HTMLHeadingElement | null) => {
       if (node && step > 0) node.focus({ preventScroll: true });
@@ -80,9 +86,11 @@ export function WelcomeSetup({
   };
   const titles = [
     'Welcome to Wave',
+    'Your library',
     'Make it yours',
     'Your sound',
     'Find lyrics',
+    'Review choices',
     'Ready to listen',
   ];
   const loading = !!progress;
@@ -150,7 +158,7 @@ export function WelcomeSetup({
             transition={animation.cinematic}
           />
           <WelcomePreview
-            step={step}
+            step={[0, 4, 1, 2, 3, 5, 6][step]}
             name={name}
             theme={theme}
             largeText={largeText}
@@ -159,6 +167,7 @@ export function WelcomeSetup({
             automaticLyrics={automaticLyrics}
             wordSources={wordSources}
             tracks={tracks}
+            expanded={previewExpanded}
           />
         </div>
         <div className="welcome-content">
@@ -251,7 +260,7 @@ export function WelcomeSetup({
                     </p>
                   </>
                 )}
-                {step === 1 && (
+                {step === 2 && (
                   <>
                     <label className="welcome-name">
                       <span>{t('Your name')}</span>
@@ -264,30 +273,33 @@ export function WelcomeSetup({
                       />
                     </label>
                     <div className="welcome-options">
-                      <label className="welcome-row">
+                      <div className="welcome-row">
                         <span>{t('Language')}</span>
-                        <select
+                        <WaveSelect
+                          label={t('Language')}
                           value={choice}
-                          onChange={(event) =>
-                            setChoice(event.target.value as 'system' | 'en' | 'es')
-                          }
-                        >
-                          <option value="system">{t('System')}</option>
-                          <option value="en">English</option>
-                          <option value="es">Español</option>
-                        </select>
-                      </label>
-                      <label className="welcome-row">
+                          onChange={(value) => setChoice(value as 'system' | 'en' | 'es')}
+                          options={[
+                            { value: 'system', label: t('System') },
+                            { value: 'en', label: 'English' },
+                            { value: 'es', label: 'Español' },
+                          ]}
+                        />
+                      </div>
+                      <div className="welcome-row">
                         <span>{t('Theme')}</span>
-                        <select
+                        <WaveSelect
+                          label={t('Theme')}
                           value={theme}
-                          onChange={(event) => onTheme(event.target.value as Theme)}
-                        >
-                          <option value="system">{t('System')}</option>
-                          <option value="dark">{t('Dark')}</option>
-                          <option value="light">{t('Light')}</option>
-                        </select>
-                      </label>
+                          onChange={(value) => onTheme(value as Theme)}
+                          options={(['system', 'dark', 'light'] as const).map((value) => ({
+                            value,
+                            label: t(
+                              value === 'system' ? 'System' : value === 'dark' ? 'Dark' : 'Light',
+                            ),
+                          }))}
+                        />
+                      </div>
                       <div className="welcome-row">
                         <span>{t('Larger text')}</span>
                         <MaterialSwitch
@@ -307,7 +319,7 @@ export function WelcomeSetup({
                     </div>
                   </>
                 )}
-                {step === 2 && (
+                {step === 3 && (
                   <>
                     <div className="welcome-options">
                       <div className="welcome-row">
@@ -335,7 +347,7 @@ export function WelcomeSetup({
                     </div>
                   </>
                 )}
-                {step === 3 && (
+                {step === 4 && (
                   <>
                     <p>{t('Lyrics searches are optional. Your audio stays on this device.')}</p>
                     <div className="welcome-options welcome-privacy-options">
@@ -372,16 +384,37 @@ export function WelcomeSetup({
                     </div>
                   </>
                 )}
-                {step === 4 && (
+                {step === 1 && (
                   <>
-                    <p>
-                      {t(
-                        hasMusic
-                          ? 'Finished adding music. You can add more or start listening.'
-                          : 'Add your music now, or take a look around first.',
-                      )}
-                    </p>
+                    <p>{t('Bring your own music, or add songs from YouTube.')}</p>
+                    <div className="welcome-library-notes">
+                      <div>
+                        <strong>{t('From this device')}</strong>
+                        <span>{t('Your files stay on this device.')}</span>
+                      </div>
+                      <div>
+                        <strong>YouTube</strong>
+                        <span>
+                          {t('Search or paste a public YouTube link. Audio stays on YouTube.')}
+                        </span>
+                      </div>
+                    </div>
+                  </>
+                )}
+                {step === 5 && (
+                  <>
+                    <p>{t('Check your choices before you start. You can change them later.')}</p>
                     <div className="welcome-summary" aria-label={t('Your choices')}>
+                      <span>
+                        {t('Theme')}:{' '}
+                        {t(theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System')}
+                      </span>
+                      <span>
+                        {t('Larger text')}: {t(largeText ? 'On' : 'Off')}
+                      </span>
+                      <span>
+                        {t('Animations')}: {t(animations ? 'On' : 'Off')}
+                      </span>
                       <span>
                         {t('Mix')}: {t(mixEnabled ? 'On' : 'Off')}
                       </span>
@@ -395,6 +428,17 @@ export function WelcomeSetup({
                         {t('Try more lyrics sources')}: {t(wordSources ? 'On' : 'Off')}
                       </span>
                     </div>
+                  </>
+                )}
+                {step === 6 && (
+                  <>
+                    <p>
+                      {t(
+                        hasMusic
+                          ? 'Finished adding music. You can add more or start listening.'
+                          : 'Add your music now, or take a look around first.',
+                      )}
+                    </p>
                     <p className="welcome-summary-note">
                       {t('You can change these choices anytime in Settings.')}
                     </p>
@@ -412,6 +456,26 @@ export function WelcomeSetup({
                   {t('Back')}
                 </button>
               )}
+              {step === 1 && (
+                <button className="tonal-button" type="button" onClick={onAdd}>
+                  {t(hasMusic ? 'Add more music' : 'Add my music')}
+                </button>
+              )}
+              {step > 1 && (
+                <button
+                  className="text-button"
+                  type="button"
+                  aria-pressed={previewExpanded}
+                  onClick={() => setPreviewExpanded((value) => !value)}
+                >
+                  {t(previewExpanded ? 'Show compact player' : 'Show expanded player')}
+                </button>
+              )}
+              {hasMusic && onPreviewPlay && step > 1 && (
+                <button className="tonal-button" type="button" onClick={onPreviewPlay}>
+                  {t(previewPlaying ? 'Pause preview' : 'Play preview')}
+                </button>
+              )}
               {step < titles.length - 1 ? (
                 <button className="filled-button" type="button" onClick={() => go(step + 1)}>
                   {t(step === 0 ? 'Get started' : 'Continue')}
@@ -426,7 +490,7 @@ export function WelcomeSetup({
                 </button>
               )}
               {step === 0 && (
-                <button className="text-button" type="button" onClick={() => go(titles.length - 1)}>
+                <button className="text-button" type="button" onClick={() => go(1)}>
                   {t('Add music now')}
                 </button>
               )}

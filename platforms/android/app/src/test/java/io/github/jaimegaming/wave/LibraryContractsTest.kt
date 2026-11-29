@@ -16,6 +16,25 @@ class LibraryContractsTest {
     ) = Song(id, title, artist, album, "$title.mp3", "/tmp/$id.mp3", duration, genre = genre)
 
     @Test
+    fun artistCreditsSplitCollaborationsAndKeepBandNames() {
+        assertEquals(listOf("A", "B"), artistCredits("A feat. B"))
+        assertEquals(listOf("A", "B"), artistCredits("A (ft. B)"))
+        assertEquals(listOf("A", "B"), artistCredits("A; B, a"))
+        assertEquals(listOf("Earth, Wind & Fire", "B"), artistCredits("Earth, Wind & Fire, B"))
+        assertEquals(listOf("Simon & Garfunkel"), artistCredits("Simon & Garfunkel"))
+        assertEquals(listOf("A (Live, 2020)", "B"), artistCredits("A (Live, 2020); B"))
+        assertEquals(listOf("\uE000999\uE001"), artistCredits("\uE000999\uE001"))
+        assertEquals(listOf("\uE0000\uE001", "Earth, Wind & Fire"), artistCredits("\uE0000\uE001; Earth, Wind & Fire"))
+    }
+
+    @Test
+    fun albumIdentitySeparatesArtistsAndAmbiguousBoundaries() {
+        assertTrue(albumIdentity("One", "Shared") != albumIdentity("Two", "Shared"))
+        assertTrue(albumIdentity("ab", "c") != albumIdentity("a", "bc"))
+        assertEquals(albumIdentity("One", "Shared"), albumIdentity("One", "Shared"))
+    }
+
+    @Test
     fun searchPrefersTheSongYouMeant() {
         val exact = song("1", title = "Night")
         val prefix = song("2", title = "Night signals")

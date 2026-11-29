@@ -90,6 +90,19 @@ final class WaveLibraryTests: XCTestCase {
         XCTAssertEqual(WaveLibrary.albums(in: songs), ["First light", "Luz"])
     }
 
+    func testCollaboratorsAppearInEachArtistCollectionWithoutSplittingBands() {
+        XCTAssertEqual(WaveLibrary.artistCredits("A feat. B"), ["A", "B"])
+        XCTAssertEqual(WaveLibrary.artistCredits("A (ft. B)"), ["A", "B"])
+        XCTAssertEqual(WaveLibrary.artistCredits("A; B, a"), ["A", "B"])
+        XCTAssertEqual(WaveLibrary.artistCredits("Earth, Wind & Fire, B"), ["Earth, Wind & Fire", "B"])
+        XCTAssertEqual(WaveLibrary.artistCredits("Simon & Garfunkel"), ["Simon & Garfunkel"])
+        XCTAssertEqual(WaveLibrary.artistCredits("A (Live, 2020); B"), ["A (Live, 2020)", "B"])
+        XCTAssertEqual(WaveLibrary.artistCredits("\u{E000}0\u{E001}; Earth, Wind & Fire"), ["\u{E000}0\u{E001}", "Earth, Wind & Fire"])
+        let duet = Song(id: "duet", title: "Together", artist: "A, B", fileName: "duet.m4a")
+        XCTAssertEqual(WaveLibrary.artists(in: [duet]), ["A", "B"])
+        XCTAssertEqual(WaveLibrary.songs(by: "B", in: [duet]).map(\.id), ["duet"])
+    }
+
     func testAlbumsWithTheSameNameRemainSeparateByArtist() {
         let tracks = [
             Song(id: "a", title: "First", artist: "One", album: "Shared", fileName: "a.m4a"),

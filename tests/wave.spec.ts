@@ -126,7 +126,8 @@ test('advances at track end and supports repeat-one and repeat-all', async ({ pa
 
   await expect(page.getByRole('status')).toContainText('2 tracks added');
   await expect(page.getByRole('button', { name: 'Play A by Wave Tests' })).toBeVisible();
-  await page.getByLabel('Sort tracks').selectOption('title');
+  await page.getByLabel('Sort tracks').click();
+  await page.getByRole('option', { name: 'Title A–Z' }).click();
   await page.getByRole('button', { name: 'Play A by Wave Tests' }).click();
   const footer = page.getByRole('contentinfo', { name: 'Music player' });
   await expect(footer).toContainText('B', { timeout: 5000 });
@@ -990,7 +991,8 @@ test('volume persists, mute restores its previous level, and shuffled playlists 
       await createFixture(info.outputPath('C.wav'), 'C', 30),
     ]);
   await expect(page.getByRole('status')).toContainText('3 tracks added');
-  await page.getByRole('combobox', { name: 'Sort tracks' }).selectOption('title');
+  await page.getByRole('combobox', { name: 'Sort tracks' }).click();
+  await page.getByRole('option', { name: 'Title A–Z' }).click();
   await page.getByRole('button', { name: 'Play all songs' }).click();
   const volume = page.getByRole('slider', { name: 'Volume' });
   await volume.focus();
@@ -1315,7 +1317,8 @@ for (const viewport of [
     await mix.click();
     await expect(mix).toHaveAttribute('aria-checked', 'true');
     await closeSettings(page);
-    await page.getByRole('combobox', { name: 'Sort tracks' }).selectOption('title');
+    await page.getByRole('combobox', { name: 'Sort tracks' }).click();
+    await page.getByRole('option', { name: 'Title A–Z' }).click();
     await page.getByRole('button', { name: 'Play all songs' }).click();
     await expect
       .poll(() =>

@@ -17,6 +17,7 @@ export function WelcomePreview({
   automaticLyrics,
   wordSources,
   tracks = [],
+  expanded = false,
 }: {
   step: number;
   name: string;
@@ -27,12 +28,13 @@ export function WelcomePreview({
   automaticLyrics: boolean;
   wordSources: boolean;
   tracks?: Track[];
+  expanded?: boolean;
 }) {
   const t = useT();
   const animation = useWaveMotion();
   const [rotation, setRotation] = useState(0);
   useEffect(() => {
-    if (step !== 4 || tracks.length < 2 || !animation.enabled) return;
+    if ((step !== 4 && step !== 6) || tracks.length < 2 || !animation.enabled) return;
     const timer = window.setInterval(() => setRotation((value) => value + 1), 4000);
     return () => window.clearInterval(timer);
   }, [step, tracks.length, animation.enabled]);
@@ -50,7 +52,9 @@ export function WelcomePreview({
           ? 'sound'
           : step === 3
             ? 'lyrics'
-            : 'library';
+            : step === 5
+              ? 'review'
+              : 'library';
   return (
     <div
       className={`welcome-preview welcome-preview--${theme}${largeText ? ' is-large-text' : ''}`}
@@ -112,7 +116,9 @@ export function WelcomePreview({
             <>
               <p>{t('Your sound')}</p>
               <strong>{t('Fix volume')}</strong>
-              <div className="welcome-preview-levels">
+              <div
+                className={`welcome-preview-levels${mixEnabled && animation.enabled ? ' is-demonstrating' : mixEnabled ? ' is-preview' : ''}`}
+              >
                 <i />
                 <i />
                 <i />
@@ -121,7 +127,9 @@ export function WelcomePreview({
                 <i />
                 <i />
               </div>
-              <div className="welcome-preview-mix">
+              <div
+                className={`welcome-preview-mix${mixEnabled && animation.enabled ? ' is-demonstrating' : mixEnabled ? ' is-preview' : ''}`}
+              >
                 <span /> <span />
               </div>
               <div className="welcome-preview-row">
@@ -155,6 +163,28 @@ export function WelcomePreview({
               <div className="welcome-preview-row">
                 <span>{t('Try more lyrics sources')}</span>
                 <i className={wordSources ? 'is-on' : ''} />
+              </div>
+            </>
+          )}
+          {view === 'review' && (
+            <>
+              <p>{t('Your choices')}</p>
+              <strong>{t('Review choices')}</strong>
+              <div className="welcome-preview-row">
+                <span>{t('Theme')}</span>
+                <b>{t(theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System')}</b>
+              </div>
+              <div className="welcome-preview-row">
+                <span>{t('Mix')}</span>
+                <i className={mixEnabled ? 'is-on' : ''} />
+              </div>
+              <div className="welcome-preview-row">
+                <span>{t('Fix volume')}</span>
+                <i className={volumeFix ? 'is-on' : ''} />
+              </div>
+              <div className="welcome-preview-row">
+                <span>{t('Find lyrics automatically')}</span>
+                <i className={automaticLyrics ? 'is-on' : ''} />
               </div>
             </>
           )}
@@ -198,21 +228,25 @@ export function WelcomePreview({
           )}
         </motion.div>
       </AnimatePresence>
-      <div className="welcome-preview-player">
-        <span className="welcome-preview-cover">
-          {featured[0] && view === 'library' ? (
-            <Artwork track={featured[0]} />
-          ) : (
-            <Music2 size={20} />
-          )}
-        </span>
+      <motion.div
+        layout={animation.enabled}
+        transition={{ duration: animation.enabled ? 0.48 : 0, ease: [0.22, 1, 0.36, 1] }}
+        className={`welcome-preview-player${expanded ? ' is-expanded' : ''}`}
+      >
+        <motion.span
+          layout={animation.enabled}
+          transition={{ duration: animation.enabled ? 0.48 : 0, ease: [0.22, 1, 0.36, 1] }}
+          className="welcome-preview-cover"
+        >
+          {featured[0] ? <Artwork track={featured[0]} /> : <Music2 size={20} />}
+        </motion.span>
         <span className="welcome-preview-track">
-          <b>{featured[0] && view === 'library' ? featured[0].title : t('Your music')}</b>
-          <small>{featured[0] && view === 'library' ? featured[0].artist : t('Wave')}</small>
+          <b>{featured[0] ? featured[0].title : t('Your music')}</b>
+          <small>{featured[0] ? featured[0].artist : t('Wave')}</small>
         </span>
         <Heart size={18} />
         <PlayPauseGlyph playing={false} size={19} />
-      </div>
+      </motion.div>
     </div>
   );
 }

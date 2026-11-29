@@ -126,9 +126,9 @@ for (const width of [360, 1280]) {
     const grid = await page.locator('.remix-highlights').boundingBox();
     const expanded = await page.locator('.remix-feature.is-expanded').boundingBox();
     expect(expanded!.width).toBeGreaterThanOrEqual(grid!.width - 2);
-    expect(
-      await page.getByRole('combobox', { name: 'Explore a week' }).locator('option').count(),
-    ).toBe(1);
+    await page.getByRole('combobox', { name: 'Explore a week' }).click();
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await page.keyboard.press('Escape');
     if (width > 700) {
       const features = await page.locator('.remix-feature').evaluateAll((nodes) =>
         nodes.map((node) => ({

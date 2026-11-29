@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FolderOpen, FolderSearch, Link2, Plus, Search, Video } from './Glyphs';
+import { FolderOpen, FolderSearch, Link2, Plus, Search, YouTube } from './Glyphs';
 import { Modal } from './Modal';
 import { networkAriaLabel, networkLabel, useOnline } from '../ui/network';
 import { formatTime, type Track } from '../domain/types';
@@ -330,7 +330,7 @@ export function AddMusicDialog({
                   }
                   title={networkAriaLabel(online, t('Add from YouTube'))}
                 >
-                  <Video size={24} aria-hidden="true" />
+                  <YouTube size={24} aria-hidden="true" />
                   <strong>{inline ? t('YouTube') : networkLabel(online, t('From YouTube'))}</strong>
                   <span>{online ? t('Search or paste a link.') : t('Needs a connection.')}</span>
                 </button>
@@ -468,7 +468,13 @@ export function AddMusicDialog({
                 </button>
               </div>
               {!looksLikeUrl && (searching || results.length > 0 || searchDone) && (
-                <div className="yt-search-results" role="region" aria-label={t('YouTube results')}>
+                <div
+                  className="yt-search-results"
+                  role="region"
+                  aria-label={t('YouTube results')}
+                  aria-busy={searching}
+                  aria-live="polite"
+                >
                   {searching && !results.length ? (
                     <p className="yt-search-status">{t('Searching YouTube…')}</p>
                   ) : results.length > 0 ? (
@@ -504,7 +510,7 @@ export function AddMusicDialog({
                     </ul>
                   ) : (
                     <p className="yt-search-status">
-                      {t('No matching songs found. Try another search or paste a YouTube link.')}
+                      {t('No results yet. Search again or paste a YouTube link.')}
                     </p>
                   )}
                 </div>
@@ -528,7 +534,7 @@ export function AddMusicDialog({
           )}
           <p className="add-music-note">
             {mode === 'youtube'
-              ? t('Search or paste a public YouTube link. Audio stays on YouTube.')
+              ? t('Searches may use third-party services. Audio stays on YouTube.')
               : t('Your files stay on this device.')}
           </p>
         </>

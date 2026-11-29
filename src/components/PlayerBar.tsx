@@ -145,13 +145,17 @@ function PlayerDetails({
                 <motion.div
                   className="stage-cover-transition"
                   key={`${current?.id ?? 'empty'}:${current?.editedAt ?? 0}`}
-                  initial={{
-                    opacity: animation.enabled ? 0 : 1,
-                    scale: animation.enabled ? 0.94 : 1,
-                    y: animation.enabled ? 18 : 0,
-                    rotate: animation.enabled ? -1.5 : 0,
-                    filter: animation.enabled ? 'blur(10px)' : 'blur(0px)',
-                  }}
+                  initial={
+                    current?.id === openingTrack
+                      ? false
+                      : {
+                          opacity: animation.enabled ? 0 : 1,
+                          scale: animation.enabled ? 0.94 : 1,
+                          y: animation.enabled ? 18 : 0,
+                          rotate: animation.enabled ? -1.5 : 0,
+                          filter: animation.enabled ? 'blur(10px)' : 'blur(0px)',
+                        }
+                  }
                   animate={{ opacity: 1, scale: 1, y: 0, rotate: 0, filter: 'blur(0px)' }}
                   exit={{ opacity: 0, scale: animation.enabled ? 1.03 : 1 }}
                   transition={{ ...animation.cinematic, opacity: animation.reveal }}

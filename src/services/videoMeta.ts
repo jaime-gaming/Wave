@@ -441,53 +441,77 @@ export async function searchYouTubeCatalog(
   const fetcher = options.fetcher ?? fetch;
   const timeoutMs = options.timeoutMs ?? 2_800;
 
-  if (canUseWorkerEndpoint(options)) {
-    const body = await fetchJsonWithTimeout(
-      fetcher,
-      '/api/youtube-search',
-      timeoutMs,
-      options.signal,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ q: query, limit }),
-      },
-    );
-    if (body && typeof body === 'object' && Array.isArray((body as { items?: unknown[] }).items)) {
-      const items = normalizeCatalogItems((body as { items: unknown[] }).items, limit);
-      if (items.length) {
-        CATALOG_SEARCH_CACHE.set(cacheKey, { at: Date.now(), items });
-        return items;
-      }
-    }
-  }
-
-  if (options.signal?.aborted) return [];
-
   const raceController = new AbortController();
   const forwardAbort = () => raceController.abort();
   options.signal?.addEventListener('abort', forwardAbort, { once: true });
+  const workerEnabled = canUseWorkerEndpoint(options);
+  let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const attempts = FAST_SEARCH_MIRRORS.map(async (mirror) => {
-      const body = await fetchJsonWithTimeout(
-        fetcher,
-        mirror.url(query),
-        timeoutMs,
-        raceController.signal,
+    const attempts: Promise<YouTubeCatalogResult[]>[] = [];
+    if (workerEnabled) {
+      attempts.push(
+        (async () => {
+          const body = await fetchJsonWithTimeout(
+            fetcher,
+            '/api/youtube-search',
+            timeoutMs,
+            raceController.signal,
+            {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ q: query, limit }),
+            },
+          );
+          const items =
+            body && typeof body === 'object' && Array.isArray((body as { items?: unknown[] }).items)
+              ? normalizeCatalogItems((body as { items: unknown[] }).items, limit)
+              : [];
+          if (!items.length) throw new Error('no-items');
+          return items;
+        })(),
       );
-      if (!body) throw new Error('empty');
-      const items = normalizeCatalogItems(mirror.extract(body), limit);
-      if (!items.length) throw new Error('no-items');
-      return items;
-    });
+    }
+    // Prefer the Wave endpoint, but don't block on its full timeout. The same
+    // mirrors already used as fallback start after a short head start.
+    const fallbackReady = workerEnabled
+      ? new Promise<void>((resolve) => {
+          fallbackTimer = setTimeout(resolve, Math.min(650, timeoutMs));
+          raceController.signal.addEventListener(
+            'abort',
+            () => {
+              if (fallbackTimer) clearTimeout(fallbackTimer);
+              resolve();
+            },
+            { once: true },
+          );
+        })
+      : Promise.resolve();
+    for (const mirror of FAST_SEARCH_MIRRORS) {
+      attempts.push(
+        (async () => {
+          await fallbackReady;
+          if (raceController.signal.aborted) throw new Error('aborted');
+          const body = await fetchJsonWithTimeout(
+            fetcher,
+            mirror.url(query),
+            timeoutMs,
+            raceController.signal,
+          );
+          const items = body ? normalizeCatalogItems(mirror.extract(body), limit) : [];
+          if (!items.length) throw new Error('no-items');
+          return items;
+        })(),
+      );
+    }
     const winner = await Promise.any(attempts);
-    raceController.abort();
+    if (options.signal?.aborted) return [];
     CATALOG_SEARCH_CACHE.set(cacheKey, { at: Date.now(), items: winner });
     return winner;
   } catch {
     return [];
   } finally {
     raceController.abort();
+    if (fallbackTimer) clearTimeout(fallbackTimer);
     options.signal?.removeEventListener('abort', forwardAbort);
   }
 }

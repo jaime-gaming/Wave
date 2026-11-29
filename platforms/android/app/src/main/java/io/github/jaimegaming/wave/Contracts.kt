@@ -7,6 +7,33 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import java.text.Normalizer
 
+// Length-prefix the artist so same-named albums by different artists remain separate.
+fun albumIdentity(artist: String, album: String): String = "${artist.length}:$artist$album"
+
+// Match the web artist-credit rules without treating band names joined by & as collaborations.
+fun artistCredits(artist: String): List<String> {
+    val original = artist.trim()
+    if (original.isEmpty()) return listOf(original)
+    val protectedNames = mutableListOf<String>()
+    var text = original
+    var marker = "\uE000"
+    while (original.contains(marker)) marker += "\uE000"
+    val names = listOf("crosby, stills, nash & young", "marilyn manson, the beautiful people", "crosby, stills & nash", "earth, wind & fire", "tyler, the creator")
+    for (name in names) {
+        text = Regex(Regex.escape(name), RegexOption.IGNORE_CASE).replace(text) { match ->
+            protectedNames.add(match.value)
+            "$marker${protectedNames.lastIndex}\uE001"
+        }
+    }
+    text = Regex("""\s*[\(\[]\s*(?:feat(?:uring)?\.?|ft\.?)\s+([^\]\)]+)[\]\)]\s*""", RegexOption.IGNORE_CASE).replace(text, "; $1")
+    val separator = Regex("""\s*(?:[,;](?![^\(\)\[\]]*[\)\]])|\b(?:feat(?:uring)?\.?|ft\.?)\s+)\s*""", RegexOption.IGNORE_CASE)
+    val placeholder = Regex(Regex.escape(marker) + """(\d+)\uE001""")
+    val parts = separator.split(text).map { part ->
+        placeholder.replace(part) { match -> match.groupValues[1].toIntOrNull()?.let { protectedNames.getOrNull(it) } ?: match.value }.trim()
+    }.filter { it.isNotEmpty() }.distinctBy { it.lowercase(java.util.Locale.ROOT) }
+    return parts.ifEmpty { listOf(original) }
+}
+
 data class LyricWord(val time: Double, val text: String, val end: Double? = null)
 data class LyricLine(val time: Double, val text: String, val words: List<LyricWord> = emptyList())
 

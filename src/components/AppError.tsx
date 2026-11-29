@@ -17,22 +17,23 @@ export class AppError extends Component<{ children: ReactNode }, { crashed: bool
     return (
       <div className="app-crash" role="alert">
         <span className="app-crash-mark" aria-hidden="true">
-          <svg viewBox="0 0 32 32" fill="none">
+          <svg viewBox="0 0 40 42" fill="none" aria-hidden="true">
             <path
-              d="M6 18c3-7 5-7 8 0s5 7 8 0 4-5 4-5"
+              d="M4 7C7 7 7 23 12 23C17 23 17 7 20 7C23 7 23 23 28 23C33 23 33 7 36 7"
+              transform="translate(0 14)"
               stroke="currentColor"
-              strokeWidth="2.5"
+              strokeWidth="3.8"
               strokeLinecap="round"
+              strokeLinejoin="round"
             />
             <path
-              d="M23 6l3 3m0-3-3 3"
+              d="M16 3l8 8m0-8-8 8"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="2.8"
               strokeLinecap="round"
             />
           </svg>
         </span>
-        <span className="app-crash-eyebrow">Wave</span>
         <h1>{translateNow('We couldn’t open this screen')}</h1>
         <p>
           {translateNow(
@@ -41,7 +42,7 @@ export class AppError extends Component<{ children: ReactNode }, { crashed: bool
         </p>
         <div className="app-crash-actions">
           <button className="primary-button" onClick={() => location.reload()}>
-            {translateNow('Reload Wave')}
+            {translateNow('Reload')}
           </button>
           <button
             className="tonal-button"

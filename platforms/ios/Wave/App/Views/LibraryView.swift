@@ -148,7 +148,7 @@ struct LibraryView: View {
     private var artistRows: some View {
         ForEach(WaveLibrary.artists(in: state.songs), id: \.self) { artist in
             NavigationLink(artist) {
-                songList(state.songs.filter { $0.artist == artist }, title: artist)
+                songList(WaveLibrary.songs(by: artist, in: state.songs), title: artist)
             }
             .foregroundStyle(WaveTheme.text)
             .listRowBackground(WaveTheme.background)

@@ -166,7 +166,7 @@ describe('the weeks before', () => {
     expect(queue.map((track: { id: string }) => track.id)).toContain('later');
   });
 
-  it('omits weeks with no listening information', () => {
+  it('omits weeks with no listening information', async () => {
     render(
       <RemixPage
         {...props}
@@ -175,6 +175,7 @@ describe('the weeks before', () => {
       />,
     );
     expect(screen.queryByRole('region', { name: 'Weeks before this one' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Explore a week' }));
     expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 });
@@ -208,10 +209,8 @@ it('explores an earlier week with its full chart, artists and songs', async () =
   const olderPlays = [...plays, makePlay('later', now - 10 * 86_400_000, 190, true)];
   const weeks = weeklyRecaps(olderPlays, tracks, now, 12);
   render(<RemixPage {...props} history={weeks} />);
-  await userEvent.selectOptions(
-    screen.getByRole('combobox', { name: 'Explore a week' }),
-    String(weeks[1].start),
-  );
+  await userEvent.click(screen.getByRole('combobox', { name: 'Explore a week' }));
+  await userEvent.click(screen.getAllByRole('option')[1]);
   await userEvent.click(screen.getByRole('button', { name: /Listening time/ }));
   expect(screen.getByText('1 play · 1 song · 1 artist')).toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Listening per day' })).toBeInTheDocument();
@@ -219,6 +218,7 @@ it('explores an earlier week with its full chart, artists and songs', async () =
   expect(
     await screen.findByRole('button', { name: /1.*Later still.*Wave Tests.*1 play/ }),
   ).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('combobox', { name: 'Explore a week' }));
   expect(screen.getAllByRole('option')).toHaveLength(2);
   expect(screen.getByRole('region', { name: 'Your Remix' })).not.toHaveTextContent('Signal');
 });

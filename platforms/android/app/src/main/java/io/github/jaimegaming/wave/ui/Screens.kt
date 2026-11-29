@@ -249,7 +249,7 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                                 .padding(8.dp),
                         ) {
                             Cover(entry.value.first(), size = 128.dp, radius = 13.dp)
-                            Text(entry.key, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                            Text(entry.value.first().album.ifBlank { "Unknown album" }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                             Text(entry.value.first().artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -409,13 +409,14 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
     val artists = rankNames(allArtists.keys.toList(), words)
         .associateWith { name -> allArtists.getValue(name) }
         .entries.toList()
-    val albumsByName = rankNames(allAlbums.keys.toList(), words)
-    val albumsByArtist = allAlbums.keys
-        .filter { key -> key !in albumsByName && allAlbums.getValue(key).any { matchesSearch(it.artist, words) } }
-        .sortedBy { it.lowercase() }
-    val albums = (albumsByName + albumsByArtist)
-        .associateWith { key -> allAlbums.getValue(key) }
-        .entries.toList()
+    val albumNames = rankNames(allAlbums.values.map { it.first().album.ifBlank { "Unknown album" } }.distinct(), words)
+    val albums = allAlbums.entries.filter { (_, songs) ->
+        val first = songs.first()
+        first.album.ifBlank { "Unknown album" } in albumNames || matchesSearch(first.artist, words)
+    }.sortedBy { entry ->
+        val rank = albumNames.indexOf(entry.value.first().album.ifBlank { "Unknown album" })
+        if (rank < 0) Int.MAX_VALUE else rank
+    }
     val playlists = rankNames(state.playlists.map { it.name }, words).mapNotNull { name ->
         state.playlists.firstOrNull { it.name == name }
     }
@@ -550,7 +551,7 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
             item { SectionTitle(count(albums.size, "album")) }
             items(albums, key = { "album-" + it.key }) { entry ->
                 CollectionRow(
-                    title = entry.key,
+                    title = entry.value.first().album.ifBlank { "Unknown album" },
                     detail = "${count(entry.value.size, "song")} · ${entry.value.first().artist}",
                     song = entry.value.first(),
                     onOpen = { state.open = Open.Album(entry.key) },
@@ -681,12 +682,12 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
         }
         when (state.shelf) {
             Shelf.Albums -> {
-                val albums = state.albums().filter { (name, list) ->
-                    state.query.isBlank() || name.contains(state.query, ignoreCase = true) || list.isNotEmpty()
+                val albums = state.albums().filter { (_, list) ->
+                    state.query.isBlank() || list.any { matchesSearch(it.title, state.query) || matchesSearch(it.album, state.query) || matchesSearch(it.artist, state.query) }
                 }
                 items(albums.entries.toList(), key = { "album-" + it.key }) { entry ->
                     CollectionRow(
-                        title = entry.key,
+                        title = entry.value.first().album.ifBlank { "Unknown album" },
                         detail = "${count(entry.value.size, "song")} · ${entry.value.first().artist}",
                         song = entry.value.first(),
                         onOpen = { state.open = Open.Album(entry.key) },
@@ -694,7 +695,9 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
                 }
             }
             Shelf.Artists -> {
-                val artists = state.artists()
+                val artists = state.artists().filter { (name, list) ->
+                    state.query.isBlank() || matchesSearch(name, state.query) || list.any { matchesSearch(it.title, state.query) }
+                }
                 items(artists.entries.toList(), key = { "artist-" + it.key }) { entry ->
                     CollectionRow(
                         title = entry.key,

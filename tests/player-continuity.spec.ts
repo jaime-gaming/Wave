@@ -43,6 +43,11 @@ test('the same YouTube iframe survives player expansion and collapse', async ({ 
   await page.getByRole('button', { name: 'Play Signal by Wave Tests' }).click();
   const frame = page.locator('iframe[title="YouTube video for Signal"]');
   await expect(frame).toHaveCount(1);
+  // A real embed sends onReady; this stub must do so before the fallback timeout.
+  await frame
+    .contentFrame()
+    .locator('body')
+    .evaluate(() => window.parent.postMessage(JSON.stringify({ event: 'onReady' }), '*'));
   await frame.evaluate((element) => {
     (window as unknown as { originalFrame: Element }).originalFrame = element;
   });
@@ -188,4 +193,31 @@ test('the player surface changes colour over the morph rather than switching ins
   const dialog = page.getByRole('dialog', { name: 'Now playing' });
   await expect(dialog).not.toHaveClass(/player-background-morphing/);
   await expect(dialog.locator('.player-morph-background')).toHaveCSS('visibility', 'hidden');
+});
+
+test('morphs between the wide sidebar player and the full player in both directions', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await page
+    .getByLabel('Import audio files')
+    .setInputFiles({ name: 'Signal.wav', mimeType: 'audio/wav', buffer: wav('Signal', 120) });
+  await expect(page.getByRole('status')).toContainText('1 track added');
+  await page.getByRole('button', { name: 'Play Signal by Wave Tests' }).click();
+  await page.getByRole('button', { name: 'Widen sidebar' }).click();
+  const cover = page.locator('.compact-cover-open');
+  await expect.poll(async () => (await cover.boundingBox())!.width).toBeGreaterThan(200);
+  await cover.click();
+  const dialog = page.getByRole('dialog', { name: 'Now playing' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.player-morph-art')).toHaveCount(1);
+  await expect(dialog).not.toHaveClass(/player-cover-morphing/);
+  await expect(dialog.locator('.stage-cover')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(cover).toBeVisible();
+  await expect(page.locator('.player-bar')).not.toHaveClass(/player-cover-morph-source/);
+  await expect(page.getByRole('button', { name: 'Narrow sidebar' })).toBeVisible();
 });

@@ -47,6 +47,21 @@ const paths =
     </Pen>
   );
 
+// YouTube's rounded play-button mark, rather than a video camera.
+export const YouTube = ({ size = 24, ...props }: IconProps) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    focusable="false"
+    {...props}
+  >
+    <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z" />
+  </svg>
+);
+
 export const ThumbsUp = paths(() => [
   'M7 10v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3Z',
   'M7 19c2 .2 3.1 1 5.1 1h4.2a2.4 2.4 0 0 0 2.3-1.8l1.5-5.5a2.2 2.2 0 0 0-2.1-2.8h-4.1l.5-3.3c.2-1.5-.5-2.6-1.5-2.6-.5 0-.8.4-1 1L10 8c-.7 1-1.6 1.7-3 2',
