@@ -344,6 +344,9 @@ test('the transport stays visible initially, then the original idle scene opens 
 
   await page.clock.fastForward(26000);
   await expect(full.locator('.immersive-stage')).toBeVisible();
+  await expect(full.locator('.idle-room__orbit, .idle-cover-ring')).toHaveCount(0);
+  await expect(full.locator('.idle-sleeve')).toHaveCSS('border-top-width', '0px');
+  await expect(full.locator('.idle-room__glow')).toHaveCSS('animation-name', 'none');
   await expect(full.locator('.player-normal-view')).toHaveCSS('visibility', 'hidden');
   await page.mouse.move(80, 80);
   await expect(full.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();

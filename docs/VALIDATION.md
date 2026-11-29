@@ -2,6 +2,25 @@
 
 Development target: 0.3 in progress · 19 November 2026. Historical run dates are retained below.
 
+## Error screen and native library follow-up — 19 November 2026
+
+- Current web run: 973 unit/component tests, build, lint, formatting, 41 release contracts and release metadata passed. Two Chromium checks at 320 and 1440 px verify the unbacked error mark, cross placement and controls. The earlier focused browser run covered 71 cases; the complete historical browser suite is not claimed green.
+- Android, iOS and Windows source now split common collaborator credits while preserving selected comma-containing band names and parenthetical commas; Android separates same-named albums by artist, and iOS search includes artist and album collections. These heuristics cannot disambiguate every artist name. This workspace lacks native SDKs; native CI and physical devices must verify the new code. The revised patterns compiled against local ICU, not Java or .NET here.
+- Actual WhatsApp Status publishing, Safari and native clip generation remain unverified or unavailable; feedback remains local only. Installation-size reductions are not claimed without release/runtime measurement.
+
+## Onboarding, menus and feedback follow-up — 19 November 2026
+
+- Web: 972 unit/component tests and 71 focused Chromium tests passed, including the 46 smoke cases, setup with local playback and animated player preview, keyboard-operated Wave menus, sidebar/full-player morph in both directions and local video generation. Lint, build, formatting, 41 release contracts and release metadata passed.
+- The clip browser test intercepts Web Share and checks that the created video file is handed off. This is not a WhatsApp Status publication test: format acceptance, actual WhatsApp, iOS Safari and physical devices remain unverified. Native applications do not yet create these clips.
+- Feedback is stored on the device only, explicitly says it is not sent, and therefore does not currently reach maintainers. Search, playback, Mix transitions, favorites and daily-mix actions can trigger the infrequent prompt. A real collection service would require infrastructure, consent and a privacy review.
+- Web animation demos and dropdowns have no verified native equivalent. Previous Android CI could not download Robolectric; new native builds and physical-device accessibility have not been verified.
+
+## Web listening and sharing follow-up — 19 November 2026
+
+- Web: 969 unit/component tests, 46 smoke browser tests, 41 release contracts, lint, formatting, build and release metadata checks passed. Additional browser coverage passed for seven-step setup at varied viewports, reduced motion, picker keyboard use, compact sidebar and a 16-second generated local clip. Chromium verified that the generated file contains playable video and audible audio samples. After that full unit run, the clip energy scan was changed to include every sample and its four focused tests passed.
+- The clip is generated locally from eligible local audio; supported formats and system file sharing depend on the browser. WhatsApp Status, iOS Safari and Android physical devices have not been tested. Native Android and iOS still share image cards, not audio clips. YouTube audio is not exported.
+- The provider searches in tests are simulated; live YouTube availability, platform parity and accessibility across assistive technologies are not established by these checks. Previous Android CI could not retrieve Robolectric and needs a fresh native run.
+
 ## Backup and organization follow-up — 19 November 2026
 
 - WAVEBK2 adds password encryption, per-device signatures and an explicit fingerprint comparison; review and atomic restore detect malformed archives and exact duplicates. Tests include a synthetic interoperability vector, wrong passwords, tampering, truncation, duplicate keys and bytes, reset, and concurrent identity creation. Local checks passed: 903 unit/component tests, 34 release contracts, 6 packaging tests, lint, formatting and web build. A Chromium end-to-end run exported and restored generated WAV bytes in another browser context, checked a wrong password and compared fingerprints; a narrow reduced-motion legacy review also passed. Native backup interoperability, merging into a nonempty library and independent cryptographic review remain outstanding.

@@ -1,4 +1,6 @@
 import { useLibraryClips } from './hooks/useLibraryClips';
+import { ShareClipDialog } from './components/ShareClipDialog';
+import { WaveSelect } from './components/WaveSelect';
 import { dailyMixPlaylistName } from './domain/dailyMixes';
 import { remixPlaylistName } from './domain/remixPlaylist';
 import { greetingFor, greetingGroup } from './domain/greetings';
@@ -66,7 +68,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Check,
-  ChevronDown,
   FolderOpen,
   ListMusic,
   Heart,
@@ -358,6 +359,7 @@ function WaveApp({
     opener?: HTMLElement;
   } | null>(null);
   const [trackOptions, setTrackOptions] = useState<Track | null>(null);
+  const [shareClipTrack, setShareClipTrack] = useState<Track | null>(null);
   const clipsForOptions = useMemo(() => (trackOptions ? loadClips() : {}), [trackOptions]);
   const [editorEnabled, setEditorEnabled] = useState(() => readFlag('wave-editor-enabled'));
 
@@ -797,7 +799,13 @@ function WaveApp({
   );
   const clearSearch = useCallback(() => setQuery(''), []);
   const toggleFavorite = library.toggleFavorite;
-  const favoriteTrack = useCallback((track: Track) => void toggleFavorite(track), [toggleFavorite]);
+  const favoriteTrack = useCallback(
+    (track: Track) => {
+      void toggleFavorite(track);
+      window.dispatchEvent(new CustomEvent('wave:feature-used', { detail: 'Library' }));
+    },
+    [toggleFavorite],
+  );
   const importFiles = (files: File[]) => {
     setNoticeVisible(true);
     void library.importFiles(files);
@@ -971,6 +979,30 @@ function WaveApp({
       !library.tracks.length &&
       !setupChecked &&
       !readFlag('wave-welcome-done'));
+  useEffect(() => {
+    if (setupRequired || page !== 'search' || query.trim().length < 2) return;
+    const timer = window.setTimeout(
+      () => window.dispatchEvent(new CustomEvent('wave:feature-used', { detail: 'Search' })),
+      1200,
+    );
+    return () => window.clearTimeout(timer);
+  }, [query, page, setupRequired]);
+  const feedbackPlayback = useRef<string | null>(null);
+  const feedbackPlaying = player.state.playing;
+  const feedbackTrack = player.current?.id;
+  useEffect(() => {
+    const playingId = feedbackPlaying ? (feedbackTrack ?? null) : null;
+    if (playingId && playingId !== feedbackPlayback.current && !setupRequired)
+      window.dispatchEvent(new CustomEvent('wave:feature-used', { detail: 'Now playing' }));
+    feedbackPlayback.current = playingId;
+  }, [feedbackTrack, feedbackPlaying, setupRequired]);
+  const mixWasBlending = useRef(false);
+  useEffect(() => {
+    const blending = !!player.blend;
+    if (blending && !mixWasBlending.current && !setupRequired)
+      window.dispatchEvent(new CustomEvent('wave:feature-used', { detail: 'Mix' }));
+    mixWasBlending.current = blending;
+  }, [player.blend, setupRequired]);
   return (
     <div
       className={`app-shell ${player.current ? 'has-current-track' : 'without-track'}${wideRail ? ' has-wide-rail' : ''}`}
@@ -1029,23 +1061,7 @@ function WaveApp({
         importFiles([...event.dataTransfer.files]);
       }}
     >
-      {!setupRequired && (
-        <LocalFeedback
-          page={
-            playerOpen
-              ? 'Now playing'
-              : page === 'home'
-                ? 'Home'
-                : page === 'search'
-                  ? 'Search'
-                  : page === 'library'
-                    ? 'Library'
-                    : page === 'remix'
-                      ? 'Remix'
-                      : 'Settings'
-          }
-        />
-      )}
+      {!setupRequired && <LocalFeedback />}
       {!setupRequired && (
         <a className="skip-link" href="#main">
           {t('Skip to library')}
@@ -1399,9 +1415,6 @@ function WaveApp({
                               checked={player.mixEnabled}
                               onChange={(next) => {
                                 player.setMixEnabled(next);
-                                window.dispatchEvent(
-                                  new CustomEvent('wave:feature-used', { detail: 'Mix' }),
-                                );
                               }}
                             />
                           </div>
@@ -1606,7 +1619,9 @@ function WaveApp({
                     tracks={library.tracks}
                     playlists={collections.playlists}
                     query={query}
-                    onQuery={setQuery}
+                    onQuery={(value) => {
+                      setQuery(value);
+                    }}
                     inputRef={searchInput}
                     onCreatePlaylist={createPlaylist}
                     photos={artistPhotos}
@@ -1733,7 +1748,12 @@ function WaveApp({
                     onMore={setTrackOptions}
                     artistPhotos={artistPhotos}
                     onDevices={() => openSettings('devices')}
-                    onMix={(mix, number) => setDailySelection({ mix, number })}
+                    onMix={(mix, number) => {
+                      setDailySelection({ mix, number });
+                      window.dispatchEvent(
+                        new CustomEvent('wave:feature-used', { detail: 'Remix' }),
+                      );
+                    }}
                   />
                 ) : view === 'artists' && !group ? (
                   <Artists
@@ -1852,25 +1872,25 @@ function WaveApp({
                           {t('Reorder songs')}
                         </button>
                       )}
-                      <label className="sort-control">
+                      <div className="sort-control">
                         <SlidersHorizontal size={20} />
-                        <select
-                          aria-label={t('Sort tracks')}
+                        <WaveSelect
+                          label={t('Sort tracks')}
                           value={sort}
-                          onChange={(event) => setSort(event.target.value)}
-                        >
-                          {selectedPlaylist && (
-                            <option value="playlist">{t('Playlist order')}</option>
-                          )}
-                          {view === 'albums' && group && (
-                            <option value="album">{t('Album order')}</option>
-                          )}
-                          <option value="recent">{t('Recently added')}</option>
-                          <option value="title">{t('Title A–Z')}</option>
-                          <option value="artist">{t('Artist A–Z')}</option>
-                        </select>
-                        <ChevronDown size={16} />
-                      </label>
+                          onChange={setSort}
+                          options={[
+                            ...(selectedPlaylist
+                              ? [{ value: 'playlist', label: t('Playlist order') }]
+                              : []),
+                            ...(view === 'albums' && group
+                              ? [{ value: 'album', label: t('Album order') }]
+                              : []),
+                            { value: 'recent', label: t('Recently added') },
+                            { value: 'title', label: t('Title A–Z') },
+                            { value: 'artist', label: t('Artist A–Z') },
+                          ]}
+                        />
+                      </div>
                     </div>
                     <LibraryContent
                       loading={library.loading}
@@ -1962,6 +1982,17 @@ function WaveApp({
           tracks={library.tracks}
           error={library.error}
           onAdd={openAddMusic}
+          previewPlaying={!!player.current?.blob && player.state.playing}
+          onPreviewPlay={
+            library.tracks.some((track) => !!track.blob)
+              ? () => {
+                  const local = library.tracks.filter((track) => !!track.blob);
+                  if (player.current && local.some((track) => track.id === player.current?.id))
+                    player.dispatch({ type: 'toggle' });
+                  else player.play(local, local[0].id);
+                }
+              : undefined
+          }
           onFinish={finishSetup}
         />
       )}
@@ -2003,6 +2034,10 @@ function WaveApp({
               onAdd={() => setAddingQueue(true)}
             />
           </Modal>
+        )}
+
+        {shareClipTrack && (
+          <ShareClipDialog track={shareClipTrack} onClose={() => setShareClipTrack(null)} />
         )}
 
         {trackOptions && (
@@ -2063,6 +2098,18 @@ function WaveApp({
               <Pencil size={22} />
               {t('Edit lyrics')}
             </button>
+            {trackOptions.blob && (
+              <button
+                className="options-action"
+                onClick={() => {
+                  setShareClipTrack(trackOptions);
+                  setTrackOptions(null);
+                }}
+              >
+                <Film size={22} />
+                {t('Share a clip')}
+              </button>
+            )}
             {trackOptions.videoId && (
               <a
                 className="options-action"

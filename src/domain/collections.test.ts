@@ -66,10 +66,19 @@ describe('an artist tag that names two acts', () => {
     }
   });
 
-  it('keeps a collaboration phrasing as one credit', () => {
+  it('separates explicit collaborations while preserving group names', () => {
     expect(artistCredits('Nils Frahm feat. Ólafur Arnalds')).toEqual([
-      'Nils Frahm feat. Ólafur Arnalds',
+      'Nils Frahm',
+      'Ólafur Arnalds',
     ]);
+    expect(artistCredits('Tyler, the Creator feat. Earth, Wind & Fire')).toEqual([
+      'Tyler, the Creator',
+      'Earth, Wind & Fire',
+    ]);
+    expect(artistCredits('A (feat. B, c)')).toEqual(['A', 'B', 'c']);
+    expect(artistCredits('Simon & Garfunkel')).toEqual(['Simon & Garfunkel']);
+    expect(artistCredits('A Band (One, Two)')).toEqual(['A Band (One, Two)']);
+    expect(artistCredits('The Band With No Name')).toEqual(['The Band With No Name']);
     expect(primaryArtist('A, B')).toBe('A');
     expect(primaryArtist('Solo')).toBe('Solo');
   });

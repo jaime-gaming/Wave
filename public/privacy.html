@@ -186,6 +186,28 @@
           </section>
         </div>
       </details>
+      <details class="privacy-topic" id="transparency">
+        <summary><h2>Transparency</h2></summary>
+        <div class="privacy-content">
+          <section class="privacy-subtopic">
+            <h3>What stays here and what leaves</h3>
+            <p>
+              Your local music, listening history, Mix analysis and optional feedback stay on this
+              device. Wave does not receive your local feedback.
+            </p>
+            <p>
+              Optional online searches and embedded videos contact their providers. YouTube search
+              may also contact public mirrors directly; lyrics lookups share the song title and
+              artist with the selected services. Sharing a clip gives the selected app a copy.
+              Review the sections below for details and controls.
+            </p>
+            <p>
+              Service availability, video formats and features vary by platform. Clearing site data
+              removes locally stored information; make a backup first if you want to keep it.
+            </p>
+          </section>
+        </div>
+      </details>
       <details class="privacy-topic">
         <summary><h2>Videos, playlists and feedback</h2></summary>
         <div class="privacy-content">
@@ -193,10 +215,12 @@
             <h3>Public playlist &amp; YouTube links and feedback</h3>
             <p>
               When you explicitly search YouTube or paste a Spotify or YouTube URL, the Wave Worker
-              requests bounded public metadata from that provider. No account, audio, local library
-              or listening history is uploaded. Public results can be incomplete; review before
-              saving or use an exported file. Cloudflare processes the request; the provider sees
-              the Worker connection. Wave does not store or cache these lists on its server.
+              requests bounded public metadata from that provider. For YouTube searches, the browser
+              may also contact public search mirrors directly if the Worker is slow or unavailable.
+              Those mirrors receive your query and connection information. No account, audio, local
+              library or listening history is uploaded by these searches. Public results can be
+              incomplete; review before saving or use an exported file. Wave does not store or cache
+              these lists on its server.
             </p>
             <p>
               Where implemented, automatic mood detection, harmonic Mix analysis, BS.1770 Fix Volume
@@ -204,10 +228,9 @@
               sent to any external server.
             </p>
             <p>
-              The optional opinion prompt can open a prefilled public GitHub issue draft. GitHub
-              receives the feature and the selected response when the draft opens; it becomes public
-              only if you choose to submit it there. No song names or listening history are
-              included. A local cooldown limits how often Wave asks.
+              The optional opinion prompt appears infrequently after using features. Your answer,
+              the feature name and the time are stored locally (up to ten answers), along with a
+              cooldown and your opt-out. Nothing is sent to Wave; clearing site data removes them.
             </p>
           </section>
           <section class="privacy-subtopic">
@@ -216,6 +239,18 @@
               On Android and iOS, an explicitly requested YouTube search sends the search phrase to
               Wave and YouTube. Opening a video connects the embedded player to YouTube. These
               native previews are separate from the local library and queue.
+            </p>
+            <p>
+              <strong>Sharing local audio.</strong> In the web app, creating a share clip processes
+              your selected local song on this device and makes a 15–20 second video with audio,
+              artwork, title and artist. Nothing is sent during creation. Downloading or sharing
+              sends the file to the destination you choose. Only share music you have the right to
+              share. YouTube audio cannot be exported. Native Android and iOS share a still card.
+            </p>
+            <p>
+              <strong>YouTube search.</strong> When Wave's endpoint is slow or unavailable, the
+              browser may send your typed search and connection information directly to public Piped
+              or Invidious instances.
             </p>
             <p>
               <strong>Clips.</strong> To find the video behind a song, Wave sends only the song

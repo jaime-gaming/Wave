@@ -1,3 +1,4 @@
+import { WaveSelect } from './WaveSelect';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { AudioLines, Disc3, Play, Users, Music2, ChevronDown } from './Glyphs';
@@ -333,67 +334,58 @@ export function RemixPage({
         <AnimatePresence initial={false} custom={periodDirection}>
           <PeriodStage key={period} direction={periodDirection}>
             {period === 'week' && availableWeeks.length > 0 && (
-              <label className="remix-week-select form-field">
-                {t('Explore a week')}
-                <select
-                  value={weekRecap.start}
-                  onChange={(event) => {
-                    setSelectedWeek(Number(event.target.value));
+              <div className="remix-week-select form-field">
+                <span>{t('Explore a week')}</span>
+                <WaveSelect
+                  label={t('Explore a week')}
+                  value={String(weekRecap.start)}
+                  onChange={(value) => {
+                    setSelectedWeek(Number(value));
                     setSection(null);
                     setHoveredDay(null);
                   }}
-                >
-                  {availableWeeks.map((week) => (
-                    <option key={week.start} value={week.start}>
-                      {week.start === currentRecap.start ? t('This week') + ' · ' : ''}
-                      {weekRange(week.start, week.end)} · {new Date(week.end).getFullYear()} ·{' '}
-                      {week.plays} {t(week.plays === 1 ? 'play' : 'plays')}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={availableWeeks.map((week) => ({
+                    value: String(week.start),
+                    label: `${week.start === currentRecap.start ? t('This week') + ' · ' : ''}${weekRange(week.start, week.end)} · ${new Date(week.end).getFullYear()} · ${week.plays} ${t(week.plays === 1 ? 'play' : 'plays')}`,
+                  }))}
+                />
+              </div>
             )}
             {period === 'month' && availableMonths.length > 0 && monthRecap && (
-              <label className="remix-week-select form-field">
-                {t('Explore a month')}
-                <select
+              <div className="remix-week-select form-field">
+                <span>{t('Explore a month')}</span>
+                <WaveSelect
+                  label={t('Explore a month')}
                   value={monthRecap.key}
-                  onChange={(event) => {
-                    setSelectedMonth(event.target.value);
+                  onChange={(value) => {
+                    setSelectedMonth(value);
                     setSection(null);
                     setHoveredDay(null);
                   }}
-                >
-                  {availableMonths.map((month) => (
-                    <option key={month.key} value={month.key}>
-                      {currentMonth && month.key === currentMonth.key
-                        ? t('This month') + ' · '
-                        : ''}
-                      {month.label} · {month.plays} {t(month.plays === 1 ? 'play' : 'plays')}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={availableMonths.map((month) => ({
+                    value: month.key,
+                    label: `${currentMonth && month.key === currentMonth.key ? t('This month') + ' · ' : ''}${month.label} · ${month.plays} ${t(month.plays === 1 ? 'play' : 'plays')}`,
+                  }))}
+                />
+              </div>
             )}
             {period === 'year' && availableYears.length > 0 && yearRecap && (
-              <label className="remix-week-select form-field">
-                {t('Explore a year')}
-                <select
+              <div className="remix-week-select form-field">
+                <span>{t('Explore a year')}</span>
+                <WaveSelect
+                  label={t('Explore a year')}
                   value={yearRecap.key}
-                  onChange={(event) => {
-                    setSelectedYear(event.target.value);
+                  onChange={(value) => {
+                    setSelectedYear(value);
                     setSection(null);
                     setHoveredDay(null);
                   }}
-                >
-                  {availableYears.map((year) => (
-                    <option key={year.key} value={year.key}>
-                      {currentYear && year.key === currentYear.key ? t('This year') + ' · ' : ''}
-                      {year.label} · {year.plays} {t(year.plays === 1 ? 'play' : 'plays')}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={availableYears.map((year) => ({
+                    value: year.key,
+                    label: `${currentYear && year.key === currentYear.key ? t('This year') + ' · ' : ''}${year.label} · ${year.plays} ${t(year.plays === 1 ? 'play' : 'plays')}`,
+                  }))}
+                />
+              </div>
             )}
             <div className="remix-highlights">
               {(

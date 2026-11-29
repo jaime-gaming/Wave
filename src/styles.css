@@ -425,24 +425,15 @@ h1 {
 .app-crash-mark {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
-  border-radius: 24px;
+  width: 90px;
+  height: 95px;
   color: var(--primary);
-  background: var(--primary-container);
   margin-bottom: 24px;
 }
 .app-crash-mark svg {
-  width: 40px;
-  height: 40px;
-}
-.app-crash-eyebrow {
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  margin-bottom: 8px;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .app-crash h1 {
   font-size: clamp(26px, 5vw, 36px);
@@ -11865,33 +11856,24 @@ select option {
 .welcome-preview-library .welcome-sleeve {
   animation: sleeve-arrive 4s ease-in-out infinite alternate;
 }
+/* The original theme-coloured artwork reacts to Wave's palette. */
 .welcome-preview-library .welcome-sleeve--one {
-  background: linear-gradient(160deg, #b9a388, #443d42);
+  background: linear-gradient(145deg, var(--primary-container), var(--primary));
 }
 .welcome-preview-library .welcome-sleeve--two {
-  background: linear-gradient(145deg, #647e87, #263a4b);
+  background: linear-gradient(135deg, var(--secondary-container), var(--container));
   animation-delay: -1.3s;
 }
 .welcome-preview-library .welcome-sleeve--three {
-  background: linear-gradient(155deg, #b48d79, #594246);
+  background: linear-gradient(155deg, var(--container-high), var(--primary-container));
   animation-delay: -2.6s;
 }
-.welcome-preview-library .welcome-sleeve::before {
-  border: 1px solid #ffffff4d;
-  background: transparent;
-  filter: none;
-  width: 54%;
-  left: 22%;
-  top: 22%;
-}
-.welcome-preview-library .welcome-sleeve::after {
-  width: 70%;
-  height: 1px;
-  left: 15%;
-  top: 72%;
-  background: #ffffff80;
-  border-radius: 0;
-  filter: none;
+.youtube-track-mark {
+  display: inline-flex;
+  flex: none;
+  color: #e34c4c;
+  margin-inline-start: 6px;
+  vertical-align: middle;
 }
 @keyframes sleeve-arrive {
   to {
@@ -12056,5 +12038,233 @@ select option {
   }
   .has-wide-rail .compact-queue {
     grid-area: 4 / 3;
+  }
+}
+
+/* Library and review keep the setup's decisions readable on small screens. */
+.welcome-library-notes {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.welcome-library-notes > div {
+  padding: 14px 16px;
+  background: var(--container);
+  border-radius: 14px;
+}
+.welcome-library-notes strong,
+.welcome-library-notes span {
+  display: block;
+}
+.welcome-library-notes span {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* The browser still owns selection, focus and the system fallback. */
+@supports (appearance: base-select) {
+  ::picker(select) {
+    border: 1px solid var(--outline-variant);
+    border-radius: 12px;
+    padding: 5px;
+    background: var(--surface);
+    box-shadow: 0 14px 34px #0004;
+  }
+  select option {
+    min-height: 40px;
+    border-radius: 8px;
+    padding: 8px 12px;
+  }
+  select option:checked {
+    background: var(--primary-container);
+    color: var(--text);
+  }
+  select option:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1099px) {
+  .has-wide-rail .player-bar {
+    background: var(--surface);
+    border: 1px solid var(--outline-variant);
+    box-shadow: none;
+  }
+  .has-wide-rail .compact-track .track-info strong {
+    font-size: clamp(15px, 1.4vw, 17px);
+  }
+  .has-wide-rail .compact-title-open {
+    padding-inline: 2px;
+  }
+  .has-wide-rail .compact-cover-open {
+    border-radius: 16px;
+  }
+  .has-wide-rail .compact-modes,
+  .has-wide-rail .compact-volume {
+    gap: 6px;
+  }
+}
+
+.share-clip-result video {
+  display: block;
+  width: min(100%, 240px);
+  max-height: 46dvh;
+  margin: 16px auto;
+  border-radius: 12px;
+  background: #101722;
+}
+.share-clip-result p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.share-clip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.share-clip-actions a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* Options unfold from their trigger, while focus stays on the combobox. */
+.wave-select {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+.wave-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  color: var(--text);
+  background: var(--container);
+  border-radius: 14px;
+  text-align: left;
+}
+.wave-select-trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wave-select-trigger svg {
+  flex: none;
+  transition: transform 0.2s ease;
+}
+.wave-select.is-open .wave-select-trigger svg {
+  transform: rotate(180deg);
+}
+.wave-select-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 4px);
+  right: 0;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(340px, 85vw);
+  max-height: min(260px, 50dvh);
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px #0005;
+  transform-origin: top right;
+}
+.wave-select.opens-up .wave-select-menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+  transform-origin: bottom right;
+}
+.wave-select-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  text-align: left;
+  border-radius: 9px;
+}
+.wave-select-menu button span {
+  overflow-wrap: anywhere;
+}
+.wave-select-menu button.is-active {
+  background: var(--container-high);
+}
+.wave-select-menu button[aria-selected='true'] {
+  color: var(--primary);
+}
+.sort-control .wave-select-trigger {
+  padding: 0;
+  min-height: 20px;
+  background: transparent;
+  font-size: 12px;
+}
+.remix-week-select .wave-select,
+.remix-week-select .wave-select-trigger {
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave-select-trigger svg {
+    transition: none;
+  }
+}
+:root[data-motion='reduced'] .wave-select-trigger svg {
+  transition: none;
+}
+
+.welcome-preview-player.is-expanded {
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 12px;
+}
+.welcome-preview-player.is-expanded .welcome-preview-cover {
+  width: min(100%, 110px);
+  height: auto;
+  aspect-ratio: 1;
+  flex-basis: 100%;
+  border-radius: 16px;
+}
+.welcome-preview-player.is-expanded .welcome-preview-track {
+  flex-basis: 100%;
+  text-align: center;
+}
+
+/* A readable, non-blocking local opinion card, including its privacy notice. */
+.local-feedback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: min(390px, calc(100vw - 24px));
+  padding: 14px 16px;
+  gap: 6px 10px;
+}
+.local-feedback h3,
+.local-feedback p {
+  grid-column: 1 / -1;
+}
+.local-feedback p {
+  margin: 0;
+  line-height: 1.4;
+}
+.local-feedback .text-button {
+  justify-self: end;
+}
+@media (max-height: 580px) {
+  .welcome-visual {
+    display: block;
+    width: min(38vw, 150px);
+    margin: 16px auto 0;
+    padding: 10px;
   }
 }

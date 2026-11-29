@@ -19,6 +19,16 @@ Check(Math.Abs(NativeCollections.MixWindow(90, 60) - 12) < .00001
 var (handOut, handIn) = NativeCollections.HandoverGains(.25);
 var (lateOut, lateIn) = NativeCollections.HandoverGains(.75);
 Check(Math.Abs(handOut * handOut + handIn * handIn - 1) < 1e-9 && handIn > .6 && lateOut < .6 && lateIn > .8, "staged handover arrives early and leaves late");
+Check(NativeCollections.ArtistCredits("A feat. B").SequenceEqual(new[] { "A", "B" }), "featured artist credits");
+Check(NativeCollections.ArtistCredits("A (ft. B)").SequenceEqual(new[] { "A", "B" }), "parenthesized featured artist credits");
+Check(NativeCollections.ArtistCredits("A; B, a").SequenceEqual(new[] { "A", "B" }), "artist credits deduplicate case insensitively");
+Check(NativeCollections.ArtistCredits("Earth, Wind & Fire, B").SequenceEqual(new[] { "Earth, Wind & Fire", "B" }), "comma in a band name is protected");
+Check(NativeCollections.ArtistCredits("Simon & Garfunkel").SequenceEqual(new[] { "Simon & Garfunkel" }), "ambiguous ampersands are preserved");
+Check(NativeCollections.ArtistCredits("A (Live, 2020); B").SequenceEqual(new[] { "A (Live, 2020)", "B" }), "commas inside parentheses are preserved");
+Check(NativeCollections.ArtistCredits("\uE000999\uE001").Single() == "\uE000999\uE001", "untrusted placeholder does not crash");
+Check(NativeCollections.ArtistCredits("\uE0000\uE001; Earth, Wind & Fire").SequenceEqual(new[] { "\uE0000\uE001", "Earth, Wind & Fire" }), "placeholder does not collide with input");
+var duet = a with { Id = "duet", Artist = "A, B" };
+Check(NativeCollections.ArtistGroups(new[] { duet }).Count(g => g.Any(s => s.Id == "duet")) == 2, "each credited artist gets the song");
 var queue = new List<Song> { a, b };
 Check(NativeCollections.Move(queue, 1, 0)[0].Id == "b" && queue[0].Id == "a", "queue movement does not mutate the active snapshot");
 Check(JsonSerializer.Deserialize<Preferences>("{\"Crossfade\":0}") is { Mix: null, Crossfade: 0 }, "legacy disabled overlap remains disabled");

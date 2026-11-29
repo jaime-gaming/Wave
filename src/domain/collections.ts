@@ -50,15 +50,32 @@ const COMMA_NAMES = new Set([
 export function artistCredits(artist: string): string[] {
   const value = artist.trim();
   if (!value) return [value];
-  if (COMMA_NAMES.has(value.toLowerCase())) return [value];
-
-  const parts = value
-    .split(/\s*[;,]\s*(?![^()]*\))/u)
-    .map((part) => part.trim())
-    .filter(Boolean)
-
-    .filter((part, index) => index === 0 || /^[\p{Lu}\p{N}]/u.test(part));
-  return parts.length > 1 ? parts : [value];
+  // Protect known names even when they occur inside a longer credit. Ambiguous
+  // joiners such as “&” and “and” are deliberately left intact: they often
+  // form part of a band's name.
+  const protectedNames: string[] = [];
+  let protectedValue = value;
+  for (const name of [...COMMA_NAMES].sort((a, b) => b.length - a.length)) {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+    protectedValue = protectedValue.replace(new RegExp(escaped, 'giu'), (match) => {
+      protectedNames.push(match);
+      return `\uE000${protectedNames.length - 1}\uE001`;
+    });
+  }
+  const parts = protectedValue
+    .replace(/\s*[([]\s*(?:feat(?:uring)?\.?|ft\.?)\s+([^\])]+)[\])]\s*/giu, '; $1')
+    .split(/\s*(?:[;,](?![^()[\]]*[)\]])|\b(?:feat(?:uring)?\.?|ft\.?)\s+)\s*/giu)
+    .map((part) =>
+      part
+        .replace(/\uE000(\d+)\uE001/gu, (_, index: string) => protectedNames[Number(index)])
+        .trim(),
+    )
+    .filter(Boolean);
+  const unique = parts.filter(
+    (part, index) =>
+      parts.findIndex((other) => other.toLocaleLowerCase() === part.toLocaleLowerCase()) === index,
+  );
+  return unique.length ? unique : [value];
 }
 
 export function primaryArtist(artist: string): string {

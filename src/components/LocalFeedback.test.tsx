@@ -22,7 +22,7 @@ it('shows nothing on first use', () => {
   act(() => window.dispatchEvent(new CustomEvent('wave:feature-used', { detail: 'Remix' })));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
-it('offers a compact GitHub draft without pretending an opinion was submitted', () => {
+it('saves an answer locally without opening a site or transmitting it', () => {
   const now = Date.now();
   localStorage.setItem(
     FEEDBACK_KEY,
@@ -30,17 +30,14 @@ it('offers a compact GitHub draft without pretending an opinion was submitted', 
   );
   vi.spyOn(Math, 'random').mockReturnValue(0);
   const fetch = vi.spyOn(globalThis, 'fetch');
-  render(<LocalFeedback page="Library" />);
-  expect(screen.getByText('What do you think of Library?')).toBeInTheDocument();
-  const link = screen.getByRole('link', { name: 'Share positive feedback on GitHub' });
-  const draft = new URL(link.getAttribute('href')!);
-  expect(draft.hostname).toBe('github.com');
-  expect(draft.searchParams.get('title')).toBe('Feedback: Library');
-  expect(draft.searchParams.get('body')).toContain('I like it');
-  fireEvent.click(link);
+  render(<LocalFeedback />);
+  act(() => window.dispatchEvent(new CustomEvent('wave:feature-used', { detail: 'Search' })));
+  expect(screen.getByText('What do you think of Search?')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'I like it' }));
   const record = JSON.parse(localStorage.getItem(FEEDBACK_KEY)!);
-  expect(record.ratings).toEqual([]);
+  expect(record.ratings[0]).toMatchObject({ feature: 'Search', helpful: true });
   expect(record.nextAt).toBeGreaterThanOrEqual(now + 21 * DAY);
+  expect(screen.getByText(/not sent to Wave/)).toBeInTheDocument();
   expect(fetch).not.toHaveBeenCalled();
 });
 
@@ -54,8 +51,25 @@ it('places the prompt inside the open player dialog', async () => {
   const dialog = document.createElement('dialog');
   dialog.setAttribute('open', '');
   document.body.appendChild(dialog);
-  const view = render(<LocalFeedback page="Now playing" />);
+  const view = render(<LocalFeedback />);
+  act(() => window.dispatchEvent(new CustomEvent('wave:feature-used', { detail: 'Now playing' })));
   expect(dialog.querySelector('.local-feedback')).not.toBeNull();
   view.unmount();
   dialog.remove();
+});
+
+it('offers a persistent opt-out without recording an answer', () => {
+  const now = Date.now();
+  localStorage.setItem(
+    FEEDBACK_KEY,
+    JSON.stringify({ firstSeen: now - 8 * DAY, nextAt: 0, uses: 12, ratings: [] }),
+  );
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  render(<LocalFeedback />);
+  act(() => window.dispatchEvent(new CustomEvent('wave:feature-used', { detail: 'Mix' })));
+  fireEvent.click(screen.getByRole('button', { name: 'Do not ask again' }));
+  const record = JSON.parse(localStorage.getItem(FEEDBACK_KEY)!);
+  expect(record.disabled).toBe(true);
+  expect(record.ratings).toEqual([]);
+  expect(screen.queryByText('What do you think of Mix?')).not.toBeInTheDocument();
 });

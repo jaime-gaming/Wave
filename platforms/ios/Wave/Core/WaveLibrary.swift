@@ -101,8 +101,49 @@ public enum WaveLibrary {
         return songs.filter { seen.insert($0.fileName).inserted }
     }
 
+    public static func artistCredits(_ artist: String) -> [String] {
+        let original = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !original.isEmpty else { return [original] }
+        var protected: [String] = []
+        var text = original
+        var marker = "\u{E000}"
+        while original.contains(marker) { marker += "\u{E000}" }
+        let names = ["crosby, stills, nash & young", "marilyn manson, the beautiful people", "crosby, stills & nash", "earth, wind & fire", "tyler, the creator"]
+        for name in names {
+            let regex = try! NSRegularExpression(pattern: NSRegularExpression.escapedPattern(for: name), options: [.caseInsensitive])
+            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+                guard let range = Range(match.range, in: text) else { continue }
+                protected.append(String(text[range]))
+                text.replaceSubrange(range, with: "\(marker)\(protected.count - 1)\u{E001}")
+            }
+        }
+        let featured = try! NSRegularExpression(pattern: #"\s*[\(\[]\s*(?:feat(?:uring)?\.?|ft\.?)\s+([^\]\)]+)[\]\)]\s*"#, options: [.caseInsensitive])
+        text = featured.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "; $1")
+        let separator = try! NSRegularExpression(pattern: #"\s*(?:[,;](?![^\(\)\[\]]*[\)\]])|\b(?:feat(?:uring)?\.?|ft\.?)\s+)\s*"#, options: [.caseInsensitive])
+        let ns = text as NSString
+        var last = 0
+        var parts: [String] = []
+        for match in separator.matches(in: text, range: NSRange(location: 0, length: ns.length)) {
+            parts.append(ns.substring(with: NSRange(location: last, length: match.range.location - last)))
+            last = match.range.location + match.range.length
+        }
+        parts.append(ns.substring(from: last))
+        var seen = Set<String>()
+        let result = parts.compactMap { part -> String? in
+            var restored = part
+            for (index, name) in protected.enumerated() { restored = restored.replacingOccurrences(of: "\(marker)\(index)\u{E001}", with: name) }
+            let value = restored.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !value.isEmpty && seen.insert(value.lowercased()).inserted ? value : nil
+        }
+        return result.isEmpty ? [original] : result
+    }
+
+    public static func songs(by artist: String, in songs: [Song]) -> [Song] {
+        songs.filter { artistCredits($0.artist).contains(artist) }
+    }
+
     public static func artists(in songs: [Song]) -> [String] {
-        Array(Set(songs.map { $0.artist }.filter { !$0.isEmpty })).sorted { normalized($0).localizedCompare(normalized($1)) == .orderedAscending }
+        Array(Set(songs.flatMap { artistCredits($0.artist) }.filter { !$0.isEmpty })).sorted { normalized($0).localizedCompare(normalized($1)) == .orderedAscending }
     }
 
     public static func albums(in songs: [Song]) -> [String] {

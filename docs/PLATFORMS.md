@@ -16,6 +16,9 @@ reference for capabilities not yet implemented natively.
 | Fix Volume                     | Yes                | Not yet               | Not yet                                                      | Not yet                                                       |
 | Web backup import/export       | Yes, empty restore | Not yet               | Not yet                                                      | Not yet                                                       |
 | Listening card share, no audio | Not yet            | Not yet               | Implemented                                                  | Implemented                                                   |
+| Local audio video clip         | Browser dependent  | Not yet               | Not yet                                                      | Not yet                                                       |
+
+Web clip sharing creates a 15–20 second video locally from eligible local songs (15 seconds to 10 minutes, up to 48 MiB), with a download fallback. Direct file sharing, formats, and WhatsApp Status availability depend on the browser and device; YouTube audio cannot be exported. The native listening card is a separate still image without audio.
 
 Native builds and features still require real-device testing. The iOS source remains unsigned. iOS Daily Mix has a detail list, play/shuffle and save-as-playlist; its algorithm remains simpler than the web engine.
 See the iOS README for its exact current scope. The table below describes the earlier 0.2.2

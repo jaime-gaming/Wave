@@ -19,6 +19,8 @@ import io.github.jaimegaming.wave.Play
 import io.github.jaimegaming.wave.Player
 import io.github.jaimegaming.wave.Playlist
 import io.github.jaimegaming.wave.Song
+import io.github.jaimegaming.wave.albumIdentity
+import io.github.jaimegaming.wave.artistCredits
 import io.github.jaimegaming.wave.dailyMixes
 import io.github.jaimegaming.wave.listeningSummary
 import io.github.jaimegaming.wave.monthlyRecap
@@ -339,11 +341,12 @@ class WaveState(
     fun favorites(): List<Song> = songs.filter { it.favorite }
 
     fun albums(): Map<String, List<Song>> = songs
-        .groupBy { it.album.ifBlank { "Unknown album" } }
-        .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+        .groupBy { albumIdentity(it.artist, it.album) }
+        .toSortedMap()
 
     fun artists(): Map<String, List<Song>> = songs
-        .groupBy { it.artist.ifBlank { "Unknown artist" } }
+        .flatMap { song -> artistCredits(song.artist.ifBlank { "Unknown artist" }).map { name -> name to song } }
+        .groupBy({ it.first }, { it.second })
         .toSortedMap(String.CASE_INSENSITIVE_ORDER)
 
 
@@ -402,7 +405,7 @@ class WaveState(
 
     fun openTitle(): String = when (val target = open) {
         null -> ""
-        is Open.Album -> target.name
+        is Open.Album -> albums()[target.name]?.firstOrNull()?.album?.ifBlank { "Unknown album" } ?: ""
         is Open.Artist -> target.name
         is Open.Playlist -> playlists.find { it.id == target.id }?.name.orEmpty()
         is Open.Mix -> target.label
