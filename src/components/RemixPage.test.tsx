@@ -266,3 +266,23 @@ it('reports an unsuccessful playlist save and allows trying again', async () => 
   expect(onSave).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
+
+it('opens individual artist profiles from a collaboration without playing the song', async () => {
+  const duet = makeTrack({ id: 'duet', title: 'Together', artist: 'A, B' });
+  const events = [makePlay('duet', now - 1000, 60, true)];
+  const onArtist = vi.fn();
+  const onPlay = vi.fn();
+  render(
+    <RemixPage
+      {...props}
+      summary={listeningSummary(events, [duet], now)}
+      recap={weeklyRecap(events, [duet], now)}
+      history={weeklyRecaps(events, [duet], now)}
+      onArtist={onArtist}
+      onPlay={onPlay}
+    />,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'B ↗' }));
+  expect(onArtist).toHaveBeenCalledWith('B');
+  expect(onPlay).not.toHaveBeenCalled();
+});

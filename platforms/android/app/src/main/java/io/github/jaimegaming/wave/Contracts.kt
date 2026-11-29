@@ -704,11 +704,13 @@ fun listeningSummary(plays: List<Play>, songs: List<Song>, now: Long): Listening
         .mapNotNull { entry -> byId[entry.key]?.let { it to entry.value } }
         .sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenBy { canonical(it.first.title) })
         .take(5)
-    val topArtists = live
-        .mapNotNull { play -> byId[play.songId]?.artist?.ifBlank { "Unknown artist" } }
-        .groupingBy { it }
-        .eachCount()
-        .entries
+    val artistCounts = sortedMapOf<String, Int>(String.CASE_INSENSITIVE_ORDER)
+    live.forEach { play ->
+        artistCredits(byId.getValue(play.songId).artist.ifBlank { "Unknown artist" }).forEach { name ->
+            artistCounts[name] = (artistCounts[name] ?: 0) + 1
+        }
+    }
+    val topArtists = artistCounts.entries
         .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key.lowercase() })
         .take(5)
         .map { it.key to it.value }
@@ -822,7 +824,7 @@ fun weekRecap(plays: List<Play>, songs: List<Song>, now: Long, weeksAgo: Int = 0
     val previous = plays.filter { it.at in previousStart until start }
 
     val counts = mutableMapOf<String, Int>()
-    val artists = mutableMapOf<String, Int>()
+    val artists = sortedMapOf<String, Int>(String.CASE_INSENSITIVE_ORDER)
     val daySeconds = IntArray(7)
     val dayPlays = IntArray(7)
     val hours = IntArray(24)
@@ -838,8 +840,9 @@ fun weekRecap(plays: List<Play>, songs: List<Song>, now: Long, weeksAgo: Int = 0
         hours[hour] += 1
         val song = byId[play.songId] ?: continue
         counts[song.id] = (counts[song.id] ?: 0) + 1
-        val name = song.artist.ifBlank { "Unknown artist" }
-        artists[name] = (artists[name] ?: 0) + 1
+        artistCredits(song.artist.ifBlank { "Unknown artist" }).forEach { name ->
+            artists[name] = (artists[name] ?: 0) + 1
+        }
         val genre = song.genre.trim()
         if (genre.isNotEmpty()) {
             val seen = genres[genre]
@@ -920,7 +923,7 @@ private fun rangeRecap(
     val bucketPlays = IntArray(bucketCount)
     val hours = IntArray(24)
     val counts = mutableMapOf<String, Int>()
-    val artists = mutableMapOf<String, Int>()
+    val artists = sortedMapOf<String, Int>(String.CASE_INSENSITIVE_ORDER)
     val genres = mutableMapOf<String, GenreSlice>()
     val totalMs = (finish - start).coerceAtLeast(1L)
     for (play in span) {
@@ -932,8 +935,9 @@ private fun rangeRecap(
         hours[hour] += 1
         val song = byId[play.songId] ?: continue
         counts[song.id] = (counts[song.id] ?: 0) + 1
-        val name = song.artist.ifBlank { "Unknown artist" }
-        artists[name] = (artists[name] ?: 0) + 1
+        artistCredits(song.artist.ifBlank { "Unknown artist" }).forEach { name ->
+            artists[name] = (artists[name] ?: 0) + 1
+        }
         val genre = song.genre.trim()
         if (genre.isNotEmpty()) {
             val seen = genres[genre]

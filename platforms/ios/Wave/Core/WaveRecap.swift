@@ -108,6 +108,7 @@ public enum WaveRecap {
         var playsBySong: [String: Int] = [:]
         var secondsByArtist: [String: TimeInterval] = [:]
         var playsByArtist: [String: Int] = [:]
+        var artistNames: [String: String] = [:]
         var totalSeconds = 0.0
         var totalPlays = 0
 
@@ -126,9 +127,12 @@ public enum WaveRecap {
             totalPlays += 1
             secondsBySong[song.id, default: 0] += seconds
             playsBySong[song.id, default: 0] += 1
-            let artist = song.artist.isEmpty ? "Unknown artist" : song.artist
-            secondsByArtist[artist, default: 0] += seconds
-            playsByArtist[artist, default: 0] += 1
+            for artist in WaveLibrary.artistCredits(song.artist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Unknown artist" : song.artist) {
+                let key = artist.lowercased()
+                if artistNames[key] == nil { artistNames[key] = artist }
+                secondsByArtist[key, default: 0] += seconds
+                playsByArtist[key, default: 0] += 1
+            }
         }
 
         var rankedSongs: [RemixSongRank] = []
@@ -142,7 +146,7 @@ public enum WaveRecap {
         }
         var rankedArtists: [RemixArtistRank] = []
         for (name, seconds) in secondsByArtist {
-            rankedArtists.append(RemixArtistRank(name: name, seconds: seconds, plays: playsByArtist[name] ?? 0))
+            rankedArtists.append(RemixArtistRank(name: artistNames[name] ?? name, seconds: seconds, plays: playsByArtist[name] ?? 0))
         }
         rankedArtists.sort { lhs, rhs in
             if lhs.seconds == rhs.seconds { return lhs.name < rhs.name }

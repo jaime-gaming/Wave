@@ -216,3 +216,11 @@ Both apps make an advisory HTTPS request to GitHub's latest-release API on launc
 ### Daily Mix loading and sleep timers
 
 While a mix is being prepared, web, Android and Windows show one quiet loading card. The visual motion follows the app and system animation preferences. Windows Playback settings offer a session-only sleep timer (15, 30 or 60 minutes), alongside Android's existing timer. Both pause playback rather than altering files. Android tracks elapsed time while its app state remains alive; neither platform promises an alarm after the app is closed or the process is killed.
+
+### Remix collaborators and Mix tails
+
+Remix credits each recognized collaborator independently on the web, Android, Windows and iOS. The web song list links each name separately; Android and Windows link the ranked artists, and iOS offers artist links in its recap. Ambiguous band names are intentionally kept together. Listening totals are unchanged.
+
+On the web, a planned Mix overlap now reaches the outgoing song's audible end when the incoming song has enough room; otherwise it falls back to an ordinary overlap. This is a fade, not a synthesized echo or reverb. Sound can still depend on the source and browser; this change has not been verified on physical devices.
+
+The Android download endpoint skips test-only packages and selects the official package from a stable release, falling back to the known public release when necessary. Native builds remain separate from public releases; these source changes are not automatically available as downloads.

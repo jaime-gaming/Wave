@@ -134,6 +134,10 @@ Check(Listening.WeekRange(week.Start, week.End).Contains("\u2013"), "the recap n
 Check(week.Days.Count == 7 && week.Days.Sum(day => day.Seconds) == week.Seconds && week.Days.Sum(day => day.Plays) == week.Plays, "the week draws as seven bars that add up to its number");
 Check(week.Hours.Count == 24 && week.Hours.Sum() == week.Plays, "the week has an hour for every play");
 Check(Listening.Recap(weekPlays, new List<Song> { a with { Genre = "Ambient" }, b }, weekNow).Genres.First().Genre == "Ambient", "the week names its most played genre");
+var collaborationWeek = Listening.Recap(weekPlays, new List<Song> { a with { Artist = "A, B" }, b with { Artist = "a" } }, weekNow);
+Check(collaborationWeek.Artists == 2 && collaborationWeek.TopArtists.Single(x => x.Artist.Equals("a", StringComparison.OrdinalIgnoreCase)).Count == 3 && collaborationWeek.TopArtists.Any(x => x.Artist == "B"), "recap counts each collaborator and groups name casing");
+foreach (var recap in new[] { Listening.MonthlyRecap(weekPlays, new List<Song> { a with { Artist = "A, B" }, b with { Artist = "a" } }, weekNow), Listening.YearlyRecap(weekPlays, new List<Song> { a with { Artist = "A, B" }, b with { Artist = "a" } }, weekNow) })
+    Check(recap.Artists == 2 && recap.TopArtists.Any(x => x.Artist == "B"), "period recap separates collaborators");
 var thinWeek = Listening.Recap(new List<Play> { new("a", DaysAgo(0), 120, true) }, new List<Song> { a, b }, weekNow);
 Check(thinWeek.Songs.Select(s => s.Id).Distinct().Count() == thinWeek.Songs.Count, "a topped-up Remix never repeats a song");
 

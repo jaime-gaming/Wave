@@ -1,4 +1,9 @@
-import { automaticMixSeconds, mixWindowReached, plannedMixWindow } from '../domain/mix';
+import {
+  automaticMixSeconds,
+  fullTailMixSeconds,
+  mixWindowReached,
+  plannedMixWindow,
+} from '../domain/mix';
 import {
   alignIncomingLyrics,
   isUsablePlan,
@@ -525,6 +530,7 @@ export function usePlayer(
         const usablePlan =
           plan &&
           plan.startAt < playbackEnd &&
+          fullTailMixSeconds(plan.startAt, playbackEnd, plan.cue, incomingEnd) !== undefined &&
           plan.cue >= incomingStart &&
           plan.cue + 0.5 < incomingEnd &&
           isUsablePlan(plan, remaining)
@@ -534,11 +540,19 @@ export function usePlayer(
           if (element.currentTime >= usablePlan.startAt) {
             const aligned = realignPlan(usablePlan, element.currentTime);
             if (aligned && aligned.startAt > element.currentTime + 0.02) return;
-            if (aligned) {
+            if (
+              aligned &&
+              fullTailMixSeconds(aligned.startAt, playbackEnd, aligned.cue, incomingEnd) !==
+                undefined
+            ) {
               const late = Math.max(0, element.currentTime - aligned.startAt);
               player.transitionWithPlan(
                 next.blob,
-                { ...aligned, cue: aligned.cue + late, seconds: aligned.seconds - late },
+                {
+                  ...aligned,
+                  cue: aligned.cue + late,
+                  seconds: playbackEnd - element.currentTime,
+                },
                 stillTarget,
                 onStarted,
               );

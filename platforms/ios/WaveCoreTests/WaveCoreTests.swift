@@ -309,6 +309,20 @@ final class WaveRecapTests: XCTestCase {
         XCTAssertEqual(recap.days.reduce(0, +), 350, accuracy: 0.001)
     }
 
+    func testRecapCreditsCollaboratorsIndividually() {
+        let (_, history, now, calendar) = fixture()
+        let songs = [
+            Song(id: "a", title: "Duet", artist: "A, B", duration: 100, fileName: "a"),
+            Song(id: "b", title: "Solo", artist: "a", duration: 200, fileName: "b"),
+        ]
+        for period in [RemixPeriod.weekly, .monthly, .yearly] {
+            let recap = WaveRecap.summarize(songs: songs, history: history, period: period, now: now, calendar: calendar)
+            XCTAssertEqual(recap.artists, 2)
+            XCTAssertTrue(recap.topArtists.contains { $0.name == "B" })
+            XCTAssertEqual(recap.topArtists.first { $0.name.lowercased() == "a" }?.plays, recap.plays)
+        }
+    }
+
     func testMonthlyAndYearlyBucketsStayBounded() {
         let (songs, history, now, calendar) = fixture()
         let month = WaveRecap.summarize(songs: songs, history: history, period: .monthly, now: now, calendar: calendar)

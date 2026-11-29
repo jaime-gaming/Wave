@@ -234,6 +234,41 @@ it('finds a Windows download in an older stable release, ignoring unsafe and pre
   ).toBe(404);
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+it('never offers an incompatible test-only Android build as an update', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify([
+            {
+              assets: [
+                {
+                  name: 'Wave-Android-test-only.apk',
+                  browser_download_url:
+                    'https://github.com/jaime-gaming/Wave/releases/download/v0.3.0/Wave-Android-test-only.apk',
+                },
+              ],
+            },
+            {
+              assets: [
+                {
+                  name: 'Wave.apk',
+                  browser_download_url:
+                    'https://github.com/jaime-gaming/Wave/releases/download/v0.2.2/Wave.apk',
+                },
+              ],
+            },
+          ]),
+        ),
+    ),
+  );
+  const response = await worker.fetch(new Request('https://wave.test/api/download/android'), env);
+  expect(response.headers.get('location')).toBe(
+    'https://github.com/jaime-gaming/Wave/releases/download/v0.2.2/Wave.apk',
+  );
+});
+
 it('uses a known official fallback when release lookup fails or returns an unsafe link', async () => {
   vi.stubGlobal(
     'fetch',

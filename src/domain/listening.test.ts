@@ -306,3 +306,23 @@ describe('four weeks of history', () => {
     expect(years[1].plays).toBe(1);
   });
 });
+
+it('credits each collaborator in every recap without changing listening time', () => {
+  const duet = makeTrack({ id: 'duet', artist: 'A, B' });
+  const solo = makeTrack({ id: 'solo', artist: 'a' });
+  const band = makeTrack({ id: 'band', artist: 'Earth, Wind & Fire' });
+  const items = [duet, solo, band];
+  const events = items.map((item) => makePlay(item.id, at(1), 60, true));
+  const reports = [
+    listeningSummary(events, items, now),
+    weeklyRecap(events, items, now),
+    monthlyRecaps(events, items, now)[0],
+    yearlyRecaps(events, items, now)[0],
+  ];
+  for (const report of reports) {
+    expect(report.topArtists.find((artist) => artist.artist.toLowerCase() === 'a')?.plays).toBe(2);
+    expect(report.topArtists.some((artist) => artist.artist === 'B')).toBe(true);
+    expect(report.topArtists.some((artist) => artist.artist === 'Earth, Wind & Fire')).toBe(true);
+  }
+  expect(listeningSummary(events, items, now).totalSeconds).toBe(180);
+});

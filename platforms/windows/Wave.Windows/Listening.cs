@@ -76,8 +76,8 @@ public static class Listening
             .OrderByDescending(entry => entry.Count).ThenBy(entry => entry.Song.Title, StringComparer.CurrentCultureIgnoreCase)
             .Take(5).ToList();
         var topArtists = live
-            .Select(p => known[p.SongId].Artist is { Length: > 0 } artist ? artist : "Unknown artist")
-            .GroupBy(artist => artist).Select(g => (Artist: g.Key, Count: g.Count()))
+            .SelectMany(p => NativeCollections.ArtistCredits(string.IsNullOrWhiteSpace(known[p.SongId].Artist) ? "Unknown artist" : known[p.SongId].Artist))
+            .GroupBy(artist => artist, StringComparer.OrdinalIgnoreCase).Select(g => (Artist: g.Key, Count: g.Count()))
             .OrderByDescending(entry => entry.Count).ThenBy(entry => entry.Artist, StringComparer.CurrentCultureIgnoreCase)
             .Take(5).ToList();
         var recent = live.OrderByDescending(p => p.At)
@@ -117,7 +117,7 @@ public static class Listening
         var previous = plays.Where(p => p.At >= previousStart && p.At < start).ToList();
 
         var counts = new Dictionary<string, int>();
-        var artists = new Dictionary<string, int>();
+        var artists = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
 
         var daySeconds = new int[7];
@@ -133,8 +133,8 @@ public static class Listening
             hours[local.Hour]++;
             if (!byId.TryGetValue(play.SongId, out var song)) continue;
             counts[song.Id] = counts.GetValueOrDefault(song.Id) + 1;
-            var name = string.IsNullOrWhiteSpace(song.Artist) ? "Unknown artist" : song.Artist;
-            artists[name] = artists.GetValueOrDefault(name) + 1;
+            foreach (var name in NativeCollections.ArtistCredits(string.IsNullOrWhiteSpace(song.Artist) ? "Unknown artist" : song.Artist))
+                artists[name] = artists.GetValueOrDefault(name) + 1;
             var genre = song.Genre?.Trim();
             if (!string.IsNullOrEmpty(genre))
                 genres[genre] = (genres.GetValueOrDefault(genre).Seconds + play.Seconds, genres.GetValueOrDefault(genre).Plays + 1);
@@ -192,7 +192,7 @@ public static class Listening
         var bucketPlays = new int[buckets];
         var hours = new int[24];
         var counts = new Dictionary<string, int>();
-        var artists = new Dictionary<string, int>();
+        var artists = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         var genres = new Dictionary<string, (int Seconds, int Plays)>();
         foreach (var play in span)
         {
@@ -204,8 +204,8 @@ public static class Listening
             hours[local.Hour]++;
             if (!byId.TryGetValue(play.SongId, out var song)) continue;
             counts[song.Id] = counts.GetValueOrDefault(song.Id) + 1;
-            var name = string.IsNullOrWhiteSpace(song.Artist) ? "Unknown artist" : song.Artist;
-            artists[name] = artists.GetValueOrDefault(name) + 1;
+            foreach (var name in NativeCollections.ArtistCredits(string.IsNullOrWhiteSpace(song.Artist) ? "Unknown artist" : song.Artist))
+                artists[name] = artists.GetValueOrDefault(name) + 1;
             var genre = song.Genre?.Trim();
             if (!string.IsNullOrEmpty(genre))
                 genres[genre] = (genres.GetValueOrDefault(genre).Seconds + play.Seconds, genres.GetValueOrDefault(genre).Plays + 1);
