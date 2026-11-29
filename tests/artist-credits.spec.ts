@@ -73,3 +73,66 @@ test('collaborators open independently in library, album, player and queue', asy
   await stage.getByRole('button', { name: 'Open artist Bob' }).click();
   await expect(page.getByRole('heading', { name: 'Bob', exact: true })).toBeVisible();
 });
+
+test('comma names stay one artist and credits have no extra spacing', async ({ page }) => {
+  await page.goto('/Library');
+  await page.getByLabel('Import audio files').setInputFiles([
+    {
+      name: 'A.wav',
+      mimeType: 'audio/wav',
+      buffer: wav('Together', 30, 8000, 16, 'Alice, Bob', 'Duet'),
+    },
+    {
+      name: 'B.wav',
+      mimeType: 'audio/wav',
+      buffer: wav('Creator', 30, 8000, 16, 'Tyler, the Creator', 'Album'),
+    },
+  ]);
+  await expect(page.getByRole('status')).toContainText('2 tracks added');
+  const credits = page
+    .locator('.song-row')
+    .filter({ hasText: 'Together' })
+    .locator('.artist-credits');
+  const space = await credits.evaluate((el) => {
+    const buttons = el.querySelectorAll('button');
+    const range = document.createRange();
+    range.selectNode(el.childNodes[1]);
+    return (
+      buttons[1].getBoundingClientRect().left -
+      buttons[0].getBoundingClientRect().right -
+      range.getBoundingClientRect().width
+    );
+  });
+  expect(Math.abs(space)).toBeLessThan(2);
+  const creator = page
+    .locator('.song-row')
+    .filter({ hasText: 'Creator' })
+    .locator('.artist-credits');
+  await expect(creator.getByRole('button')).toHaveCount(1);
+  await creator.getByRole('button', { name: 'Open artist Tyler, the Creator' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Tyler, the Creator', exact: true }),
+  ).toBeVisible();
+});
+
+test('the workspace stays clear of the player', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto('/Library');
+  await page.getByLabel('Import audio files').setInputFiles({
+    name: 'long.wav',
+    mimeType: 'audio/wav',
+    buffer: wav(
+      'A very long song name to check the player does not cover content',
+      30,
+      8000,
+      16,
+      'Artist',
+      'Album',
+    ),
+  });
+  await page.locator('.song-row .song-name').click();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const row = await page.locator('.song-row').boundingBox();
+  const player = await page.locator('.player-bar').boundingBox();
+  expect(row!.y + row!.height).toBeLessThanOrEqual(player!.y);
+});

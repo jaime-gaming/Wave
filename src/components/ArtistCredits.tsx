@@ -18,25 +18,29 @@ export function ArtistCredits({
       {artistCredits(artist).map((name, index) => (
         <Fragment key={`${name}-${index}`}>
           {index > 0 && ', '}
-          {onArtist
-            ? // Known artist names may themselves contain commas. Keep those commas
-              // outside the controls too, while each fragment opens the same artist.
-              name.split(/(,\s*)/u).map((part, partIndex) =>
-                part.startsWith(',') ? (
-                  <Fragment key={partIndex}>{part}</Fragment>
-                ) : part ? (
-                  <button
-                    type="button"
-                    className="artist-credit"
-                    key={partIndex}
-                    aria-label={t('Open artist {artist}', { artist: name })}
-                    onClick={() => onArtist(name)}
-                  >
+          {onArtist ? (
+            <button
+              type="button"
+              className="artist-credit"
+              aria-label={t('Open artist {artist}', { artist: name })}
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest('[data-artist-comma]')) return;
+                onArtist(name);
+              }}
+            >
+              {name.split(/(,)/u).map((part, partIndex) =>
+                part === ',' ? (
+                  <span key={partIndex} data-artist-comma>
                     {part}
-                  </button>
-                ) : null,
-              )
-            : name}
+                  </span>
+                ) : (
+                  part
+                ),
+              )}
+            </button>
+          ) : (
+            name
+          )}
         </Fragment>
       ))}
     </span>

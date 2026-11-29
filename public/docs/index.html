@@ -1,66 +1,148 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Documentación — Wave</title>
-    <link rel="stylesheet" href="../privacy.css" />
-    <link rel="stylesheet" href="../help.css" />
-    <script src="../privacy-theme.js" defer></script>
+    <base href="../" />
+    <title>Wave documentation — Wave</title>
+    <link rel="stylesheet" href="privacy.css" />
+    <link rel="stylesheet" href="docs/docs.css" />
+    <script src="privacy-theme.js" defer></script>
   </head>
-  <body>
-    <a class="guide-skip" href="#content">Saltar al contenido</a>
-    <header class="privacy-nav">
-      <a class="back-link" href="../">← Volver a Wave</a><a href="#english" lang="en">English</a>
+  <body class="docs-body">
+    <a class="guide-skip" href="docs/#content">Skip to content</a>
+    <header class="docs-top">
+      <a class="docs-brand" href="./" aria-label="Wave"><img src="wave-wordmark.svg" alt="" /></a>
+      <nav class="docs-languages" aria-label="Language">
+        <a href="docs/" lang="en" aria-current="page">English</a
+        ><a href="docs/es/" lang="es">Español</a>
+      </nav>
     </header>
     <main id="content" tabindex="-1">
-      <header class="privacy-hero">
-        <h1>Documentación de Wave</h1>
-        <p class="intro">
-          Todo lo que necesitas para empezar, cuidar tu música y conocer tu privacidad.
+      <a class="docs-back" href="./">← Back to Wave</a>
+      <div class="docs-heading">
+        <p class="docs-eyebrow">A LITTLE HELP, WHEN YOU NEED IT</p>
+        <h1>Make yourself at home.</h1>
+        <p>
+          Everything you need to find your way around Wave, keep your music safe and make it your
+          own.
         </p>
-      </header>
-      <p class="notice">
-        Esta documentación describe la versión en preparación. La web pública y las descargas pueden
-        ser anteriores.
+      </div>
+      <p class="docs-notice">
+        This guide describes the version in development. The public website and downloads may be
+        older.
       </p>
-      <nav class="guide-contents" aria-label="Documentación en español">
-        <h2>En español</h2>
-        <ul>
-          <li><a href="../help.html">Guía de uso</a> — música, copias, dispositivos y ayuda.</li>
-          <li>
-            <a href="../privacy.html" lang="en">Privacy &amp; rights</a> — información de privacidad
-            y derechos, actualmente en inglés.
-          </li>
-          <li>
-            <a href="https://github.com/jaime-gaming/Wave/releases">Versiones y descargas</a> —
-            consulta los archivos disponibles y sus avisos.
-          </li>
-          <li>
-            <a href="https://github.com/jaime-gaming/Wave/tree/main/docs"
-              >Documentación del proyecto</a
-            >
-            — información para colaborar y desarrollar.
-          </li>
-        </ul>
-      </nav>
-      <nav id="english" class="guide-contents" aria-label="Documentation in English" lang="en">
-        <h2>In English</h2>
-        <ul>
-          <li><a href="../help-en.html">User guide</a> — music, backups, devices and help.</li>
-          <li>
-            <a href="../privacy.html">Privacy &amp; rights</a> — privacy and rights information.
-          </li>
-          <li>
-            <a href="https://github.com/jaime-gaming/Wave/releases">Releases and downloads</a> —
-            check available files and notices.
-          </li>
-          <li>
-            <a href="https://github.com/jaime-gaming/Wave/tree/main/docs">Project documentation</a>
-            — information for contributors.
-          </li>
-        </ul>
+      <nav aria-label="Documentation links">
+        <a class="docs-feature" href="docs/guide/"
+          ><span class="docs-feature-copy"
+            ><span class="docs-feature-label">START HERE</span><strong>The Wave guide</strong
+            ><span
+              >From adding your first songs to making a copy of your library. Take it at your own
+              pace.</span
+            ><span class="docs-feature-action"
+              >Explore the guide
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M5 12h14m-6-6 6 6-6 6"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg></span></span
+          ><span class="docs-visual" aria-hidden="true"
+            ><span class="docs-visual-ring docs-visual-ring-one"></span
+            ><span class="docs-visual-ring docs-visual-ring-two"></span
+            ><img src="wave.svg" alt="" /></span
+        ></a>
+        <h2>More to explore</h2>
+        <div class="docs-grid">
+          <a class="docs-card" href="docs/privacy/"
+            ><span class="docs-card-icon"
+              ><svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3 5 6v5c0 4.6 2.8 7.8 7 10 4.2-2.2 7-5.4 7-10V6l-7-3Z" />
+                <path d="M9 12.2 11 14l4-4" /></svg></span
+            ><span class="docs-card-copy"
+              ><strong>Privacy &amp; rights</strong
+              ><span
+                >What stays on your device, when Wave connects and the choices you have.</span
+              ></span
+            ><span class="docs-card-arrow"
+              ><svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M5 12h14m-6-6 6 6-6 6"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg></span
+          ></a>
+          <a class="docs-card" href="https://github.com/jaime-gaming/Wave/releases"
+            ><span class="docs-card-icon"
+              ><svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 3v11m-4-4 4 4 4-4" />
+                <path d="M5 16v4h14v-4" /></svg></span
+            ><span class="docs-card-copy"
+              ><strong>Versions &amp; downloads</strong
+              ><span
+                >See what is available for your devices and check each release before
+                installing.</span
+              ></span
+            ><span class="docs-card-arrow"
+              ><svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M5 12h14m-6-6 6 6-6 6"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg></span
+          ></a>
+          <a class="docs-card" href="https://github.com/jaime-gaming/Wave/tree/main/docs"
+            ><span class="docs-card-icon"
+              ><svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m8 8-4 4 4 4m8-8 4 4-4 4M14 5l-4 14" /></svg></span
+            ><span class="docs-card-copy"
+              ><strong>The project</strong
+              ><span>See what goes into Wave and how you can help it grow.</span></span
+            ><span class="docs-card-arrow"
+              ><svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M5 12h14m-6-6 6 6-6 6"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg></span
+          ></a>
+        </div>
       </nav>
     </main>
+    <footer class="docs-footer">
+      <span>Wave</span><span>Your music, on your wavelength.</span>
+    </footer>
   </body>
 </html>

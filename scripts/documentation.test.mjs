@@ -151,6 +151,7 @@ test('local documentation section links resolve to a heading', () => {
 
 test('public and repository user guides are generated from the same source', () => {
   execFileSync(process.execPath, ['scripts/generate-user-guide.mjs', '--check'], { cwd: root });
+  execFileSync(process.execPath, ['scripts/generate-docs-hub.mjs', '--check'], { cwd: root });
   const data = JSON.parse(read('docs/user-guide.json'));
   for (const lang of ['en', 'es']) {
     assert.equal(

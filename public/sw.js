@@ -12,6 +12,14 @@ const SHELL = [
   './help-en.html',
   './help.css',
   './docs/index.html',
+  './docs/es/index.html',
+  './docs/guide/index.html',
+  './docs/guia/index.html',
+  './docs/privacy/index.html',
+  './docs/docs.css',
+  './wave.svg',
+  './wave-wordmark.svg',
+  './fonts/nunito-sans-latin.woff2',
 ];
 const FALLBACK = './index.html';
 
@@ -96,28 +104,29 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
 
-  if (request.mode === 'navigate' && url.pathname.endsWith('/docs')) {
-    url.pathname += '/';
-    event.respondWith(Response.redirect(url.href, 308));
-    return;
-  }
-
-  if (
-    request.mode === 'navigate' &&
-    (url.pathname.endsWith('/docs/') || url.pathname.endsWith('/docs/index.html'))
-  ) {
+  const docsMatch = url.pathname.match(
+    /\/docs(?:\/(es|guide|guia|privacy))?(?:\/(index\.html)?)?$/,
+  );
+  if (request.mode === 'navigate' && docsMatch) {
+    if (!url.pathname.endsWith('/') && !url.pathname.endsWith('/index.html')) {
+      url.pathname += '/';
+      event.respondWith(Response.redirect(url.href, 308));
+      return;
+    }
+    const cacheKey = new URL(
+      `./docs/${docsMatch[1] ? docsMatch[1] + '/' : ''}index.html`,
+      self.registration.scope,
+    );
     const refresh = fetch(request).then(async (response) => {
       if (response.ok && response.type === 'basic') {
         const cache = await caches.open(CACHE);
-        await cache.put(new URL('./docs/index.html', self.registration.scope), response.clone());
+        await cache.put(cacheKey, response.clone());
       }
       return response;
     });
     event.waitUntil(refresh.catch(() => undefined));
     event.respondWith(
-      caches
-        .match(new URL('./docs/index.html', self.registration.scope))
-        .then((cached) => cached ?? refresh.catch(() => Response.error())),
+      caches.match(cacheKey).then((cached) => cached ?? refresh.catch(() => Response.error())),
     );
     return;
   }

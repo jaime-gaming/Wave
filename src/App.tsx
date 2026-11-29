@@ -1633,6 +1633,13 @@ function WaveApp({
                         <>
                           <PlatformLinks onDevices={() => openSettings('devices')} />
                           <a
+                            className="settings-source settings-documentation"
+                            href={`${import.meta.env.BASE_URL}docs/`}
+                          >
+                            {t('Documentation')}
+                            <ArrowUpRight size={16} />
+                          </a>
+                          <a
                             className="settings-source"
                             href="https://github.com/jaime-gaming/Wave"
                             target="_blank"

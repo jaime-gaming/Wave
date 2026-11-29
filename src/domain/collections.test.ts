@@ -71,6 +71,7 @@ describe('an artist tag that names two acts', () => {
       'Nils Frahm',
       'Ólafur Arnalds',
     ]);
+    expect(artistCredits('Tyler,the Creator, Guest')).toEqual(['Tyler,the Creator', 'Guest']);
     expect(artistCredits('Tyler, the Creator feat. Earth, Wind & Fire')).toEqual([
       'Tyler, the Creator',
       'Earth, Wind & Fire',
