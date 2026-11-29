@@ -16,11 +16,23 @@ private struct OnlineSearchResponse: Decodable {
 struct SearchView: View {
     @EnvironmentObject private var state: WaveState
     @State private var query = ""
+    @AppStorage("wave.recentSearches") private var recentSearchData = "[]"
     @State private var onlineResults: [OnlineVideo] = []
     @State private var selectedVideo: OnlineVideo?
     @State private var showOnlineNotice = false
     @State private var searchingOnline = false
     @State private var onlineMessage: String?
+
+    private var recentSearches: [String] {
+        (try? JSONDecoder().decode([String].self, from: Data(recentSearchData.utf8))) ?? []
+    }
+
+    private func rememberSearch(_ value: String) {
+        let searches = WaveLibrary.recentSearches(recentSearches, adding: value)
+        if let data = try? JSONEncoder().encode(searches), let text = String(data: data, encoding: .utf8) {
+            recentSearchData = text
+        }
+    }
 
     private var results: [Song] {
         WaveLibrary.search(WaveLibrary.sorted(state.songs, by: .title), query: query)
@@ -30,6 +42,21 @@ struct SearchView: View {
         NavigationStack {
             List {
                 if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    if !recentSearches.isEmpty {
+                        Section {
+                            ForEach(recentSearches, id: \.self) { term in
+                                Button { query = term; rememberSearch(term) } label: {
+                                    Label(term, systemImage: "clock.arrow.circlepath")
+                                }
+                            }
+                            Button(WaveTheme.loc("Clear")) { recentSearchData = "[]" }
+                        } header: {
+                            Text(WaveTheme.loc("Recent searches"))
+                        } footer: {
+                            Text(WaveTheme.loc("Recent searches stay on this device."))
+                        }
+                        .listRowBackground(WaveTheme.background)
+                    }
                     Section(WaveTheme.loc("Recently added")) {
                         let recent = Array(WaveLibrary.sorted(state.songs, by: .added).prefix(8))
                         ForEach(recent) { song in
@@ -129,6 +156,7 @@ struct SearchView: View {
             .background(WaveTheme.background.ignoresSafeArea())
             .searchable(text: $query, prompt: WaveTheme.loc("Search your music"))
             .onChange(of: query) { _, _ in onlineResults = []; onlineMessage = nil }
+            .onSubmit(of: .search) { rememberSearch(query) }
             .navigationTitle(WaveTheme.loc("Search"))
             .alert(WaveTheme.loc("Search online"), isPresented: $showOnlineNotice) {
                 Button(WaveTheme.loc("Cancel"), role: .cancel) {}

@@ -19,7 +19,26 @@ public struct AlbumGroup: Identifiable, Sendable {
     }
 }
 
+public enum WaveSleepTimer {
+    public static func deadline(minutes: Int, now: TimeInterval) -> TimeInterval? {
+        guard [15, 30, 60].contains(minutes), now.isFinite, now >= 0 else { return nil }
+        return now + Double(minutes * 60)
+    }
+
+    public static func expired(deadline: TimeInterval?, now: TimeInterval) -> Bool {
+        guard let deadline, deadline.isFinite, now.isFinite else { return false }
+        return now >= deadline
+    }
+}
+
 public enum WaveLibrary {
+    public static func recentSearches(_ searches: [String], adding query: String) -> [String] {
+        let value = String(query.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100))
+        guard !value.isEmpty else { return Array(searches.prefix(8)) }
+        let key = normalized(value)
+        return Array(([value] + searches.filter { normalized($0) != key }).prefix(8))
+    }
+
     public enum SortOrder: String, Sendable {
         case title
         case artist

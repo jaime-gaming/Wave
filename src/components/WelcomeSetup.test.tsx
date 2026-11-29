@@ -33,6 +33,11 @@ it('introduces one step at a time, offers preferences and does not finish on add
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Get started' }));
   expect(await screen.findByRole('button', { name: 'Add my music' })).toBeInTheDocument();
+  expect(
+    await screen.findByText(
+      'Wave does not come with songs. Add your own music or listen on YouTube.',
+    ),
+  ).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Add my music' }));
   expect(options.onAdd).toHaveBeenCalledOnce();
   await user.click(screen.getByRole('button', { name: 'Continue' }));

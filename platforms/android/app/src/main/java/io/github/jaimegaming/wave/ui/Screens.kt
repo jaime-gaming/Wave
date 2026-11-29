@@ -266,7 +266,7 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
             if (songs.isEmpty()) {
                 EmptyState(
                     title = "Your library is empty",
-                    body = "Add music from this device to get started.",
+                    body = "Wave does not come with songs. Add music from this device to get started.",
                     actionLabel = "Add music",
                     onAction = onAddMusic,
                 )

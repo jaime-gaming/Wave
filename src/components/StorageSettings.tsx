@@ -118,7 +118,7 @@ export function StorageSettings({
         </dl>
         <p className="modal-description">
           {t(
-            'Songs are kept from the moment you add them, even if you never play them. The same file is never stored twice, and nothing is re-encoded: the audio stays exactly as it arrived.',
+            'Your songs are saved when you add them, even before you play them. Wave keeps one copy of each file and does not change the sound.',
           )}
         </p>
         <div className="storage-actions">
@@ -158,31 +158,31 @@ export function StorageSettings({
         </p>
       )}
       <div className="storage-card storage-backup">
-        <h3>{t('Library backup')}</h3>
+        <h3>{t('Keep a copy of your music')}</h3>
         <p>
           {t(
-            'Save your songs, playlists and listening history in one file. Settings, device links and remembered folders are not included.',
+            'Save your songs, playlists and listening history together. Your settings, connected devices and chosen folders are not included.',
           )}
         </p>
         <p>
           {t(
-            'Restore a backup into an empty Wave library. It will not overwrite an existing library. Close other Wave tabs first.',
+            'You can open this copy in an empty Wave library in a browser. It will not replace a library that already has songs. Close other Wave tabs first.',
           )}
         </p>
         <p>
           {t(
-            'Encrypted backups use a password and a device signature. Save the password: Wave cannot recover it.',
+            'Choose a password to protect your copy. Keep it safe: Wave cannot recover it for you.',
           )}
         </p>
         {ownFingerprint && (
           <p className="backup-fingerprint">
-            {t('This device fingerprint')}: <code>{ownFingerprint}</code>
+            {t('Your security code')}: <code>{ownFingerprint}</code>
           </p>
         )}
         {!backupFile && (
           <div className="backup-fields">
             <label>
-              {t('Backup password')}
+              {t('Password for your copy')}
               <input
                 type="password"
                 autoComplete="new-password"
@@ -199,8 +199,15 @@ export function StorageSettings({
                 onChange={(e) => setConfirmPassword(e.target.value)}
               />
             </label>
-            <p>{t('Use at least 10 characters and keep the device fingerprint separately.')}</p>
+            <p>
+              {t(
+                'Use at least 10 characters. Save your security code somewhere separate from the copy.',
+              )}
+            </p>
           </div>
+        )}
+        {tracks.length > 0 && (
+          <p>{t('To open a copy, first use Wave in a browser with an empty library.')}</p>
         )}
         <div className="storage-actions">
           <button
@@ -209,7 +216,7 @@ export function StorageSettings({
             disabled={backupBusy || importing || !!backupFile}
             onClick={async () => {
               if (backupPassword.length < 10 || backupPassword !== confirmPassword) {
-                setMessage(t('Enter matching backup passwords of at least 10 characters.'));
+                setMessage(t('Enter the same password twice, with at least 10 characters.'));
                 return;
               }
               setBackupBusy(true);
@@ -229,9 +236,7 @@ export function StorageSettings({
                 setBackupPassword('');
                 setConfirmPassword('');
                 setMessage(
-                  t(
-                    'Your encrypted backup is ready. Save its password and compare the device fingerprint when restoring.',
-                  ),
+                  t('Your copy is ready. Keep the password and security code somewhere safe.'),
                 );
               } catch {
                 setMessage(t('Could not export the library. Please try again.'));
@@ -240,12 +245,12 @@ export function StorageSettings({
               }
             }}
           >
-            {t('Export library')}
+            {t('Save a copy')}
           </button>
           <label
             className={`tonal-button storage-import${backupBusy || importing || tracks.length ? ' is-disabled' : ''}`}
           >
-            {t('Import library')}
+            {t('Open a copy')}
             <input
               type="file"
               accept=".wavebackup"
@@ -262,7 +267,7 @@ export function StorageSettings({
                 setConfirmPassword('');
                 setMessage('');
                 setBackupBusy(true);
-                setRestoreStage('Checking the backup');
+                setRestoreStage('Checking your copy');
                 setRestoreProgress(null);
                 try {
                   const encrypted = await isEncryptedBackup(file);
@@ -278,9 +283,7 @@ export function StorageSettings({
                 } catch {
                   setBackupFile(null);
                   setMessage(
-                    t(
-                      'The backup is invalid or contains conflicting records. Nothing was restored.',
-                    ),
+                    t('This copy could not be opened. Your library has not been changed.'),
                   );
                 } finally {
                   setBackupBusy(false);
@@ -301,7 +304,7 @@ export function StorageSettings({
               <div className="backup-review">
                 <p>
                   {t(
-                    'Your existing library will not be overwritten. Verify the backup before restoring.',
+                    'Check your copy before adding its contents. Your existing library will not be replaced.',
                   )}
                 </p>
                 {message && (
@@ -325,7 +328,7 @@ export function StorageSettings({
                 {!legacy && !openedBackup && (
                   <>
                     <label>
-                      {t('Backup password')}
+                      {t('Password for your copy')}
                       <input
                         type="password"
                         autoComplete="current-password"
@@ -340,7 +343,7 @@ export function StorageSettings({
                       onClick={async () => {
                         setBackupBusy(true);
                         setMessage('');
-                        setRestoreStage('Unlocking and verifying the backup');
+                        setRestoreStage('Opening your copy');
                         setRestoreProgress(null);
                         try {
                           const result = await decryptBackup(
@@ -357,13 +360,15 @@ export function StorageSettings({
                           setSourceFingerprint(result.fingerprint);
                           setBackupPassword('');
                         } catch {
-                          setMessage(t('Wrong password or damaged backup. Nothing was restored.'));
+                          setMessage(
+                            t('The password is wrong or the copy is damaged. Nothing was added.'),
+                          );
                         } finally {
                           setBackupBusy(false);
                         }
                       }}
                     >
-                      {t('Verify backup')}
+                      {t('Check my copy')}
                     </button>
                   </>
                 )}
@@ -386,7 +391,7 @@ export function StorageSettings({
                         </label>
                         <p>
                           {t(
-                            'If skipped, playlist and listening references follow the first song and its metadata is kept.',
+                            'If you skip these songs, your playlists and history will use the first copy of each song.',
                           )}
                         </p>
                       </>
@@ -394,14 +399,14 @@ export function StorageSettings({
                     {legacy ? (
                       <p>
                         {t(
-                          'This older backup has no encryption or device signature. Its origin and integrity cannot be verified.',
+                          'This older copy is not password-protected. Wave cannot check where it came from or whether it has been changed.',
                         )}
                       </p>
                     ) : (
                       <>
                         <p>
                           {t(
-                            'Compare this fingerprint with the one saved from the original device. A valid signature alone does not identify its owner.',
+                            'Compare this code with the one you saved when making the copy. A matching code alone does not tell you who made it.',
                           )}
                         </p>
                         <p className="backup-fingerprint">
@@ -413,7 +418,7 @@ export function StorageSettings({
                             checked={identityConfirmed}
                             onChange={(e) => setIdentityConfirmed(e.target.checked)}
                           />
-                          {t('I compared the device fingerprint.')}
+                          {t('I compared the security code.')}
                         </label>
                       </>
                     )}

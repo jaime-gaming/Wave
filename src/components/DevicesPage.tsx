@@ -166,9 +166,7 @@ export function DevicesPage({
           </div>
         </section>
       )}
-      {devices.busy && (
-        <p role="status">{t('Preparing a secure connection and gathering network addresses…')}</p>
-      )}
+      {devices.busy && <p role="status">{t('Getting the devices ready to connect…')}</p>}
       {devices.confirmCode && (
         <motion.section
           className="devices-card devices-confirm"

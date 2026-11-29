@@ -35,6 +35,18 @@ struct SettingsView: View {
                         }
                     }
                     .tint(WaveTheme.accent)
+                    Picker(
+                        WaveTheme.loc("Sleep timer"),
+                        selection: Binding(get: { state.sleepTimerMinutes }, set: { state.setSleepTimer(minutes: $0) })
+                    ) {
+                        Text(WaveTheme.loc("Off")).tag(0)
+                        Text(WaveTheme.loc("15 minutes")).tag(15)
+                        Text(WaveTheme.loc("30 minutes")).tag(30)
+                        Text(WaveTheme.loc("1 hour")).tag(60)
+                    }
+                    Text(WaveTheme.loc("Wave will pause your music after the chosen time. The timer ends when you close the app."))
+                        .font(.footnote)
+                        .foregroundStyle(WaveTheme.muted)
                     Toggle(
                         WaveTheme.loc("Shuffle"),
                         isOn: Binding(get: { state.shuffle }, set: { state.shuffle = $0 })

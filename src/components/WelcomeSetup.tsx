@@ -398,7 +398,9 @@ export function WelcomeSetup({
                 )}
                 {step === 1 && (
                   <>
-                    <p>{t('Bring your own music, or add songs from YouTube.')}</p>
+                    <p>
+                      {t('Wave does not come with songs. Add your own music or listen on YouTube.')}
+                    </p>
                     <div className="welcome-library-notes">
                       <div>
                         <strong>{t('From this device')}</strong>

@@ -355,3 +355,21 @@ final class WaveEndingTests: XCTestCase {
         XCTAssertEqual(end.incoming, 1, accuracy: 0.0001)
     }
 }
+
+final class WaveSearchAndSleepTests: XCTestCase {
+    func testRecentSearchesAreBoundedAndIgnoreCaseAndAccents() {
+        XCTAssertEqual(WaveLibrary.recentSearches(["Café", "Second"], adding: " CAFE "), ["CAFE", "Second"])
+        XCTAssertEqual(WaveLibrary.recentSearches([], adding: "  "), [])
+        XCTAssertEqual(WaveLibrary.recentSearches((0..<10).map { String($0) }, adding: "new").count, 8)
+        XCTAssertEqual(WaveLibrary.recentSearches([], adding: String(repeating: "a", count: 150))[0].count, 100)
+    }
+
+    func testSleepTimerOnlyExpiresAtTheChosenTime() {
+        XCTAssertNil(WaveSleepTimer.deadline(minutes: 2, now: 10))
+        let deadline = WaveSleepTimer.deadline(minutes: 15, now: 10)
+        XCTAssertEqual(deadline, 910)
+        XCTAssertFalse(WaveSleepTimer.expired(deadline: deadline, now: 909))
+        XCTAssertTrue(WaveSleepTimer.expired(deadline: deadline, now: 910))
+        XCTAssertFalse(WaveSleepTimer.expired(deadline: nil, now: 1000))
+    }
+}
