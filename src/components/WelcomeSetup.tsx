@@ -15,6 +15,8 @@ export function WelcomeSetup({
   onAnimations,
   largeText,
   onLargeText,
+  artworkColors = true,
+  onArtworkColors,
   theme,
   onTheme,
   name,
@@ -40,6 +42,8 @@ export function WelcomeSetup({
   onAnimations: (value: boolean) => void;
   largeText: boolean;
   onLargeText: (value: boolean) => void;
+  artworkColors?: boolean;
+  onArtworkColors?: (value: boolean) => void;
   theme: Theme;
   onTheme: (value: Theme) => void;
   name: string;
@@ -64,8 +68,10 @@ export function WelcomeSetup({
   const { t, choice, setChoice } = useI18n();
   const animation = useWaveMotion();
   const dialog = useRef<HTMLDialogElement>(null);
+  const chapters = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [furthest, setFurthest] = useState(0);
   const [previewExpanded, setPreviewExpanded] = useState(false);
   const focusHeading = useCallback(
     (node: HTMLHeadingElement | null) => {
@@ -80,9 +86,19 @@ export function WelcomeSetup({
       element?.close();
     };
   }, []);
+  useEffect(() => {
+    const nav = chapters.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current="step"]');
+    if (!nav || !current) return;
+    const left = current.offsetLeft - nav.offsetLeft;
+    if (left < nav.scrollLeft) nav.scrollLeft = left;
+    else if (left + current.offsetWidth > nav.scrollLeft + nav.clientWidth)
+      nav.scrollLeft = left + current.offsetWidth - nav.clientWidth;
+  }, [step]);
   const go = (next: number) => {
     setDirection(next > step ? 1 : -1);
     setStep(next);
+    setFurthest((current) => Math.max(current, next));
   };
   const titles = [
     'Welcome to Wave',
@@ -127,51 +143,25 @@ export function WelcomeSetup({
         animate={{ opacity: 1, y: 0 }}
         transition={animation.reveal}
       >
-        <div className="welcome-glow" aria-hidden="true" />
-        <div className="welcome-ambient" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-        </div>
-        <div className="welcome-visual" aria-hidden="true">
-          <svg
-            className="welcome-wave"
-            viewBox="0 0 600 180"
-            fill="none"
-            preserveAspectRatio="none"
-          >
-            <path d="M0 90 C65 90 65 30 130 30 S195 150 260 150 S325 45 390 45 S465 130 530 95 S580 65 600 65" />
-            <path d="M0 110 C75 110 75 65 145 65 S210 130 275 130 S340 70 405 70 S465 105 530 85 S580 80 600 80" />
-          </svg>
-          <motion.div
-            className="welcome-orbit welcome-orbit-outer"
-            animate={animation.enabled ? { rotate: step * 32, scale: 1 } : { rotate: 0, scale: 1 }}
-            transition={animation.cinematic}
-          />
-          <motion.div
-            className="welcome-orbit welcome-orbit-inner"
-            animate={
-              animation.enabled
-                ? { rotate: -step * 45, scale: step % 2 ? 0.9 : 1 }
-                : { rotate: 0, scale: 1 }
-            }
-            transition={animation.cinematic}
-          />
-          <WelcomePreview
-            step={[0, 4, 1, 2, 3, 5, 6][step]}
-            name={name}
-            theme={theme}
-            largeText={largeText}
-            volumeFix={volumeFix}
-            mixEnabled={mixEnabled}
-            automaticLyrics={automaticLyrics}
-            wordSources={wordSources}
-            tracks={tracks}
-            expanded={previewExpanded}
-          />
-        </div>
-        <div className="welcome-content">
+        <header className="welcome-masthead">
           <WaveWordmark />
+          <span>{t('A space for your music')}</span>
+        </header>
+        <nav ref={chapters} className="welcome-chapters" aria-label={t('Setup chapters')}>
+          {titles.map((title, index) => (
+            <button
+              key={title}
+              type="button"
+              disabled={loading || index > furthest}
+              aria-current={index === step ? 'step' : undefined}
+              onClick={() => go(index)}
+            >
+              <span>{String(index + 1).padStart(2, '0')}</span>
+              <span>{t(title)}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="welcome-content">
           <AnimatePresence mode="wait" initial={false} custom={direction}>
             {loading ? (
               <motion.div
@@ -301,6 +291,14 @@ export function WelcomeSetup({
                         />
                       </div>
                       <div className="welcome-row">
+                        <span>{t('Colors from album artwork')}</span>
+                        <MaterialSwitch
+                          label={t('Colors from album artwork')}
+                          checked={artworkColors}
+                          onChange={(value) => onArtworkColors?.(value)}
+                        />
+                      </div>
+                      <div className="welcome-row">
                         <span>{t('Larger text')}</span>
                         <MaterialSwitch
                           label={t('Larger text')}
@@ -410,6 +408,9 @@ export function WelcomeSetup({
                         {t(theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System')}
                       </span>
                       <span>
+                        {t('Colors from album artwork')}: {t(artworkColors ? 'On' : 'Off')}
+                      </span>
+                      <span>
                         {t('Larger text')}: {t(largeText ? 'On' : 'Off')}
                       </span>
                       <span>
@@ -504,6 +505,38 @@ export function WelcomeSetup({
             </div>
           )}
         </div>
+        <aside className="welcome-visual" aria-hidden="true">
+          <div className="welcome-stage-label">
+            <span>WAVE / {String(step + 1).padStart(2, '0')}</span>
+            <span>{t(titles[step])}</span>
+          </div>
+          <div className="welcome-stage-art">
+            <svg
+              className="welcome-wave"
+              viewBox="0 0 600 180"
+              fill="none"
+              preserveAspectRatio="none"
+            >
+              <path d="M0 90 C65 90 65 30 130 30 S195 150 260 150 S325 45 390 45 S465 130 530 95 S580 65 600 65" />
+            </svg>
+            <WelcomePreview
+              step={[0, 4, 1, 2, 3, 5, 6][step]}
+              name={name}
+              theme={theme}
+              largeText={largeText}
+              volumeFix={volumeFix}
+              mixEnabled={mixEnabled}
+              automaticLyrics={automaticLyrics}
+              wordSources={wordSources}
+              tracks={tracks}
+              expanded={previewExpanded}
+            />
+          </div>
+          <div className="welcome-stage-caption">
+            <span>{t('A little preview')}</span>
+            <span>{String(step + 1).padStart(2, '0')} / 07</span>
+          </div>
+        </aside>
       </motion.section>
     </dialog>
   );

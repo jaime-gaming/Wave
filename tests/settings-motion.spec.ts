@@ -92,3 +92,29 @@ test('settings navigation returns to the hub and the sidebar edge widens the rai
   await page.getByRole('button', { name: 'Narrow sidebar' }).press('Enter');
   await expect.poll(async () => (await rail.boundingBox())!.width).toBeLessThan(before + 2);
 });
+
+test('artwork color preference persists and returns the app to the standard palette', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  const toggle = page.getByRole('switch', { name: 'Colors from album artwork' });
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('wave-artwork-colors')))
+    .toBe('false');
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--wave-hue')))
+    .toBe('226');
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await toggle.click();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('wave-artwork-colors')))
+    .toBe('true');
+});

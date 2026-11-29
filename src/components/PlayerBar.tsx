@@ -56,6 +56,7 @@ function PlayerLighting({ animated }: { animated: boolean }) {
 }
 type PlayerProps = {
   player: ReturnType<typeof usePlayer>;
+  artworkColors?: boolean;
   onFavorite: (track: Track) => void;
   expanded: boolean;
   onExpanded: (value: boolean) => void;
@@ -478,8 +479,8 @@ export function PlayerBar(props: PlayerProps) {
 
   const time = usePlaybackTime(player.clock);
   const colors = usePlayerColors(
-    player.state.playing ? player.current?.artwork : undefined,
-    player.blend,
+    props.artworkColors !== false && player.state.playing ? player.current?.artwork : undefined,
+    props.artworkColors !== false ? player.blend : null,
   );
   const animation = useWaveMotion();
 

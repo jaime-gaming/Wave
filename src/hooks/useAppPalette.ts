@@ -13,10 +13,12 @@ export function useAppPalette(
   artwork?: string,
   blend?: { from?: { artwork?: string }; progress: number; seconds: number } | null,
   returning = false,
+  enabled = true,
 ) {
-  const palette = useArtworkColor(artwork);
-  const previous = useArtworkColor(blend?.from?.artwork);
-  const mixing = !!blend;
+  const selectedArtwork = enabled ? artwork : undefined;
+  const palette = useArtworkColor(selectedArtwork);
+  const previous = useArtworkColor(enabled ? blend?.from?.artwork : undefined);
+  const mixing = enabled && !!blend;
   const fromHue = (previous as Record<string, unknown>)['--art-hue'];
   const fromSaturation = (previous as Record<string, unknown>)['--art-saturation'];
   const origin = useRef<{ hue: number; saturation: number } | null>(null);
@@ -32,7 +34,7 @@ export function useAppPalette(
       active.current?.skipTransition();
       return;
     }
-    if (artwork && hue === undefined) return;
+    if (selectedArtwork && hue === undefined) return;
     const request = ++generation.current;
     active.current?.skipTransition();
     const root = document.documentElement;
@@ -96,7 +98,7 @@ export function useAppPalette(
       delete root.dataset.paletteReveal;
       active.current?.skipTransition();
     };
-  }, [artwork, hue, saturation, motion.enabled, mixing, returning]);
+  }, [selectedArtwork, hue, saturation, motion.enabled, mixing, returning]);
 
   useEffect(() => {
     applyFavicon(Number(hue ?? 226), Number.parseFloat(String(saturation ?? '24%')));
@@ -111,7 +113,7 @@ export function useAppPalette(
       root.style.removeProperty('--palette-mix-duration');
       return;
     }
-    if (artwork && hue === undefined) return;
+    if (selectedArtwork && hue === undefined) return;
     origin.current ??= {
       hue: Number(root.style.getPropertyValue('--wave-hue') || 226),
       saturation: Number.parseFloat(root.style.getPropertyValue('--wave-saturation') || '24%'),
@@ -136,7 +138,7 @@ export function useAppPalette(
     saturation,
     fromHue,
     fromSaturation,
-    artwork,
+    selectedArtwork,
     motion.enabled,
   ]);
   useEffect(

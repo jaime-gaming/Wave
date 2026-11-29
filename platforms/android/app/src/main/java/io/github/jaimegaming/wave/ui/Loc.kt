@@ -1128,6 +1128,19 @@ object Loc {
             "Done" to "Listo",
             "Show compact player" to "Mostrar reproductor compacto",
             "Show expanded player" to "Mostrar reproductor ampliado",
+            "Colors from album artwork" to "Colores de la portada del álbum",
+            "Tint the app and player with the current cover. Turn off for Wave’s standard colors." to "Colorea la aplicación y el reproductor con la portada actual. Desactívalo para usar los colores estándar de Wave.",
+            "A space for your music" to "Un espacio para tu música",
+            "A little preview" to "Un pequeño adelanto",
+            "Example of your clip design" to "Ejemplo del diseño de tu clip",
+            "Made for your status" to "Creado para tu estado",
+            "A vertical video with your cover, song and artist. Wave picks an energetic section and creates it on this device." to "Un vídeo vertical con la portada, la canción y el artista. Wave elige un fragmento enérgico y lo crea en este dispositivo.",
+            "Create and preview the clip" to "Crea y previsualiza el clip",
+            "Share to WhatsApp or download" to "Comparte en WhatsApp o descarga",
+            "Choose Status in WhatsApp" to "Elige Estado en WhatsApp",
+            "The clip is 15–20 seconds. Only share music you have the right to share." to "El clip dura entre 15 y 20 segundos. Comparte solo música que tengas derecho a compartir.",
+            "If WhatsApp is not offered, download the clip and select it from your gallery. Some devices may not accept this video format." to "Si no aparece WhatsApp, descarga el clip y selecciónalo desde tu galería. Algunos dispositivos pueden no aceptar este formato de vídeo.",
+            "Setup chapters" to "Etapas de configuración",
         )
 
         var choice: String by mutableStateOf("system")

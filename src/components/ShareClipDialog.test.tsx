@@ -5,7 +5,10 @@ import { ShareClipDialog } from './ShareClipDialog';
 import { makeTrack } from '../test/fixtures';
 import { renderShareClip } from '../services/shareClip';
 
-vi.mock('../services/shareClip', () => ({ renderShareClip: vi.fn() }));
+vi.mock('../services/shareClip', () => ({
+  renderShareClip: vi.fn(),
+  renderShareClipPreview: vi.fn().mockResolvedValue(undefined),
+}));
 it('prepares a clip and makes a downloadable file available', async () => {
   vi.mocked(renderShareClip).mockResolvedValue(
     new File(['video'], 'wave-clip.mp4', { type: 'video/mp4' }),
