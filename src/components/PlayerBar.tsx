@@ -25,12 +25,13 @@ import {
   SkipForward,
   Film,
 } from './Glyphs';
-import { Heart, VolumeX, PlayPauseGlyph, ListMusic, Volume2 } from './Glyphs';
+import { Heart, VolumeLevel, PlayPauseGlyph, ListMusic } from './Glyphs';
 import { Artwork } from './Artwork';
 import { getClip, loadClips } from '../domain/videoClips';
 import { Modal } from './Modal';
 import { PlayerMorphArtwork } from './PlayerMorphArtwork';
 import { PlayerMorphControls } from './PlayerMorphControls';
+import { PlayerMorphBackground } from './PlayerMorphBackground';
 import { formatTime, type Track } from '../domain/types';
 import type { usePlayer } from '../hooks/usePlayer';
 import { usePlayerColors } from '../hooks/usePlayerColors';
@@ -330,7 +331,7 @@ function PlayerDetails({
                 onClick={player.toggleMute}
                 aria-label={volume ? t('Mute') : t('Unmute')}
               >
-                {volume ? <Volume2 size={21} /> : <VolumeX size={21} />}
+                <VolumeLevel level={volume} size={21} />
               </PlayerActionButton>
               <input
                 aria-label={t('Volume')}
@@ -477,8 +478,6 @@ export function PlayerBar(props: PlayerProps) {
     player.blend,
   );
   const animation = useWaveMotion();
-
-  const [stageGone, setStageGone] = useState(true);
 
   const [clipLive, setClipLive] = useState(false);
 
@@ -719,7 +718,7 @@ export function PlayerBar(props: PlayerProps) {
               aria-label={player.volume ? t('Mute') : t('Unmute')}
               onClick={player.toggleMute}
             >
-              {player.volume ? <Volume2 size={20} /> : <VolumeX size={20} />}
+              <VolumeLevel level={player.volume} size={20} />
             </PlayerActionButton>
             <input
               type="range"
@@ -742,7 +741,7 @@ export function PlayerBar(props: PlayerProps) {
       </footer>
 
       {}
-      <AnimatePresence initial={false} onExitComplete={() => setStageGone(true)}>
+      <AnimatePresence initial={false}>
         {showing && (
           <Modal
             title={t('Now playing')}
@@ -766,84 +765,45 @@ export function PlayerBar(props: PlayerProps) {
             }
             closeIcon={<ChevronDown size={24} />}
             returnFocusRef={expanded ? returnFocusRef : undefined}
-            className={`player-modal${idle ? ' is-idle is-immersive' : ''}`}
+            className={`player-modal${idle ? ' is-idle is-immersive' : ''}${player.stageYouTubePlayers.length ? ' has-youtube-video' : ''}`}
             style={{ ...colors, transformOrigin: '50% 50%' }}
             onClose={() => {
               idleListening.wake();
-              setStageGone(false);
               onExpanded(false);
             }}
           >
+            {animation.enabled && !player.stageYouTubePlayers.length && (
+              <PlayerMorphBackground barRef={barRef} />
+            )}
             <BreakPrompt
               open={player.breakOpen}
               onContinue={player.keepListening}
               onStop={player.stopForNow}
             />
-            {player.stageYouTubePlayers.length
-              ? player.stageYouTubePlayers.map((item) => (
-                  <YouTubeStage
-                    key={item.track.id}
-                    track={item.track}
-                    playing={player.state.playing}
-                    volume={player.volume}
-                    gain={item.gain}
-                    startGain={item.startGain}
-                    fadeSeconds={item.fadeSeconds}
-                    seek={
-                      item.track.id === player.current?.id
-                        ? (player.youTube?.seek ?? { seconds: 0, nonce: 0 })
-                        : { seconds: 0, nonce: 0 }
-                    }
-                    startAt={item.track.id === player.current?.id ? time : 0}
-                    silent={item.track.id !== player.current?.id}
-                    onTime={
-                      item.track.id === player.current?.id
-                        ? (player.youTube?.onTime ?? (() => {}))
-                        : () => {}
-                    }
-                    onDuration={
-                      item.track.id === player.current?.id
-                        ? (player.youTube?.onDuration ?? (() => {}))
-                        : () => {}
-                    }
-                    onEnded={
-                      item.track.id === player.current?.id
-                        ? (player.youTube?.onEnded ?? (() => {}))
-                        : () => {}
-                    }
-                    onError={
-                      item.track.id === player.current?.id
-                        ? (player.youTube?.onError ?? (() => {}))
-                        : () => {}
-                    }
-                  />
-                ))
-              : videoClip &&
-                player.current && (
-                  <>
+            {!player.stageYouTubePlayers.length && videoClip && player.current && (
+              <>
+                <VideoBackdrop
+                  track={player.current}
+                  time={time}
+                  duration={player.duration}
+                  playing={player.state.playing}
+                  onRevealed={setClipLive}
+                />
+                {blendTo && (
+                  <div
+                    className="video-backdrop-blend"
+                    style={{ '--blend-progress': blendProgress } as CSSProperties}
+                  >
                     <VideoBackdrop
-                      track={player.current}
-                      time={time}
-                      duration={player.duration}
+                      track={blendTo}
+                      time={blendSeconds}
+                      duration={blendTo.duration}
                       playing={player.state.playing}
-                      onRevealed={setClipLive}
                     />
-                    {}
-                    {blendTo && (
-                      <div
-                        className="video-backdrop-blend"
-                        style={{ '--blend-progress': blendProgress } as CSSProperties}
-                      >
-                        <VideoBackdrop
-                          track={blendTo}
-                          time={blendSeconds}
-                          duration={blendTo.duration}
-                          playing={player.state.playing}
-                        />
-                      </div>
-                    )}
-                  </>
+                  </div>
                 )}
+              </>
+            )}
             {}
             <SilenceNotice
               key={player.current?.id}
@@ -913,46 +873,44 @@ export function PlayerBar(props: PlayerProps) {
         )}
       </AnimatePresence>
       {}
-      {!showing &&
-        stageGone &&
-        player.stageYouTubePlayers.map((item) => (
-          <YouTubeStage
-            key={`silent-${item.track.id}`}
-            track={item.track}
-            playing={player.state.playing}
-            volume={player.volume}
-            gain={item.gain}
-            startGain={item.startGain}
-            fadeSeconds={item.fadeSeconds}
-            seek={
-              item.track.id === player.current?.id
-                ? (player.youTube?.seek ?? { seconds: 0, nonce: 0 })
-                : { seconds: 0, nonce: 0 }
-            }
-            startAt={item.track.id === player.current?.id ? time : 0}
-            silent
-            onTime={
-              item.track.id === player.current?.id
-                ? (player.youTube?.onTime ?? (() => {}))
-                : () => {}
-            }
-            onDuration={
-              item.track.id === player.current?.id
-                ? (player.youTube?.onDuration ?? (() => {}))
-                : () => {}
-            }
-            onEnded={
-              item.track.id === player.current?.id
-                ? (player.youTube?.onEnded ?? (() => {}))
-                : () => {}
-            }
-            onError={
-              item.track.id === player.current?.id
-                ? (player.youTube?.onError ?? (() => {}))
-                : () => {}
-            }
-          />
-        ))}
+      {player.stageYouTubePlayers.map((item) => (
+        <YouTubeStage
+          key={item.track.id}
+          track={item.track}
+          playing={player.state.playing}
+          volume={player.volume}
+          gain={item.gain}
+          startGain={item.startGain}
+          fadeSeconds={item.fadeSeconds}
+          seek={
+            item.track.id === player.current?.id
+              ? (player.youTube?.seek ?? { seconds: 0, nonce: 0 })
+              : { seconds: 0, nonce: 0 }
+          }
+          startAt={item.track.id === player.current?.id ? time : 0}
+          silent={!showing}
+          persistent
+          onTime={
+            item.track.id === player.current?.id ? (player.youTube?.onTime ?? (() => {})) : () => {}
+          }
+          onDuration={
+            item.track.id === player.current?.id
+              ? (player.youTube?.onDuration ?? (() => {}))
+              : () => {}
+          }
+          onEnded={
+            item.track.id === player.current?.id
+              ? (player.youTube?.onEnded ?? (() => {}))
+              : () => {}
+          }
+          onError={
+            item.track.id === player.current?.id
+              ? (player.youTube?.onError ?? (() => {}))
+              : () => {}
+          }
+          onStarted={item.track.id === player.current?.id ? player.youTube?.onStarted : undefined}
+        />
+      ))}
     </>
   );
 }

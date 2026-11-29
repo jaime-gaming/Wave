@@ -121,6 +121,7 @@ test('palette changes use the native bottom-circle reveal when motion is enabled
   await page.evaluate(() => {
     const start = document.startViewTransition.bind(document);
     Object.defineProperty(window, '__reveal', { value: [] });
+    Object.defineProperty(window, '__retract', { value: [] });
     document.startViewTransition = (...args: Parameters<Document['startViewTransition']>) => {
       const transition = start(...args);
       void transition.ready
@@ -130,6 +131,11 @@ test('palette changes use the native bottom-circle reveal when motion is enabled
             .filter((a) => a instanceof CSSAnimation && a.animationName === 'palette-reveal')
             .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().map((f) => f.clipPath));
           (window as unknown as { __reveal: unknown[] }).__reveal.push(...frames);
+          const reversed = document
+            .getAnimations()
+            .filter((a) => a instanceof CSSAnimation && a.animationName === 'palette-retract')
+            .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().map((f) => f.clipPath));
+          (window as unknown as { __retract: unknown[] }).__retract.push(...reversed);
         })
         .catch(() => {});
       return transition;
@@ -165,9 +171,19 @@ test('palette changes use the native bottom-circle reveal when motion is enabled
   await page.locator('.player-bar').getByRole('button', { name: 'Pause', exact: true }).click();
   await expect
     .poll(() =>
+      page.evaluate(() => (window as unknown as { __retract: string[] }).__retract.length),
+    )
+    .toBeGreaterThan(0);
+  const retract = await page.evaluate(
+    () => (window as unknown as { __retract: string[] }).__retract,
+  );
+  expect(retract[0]).not.toContain('circle(0px');
+  expect(retract[1]).toContain('circle(0px');
+  await expect
+    .poll(() =>
       page.evaluate(() => document.documentElement.style.getPropertyValue('--palette-origin-y')),
     )
-    .toBe('0px');
+    .toBe(`${Math.min(geometry.height, geometry.barBottom)}px`);
   await expect
     .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--wave-hue')))
     .toBe('226');

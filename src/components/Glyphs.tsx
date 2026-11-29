@@ -278,6 +278,14 @@ export const VolumeX = paths(() => [
   'M20.2 9.9 16 14.3',
 ]);
 
+/** Three visible levels: muted, low and high. */
+export const VolumeLevel = ({ level, ...props }: IconProps & { level: number }) =>
+  level <= 0 ? (
+    <VolumeX {...props} />
+  ) : (
+    <Volume2 {...props} className={level < 0.5 ? 'volume-low' : undefined} />
+  );
+
 export const Plus = paths(() => ['M12 5.4v13.2', 'M5.4 12h13.2']);
 
 export const Minus = paths(() => ['M5.4 12h13.2']);

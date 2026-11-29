@@ -71,6 +71,7 @@ export function greetingGroup({
     if (mood.primary === 'energetic' || mood.primary === 'upbeat' || mood.primary === 'intense')
       return 'energetic';
   }
+  if (playing) return 'listening';
   const hour = new Date(now).getHours();
   if (hour >= 5 && hour < 12) return 'morning';
   if (hour >= 12 && hour < 18) return 'afternoon';

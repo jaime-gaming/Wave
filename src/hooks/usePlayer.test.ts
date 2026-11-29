@@ -317,6 +317,10 @@ it('plays YouTube songs to the end without starting a Mix handover', async () =>
   const { result, unmount } = renderHook(() => usePlayer([first, second]));
   act(() => result.current.setMixEnabled(true));
   act(() => result.current.play([first, second], first.id));
+  act(() => result.current.youTube?.onError('YouTube did not start'));
+  expect(result.current.error).toBe('YouTube did not start');
+  act(() => result.current.youTube?.onStarted());
+  expect(result.current.error).toBe('');
   act(() => {
     result.current.youTube?.onDuration(20);
     result.current.youTube?.onTime(19);

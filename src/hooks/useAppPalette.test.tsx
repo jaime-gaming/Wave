@@ -9,6 +9,7 @@ vi.mock('./useArtworkColor', () => ({
 }));
 afterEach(() => {
   Reflect.deleteProperty(document, 'startViewTransition');
+  delete document.documentElement.dataset.paletteReveal;
   document.documentElement.style.removeProperty('--wave-hue');
   document.documentElement.style.removeProperty('--wave-saturation');
   document.querySelectorAll('.test-palette-player').forEach((node) => node.remove());
@@ -126,7 +127,7 @@ it('starts a colour reveal at the player and does not invent an origin when abse
   expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('220');
 });
 
-it('returns to the default blue from the top when playback pauses', () => {
+it('reveals default blue by retracting towards the player when playback pauses', () => {
   player();
   const start = vi.fn((update: () => void) => {
     update();
@@ -142,6 +143,7 @@ it('returns to the default blue from the top when playback pauses', () => {
   );
   expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('460px');
   hook.rerender({ artwork: undefined, returning: true });
-  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('0px');
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('460px');
+  expect(document.documentElement.dataset.paletteReveal).toBe('return');
   expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('226');
 });

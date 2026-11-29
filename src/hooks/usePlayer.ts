@@ -789,7 +789,16 @@ export function usePlayer(
     }
     dispatch({ type: 'ended' });
   }, []);
-  const showYouTubeError = useCallback((message: string) => setError(message), []);
+  const lastYouTubeError = useRef('');
+  const showYouTubeError = useCallback((message: string) => {
+    lastYouTubeError.current = message;
+    setError(message);
+  }, []);
+  const youTubeStarted = useCallback(() => {
+    const previous = lastYouTubeError.current;
+    lastYouTubeError.current = '';
+    if (previous) setError((current) => (current === previous ? '' : current));
+  }, []);
 
   const reportYouTubeTime = useCallback(
     (seconds: number) => {
@@ -925,6 +934,7 @@ export function usePlayer(
           onDuration: reportYouTubeDuration,
           onEnded: youTubeEnded,
           onError: showYouTubeError,
+          onStarted: youTubeStarted,
         }
       : null,
     stageYouTubePlayers:

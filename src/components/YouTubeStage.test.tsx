@@ -223,3 +223,29 @@ it('ignores untrusted origins and handles a duplicate end only once', () => {
   send('https://www.youtube.com', 'onStateChange', 0);
   expect(onEnded).toHaveBeenCalledTimes(2);
 });
+
+it('keeps the same frame when its display changes and puts the blocked-play action in the dialog', async () => {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'player-modal';
+  dialog.setAttribute('open', '');
+  document.body.appendChild(dialog);
+  const view = render(<YouTubeStage {...baseProps} playing persistent silent />);
+  const frame = view.container.querySelector('iframe')!;
+  view.rerender(<YouTubeStage {...baseProps} playing persistent silent={false} />);
+  expect(view.container.querySelector('iframe')).toBe(frame);
+  act(() => {
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: 'https://www.youtube-nocookie.com',
+        data: JSON.stringify({ event: 'onAutoplayBlocked' }),
+        source: frame.contentWindow,
+      }),
+    );
+  });
+  await waitFor(() => expect(dialog.querySelector('button')).toHaveTextContent('Play on YouTube'));
+  const post = vi.spyOn(frame.contentWindow!, 'postMessage');
+  dialog.querySelector('button')!.click();
+  expect(post.mock.calls.some(([message]) => String(message).includes('playVideo'))).toBe(true);
+  view.unmount();
+  dialog.remove();
+});

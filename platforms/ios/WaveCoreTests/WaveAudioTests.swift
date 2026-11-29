@@ -7,6 +7,24 @@ import WaveCore
 
 
 final class WaveAudioTests: XCTestCase {
+    func testInterruptionsResumeOnlyTheSongThatWasPlaying() {
+        var resume = InterruptionResume()
+        resume.begin(playing: false, songID: "a")
+        XCTAssertFalse(resume.finish(shouldResume: true, playing: false, songID: "a"))
+        resume.begin(playing: true, songID: "a")
+        XCTAssertFalse(resume.finish(shouldResume: false, playing: false, songID: "a"))
+        resume.begin(playing: true, songID: "a")
+        XCTAssertFalse(resume.finish(shouldResume: true, playing: false, songID: "b"))
+        resume.begin(playing: true, songID: "a")
+        XCTAssertFalse(resume.finish(shouldResume: true, playing: true, songID: "a"))
+        resume.begin(playing: true, songID: "a")
+        XCTAssertTrue(resume.finish(shouldResume: true, playing: false, songID: "a"))
+        XCTAssertFalse(resume.finish(shouldResume: true, playing: false, songID: "a"))
+        resume.begin(playing: true, songID: "a")
+        resume.cancel()
+        XCTAssertFalse(resume.finish(shouldResume: true, playing: false, songID: "a"))
+    }
+
     private func silentWave() throws -> URL {
         let sampleRate: UInt32 = 8_000
         let samples = Int(sampleRate) * 4

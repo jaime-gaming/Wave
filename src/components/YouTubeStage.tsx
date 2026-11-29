@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   YOUTUBE_EMBED_HOST,
   YOUTUBE_FALLBACK_EMBED_HOST,
@@ -30,6 +31,7 @@ export function YouTubeStage({
   seek,
   startAt = 0,
   silent = false,
+  persistent = false,
   onTime,
   onDuration,
   onEnded,
@@ -50,6 +52,7 @@ export function YouTubeStage({
   startAt?: number;
 
   silent?: boolean;
+  persistent?: boolean;
   onTime: (seconds: number) => void;
   onDuration: (seconds: number) => void;
   onEnded: () => void;
@@ -63,6 +66,13 @@ export function YouTubeStage({
   const [started, setStarted] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
   const [embedHost, setEmbedHost] = useState<string>(YOUTUBE_EMBED_HOST);
+  const [dialog, setDialog] = useState<Element | null>(null);
+  useEffect(() => {
+    const frameId = requestAnimationFrame(() => {
+      setDialog(persistent && !silent ? document.querySelector('dialog.player-modal[open]') : null);
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [persistent, silent]);
 
   const refused = useRef(false);
   const ended = useRef(false);
@@ -313,10 +323,22 @@ export function YouTubeStage({
   }, [playing, online, started, onError, t]);
 
   if (!online) return null;
-
+  const startButton = (
+    <button
+      className="youtube-start-button"
+      type="button"
+      onClick={() => {
+        post('unMute');
+        post('setVolume', [Math.round(target() * 100)]);
+        post('playVideo');
+      }}
+    >
+      {t('Play on YouTube')}
+    </button>
+  );
   return (
     <div
-      className={`video-backdrop video-backdrop--source${silent ? ' youtube-silent' : ''}`}
+      className={`video-backdrop video-backdrop--source${silent ? ' youtube-silent' : ''}${persistent && !silent ? ' youtube-persistent-visible' : ''}`}
       aria-label={silent ? undefined : t('YouTube song')}
       aria-hidden={silent || undefined}
     >
@@ -341,19 +363,9 @@ export function YouTubeStage({
         tabIndex={-1}
         aria-hidden="true"
       />
-      {autoplayBlocked && !silent && (
-        <button
-          className="youtube-start-button"
-          type="button"
-          onClick={() => {
-            post('unMute');
-            post('setVolume', [Math.round(target() * 100)]);
-            post('playVideo');
-          }}
-        >
-          {t('Play on YouTube')}
-        </button>
-      )}
+      {autoplayBlocked &&
+        !silent &&
+        (persistent && dialog ? createPortal(startButton, dialog) : startButton)}
       {}
       <div className="video-backdrop-veil" aria-hidden="true" />
     </div>
