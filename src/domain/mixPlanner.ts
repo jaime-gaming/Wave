@@ -506,7 +506,7 @@ export function planTransition(
     notes: [
       ...plan.notes,
       options.ending === 'echo-cut'
-        ? 'The outgoing tail rings out gently through the end of the fade.'
+        ? 'The outgoing tail fades gently to zero.'
         : 'The outgoing tail fades naturally to zero.',
     ],
   };

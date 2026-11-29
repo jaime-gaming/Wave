@@ -33,6 +33,24 @@ export function plannedMixWindow(fallback: number, playbackEnd: number, startAt?
   return Math.max(base, playbackEnd - startAt!);
 }
 
+// A beat-aligned plan can end before the song's audible boundary. Keep the
+// outgoing deck fading until that boundary only when the incoming song fits.
+export function fullTailMixSeconds(
+  startAt: number,
+  playbackEnd: number,
+  cue: number,
+  incomingEnd: number,
+): number | undefined {
+  const seconds = playbackEnd - startAt;
+  if (
+    ![startAt, playbackEnd, cue, incomingEnd].every(Number.isFinite) ||
+    seconds < 0.5 ||
+    cue + seconds > incomingEnd
+  )
+    return undefined;
+  return seconds;
+}
+
 export const MIN_MIX_TAIL = 12;
 
 export function mixWindowReached(currentTime: number, duration: number, window: number) {

@@ -1240,6 +1240,8 @@ fun RemixScreen(state: WaveState) {
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            Spacer(Modifier.width(6.dp))
+                            Text("↗", color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }

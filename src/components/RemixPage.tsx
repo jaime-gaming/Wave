@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { AudioLines, Disc3, Play, Users, Music2, ChevronDown } from './Glyphs';
 import { ArtistPortrait } from './Artists';
-import type { ArtistGroup } from '../domain/collections';
+import { artistCredits, type ArtistGroup } from '../domain/collections';
 import { Artwork } from './Artwork';
 import { EmptyState } from './EmptyState';
 import { useWaveMotion } from '../ui/motion';
@@ -667,7 +667,6 @@ export function RemixPage({
                       <motion.li
                         key={track.id}
                         className={`${current ? 'current' : ''}${offlineTrack ? ' is-offline-track' : ''}`.trim()}
-                        aria-disabled={offlineTrack || undefined}
                         initial={animation.enabled ? { opacity: 0, x: -8 } : { opacity: 1 }}
                         animate={{ opacity: 1, x: 0 }}
                         transition={{
@@ -696,21 +695,27 @@ export function RemixPage({
                             </span>
                           )}
                         </button>
-                        <button
-                          className="remix-name"
-                          disabled={offlineTrack}
-                          onClick={() => {
-                            if (!offlineTrack) onPlay(hero, track.id);
-                          }}
-                        >
-                          <strong>
-                            {track.title}
-                            {offlineTrack && (
-                              <span className="offline-track-pill">{t('Offline')}</span>
-                            )}
-                          </strong>
-                          <span>{track.artist}</span>
-                        </button>
+                        <div className="remix-name">
+                          <button
+                            className="remix-title"
+                            disabled={offlineTrack}
+                            onClick={() => onPlay(hero, track.id)}
+                          >
+                            <strong>
+                              {track.title}
+                              {offlineTrack && (
+                                <span className="offline-track-pill">{t('Offline')}</span>
+                              )}
+                            </strong>
+                          </button>
+                          <div className="remix-credits">
+                            {artistCredits(track.artist || 'Unknown artist').map((artist) => (
+                              <button key={artist} onClick={() => onArtist(artist)}>
+                                {artist} ↗
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                         {entry && <span className="remix-count">{entry.plays}×</span>}
                       </motion.li>
                     );

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mixCues, mixWindowReached, plannedMixWindow } from './mix';
+import { fullTailMixSeconds, mixCues, mixWindowReached, plannedMixWindow } from './mix';
 it('conservatively bounds silence cues without trimming quiet music', () => {
   const values = new Float32Array(200);
   values.fill(0.1, 20, 180);
@@ -71,4 +71,11 @@ it('opens the scheduler early enough for a bar-aligned plan', () => {
   expect(mixWindowReached(220, 240, 12)).toBe(false);
   expect(plannedMixWindow(12, 240, undefined)).toBe(12);
   expect(plannedMixWindow(12, 240, Number.NaN)).toBe(12);
+});
+
+it('keeps the outgoing fade until its end and rejects a short incoming song', () => {
+  expect(fullTailMixSeconds(218, 240, 12, 40)).toBe(22);
+  expect(fullTailMixSeconds(218, 240, 12, 33)).toBeUndefined();
+  expect(fullTailMixSeconds(239.8, 240, 0, 40)).toBeUndefined();
+  expect(fullTailMixSeconds(218, Number.NaN, 0, 40)).toBeUndefined();
 });

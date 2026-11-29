@@ -1,3 +1,4 @@
+import { artistCredits } from './collections';
 import type { Track } from './types';
 
 export interface PlayEvent {
@@ -119,6 +120,20 @@ export interface ListeningSummary {
   uniqueArtists: number;
 }
 
+function addArtistPlay(totals: Map<string, ArtistTotal>, track: Track, play: PlayEvent) {
+  for (const name of artistCredits(track.artist?.trim() || 'Unknown artist')) {
+    const key = name.toLocaleLowerCase();
+    const artist = totals.get(key);
+    if (artist) {
+      artist.plays++;
+      artist.seconds += play.seconds;
+      if (!artist.artwork && track.artwork) artist.artwork = track.artwork;
+    } else {
+      totals.set(key, { artist: name, plays: 1, seconds: play.seconds, artwork: track.artwork });
+    }
+  }
+}
+
 export function listeningSummary(
   plays: PlayEvent[],
   tracks: Track[],
@@ -173,20 +188,7 @@ export function listeningSummary(
         lastPlayed: play.at,
       });
     }
-    const artistName = track.artist || 'Unknown artist';
-    const artist = artistTotals.get(artistName);
-    if (artist) {
-      artist.plays++;
-      artist.seconds += play.seconds;
-      if (!artist.artwork && track.artwork) artist.artwork = track.artwork;
-    } else {
-      artistTotals.set(artistName, {
-        artist: artistName,
-        plays: 1,
-        seconds: play.seconds,
-        artwork: track.artwork,
-      });
-    }
+    addArtistPlay(artistTotals, track, play);
   }
 
   const days: DayTotal[] = [];
@@ -339,20 +341,7 @@ export function weeklyRecap(
         lastPlayed: play.at,
       });
     }
-    const name = track.artist || 'Unknown artist';
-    const artist = artistTotals.get(name);
-    if (artist) {
-      artist.plays++;
-      artist.seconds += play.seconds;
-      if (!artist.artwork && track.artwork) artist.artwork = track.artwork;
-    } else {
-      artistTotals.set(name, {
-        artist: name,
-        plays: 1,
-        seconds: play.seconds,
-        artwork: track.artwork,
-      });
-    }
+    addArtistPlay(artistTotals, track, play);
   }
 
   const ranked = [...trackTotals.values()].sort(
@@ -496,20 +485,7 @@ function summarizeRange(
         lastPlayed: play.at,
       });
     }
-    const name = track.artist || 'Unknown artist';
-    const artist = artistTotals.get(name);
-    if (artist) {
-      artist.plays++;
-      artist.seconds += play.seconds;
-      if (!artist.artwork && track.artwork) artist.artwork = track.artwork;
-    } else {
-      artistTotals.set(name, {
-        artist: name,
-        plays: 1,
-        seconds: play.seconds,
-        artwork: track.artwork,
-      });
-    }
+    addArtistPlay(artistTotals, track, play);
     for (const raw of track.genres ?? []) {
       const genre = raw?.trim();
       if (!genre) continue;

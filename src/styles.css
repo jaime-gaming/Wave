@@ -12644,3 +12644,33 @@ select option {
 .welcome-preview-player {
   margin-top: 14px;
 }
+
+.remix-title,
+.remix-credits button {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.remix-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.remix-credits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  max-width: 100%;
+}
+.remix-credits button {
+  color: var(--muted);
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.remix-credits button:hover,
+.remix-credits button:focus-visible {
+  color: var(--accent, #7aa2f7);
+}

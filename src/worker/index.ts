@@ -880,7 +880,7 @@ async function handleDownload(request: Request, platform: string): Promise<Respo
     platform === 'windows'
       ? ['Wave.exe', 'Wave-Windows-x64-unsigned.zip']
       : platform === 'android'
-        ? ['Wave.apk', 'Wave-Android-test-only.apk']
+        ? ['Wave.apk']
         : [];
   if (!names.length) return json({ error: 'Not found.' }, 404);
   try {

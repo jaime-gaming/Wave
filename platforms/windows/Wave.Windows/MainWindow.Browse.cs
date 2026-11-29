@@ -594,6 +594,7 @@ public partial class MainWindow
                 var label = new StackPanel { Orientation = Orientation.Horizontal };
                 label.Children.Add(new TextBlock { Text = artist, FontWeight = FontWeights.SemiBold, FontSize = 13.5 });
                 label.Children.Add(new TextBlock { Text = NativeCollections.Count(count, "play"), FontSize = 12, Margin = new Thickness(8, 0, 0, 0), Foreground = (Brush)Application.Current.Resources["MutedBrush"] });
+                label.Children.Add(new TextBlock { Text = " ↗", FontSize = 12 });
                 chip.Content = label;
                 chip.Click += (_, _) => Safe(() => ShowPage("Artists", artist));
                 people.Children.Add(chip);

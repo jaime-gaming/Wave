@@ -36,6 +36,22 @@ class LibraryContractsTest {
     }
 
     @Test
+    fun listeningSummaryCreditsCollaboratorsIndividually() {
+        val now = System.currentTimeMillis()
+        val songs = listOf(song("1", artist = "A, B"), song("2", artist = "a"))
+        val plays = listOf(Play("1", now, 60, true), Play("2", now, 60, true))
+        val artists = listeningSummary(plays, songs, now).topArtists
+        assertEquals(2, artists.size)
+        assertEquals(2, artists.first { it.first.equals("A", ignoreCase = true) }.second)
+        assertTrue(artists.any { it.first == "B" })
+        for (recap in listOf(weekRecap(plays, songs, now), monthlyRecap(plays, songs, now), yearlyRecap(plays, songs, now))) {
+            assertEquals(2, recap.artists)
+            assertEquals(2, recap.topArtists.first { it.first.equals("A", ignoreCase = true) }.second)
+            assertTrue(recap.topArtists.any { it.first == "B" })
+        }
+    }
+
+    @Test
     fun albumIdentitySeparatesArtistsAndAmbiguousBoundaries() {
         assertTrue(albumIdentity("One", "Shared") != albumIdentity("Two", "Shared"))
         assertTrue(albumIdentity("ab", "c") != albumIdentity("a", "bc"))
