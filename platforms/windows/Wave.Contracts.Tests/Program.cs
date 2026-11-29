@@ -29,6 +29,7 @@ Check(NativeCollections.ArtistCredits("\uE000999\uE001").Single() == "\uE000999\
 Check(NativeCollections.ArtistCredits("\uE0000\uE001; Earth, Wind & Fire").SequenceEqual(new[] { "\uE0000\uE001", "Earth, Wind & Fire" }), "placeholder does not collide with input");
 var duet = a with { Id = "duet", Artist = "A, B" };
 Check(NativeCollections.ArtistGroups(new[] { duet }).Count(g => g.Any(s => s.Id == "duet")) == 2, "each credited artist gets the song");
+Check(NativeCollections.ArtistGroups(new[] { duet, duet with { Id = "duet-two", Artist = "a, C" } }).Single(g => g.Key.Equals("A", StringComparison.OrdinalIgnoreCase)).Count() == 2, "artist names group case insensitively");
 var queue = new List<Song> { a, b };
 Check(NativeCollections.Move(queue, 1, 0)[0].Id == "b" && queue[0].Id == "a", "queue movement does not mutate the active snapshot");
 Check(JsonSerializer.Deserialize<Preferences>("{\"Crossfade\":0}") is { Mix: null, Crossfade: 0 }, "legacy disabled overlap remains disabled");

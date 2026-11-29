@@ -28,6 +28,14 @@ class LibraryContractsTest {
     }
 
     @Test
+    fun artistGroupsKeepAllSongsWhenNamesUseDifferentCase() {
+        val groups = groupArtistSongs(listOf(song("1", artist = "A, B"), song("2", artist = "a, C")))
+        assertEquals(listOf("1", "2"), groups["A"]?.map { it.id })
+        assertEquals(listOf("1"), groups["B"]?.map { it.id })
+        assertEquals(3, groups.size)
+    }
+
+    @Test
     fun albumIdentitySeparatesArtistsAndAmbiguousBoundaries() {
         assertTrue(albumIdentity("One", "Shared") != albumIdentity("Two", "Shared"))
         assertTrue(albumIdentity("ab", "c") != albumIdentity("a", "bc"))

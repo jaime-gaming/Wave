@@ -57,7 +57,7 @@ public partial class MainWindow
     {
         if (page == "Favorites") return tracks.Where(s => s.Favorite).ToList();
         if (page == "Albums") return collection == null ? [] : tracks.Where(s => AlbumKey(s) == collection).ToList();
-        if (page == "Artists") return collection == null ? [] : tracks.Where(s => NativeCollections.ArtistCredits(s.Artist).Contains(collection)).ToList();
+        if (page == "Artists") return collection == null ? [] : tracks.Where(s => NativeCollections.ArtistCredits(s.Artist).Contains(collection, StringComparer.OrdinalIgnoreCase)).ToList();
         if (page == "Playlists") return NativeCollections.Resolve(playlists.Find(p => p.Id == collection)?.TrackIds ?? [], tracks);
         if (page == "Daily mix") return DailyGroups().FirstOrDefault(g => g.Id == collection)?.Songs ?? [];
         if (page == "Remix") return ListeningNow().Recent;

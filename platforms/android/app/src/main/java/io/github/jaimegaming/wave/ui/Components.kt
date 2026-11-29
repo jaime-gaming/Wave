@@ -366,14 +366,15 @@ fun SettingSwitch(title: String, detail: String, checked: Boolean, onChange: (Bo
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            Text(
+            if (detail.isNotEmpty()) Text(
                 text = Loc.t(detail),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Spacer(Modifier.width(12.dp))
-        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
+        val label = Loc.t(title)
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.semantics { contentDescription = label })
     }
 }
 

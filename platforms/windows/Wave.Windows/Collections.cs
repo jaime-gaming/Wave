@@ -235,7 +235,7 @@ public static class NativeCollections
 
     public static IEnumerable<IGrouping<string, Song>> ArtistGroups(IEnumerable<Song> songs) =>
         songs.SelectMany(song => ArtistCredits(song.Artist).Select(name => (name, song)))
-            .GroupBy(item => item.name, item => item.song);
+            .GroupBy(item => item.name, item => item.song, StringComparer.OrdinalIgnoreCase);
 
     public const int MinDailyMixTracks = 7;
     public const int MaxDailyMixTracks = 20;

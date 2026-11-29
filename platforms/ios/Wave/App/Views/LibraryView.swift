@@ -190,7 +190,7 @@ struct LibraryView: View {
 }
 
 
-private struct PlaylistDetailView: View {
+struct PlaylistDetailView: View {
     @EnvironmentObject private var state: WaveState
     let playlistID: String
 

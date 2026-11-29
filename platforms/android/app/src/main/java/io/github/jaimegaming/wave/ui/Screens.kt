@@ -1504,6 +1504,8 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                 SectionTitle(selected.orEmpty())
                 when (selected) {
                     "Appearance" -> {
+                        SettingSwitch("Colors from album artwork", "", appearance?.artworkColors != false) { appearance?.setArtworkColors?.invoke(it) }
+                        Divider()
                         SettingSwitch("Animations", "Gentle movement and interaction feedback.", motionChoice?.enabled != false) { motionChoice?.select?.invoke(it) }
                         Divider()
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

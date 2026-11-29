@@ -17,6 +17,7 @@ reference for capabilities not yet implemented natively.
 | Web backup import/export       | Yes, empty restore | Not yet               | Not yet                                                      | Not yet                                                       |
 | Listening card share, no audio | Not yet            | Not yet               | Implemented                                                  | Implemented                                                   |
 | Local audio video clip         | Browser dependent  | Not yet               | Not yet                                                      | Not yet                                                       |
+| Artwork color preference       | Yes                | Not yet               | Yes                                                          | Not yet                                                       |
 
 Web clip sharing creates a 15–20 second video locally from eligible local songs (15 seconds to 10 minutes, up to 48 MiB), with a download fallback. Direct file sharing, formats, and WhatsApp Status availability depend on the browser and device; YouTube audio cannot be exported. The native listening card is a separate still image without audio.
 
@@ -24,9 +25,11 @@ Web clip sharing creates a 15–20 second video locally from eligible local song
 
 ![Mobile Wave showing the preview of a generated vertical clip](media/share-clip-mobile.png)
 
-This is a **real screenshot of Wave in a mobile-sized Chromium viewport** after creating a clip from a synthetic test recording and cover. It shows Wave's preview, not WhatsApp or a published Status. On a compatible phone browser, open a local song's options → **Share a clip**, check the design, create the video, then use the system share sheet and choose WhatsApp → Status. If WhatsApp is absent, download it and choose it from the phone gallery. The link is printed on the video, not an interactive link; sharing support and MP4/WebM acceptance vary. A real WhatsApp Status post and physical iOS/Android devices have not been verified. The Android and iOS native apps currently share still listening cards, not this video.
+The picture shows a clip created in Wave using an example song and cover. The lights respond to the music. To share your own, open a song's options, choose **Share a clip**, and create the video. Choose WhatsApp when sharing and then choose Status. If WhatsApp does not appear, download the clip and choose it from your gallery.
 
-To reproduce this capture in a development checkout with Chromium, run `WAVE_CAPTURE_SHARE=1 npx playwright test tests/share-clip.spec.ts --workers=1`; it uses synthetic audio/art and overwrites the image above.
+This picture shows Wave, not a published WhatsApp status. Sharing may differ between phones. Publishing to WhatsApp has not yet been checked on a phone. The Android and iOS apps currently share a picture rather than a video.
+
+Android now offers an artwork-color preference; iOS search includes playlists. Artist collections on all three native platforms group names consistently when capitalization differs. These changes do not fill the other gaps in the table.
 
 Native builds and features still require real-device testing. The iOS source remains unsigned. iOS Daily Mix has a detail list, play/shuffle and save-as-playlist; its algorithm remains simpler than the web engine.
 See the iOS README for its exact current scope. The table below describes the earlier 0.2.2

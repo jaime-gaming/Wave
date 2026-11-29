@@ -101,6 +101,9 @@ test('artwork color preference persists and returns the app to the standard pale
   await page.getByRole('button', { name: 'Appearance', exact: true }).click();
   const toggle = page.getByRole('switch', { name: 'Colors from album artwork' });
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  const colorRow = toggle.locator('xpath=ancestor::div[contains(@class, "settings-switch-row")]');
+  await expect(colorRow).toHaveCount(1);
+  await expect(colorRow.locator('.settings-row-note')).toHaveCount(0);
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect
@@ -117,4 +120,31 @@ test('artwork color preference persists and returns the app to the standard pale
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('wave-artwork-colors')))
     .toBe('true');
+});
+
+test('the sidebar divider itself lights up when its edge is hovered', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 900 });
+  await page.goto('/');
+  const rail = page.locator('.navigation-shell');
+  const edge = page.getByRole('button', { name: 'Widen sidebar' });
+  const normal = await rail.evaluate((node) => getComputedStyle(node).borderRightColor);
+  await edge.hover();
+  await expect
+    .poll(() => rail.evaluate((node) => getComputedStyle(node).borderRightColor))
+    .not.toBe(normal);
+  expect(await rail.evaluate((node) => getComputedStyle(node).borderRightWidth)).toBe('1px');
+  expect(await edge.evaluate((node) => getComputedStyle(node, '::after').content)).toBe('none');
+  await edge.click();
+  await expect(page.getByRole('button', { name: 'Narrow sidebar' })).toBeVisible();
+  await expect.poll(async () => Math.round((await rail.boundingBox())!.width)).toBe(480);
+  const narrow = page.getByRole('button', { name: 'Narrow sidebar' });
+  await page.mouse.move(700, 600);
+  await expect
+    .poll(() => rail.evaluate((node) => getComputedStyle(node).borderRightColor))
+    .toBe(normal);
+  await narrow.hover();
+  await expect
+    .poll(() => rail.evaluate((node) => getComputedStyle(node).borderRightColor))
+    .not.toBe(normal);
+  expect(await rail.evaluate((node) => getComputedStyle(node).borderRightWidth)).toBe('1px');
 });

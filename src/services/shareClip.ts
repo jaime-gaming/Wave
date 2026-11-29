@@ -1,4 +1,5 @@
 import type { Track } from '../domain/types';
+import { WORD } from '../domain/waveWordmark';
 
 export const SHARE_CLIP_SECONDS = 20;
 export const SHARE_CLIP_MIN_SECONDS = 15;
@@ -53,11 +54,30 @@ async function coverImage(artwork?: string): Promise<HTMLImageElement | null> {
   });
 }
 
+export function clipLightLevels(bins: Uint8Array, sampleRate: number): [number, number, number] {
+  if (!bins.length || !Number.isFinite(sampleRate) || sampleRate <= 0) return [0, 0, 0];
+  const average = (low: number, high: number) => {
+    const first = Math.min(
+      bins.length - 1,
+      Math.max(0, Math.floor((low / (sampleRate / 2)) * bins.length)),
+    );
+    const last = Math.min(
+      bins.length,
+      Math.max(first + 1, Math.ceil((high / (sampleRate / 2)) * bins.length)),
+    );
+    let sum = 0;
+    for (let index = first; index < last; index++) sum += bins[index];
+    return sum / (last - first) / 255;
+  };
+  return [average(35, 250), average(250, 2000), average(2000, 9000)];
+}
+
 function paint(
   canvas: HTMLCanvasElement,
   track: Track,
   image: HTMLImageElement | null,
   progress: number,
+  levels: readonly number[] = [0.2, 0.2, 0.2],
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
@@ -69,9 +89,31 @@ function paint(
   bg.addColorStop(1, '#121624');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#f0f4ff';
-  ctx.font = '700 34px sans-serif';
-  ctx.fillText('WAVE', 62, 110);
+  // Broad, soft lights stay behind the artwork and text.
+  const glow = (x: number, y: number, radius: number, color: string, strength: number) => {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    light.addColorStop(0, `rgba(${color}, ${strength})`);
+    light.addColorStop(1, `rgba(${color}, 0)`);
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, w, h);
+  };
+  glow(w * 0.1, h * 0.96, w * (0.75 + levels[0] * 0.25), '112, 145, 255', 0.18 + levels[0] * 0.3);
+  glow(w * 0.9, h * 0.75, w * (0.75 + levels[1] * 0.2), '163, 105, 230', 0.12 + levels[1] * 0.28);
+  glow(w * 0.5, h * 0.04, w * 0.75, '110, 187, 244', 0.08 + levels[2] * 0.2);
+  ctx.save();
+  ctx.translate(62, 65);
+  ctx.scale(1.6, 1.6);
+  ctx.lineWidth = 3.8;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#f0f4ff';
+  WORD.forEach((path, index) => {
+    ctx.save();
+    if (index > 0) ctx.translate(index < 3 ? 1.4 : index === 3 ? 3 : 8.5, 0);
+    ctx.stroke(new Path2D(path));
+    ctx.restore();
+  });
+  ctx.restore();
   const x = 62,
     y = 220,
     size = w - 124;
@@ -164,7 +206,12 @@ export async function renderShareClip(track: Track, signal: AbortSignal): Promis
     for (const audioTrack of destination.stream.getAudioTracks()) stream.addTrack(audioTrack);
     source = context.createBufferSource();
     source.buffer = buffer;
-    source.connect(destination);
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 2048;
+    const bins = new Uint8Array(analyser.frequencyBinCount);
+    const levels = [0, 0, 0];
+    source.connect(analyser);
+    analyser.connect(destination);
     const recorder = new MediaRecorder(stream, {
       mimeType,
       videoBitsPerSecond: 2_000_000,
@@ -174,10 +221,13 @@ export async function renderShareClip(track: Track, signal: AbortSignal): Promis
     const startedAt = context.currentTime;
     const recording = await new Promise<Blob>((resolve, reject) => {
       let done = false;
-      const timer = setInterval(
-        () => paint(canvas, track, image, (context.currentTime - startedAt) / duration),
-        100,
-      );
+      const timer = setInterval(() => {
+        analyser.getByteFrequencyData(bins);
+        const next = clipLightLevels(bins, context.sampleRate);
+        for (let index = 0; index < levels.length; index++)
+          levels[index] += (next[index] - levels[index]) * 0.35;
+        paint(canvas, track, image, (context.currentTime - startedAt) / duration, levels);
+      }, 100);
       const timeout = setTimeout(
         () => {
           if (done) return;

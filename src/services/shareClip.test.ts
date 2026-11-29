@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { energeticStart, renderShareClip } from './shareClip';
+import { clipLightLevels, energeticStart, renderShareClip } from './shareClip';
 import { makeTrack } from '../test/fixtures';
 
 function sound(seconds: number, channels = 1) {
@@ -39,4 +39,17 @@ describe('share clip selection', () => {
       ),
     ).rejects.toThrow('unsupported-track');
   });
+});
+
+it('responds separately to different parts of the sound and handles silence', () => {
+  const bins = new Uint8Array(1024);
+  expect(clipLightLevels(bins, 48000)).toEqual([0, 0, 0]);
+  bins.fill(255, 2, 10);
+  const bass = clipLightLevels(bins, 48000);
+  expect(bass[0]).toBeGreaterThan(bass[1]);
+  bins.fill(0);
+  bins.fill(255, 100, 200);
+  const high = clipLightLevels(bins, 48000);
+  expect(high[2]).toBeGreaterThan(high[0]);
+  expect(clipLightLevels(new Uint8Array(), 0)).toEqual([0, 0, 0]);
 });

@@ -1369,11 +1369,6 @@ function WaveApp({
                           <div className="settings-switch-row">
                             <div>
                               <strong>{t('Colors from album artwork')}</strong>
-                              <p className="settings-row-note">
-                                {t(
-                                  'Tint the app and player with the current cover. Turn off for Wave’s standard colors.',
-                                )}
-                              </p>
                             </div>
                             <MaterialSwitch
                               label={t('Colors from album artwork')}

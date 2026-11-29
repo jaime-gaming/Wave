@@ -87,6 +87,16 @@ struct SearchView: View {
                             }
                         }.listRowBackground(WaveTheme.background)
                     }
+                    let matchingPlaylists = WaveLibrary.searchPlaylists(state.snapshot.playlists, query: query)
+                    if !matchingPlaylists.isEmpty {
+                        Section(WaveTheme.loc("Playlists")) {
+                            ForEach(matchingPlaylists) { playlist in
+                                NavigationLink(playlist.name) {
+                                    PlaylistDetailView(playlistID: playlist.id)
+                                }
+                            }
+                        }.listRowBackground(WaveTheme.background)
+                    }
                     Section(WaveTheme.loc("YouTube")) {
                         if let videoID = WaveLibrary.youtubeVideoID(from: query) {
                             Button(WaveTheme.loc("Play")) {

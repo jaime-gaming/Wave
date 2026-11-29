@@ -2,6 +2,12 @@
 
 Development target: 0.3 in progress · 19 November 2026. Historical run dates are retained below.
 
+## Clip lighting and native follow-up — 19 November 2026
+
+- The web divider changes its own border color when hovered in both rail widths; the artwork color switch has no subtitle. The clip uses the same Wave wordmark paths as the interface and soft lights that respond to audio. The refreshed screenshot is an actual Wave clip with synthetic audio and artwork, not a WhatsApp publication.
+- Android adds an artwork-color preference. iOS search adds playlists. Android, iOS and Windows group artist names despite differences in capitalization. Native parity is not complete; see the current platform matrix. The native changes require hosted builds and physical-device checks.
+- Web validation: 975 unit/component tests passed with four workers and a 20-second timeout; a prior run under concurrent load timed out a history test and caused two subsequent assertions, while the file passed separately. Five settings browser cases and the clip generation/audio browser case passed, as did web build, lint, formatting, 41 release contracts and release metadata. The clip share sheet was simulated; WhatsApp, Safari and physical phones were not tested.
+
 ## Appearance, onboarding and mobile sharing — 19 November 2026
 
 - Web now offers a persistent artwork-color switch in Appearance and setup. Turning it off resets the app and player to the standard palette, including during a Mix transition. The onboarding has a new responsive editorial layout, a live preview and revisitable completed chapters; local music can still be added early and previewed. Reduced motion is respected.

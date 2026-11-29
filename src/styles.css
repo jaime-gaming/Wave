@@ -11437,22 +11437,15 @@ select option {
 
 /* The narrow rail opens into a navigation / compact listening split, not Now Playing. */
 @media (min-width: 701px) and (max-width: 1099px) {
-  .navigation-edge::after {
-    content: '';
-    position: absolute;
-    inset: 25% 3px;
-    border-radius: 8px;
-    background: var(--primary);
-    opacity: 0;
-    transition:
-      opacity 180ms ease,
-      box-shadow 180ms ease;
-    pointer-events: none;
+  .navigation-shell {
+    border-right: 1px solid var(--hairline);
   }
-  .navigation-edge:hover::after,
-  .navigation-edge:focus-visible::after {
-    opacity: 0.8;
-    box-shadow: 0 0 16px 3px color-mix(in srgb, var(--primary) 45%, transparent);
+  .navigation-shell:has(.navigation-edge:hover),
+  .navigation-shell:has(.navigation-edge:focus-visible) {
+    border-right-color: var(--primary);
+  }
+  .navigation-edge::after {
+    content: none;
   }
   .app-shell.has-wide-rail {
     --rail-width: 50vw;
@@ -11462,7 +11455,6 @@ select option {
     z-index: 21;
     overflow-y: auto;
     padding: clamp(22px, 4vh, 40px) clamp(20px, 4vw, 48px);
-    border-right: 1px solid var(--hairline);
   }
   .has-wide-rail .navigation-edge {
     position: fixed;
@@ -11789,15 +11781,6 @@ select option {
 
 /* A quiet handle and a translucent listening panel over the page that was open. */
 @media (min-width: 701px) and (max-width: 1099px) {
-  .navigation-edge::after {
-    inset: 33% 5px;
-    width: 2px;
-  }
-  .navigation-edge:hover::after,
-  .navigation-edge:focus-visible::after {
-    opacity: 0.42;
-    box-shadow: 0 0 7px color-mix(in srgb, var(--primary) 28%, transparent);
-  }
   .has-wide-rail .workspace {
     display: flex;
     margin-left: calc(88px + var(--shell-inset-inline, 16px));
@@ -11944,14 +11927,6 @@ select option {
   box-shadow: none;
 }
 @media (min-width: 701px) and (max-width: 1099px) {
-  .navigation-edge::after {
-    top: 0;
-    bottom: 0;
-    left: 50%;
-    right: auto;
-    width: 2px;
-    transform: translateX(-50%);
-  }
   .has-wide-rail .player-bar,
   .has-wide-rail.without-track .player-bar {
     overflow: hidden;

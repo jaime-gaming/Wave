@@ -73,6 +73,12 @@ public enum WaveLibrary {
         songs.filter { matches($0, query: query) }
     }
 
+    public static func searchPlaylists(_ playlists: [Playlist], query: String) -> [Playlist] {
+        let needle = normalized(query.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard !needle.isEmpty else { return playlists }
+        return playlists.filter { normalized($0.name).contains(needle) }
+    }
+
     public static func sorted(_ songs: [Song], by order: SortOrder) -> [Song] {
         songs.sorted { left, right in
             switch order {
@@ -139,11 +145,16 @@ public enum WaveLibrary {
     }
 
     public static func songs(by artist: String, in songs: [Song]) -> [Song] {
-        songs.filter { artistCredits($0.artist).contains(artist) }
+        songs.filter { song in artistCredits(song.artist).contains { $0.caseInsensitiveCompare(artist) == .orderedSame } }
     }
 
     public static func artists(in songs: [Song]) -> [String] {
-        Array(Set(songs.flatMap { artistCredits($0.artist) }.filter { !$0.isEmpty })).sorted { normalized($0).localizedCompare(normalized($1)) == .orderedAscending }
+        var groups: [String: String] = [:]
+        for name in songs.flatMap({ artistCredits($0.artist) }) where !name.isEmpty {
+            let key = name.lowercased()
+            if groups[key] == nil { groups[key] = name }
+        }
+        return groups.values.sorted { normalized($0).localizedCompare(normalized($1)) == .orderedAscending }
     }
 
     public static func albums(in songs: [Song]) -> [String] {
