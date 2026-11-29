@@ -2,6 +2,12 @@
 
 Development target: 0.3 in progress · 19 November 2026. Historical run dates are retained below.
 
+## Appearance, onboarding and mobile sharing — 19 November 2026
+
+- Web now offers a persistent artwork-color switch in Appearance and setup. Turning it off resets the app and player to the standard palette, including during a Mix transition. The onboarding has a new responsive editorial layout, a live preview and revisitable completed chapters; local music can still be added early and previewed. Reduced motion is respected.
+- A mobile-sized Chromium screenshot in [Platforms](PLATFORMS.md#sharing-a-clip-from-a-phone-browser) shows an actual locally generated clip made with synthetic audio and artwork. The dialog previews its design before recording and explains the system-share and download paths. The automated share sheet is simulated: no actual WhatsApp Status post, physical phone or iOS Safari test is claimed. Native mobile apps still share still cards, not video.
+- Local validation: 974 unit/component tests, 16 focused Chromium cases, lint, build, formatting, 41 release contracts and release metadata passed. Chromium checked setup at five sizes, reduced motion, chapter navigation, persistence of the color preference, and generated video with non-silent audio. Builds retain existing Vite warnings. Native generated language tables changed, but this round did not locally build native applications.
+
 ## Error screen and native library follow-up — 19 November 2026
 
 - Current web run: 973 unit/component tests, build, lint, formatting, 41 release contracts and release metadata passed. Two Chromium checks at 320 and 1440 px verify the unbacked error mark, cross placement and controls. The earlier focused browser run covered 71 cases; the complete historical browser suite is not claimed green.

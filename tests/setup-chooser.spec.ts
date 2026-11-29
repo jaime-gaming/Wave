@@ -152,3 +152,19 @@ test('all welcome steps remain reachable on a short narrow screen', async ({ pag
   await expect(page.getByRole('button', { name: 'Explore Wave' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+test('chapters revisit completed choices without skipping ahead', async ({ page }) => {
+  await page.goto('/');
+  const chapters = page.getByRole('navigation', { name: 'Setup chapters' });
+  await expect(chapters.getByRole('button', { name: '03 Make it yours' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(chapters.getByRole('button', { name: '03 Make it yours' })).toHaveAttribute(
+    'aria-current',
+    'step',
+  );
+  await chapters.getByRole('button', { name: '01 Welcome to Wave' }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome to Wave' })).toBeVisible();
+  await chapters.getByRole('button', { name: '03 Make it yours' }).click();
+  await expect(page.getByRole('heading', { name: 'Make it yours' })).toBeVisible();
+});

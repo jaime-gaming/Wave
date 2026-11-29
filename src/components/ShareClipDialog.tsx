@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Track } from '../domain/types';
 import { useT } from '../i18n';
-import { renderShareClip } from '../services/shareClip';
+import { renderShareClip, renderShareClipPreview } from '../services/shareClip';
 import { Modal } from './Modal';
 
 export function ShareClipDialog({ track, onClose }: { track: Track; onClose: () => void }) {
@@ -12,6 +12,11 @@ export function ShareClipDialog({ track, onClose }: { track: Track; onClose: () 
   const [error, setError] = useState('');
   const request = useRef<AbortController | null>(null);
   const objectUrl = useRef('');
+  const preview = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = preview.current;
+    if (canvas) void renderShareClipPreview(canvas, track).catch(() => {});
+  }, [track]);
   useEffect(
     () => () => {
       request.current?.abort();
@@ -66,10 +71,31 @@ export function ShareClipDialog({ track, onClose }: { track: Track; onClose: () 
         onClose();
       }}
     >
+      {!file && (
+        <div className="share-clip-intro">
+          <canvas
+            ref={preview}
+            className="share-clip-design"
+            aria-label={t('Example of your clip design')}
+            role="img"
+          />
+          <div>
+            <strong>{t('Made for your status')}</strong>
+            <p>
+              {t(
+                'A vertical video with your cover, song and artist. Wave picks an energetic section and creates it on this device.',
+              )}
+            </p>
+            <ol>
+              <li>{t('Create and preview the clip')}</li>
+              <li>{t('Share to WhatsApp or download')}</li>
+              <li>{t('Choose Status in WhatsApp')}</li>
+            </ol>
+          </div>
+        </div>
+      )}
       <p className="modal-description">
-        {t(
-          'Wave selects a high-energy section and creates a 15–20 second video on this device. Only share music you have the right to share.',
-        )}
+        {t('The clip is 15–20 seconds. Only share music you have the right to share.')}
       </p>
       {busy && (
         <p role="status">
@@ -97,6 +123,11 @@ export function ShareClipDialog({ track, onClose }: { track: Track; onClose: () 
           <p>
             {t(
               'Choose WhatsApp in the share sheet, then select Status. Availability depends on your device and video format.',
+            )}
+          </p>
+          <p>
+            {t(
+              'If WhatsApp is not offered, download the clip and select it from your gallery. Some devices may not accept this video format.',
             )}
           </p>
           <div className="share-clip-actions">

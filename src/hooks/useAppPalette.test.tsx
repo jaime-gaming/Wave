@@ -147,3 +147,23 @@ it('reveals default blue by retracting towards the player when playback pauses',
   expect(document.documentElement.dataset.paletteReveal).toBe('return');
   expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('226');
 });
+
+it('returns to standard colors when artwork colors are disabled, even during a mix, and restores them when enabled', () => {
+  const hook = renderHook(
+    ({ enabled }) =>
+      useAppPalette(
+        'blue',
+        { from: { artwork: 'red' }, progress: 0.5, seconds: 4 },
+        false,
+        enabled,
+      ),
+    { initialProps: { enabled: true } },
+  );
+  expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('295.000');
+  hook.rerender({ enabled: false });
+  expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('226');
+  expect(document.documentElement.dataset.paletteTransition).toBeUndefined();
+  expect(JSON.parse(localStorage.getItem('wave-palette')!).hue).toBe(226);
+  hook.rerender({ enabled: true });
+  expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('295.000');
+});

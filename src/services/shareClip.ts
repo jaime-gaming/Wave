@@ -109,6 +109,17 @@ function paint(
   ctx.fillText('wave.jaime-gaming.com', 62, h - 82);
 }
 
+/** Paint the same design used by the recording, before spending time creating it. */
+export async function renderShareClipPreview(
+  canvas: HTMLCanvasElement,
+  track: Track,
+): Promise<void> {
+  canvas.width = 720;
+  canvas.height = 1280;
+  const image = await coverImage(track.artwork);
+  paint(canvas, track, image, 0);
+}
+
 /** Records locally in real time. The caller must start this from a user gesture. */
 export async function renderShareClip(track: Track, signal: AbortSignal): Promise<File> {
   if (

@@ -167,6 +167,12 @@ function WaveApp({
   const [automaticLyrics, setAutomaticLyrics] = useState(
     () => readFlag('wave-lyrics-consent-v1') && readFlag('wave-auto-lyrics'),
   );
+  const [artworkColors, setArtworkColors] = useState(() => readFlag('wave-artwork-colors', true));
+  useEffect(() => {
+    try {
+      localStorage.setItem('wave-artwork-colors', String(artworkColors));
+    } catch {}
+  }, [artworkColors]);
   const [volumeFixEnabled, setVolumeFixEnabled] = useState(() => readFlag('wave-fix-volume'));
   useEffect(() => {
     try {
@@ -226,6 +232,7 @@ function WaveApp({
     player.state.playing ? player.current?.artwork : undefined,
     player.state.playing ? player.blend : null,
     !player.state.playing,
+    artworkColors,
   );
   useMusicEnergy(player);
   const lookup = useAutomaticLyrics(
@@ -1361,6 +1368,21 @@ function WaveApp({
                           </div>
                           <div className="settings-switch-row">
                             <div>
+                              <strong>{t('Colors from album artwork')}</strong>
+                              <p className="settings-row-note">
+                                {t(
+                                  'Tint the app and player with the current cover. Turn off for Wave’s standard colors.',
+                                )}
+                              </p>
+                            </div>
+                            <MaterialSwitch
+                              label={t('Colors from album artwork')}
+                              checked={artworkColors}
+                              onChange={setArtworkColors}
+                            />
+                          </div>
+                          <div className="settings-switch-row">
+                            <div>
                               <strong>{t('Larger text')}</strong>
                             </div>
                             <MaterialSwitch
@@ -1918,6 +1940,7 @@ function WaveApp({
             </AnimatePresence>
           </main>
           <PlayerBar
+            artworkColors={artworkColors}
             player={player}
             expanded={playerOpen}
             onArtist={(name) => {
@@ -1950,6 +1973,8 @@ function WaveApp({
           onAnimations={onAnimations}
           largeText={largeText}
           onLargeText={setLargeText}
+          artworkColors={artworkColors}
+          onArtworkColors={setArtworkColors}
           theme={theme}
           onTheme={setTheme}
           name={listenerName}
