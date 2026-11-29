@@ -13,15 +13,24 @@ for (const reduced of [false, true]) {
     await page.evaluate(() => {
       const samples: Array<{ x: number; y: number; exiting: boolean }> = [];
       Object.defineProperty(window, '__routeMotion', { value: samples });
-      const start = performance.now();
-      const sample = () => {
-        for (const target of document.querySelectorAll<HTMLElement>('.library-surface')) {
-          const matrix = new DOMMatrixReadOnly(getComputedStyle(target).transform);
-          samples.push({ x: matrix.m41, y: matrix.m42, exiting: target.inert });
-        }
-        if (performance.now() - start < 1800) requestAnimationFrame(sample);
-      };
-      requestAnimationFrame(sample);
+      const button = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
+        (element) => element.textContent?.trim() === 'Search',
+      );
+      button?.addEventListener(
+        'click',
+        () => {
+          const start = performance.now();
+          const sample = () => {
+            for (const target of document.querySelectorAll<HTMLElement>('.library-surface')) {
+              const matrix = new DOMMatrixReadOnly(getComputedStyle(target).transform);
+              samples.push({ x: matrix.m41, y: matrix.m42, exiting: target.inert });
+            }
+            if (performance.now() - start < 1800) requestAnimationFrame(sample);
+          };
+          requestAnimationFrame(sample);
+        },
+        { once: true },
+      );
     });
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByRole('searchbox', { name: 'Search library' })).toBeVisible();
