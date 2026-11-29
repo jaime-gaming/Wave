@@ -90,6 +90,13 @@ final class WaveLibraryTests: XCTestCase {
         XCTAssertEqual(WaveLibrary.albums(in: songs), ["First light", "Luz"])
     }
 
+    func testSearchFindsPlaylistsIgnoringAccentsAndCase() {
+        let lists = [Playlist(id: "one", name: "Música para viajar"), Playlist(id: "two", name: "Night")]
+        XCTAssertEqual(WaveLibrary.searchPlaylists(lists, query: " MUSICA ").map(\.id), ["one"])
+        XCTAssertEqual(WaveLibrary.searchPlaylists(lists, query: "night").map(\.id), ["two"])
+        XCTAssertEqual(WaveLibrary.searchPlaylists(lists, query: "missing").count, 0)
+    }
+
     func testCollaboratorsAppearInEachArtistCollectionWithoutSplittingBands() {
         XCTAssertEqual(WaveLibrary.artistCredits("A feat. B"), ["A", "B"])
         XCTAssertEqual(WaveLibrary.artistCredits("A (ft. B)"), ["A", "B"])
@@ -101,6 +108,9 @@ final class WaveLibraryTests: XCTestCase {
         let duet = Song(id: "duet", title: "Together", artist: "A, B", fileName: "duet.m4a")
         XCTAssertEqual(WaveLibrary.artists(in: [duet]), ["A", "B"])
         XCTAssertEqual(WaveLibrary.songs(by: "B", in: [duet]).map(\.id), ["duet"])
+        let second = Song(id: "second", title: "Again", artist: "a, C", fileName: "second.m4a")
+        XCTAssertEqual(WaveLibrary.artists(in: [duet, second]), ["A", "B", "C"])
+        XCTAssertEqual(WaveLibrary.songs(by: "A", in: [duet, second]).map(\.id), ["duet", "second"])
     }
 
     func testAlbumsWithTheSameNameRemainSeparateByArtist() {

@@ -43,7 +43,7 @@ export function ShareClipDialog({ track, onClose }: { track: Track; onClose: () 
         setError(
           t(
             reason instanceof Error && reason.message === 'unsupported-track'
-              ? 'This clip needs a local song of 15 seconds to 10 minutes, up to 48 MB.'
+              ? 'Choose a song on this device between 15 seconds and 10 minutes. Very large files may not work.'
               : 'This browser could not create the clip. Try another browser or device.',
           ),
         );
@@ -122,13 +122,11 @@ export function ShareClipDialog({ track, onClose }: { track: Track; onClose: () 
           <video src={url} controls playsInline aria-label={t('Clip preview')} />
           <p>
             {t(
-              'Choose WhatsApp in the share sheet, then select Status. Availability depends on your device and video format.',
+              'Choose WhatsApp when sharing, then select Status. This may not work on every phone.',
             )}
           </p>
           <p>
-            {t(
-              'If WhatsApp is not offered, download the clip and select it from your gallery. Some devices may not accept this video format.',
-            )}
+            {t('If WhatsApp does not appear, download the clip and choose it from your gallery.')}
           </p>
           <div className="share-clip-actions">
             {canShare && (

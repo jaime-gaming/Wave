@@ -1141,6 +1141,9 @@ object Loc {
             "The clip is 15–20 seconds. Only share music you have the right to share." to "El clip dura entre 15 y 20 segundos. Comparte solo música que tengas derecho a compartir.",
             "If WhatsApp is not offered, download the clip and select it from your gallery. Some devices may not accept this video format." to "Si no aparece WhatsApp, descarga el clip y selecciónalo desde tu galería. Algunos dispositivos pueden no aceptar este formato de vídeo.",
             "Setup chapters" to "Etapas de configuración",
+            "Choose a song on this device between 15 seconds and 10 minutes. Very large files may not work." to "Elige una canción de este dispositivo que dure entre 15 segundos y 10 minutos. Los archivos muy grandes pueden no funcionar.",
+            "Choose WhatsApp when sharing, then select Status. This may not work on every phone." to "Elige WhatsApp al compartir y después selecciona Estado. Puede que no funcione en todos los teléfonos.",
+            "If WhatsApp does not appear, download the clip and choose it from your gallery." to "Si no aparece WhatsApp, descarga el clip y elígelo desde tu galería.",
         )
 
         var choice: String by mutableStateOf("system")

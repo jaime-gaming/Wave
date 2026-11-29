@@ -190,7 +190,7 @@ val LocalMotionChoice = staticCompositionLocalOf<MotionChoice?> { null }
 @Composable
 fun waveMotionEnabled(): Boolean = LocalMotionChoice.current?.enabled != false && android.animation.ValueAnimator.areAnimatorsEnabled()
 
-class AppearanceChoice(val mode: String, val select: (String) -> Unit)
+class AppearanceChoice(val mode: String, val select: (String) -> Unit, val artworkColors: Boolean, val setArtworkColors: (Boolean) -> Unit)
 val LocalAppearanceChoice = staticCompositionLocalOf<AppearanceChoice?> { null }
 
 @Composable
@@ -202,6 +202,7 @@ fun WaveTheme(
     val preferences = remember(context) { context.getSharedPreferences("wave", android.content.Context.MODE_PRIVATE) }
     var mode by remember(preferences) { mutableStateOf(preferences.getString("appearance", "system") ?: "system") }
     var animations by remember(preferences) { mutableStateOf(preferences.getBoolean("animations", true)) }
+    var artworkColors by remember(preferences) { mutableStateOf(preferences.getBoolean("artworkColors", true)) }
     val motionEnabled = animations && android.animation.ValueAnimator.areAnimatorsEnabled()
     val motionChoice = MotionChoice(animations) { enabled ->
         animations = enabled
@@ -210,7 +211,7 @@ fun WaveTheme(
     val darkTheme = when (mode) { "dark" -> true; "light" -> false; else -> dark }
     val song = (context.applicationContext as? WaveApplication)?.player?.current
     val artwork = song?.let { rememberArtwork(it) }
-    val sampledHue = remember(artwork) { artworkHue(artwork) }
+    val sampledHue = remember(artwork, artworkColors) { if (artworkColors) artworkHue(artwork) else 226f }
     var targetHue by remember { mutableStateOf(226f) }
     LaunchedEffect(sampledHue, song?.id, artwork) {
 
@@ -222,12 +223,15 @@ fun WaveTheme(
     }
     val animatedHue by animateFloatAsState(targetValue = targetHue, animationSpec = tween(if (motionEnabled) 500 else 0), label = "song colour")
     val hue = ((animatedHue % 360f) + 360f) % 360f
-    val choice = AppearanceChoice(mode) { next ->
+    val choice = AppearanceChoice(mode, { next ->
         if (next in setOf("system", "light", "dark")) {
             mode = next
             preferences.edit().putString("appearance", next).apply()
         }
-    }
+    }, artworkColors, { enabled ->
+        artworkColors = enabled
+        preferences.edit().putBoolean("artworkColors", enabled).apply()
+    })
     CompositionLocalProvider(LocalAppearanceChoice provides choice, LocalMotionChoice provides motionChoice) {
         MaterialTheme(
             colorScheme = if (darkTheme) darkPalette(hue) else lightPalette(hue),

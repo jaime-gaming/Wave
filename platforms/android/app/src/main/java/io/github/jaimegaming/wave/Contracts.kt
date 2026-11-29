@@ -34,6 +34,16 @@ fun artistCredits(artist: String): List<String> {
     return parts.ifEmpty { listOf(original) }
 }
 
+fun groupArtistSongs(songs: List<Song>): Map<String, List<Song>> {
+    val groups = sortedMapOf<String, MutableList<Song>>(String.CASE_INSENSITIVE_ORDER)
+    songs.forEach { song ->
+        artistCredits(song.artist.ifBlank { "Unknown artist" }).forEach { name ->
+            groups.getOrPut(name) { mutableListOf() }.add(song)
+        }
+    }
+    return groups
+}
+
 data class LyricWord(val time: Double, val text: String, val end: Double? = null)
 data class LyricLine(val time: Double, val text: String, val words: List<LyricWord> = emptyList())
 

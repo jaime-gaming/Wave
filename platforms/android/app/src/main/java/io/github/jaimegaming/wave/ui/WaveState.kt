@@ -20,7 +20,7 @@ import io.github.jaimegaming.wave.Player
 import io.github.jaimegaming.wave.Playlist
 import io.github.jaimegaming.wave.Song
 import io.github.jaimegaming.wave.albumIdentity
-import io.github.jaimegaming.wave.artistCredits
+import io.github.jaimegaming.wave.groupArtistSongs
 import io.github.jaimegaming.wave.dailyMixes
 import io.github.jaimegaming.wave.listeningSummary
 import io.github.jaimegaming.wave.monthlyRecap
@@ -344,10 +344,7 @@ class WaveState(
         .groupBy { albumIdentity(it.artist, it.album) }
         .toSortedMap()
 
-    fun artists(): Map<String, List<Song>> = songs
-        .flatMap { song -> artistCredits(song.artist.ifBlank { "Unknown artist" }).map { name -> name to song } }
-        .groupBy({ it.first }, { it.second })
-        .toSortedMap(String.CASE_INSENSITIVE_ORDER)
+    fun artists(): Map<String, List<Song>> = groupArtistSongs(songs)
 
 
 
