@@ -1,3 +1,4 @@
+import { ArtistCredits } from './ArtistCredits';
 import { PlayerActionButton } from './PlayerActionButton';
 import { useIdleListening } from '../hooks/useIdleListening';
 import { IdleStage } from './IdleStage';
@@ -182,13 +183,11 @@ function PlayerDetails({
             <h3 title={current?.title}>{current?.title ?? t('Nothing playing')}</h3>
             {current ? (
               <div className="stage-metadata">
-                <button
-                  className="metadata-link"
-                  onClick={() => onArtist?.(current.artist)}
-                  aria-label={t('Open artist {artist}', { artist: current.artist })}
-                >
-                  {current.artist}
-                </button>
+                <ArtistCredits
+                  artist={current.artist}
+                  onArtist={onArtist}
+                  className="stage-artist"
+                />
                 <button
                   className="metadata-link stage-album"
                   onClick={() => onAlbum?.(current)}
@@ -423,6 +422,7 @@ export function PlayerBar(props: PlayerProps) {
     onOpen,
     returnFocusRef,
     onQueue,
+    onArtist,
     videoClip = false,
   } = props;
 
@@ -576,10 +576,13 @@ export function PlayerBar(props: PlayerProps) {
         inert={showing}
         aria-hidden={showing}
         onClick={(event) => {
-          if (!player.current || (event.target as HTMLElement).closest('button,input,a,select'))
+          if (
+            !player.current ||
+            (event.target as HTMLElement).closest('button,input,a,select,.artist-credits')
+          )
             return;
           const opener =
-            event.currentTarget.querySelector<HTMLButtonElement>('.compact-title-open');
+            event.currentTarget.querySelector<HTMLButtonElement>('.compact-title-button');
           if (opener) onOpen(opener);
         }}
       >
@@ -612,13 +615,15 @@ export function PlayerBar(props: PlayerProps) {
                 </AnimatePresence>
               )}
             </button>
-            <button
-              className="track-info compact-title-open"
-              aria-label={t('Open now playing')}
-              disabled={!player.current}
-              onClick={(event) => onOpen(event.currentTarget)}
-            >
-              <strong>{player.current?.title ?? t('Nothing playing')}</strong>
+            <div className="track-info compact-title-open">
+              <button
+                className="compact-title-button"
+                aria-label={t('Open now playing')}
+                disabled={!player.current}
+                onClick={(event) => onOpen(event.currentTarget)}
+              >
+                <strong>{player.current?.title ?? t('Nothing playing')}</strong>
+              </button>
               {}
               <span className="compact-subline">
                 <AnimatePresence mode="wait" initial={false}>
@@ -643,13 +648,17 @@ export function PlayerBar(props: PlayerProps) {
                       transition={animation.effects}
                     >
                       <span className="compact-artist">
-                        {player.current?.artist ?? t('Select a song')}
+                        {player.current ? (
+                          <ArtistCredits artist={player.current.artist} onArtist={onArtist} />
+                        ) : (
+                          t('Select a song')
+                        )}
                       </span>
                     </motion.span>
                   )}
                 </AnimatePresence>
               </span>
-            </button>
+            </div>
           </div>
           <div className="compact-transport">
             <button
@@ -871,6 +880,7 @@ export function PlayerBar(props: PlayerProps) {
                   playing={player.state.playing}
                   onSeek={player.seek}
                   onEditLyrics={() => props.onLyrics(player.current!)}
+                  onArtist={onArtist}
                 />
               )}
             </AnimatePresence>

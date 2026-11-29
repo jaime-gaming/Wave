@@ -108,8 +108,10 @@ export function ArtistHeader({
   onShuffle,
   photo,
   onEditPhoto,
+  onArtist,
 }: {
   artist: ArtistGroup;
+  onArtist?: (name: string) => void;
   photo?: string;
   onEditPhoto: () => void;
   onPlay: () => void;
@@ -175,7 +177,7 @@ export function ArtistHeader({
           </div>
           <div className="album-shelf">
             {artist.albums.map((album) => (
-              <AlbumCard key={album.id} album={album} onOpen={onAlbum} />
+              <AlbumCard key={album.id} album={album} onOpen={onAlbum} onArtist={onArtist} />
             ))}
           </div>
         </section>

@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { AudioLines, Disc3, Play, Users, Music2, ChevronDown } from './Glyphs';
 import { ArtistPortrait } from './Artists';
-import { artistCredits, type ArtistGroup } from '../domain/collections';
+import type { ArtistGroup } from '../domain/collections';
+import { ArtistCredits } from './ArtistCredits';
 import { Artwork } from './Artwork';
 import { EmptyState } from './EmptyState';
 import { useWaveMotion } from '../ui/motion';
@@ -454,12 +455,19 @@ export function RemixPage({
                       )}
                     </div>
                     <strong>{card.value}</strong>
-                    <small>{card.hint}</small>
+                    {(card.id !== 'song' || !mostPlayed) && <small>{card.hint}</small>}
                     <span className="remix-highlight-more">
                       {section === card.id ? t('Hide details') : t('View details')}
                       <ChevronDown size={16} />
                     </span>
                   </motion.button>
+                  {card.id === 'song' && mostPlayed && (
+                    <ArtistCredits
+                      artist={mostPlayed.track.artist}
+                      onArtist={onArtist}
+                      className="remix-highlight-artists"
+                    />
+                  )}
                   <AnimatePresence initial={false}>
                     {section === card.id && (
                       <motion.div
@@ -578,27 +586,35 @@ export function RemixPage({
                         {section === 'song' && (
                           <div className="remix-mini-list">
                             {recap.topTracks.slice(0, 5).map(({ track, plays }, index) => (
-                              <button
-                                type="button"
-                                key={track.id}
-                                onClick={() =>
-                                  onPlay(
-                                    recap.topTracks.map((item) => item.track),
-                                    track.id,
-                                  )
-                                }
-                              >
-                                <span>{index + 1}</span>
-                                <Artwork track={track} />
-                                <strong>
-                                  {track.title}
-                                  <small>{track.artist}</small>
-                                </strong>
-                                <small>
-                                  {plays} {t(plays === 1 ? 'play' : 'plays')}
-                                </small>
-                                <Play size={18} />
-                              </button>
+                              <div className="remix-mini-song" key={track.id}>
+                                <button
+                                  type="button"
+                                  className="remix-mini-song-play"
+                                  onClick={() =>
+                                    onPlay(
+                                      recap.topTracks.map((item) => item.track),
+                                      track.id,
+                                    )
+                                  }
+                                  aria-label={t('Play {title} by {artist}', {
+                                    title: track.title,
+                                    artist: track.artist,
+                                  })}
+                                >
+                                  <span>{index + 1}</span>
+                                  <Artwork track={track} />
+                                  <strong>{track.title}</strong>
+                                  <small>
+                                    {plays} {t(plays === 1 ? 'play' : 'plays')}
+                                  </small>
+                                  <Play size={18} />
+                                </button>
+                                <ArtistCredits
+                                  artist={track.artist}
+                                  onArtist={onArtist}
+                                  className="remix-mini-artists"
+                                />
+                              </div>
                             ))}
                           </div>
                         )}
@@ -708,13 +724,11 @@ export function RemixPage({
                               )}
                             </strong>
                           </button>
-                          <div className="remix-credits">
-                            {artistCredits(track.artist || 'Unknown artist').map((artist) => (
-                              <button key={artist} onClick={() => onArtist(artist)}>
-                                {artist} ↗
-                              </button>
-                            ))}
-                          </div>
+                          <ArtistCredits
+                            artist={track.artist || t('Unknown artist')}
+                            onArtist={onArtist}
+                            className="remix-credits"
+                          />
                         </div>
                         {entry && <span className="remix-count">{entry.plays}×</span>}
                       </motion.li>

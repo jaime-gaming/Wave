@@ -754,3 +754,20 @@ body,
   transform: translate3d(var(--music-presence-x, 0%), var(--music-presence-y, 0%), 0)
     scale(calc(0.85 + var(--music-presence, 0) * 0.28));
 }
+
+.queue-entry__artists {
+  position: absolute;
+  left: 86px;
+  bottom: 13px;
+  right: 85px;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .queue-entry__artists {
+    left: 73px;
+    right: 45px;
+  }
+}

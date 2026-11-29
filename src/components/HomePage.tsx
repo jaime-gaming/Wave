@@ -233,7 +233,7 @@ export const HomePage = memo(function HomePage({
           </div>
           <div className="album-shelf">
             {albums.slice(0, 6).map((album) => (
-              <AlbumCard key={album.id} album={album} onOpen={onAlbum} />
+              <AlbumCard key={album.id} album={album} onOpen={onAlbum} onArtist={onArtist} />
             ))}
           </div>
         </section>

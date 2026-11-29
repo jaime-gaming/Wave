@@ -12674,3 +12674,118 @@ select option {
 .remix-credits button:focus-visible {
   color: var(--accent, #7aa2f7);
 }
+
+/* Artist names are independent controls; punctuation remains ordinary text. */
+.artist-credits {
+  color: var(--muted);
+  min-width: 0;
+}
+.artist-credit {
+  display: inline;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  vertical-align: baseline;
+}
+.artist-credit:hover {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.artist-credit:focus-visible {
+  outline-offset: 2px;
+}
+.remix-credits {
+  display: block;
+}
+.album-card-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+}
+.album-card > .artist-credits {
+  display: block;
+  margin: 4px 4px 0;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compact-title-button {
+  padding: 0;
+  min-width: 0;
+  max-width: 100%;
+  text-align: left;
+}
+.compact-title-button strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.remix-mini-song {
+  position: relative;
+  min-width: 0;
+}
+.remix-mini-song-play {
+  display: grid;
+  grid-template-columns: 16px 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 0 28px;
+  text-align: left;
+}
+.remix-mini-song-play .artwork {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.remix-mini-song-play > small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.remix-mini-artists {
+  position: absolute;
+  left: 60px;
+  bottom: 9px;
+  right: 25px;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remix-feature {
+  position: relative;
+}
+.remix-highlight-artists {
+  display: block;
+  padding: 0 20px 16px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.picker-row {
+  position: relative;
+  display: block;
+  padding: 0;
+}
+.picker-row-select {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  cursor: pointer;
+}
+.picker-row-artists {
+  position: absolute;
+  left: 100px;
+  right: 12px;
+  bottom: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+}

@@ -1,3 +1,4 @@
+import { ArtistCredits } from './ArtistCredits';
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Reorder, useDragControls } from 'motion/react';
 import { ListMusic, Plus, AudioLines, Pause } from './Glyphs';
@@ -17,6 +18,7 @@ function QueueRow({
   onMove,
   onDragPosition,
   onDragEnd,
+  onArtist,
 }: {
   track: Track;
   index: number;
@@ -24,6 +26,7 @@ function QueueRow({
   onMove: (direction: -1 | 1) => void;
   onDragPosition: (clientY: number) => void;
   onDragEnd: () => void;
+  onArtist?: (name: string) => void;
 }) {
   const controls = useDragControls(),
     dragged = useRef(false),
@@ -94,10 +97,11 @@ function QueueRow({
             {track.title}
             {offlineTrack && <span className="offline-track-pill">{t('Offline')}</span>}
           </strong>
-          <span>{track.artist}</span>
+          <span aria-hidden="true">&nbsp;</span>
         </span>
         <span className="queue-entry__time">{formatTime(track.duration)}</span>
       </button>
+      <ArtistCredits artist={track.artist} onArtist={onArtist} className="queue-entry__artists" />
       <button
         className="icon-button queue-entry__remove"
         onClick={() => player.dispatch({ type: 'remove', id: track.id })}
@@ -112,7 +116,9 @@ export function QueuePanel({
   player,
   tracks,
   onAdd,
+  onArtist,
 }: {
+  onArtist?: (name: string) => void;
   player: ReturnType<typeof usePlayer>;
   tracks: Track[];
   onAdd: () => void;
@@ -199,6 +205,7 @@ export function QueuePanel({
             <QueueRow
               key={track.id}
               track={track}
+              onArtist={onArtist}
               index={index}
               player={player}
               onDragPosition={onDragPosition}

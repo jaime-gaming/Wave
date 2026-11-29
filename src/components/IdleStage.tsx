@@ -1,3 +1,4 @@
+import { ArtistCredits } from './ArtistCredits';
 import { AnimatePresence, motion } from 'motion/react';
 import { MixVisual } from './MixVisual';
 import { MixCueLabel, MixCueVisual } from './MixCueVisual';
@@ -23,6 +24,7 @@ export interface IdleStageProps {
   playing: boolean;
   onSeek: (seconds: number) => void;
   onEditLyrics: () => void;
+  onArtist?: (name: string) => void;
 }
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
@@ -41,6 +43,7 @@ export function IdleStage({
   playing,
   onSeek,
   onEditLyrics,
+  onArtist,
 }: IdleStageProps) {
   const t = useT();
   const hasLyrics = !!track.lyrics?.lines.length;
@@ -78,7 +81,9 @@ export function IdleStage({
         <div className="immersive-credit idle-credit">
           <p className="idle-eyebrow">{label}</p>
           <h2>{track.title}</h2>
-          <p className="idle-artist">{track.artist}</p>
+          <p className="idle-artist">
+            <ArtistCredits artist={track.artist} onArtist={onArtist} />
+          </p>
           {!!track.album && <p className="idle-album">{track.album}</p>}
 
           <AnimatePresence initial={false}>
