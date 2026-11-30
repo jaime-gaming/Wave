@@ -39,9 +39,9 @@ test('help pages stay available offline without replacing the app shell', async 
   await context.setOffline(true);
   await page.goto(`${base}/docs`);
   await expect(page).toHaveURL(/\/docs\/$/);
-  await expect(page.getByRole('heading', { name: 'Make yourself at home.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documentation' })).toBeVisible();
   await page.goto(`${base}/docs/es`);
-  await expect(page.getByRole('heading', { name: 'Como en casa.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documentación' })).toBeVisible();
   await page.goto(`${base}/docs/privacy`);
   await expect(page.getByRole('heading', { name: 'Privacy & rights' })).toBeVisible();
   await page.goto(`${base}/docs/guia`);
@@ -65,7 +65,7 @@ test('settings and About provide documentation without separate guide or privacy
   await page.getByRole('button', { name: /About/ }).click();
   await expect(page.getByRole('link', { name: 'Documentation' })).toHaveCount(2);
   await page.locator('.settings-documentation').click();
-  await expect(page.getByRole('heading', { name: 'Make yourself at home.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documentation' })).toBeVisible();
 });
 
 test('documentation offers English first, Spanish, and clean addresses', async ({ page }) => {
@@ -79,8 +79,8 @@ test('documentation offers English first, Spanish, and clean addresses', async (
   await expect(page.locator('main')).toBeFocused();
   await page.getByRole('link', { name: 'Español' }).click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-  await expect(page.getByRole('heading', { name: 'Como en casa.' })).toBeVisible();
-  await page.getByRole('link', { name: /La guía de Wave/ }).click();
+  await expect(page.getByRole('heading', { name: 'Documentación' })).toBeVisible();
+  await page.locator('.docs-guide').click();
   await expect(page).toHaveURL(/\/docs\/guia\/$/);
   await expect(page.getByRole('heading', { name: 'Guía de Wave' })).toBeVisible();
   await page.goto('/docs/privacy');
@@ -93,4 +93,24 @@ test('documentation offers English first, Spanish, and clean addresses', async (
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       .toBe(true);
   }
+});
+
+test('guide topics lead directly to their sections and follow the selected theme', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('wave-theme', 'dark'));
+  await page.goto('/docs/');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const topics = page.getByRole('navigation', { name: 'In the guide' });
+  await expect(topics.getByRole('link')).toHaveCount(7);
+  await topics.getByRole('link', { name: /Keep and restore your music/ }).click();
+  await expect(page).toHaveURL(/\/docs\/guide\/#copies$/);
+  await expect(page.locator('#copies')).toBeInViewport();
+  await page.goto('/docs/es/');
+  const spanishTopics = page.getByRole('navigation', { name: 'En la guía' });
+  await spanishTopics.getByRole('link', { name: /Guardar y recuperar tu música/ }).click();
+  await expect(page).toHaveURL(/\/docs\/guia\/#copias$/);
+  await expect(page.locator('#copias')).toBeInViewport();
+  await page.getByRole('link', { name: 'Documentación', exact: true }).click();
+  await expect(page).toHaveURL(/\/docs\/es\/$/);
 });
