@@ -30,6 +30,35 @@ function installDocsRoutes(server: ViteDevServer | PreviewServer) {
   });
 }
 
+function installApi(server: ViteDevServer | PreviewServer) {
+  server.middlewares.use('/api', async (req, res) => {
+    let body = '';
+    for await (const chunk of req) {
+      body += String(chunk);
+      if (body.length > 16_384) {
+        res.statusCode = 413;
+        res.end();
+        return;
+      }
+    }
+    const host = req.headers.host ?? 'localhost';
+    const origin = req.headers.origin ?? '';
+
+    const protocol = origin.startsWith('https:') ? 'https' : 'http';
+    const apiPath = `/api${req.url ?? ''}`;
+    const request = new Request(`${protocol}://${host}${apiPath}`, {
+      method: req.method,
+      headers: { origin, 'content-type': String(req.headers['content-type'] ?? '') },
+      ...(req.method === 'POST' ? { body } : {}),
+    });
+    const response = await playlistWorker.fetch(request, {
+      ASSETS: { fetch: async () => new Response(null, { status: 404 }) },
+    });
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.end(await response.text());
+  });
+}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -70,35 +99,11 @@ export default defineConfig({
       name: 'wave-local-playlist-api',
       configurePreviewServer(server) {
         installDocsRoutes(server);
+        installApi(server);
       },
       configureServer(server) {
         installDocsRoutes(server);
-        server.middlewares.use('/api', async (req, res) => {
-          let body = '';
-          for await (const chunk of req) {
-            body += String(chunk);
-            if (body.length > 16_384) {
-              res.statusCode = 413;
-              res.end();
-              return;
-            }
-          }
-          const host = req.headers.host ?? 'localhost';
-          const origin = req.headers.origin ?? '';
-
-          const protocol = origin.startsWith('https:') ? 'https' : 'http';
-          const apiPath = `/api${req.url ?? ''}`;
-          const request = new Request(`${protocol}://${host}${apiPath}`, {
-            method: req.method,
-            headers: { origin, 'content-type': String(req.headers['content-type'] ?? '') },
-            ...(req.method === 'POST' ? { body } : {}),
-          });
-          const response = await playlistWorker.fetch(request, {
-            ASSETS: { fetch: async () => new Response(null, { status: 404 }) },
-          });
-          res.writeHead(response.status, Object.fromEntries(response.headers));
-          res.end(await response.text());
-        });
+        installApi(server);
       },
     },
   ],

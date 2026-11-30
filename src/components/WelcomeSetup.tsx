@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useI18n } from '../i18n';
 import { useWaveMotion } from '../ui/motion';
+import { ANDROID_APP_URL } from '../ui/androidApp';
+import { ArrowUpRight } from './Glyphs';
 import { MaterialSwitch } from './MaterialSwitch';
 import { WaveSelect } from './WaveSelect';
 import { WaveWordmark } from './WaveWordmark';
@@ -10,25 +12,14 @@ import type { Track } from '../domain/types';
 
 type Theme = 'dark' | 'light' | 'system';
 type Progress = { done: number; total: number; added?: number; fileName?: string } | null;
+
 export function WelcomeSetup({
   animations,
   onAnimations,
   largeText,
   onLargeText,
-  artworkColors = true,
-  onArtworkColors,
   theme,
   onTheme,
-  name,
-  onName,
-  automaticLyrics,
-  onAutomaticLyrics,
-  wordSources,
-  onWordSources,
-  volumeFix,
-  onVolumeFix,
-  mixEnabled,
-  onMixEnabled,
   progress,
   tracks = [],
   error,
@@ -42,20 +33,8 @@ export function WelcomeSetup({
   onAnimations: (value: boolean) => void;
   largeText: boolean;
   onLargeText: (value: boolean) => void;
-  artworkColors?: boolean;
-  onArtworkColors?: (value: boolean) => void;
   theme: Theme;
   onTheme: (value: Theme) => void;
-  name: string;
-  onName: (value: string) => void;
-  automaticLyrics: boolean;
-  onAutomaticLyrics: (value: boolean) => void;
-  wordSources: boolean;
-  onWordSources: (value: boolean) => void;
-  volumeFix: boolean;
-  onVolumeFix: (value: boolean) => void;
-  mixEnabled: boolean;
-  onMixEnabled: (value: boolean) => void;
   progress: Progress;
   tracks?: Track[];
   error: string;
@@ -72,7 +51,6 @@ export function WelcomeSetup({
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [furthest, setFurthest] = useState(0);
-  const [previewExpanded, setPreviewExpanded] = useState(false);
   const focusHeading = useCallback((node: HTMLHeadingElement | null) => {
     if (node) node.focus({ preventScroll: true });
   }, []);
@@ -98,15 +76,7 @@ export function WelcomeSetup({
     setStep(next);
     setFurthest((current) => Math.max(current, next));
   };
-  const titles = [
-    'Welcome to Wave',
-    'Your library',
-    'Make it yours',
-    'Your sound',
-    'Find lyrics',
-    'Review choices',
-    'Ready to listen',
-  ];
+  const titles = ['Welcome to Wave', 'Your library', 'Make it yours', 'Wave on your devices'];
   const loading = !!progress;
   const hasMusic = tracks.length > 0;
   return (
@@ -115,25 +85,6 @@ export function WelcomeSetup({
       className="welcome-screen"
       aria-labelledby="welcome-title"
       onCancel={(event) => event.preventDefault()}
-      onKeyDown={(event) => {
-        if (
-          event.key !== 'Enter' ||
-          event.repeat ||
-          event.nativeEvent.isComposing ||
-          event.keyCode === 229 ||
-          loading
-        )
-          return;
-        const target = event.target;
-        if (
-          target instanceof Element &&
-          target.closest('button, select, textarea, a, [role="switch"]')
-        )
-          return;
-        event.preventDefault();
-        if (step < titles.length - 1) go(step + 1);
-        else onFinish();
-      }}
     >
       <motion.section
         className="welcome-setup"
@@ -171,7 +122,9 @@ export function WelcomeSetup({
                 exit={{ opacity: 0 }}
                 transition={animation.effects}
               >
-                <h2 id="welcome-title">{t('Bringing your music in')}</h2>
+                <h2 id="welcome-title" tabIndex={-1} ref={focusHeading}>
+                  {t('Bringing your music in')}
+                </h2>
                 <p>{t('This can take a little while. Your original files stay where they are.')}</p>
                 <div className="welcome-import-card">
                   <div className="welcome-import-symbol" aria-hidden="true">
@@ -237,45 +190,11 @@ export function WelcomeSetup({
                   ))}
                 </div>
                 <h2 id="welcome-title" tabIndex={-1} ref={focusHeading}>
-                  {step === 6 && name.trim()
-                    ? t('Ready to listen, {name}', { name: name.trim() })
-                    : t(titles[step])}
+                  {t(titles[step])}
                 </h2>
                 {step === 0 && (
                   <>
                     <p>{t('Your music, your space. Let’s set it up together.')}</p>
-                    <p className="welcome-hint">
-                      {t(
-                        'Your local music stays on this device unless you choose to share it. You can change these choices later.',
-                      )}
-                    </p>
-                    <a
-                      className="welcome-privacy-link"
-                      href={`${import.meta.env.BASE_URL}privacy.html`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {t('Privacy & rights')}
-                    </a>
-                  </>
-                )}
-                {step === 2 && (
-                  <>
-                    <label className="welcome-name">
-                      <span>{t('Your name')}</span>
-                      <input
-                        aria-label={t('Your name')}
-                        aria-describedby="welcome-name-optional"
-                        value={name}
-                        maxLength={40}
-                        autoComplete="off"
-                        onChange={(event) => onName(event.target.value)}
-                        placeholder={t('Your name')}
-                      />
-                      <small id="welcome-name-optional">
-                        {t('Optional. Your name stays on this device and you can change it later.')}
-                      </small>
-                    </label>
                     <div className="welcome-options">
                       <div className="welcome-row">
                         <span>{t('Language')}</span>
@@ -290,6 +209,47 @@ export function WelcomeSetup({
                           ]}
                         />
                       </div>
+                    </div>
+                    <p className="welcome-hint">
+                      {t(
+                        'Your local music stays on this device unless you choose to share it. You can change these choices later.',
+                      )}
+                    </p>
+                    <a
+                      className="welcome-privacy-link"
+                      href={`${import.meta.env.BASE_URL}docs/privacy/`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t('Privacy & rights')}
+                    </a>
+                  </>
+                )}
+                {step === 1 && (
+                  <>
+                    <p>
+                      {t('Wave does not come with songs. Add your own music or listen on YouTube.')}
+                    </p>
+                    <div className="welcome-library-notes">
+                      <div>
+                        <strong>{t('From this device')}</strong>
+                        <span>{t('Your files stay on this device.')}</span>
+                      </div>
+                      <div>
+                        <strong>YouTube</strong>
+                        <span>
+                          {t('Search or paste a public YouTube link. Audio stays on YouTube.')}
+                        </span>
+                      </div>
+                    </div>
+                    {message && <p role="status">{t(message)}</p>}
+                    {error && <p role="alert">{t(error)}</p>}
+                  </>
+                )}
+                {step === 2 && (
+                  <>
+                    <p>{t('Choose how Wave looks. You can change this later in Settings.')}</p>
+                    <div className="welcome-options">
                       <div className="welcome-row">
                         <span>{t('Theme')}</span>
                         <WaveSelect
@@ -302,14 +262,6 @@ export function WelcomeSetup({
                               value === 'system' ? 'System' : value === 'dark' ? 'Dark' : 'Light',
                             ),
                           }))}
-                        />
-                      </div>
-                      <div className="welcome-row">
-                        <span>{t('Colors from album artwork')}</span>
-                        <MaterialSwitch
-                          label={t('Colors from album artwork')}
-                          checked={artworkColors}
-                          onChange={(value) => onArtworkColors?.(value)}
                         />
                       </div>
                       <div className="welcome-row">
@@ -333,134 +285,38 @@ export function WelcomeSetup({
                 )}
                 {step === 3 && (
                   <>
-                    <div className="welcome-options">
-                      <div className="welcome-row">
+                    <p>{t('Keep listening in your browser, or download an available app.')}</p>
+                    <div className="welcome-apps">
+                      <a href={ANDROID_APP_URL} target="_blank" rel="noopener noreferrer">
                         <span>
-                          {t('Mix')}
-                          <small>{t('Blend songs smoothly during playback.')}</small>
+                          <strong>{t('Wave for Android')}</strong>
+                          <small>{t('Download for Android')}</small>
                         </span>
-                        <MaterialSwitch
-                          label={t('Mix')}
-                          checked={mixEnabled}
-                          onChange={onMixEnabled}
-                        />
-                      </div>
-                      <div className="welcome-row">
+                        <ArrowUpRight size={19} />
+                      </a>
+                      <a href="/api/download/windows" target="_blank" rel="noopener noreferrer">
                         <span>
-                          {t('Fix volume')}
-                          <small>{t('Balance loudness without changing your files.')}</small>
+                          <strong>{t('Wave for Windows')}</strong>
+                          <small>{t('Download for Windows')}</small>
                         </span>
-                        <MaterialSwitch
-                          label={t('Fix volume')}
-                          checked={volumeFix}
-                          onChange={onVolumeFix}
-                        />
-                      </div>
+                        <ArrowUpRight size={19} />
+                      </a>
                     </div>
-                  </>
-                )}
-                {step === 4 && (
-                  <>
-                    <p>{t('Lyrics searches are optional. Your audio stays on this device.')}</p>
-                    <div className="welcome-options welcome-privacy-options">
-                      <div className="welcome-row">
-                        <span>
-                          {t('Find lyrics automatically')}
-                          <small>
-                            {t(
-                              'Song titles and artists are sent to a lyrics service. Your audio stays here.',
-                            )}
-                          </small>
-                        </span>
-                        <MaterialSwitch
-                          label={t('Find lyrics automatically')}
-                          checked={automaticLyrics}
-                          onChange={onAutomaticLyrics}
-                        />
-                      </div>
-                      <div className="welcome-row">
-                        <span>
-                          {t('Try more lyrics sources')}
-                          <small>
-                            {t(
-                              'Also search other services for lyrics that follow each word. Song titles and artists are shared with them.',
-                            )}
-                          </small>
-                        </span>
-                        <MaterialSwitch
-                          label={t('Try more lyrics sources')}
-                          checked={wordSources}
-                          onChange={onWordSources}
-                        />
-                      </div>
-                    </div>
-                  </>
-                )}
-                {step === 1 && (
-                  <>
-                    <p>
-                      {t('Wave does not come with songs. Add your own music or listen on YouTube.')}
-                    </p>
-                    <div className="welcome-library-notes">
-                      <div>
-                        <strong>{t('From this device')}</strong>
-                        <span>{t('Your files stay on this device.')}</span>
-                      </div>
-                      <div>
-                        <strong>YouTube</strong>
-                        <span>
-                          {t('Search or paste a public YouTube link. Audio stays on YouTube.')}
-                        </span>
-                      </div>
-                    </div>
-                  </>
-                )}
-                {step === 5 && (
-                  <>
-                    <p>{t('Check your choices before you start. You can change them later.')}</p>
-                    <div className="welcome-summary" aria-label={t('Your choices')}>
-                      <span>
-                        {t('Theme')}:{' '}
-                        {t(theme === 'light' ? 'Light' : theme === 'dark' ? 'Dark' : 'System')}
-                      </span>
-                      <span>
-                        {t('Colors from album artwork')}: {t(artworkColors ? 'On' : 'Off')}
-                      </span>
-                      <span>
-                        {t('Larger text')}: {t(largeText ? 'On' : 'Off')}
-                      </span>
-                      <span>
-                        {t('Animations')}: {t(animations ? 'On' : 'Off')}
-                      </span>
-                      <span>
-                        {t('Mix')}: {t(mixEnabled ? 'On' : 'Off')}
-                      </span>
-                      <span>
-                        {t('Fix volume')}: {t(volumeFix ? 'On' : 'Off')}
-                      </span>
-                      <span>
-                        {t('Find lyrics automatically')}: {t(automaticLyrics ? 'On' : 'Off')}
-                      </span>
-                      <span>
-                        {t('Try more lyrics sources')}: {t(wordSources ? 'On' : 'Off')}
-                      </span>
-                    </div>
-                  </>
-                )}
-                {step === 6 && (
-                  <>
-                    <p>
+                    <p className="welcome-app-note">
                       {t(
-                        hasMusic
-                          ? 'Finished adding music. You can add more or start listening.'
-                          : 'Add your music now, or take a look around first.',
+                        'The Windows download may be older and unsigned, and Windows may show a security warning.',
                       )}
                     </p>
-                    <p className="welcome-summary-note">
-                      {t('You can change these choices anytime in Settings.')}
+                    <p className="welcome-app-note">
+                      {t(
+                        'Each app keeps its own library. Device linking currently uses the web player.',
+                      )}
                     </p>
-                    {message && <p role="status">{t(message)}</p>}
-                    {error && <p role="alert">{t(error)}</p>}
+                    <p className="welcome-app-note">
+                      {t(
+                        'The iPhone and iPad app is not ready to download yet. In Safari, you can add the web player to your Home Screen.',
+                      )}
+                    </p>
                   </>
                 )}
               </motion.div>
@@ -482,17 +338,7 @@ export function WelcomeSetup({
                   {t(hasMusic ? 'Add more music' : 'Add my music')}
                 </button>
               )}
-              {hasMusic && step > 1 && (
-                <button
-                  className="text-button welcome-preview-action"
-                  type="button"
-                  aria-pressed={previewExpanded}
-                  onClick={() => setPreviewExpanded((value) => !value)}
-                >
-                  {t(previewExpanded ? 'Show compact player' : 'Show expanded player')}
-                </button>
-              )}
-              {hasMusic && onPreviewPlay && step > 1 && (
+              {step === 1 && hasMusic && onPreviewPlay && (
                 <button
                   className="tonal-button welcome-preview-action"
                   type="button"
@@ -501,7 +347,7 @@ export function WelcomeSetup({
                   {t(previewPlaying ? 'Pause preview' : 'Play preview')}
                 </button>
               )}
-              {step < titles.length - 1 ? (
+              {step < titles.length - 1 && (
                 <button
                   className="filled-button welcome-next"
                   type="button"
@@ -509,17 +355,13 @@ export function WelcomeSetup({
                 >
                   {t(step === 0 ? 'Get started' : 'Continue')}
                 </button>
-              ) : (
-                <button
-                  className={`${hasMusic ? 'tonal-button' : 'filled-button'} welcome-add`}
-                  type="button"
-                  onClick={onAdd}
-                >
-                  {t(hasMusic ? 'Add more music' : 'Add my music')}
-                </button>
               )}
               <button
-                className={`${hasMusic && step === titles.length - 1 ? 'filled-button welcome-next' : 'text-button welcome-skip'}`}
+                className={
+                  step === titles.length - 1
+                    ? 'filled-button welcome-next'
+                    : 'text-button welcome-skip'
+                }
                 type="button"
                 onClick={onFinish}
               >
@@ -546,21 +388,21 @@ export function WelcomeSetup({
               <path d="M0 90 C65 90 65 30 130 30 S195 150 260 150 S325 45 390 45 S465 130 530 95 S580 65 600 65" />
             </svg>
             <WelcomePreview
-              step={[0, 4, 1, 2, 3, 5, 6][step]}
-              name={name}
+              step={[0, 4, 1, 6][step]}
+              name=""
               theme={theme}
               largeText={largeText}
-              volumeFix={volumeFix}
-              mixEnabled={mixEnabled}
-              automaticLyrics={automaticLyrics}
-              wordSources={wordSources}
+              volumeFix={false}
+              automaticLyrics={false}
+              wordSources={false}
               tracks={tracks}
-              expanded={previewExpanded}
             />
           </div>
           <div className="welcome-stage-caption">
             <span>{t('A little preview')}</span>
-            <span>{String(step + 1).padStart(2, '0')} / 07</span>
+            <span>
+              {String(step + 1).padStart(2, '0')} / {String(titles.length).padStart(2, '0')}
+            </span>
           </div>
         </aside>
       </motion.section>

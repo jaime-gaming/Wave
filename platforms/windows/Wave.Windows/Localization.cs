@@ -1180,6 +1180,10 @@ public static partial class Localization {
             ["Help and user guide"] = "Ayuda y guía de uso",
             ["Documentation"] = "Documentación",
             ["Leave without saving your changes?"] = "¿Salir sin guardar los cambios?",
+            ["Choose how Wave looks. You can change this later in Settings."] = "Elige cómo se ve Wave. Puedes cambiarlo más tarde en Ajustes.",
+            ["Keep listening in your browser, or download an available app."] = "Sigue escuchando en el navegador o descarga una aplicación disponible.",
+            ["Download for Android"] = "Descargar para Android",
+            ["The Windows download may be older and unsigned, and Windows may show a security warning."] = "La descarga para Windows puede ser anterior y no estar firmada; Windows puede mostrar un aviso de seguridad.",
         };
 
     public static string Choice { get; private set; } = "system";

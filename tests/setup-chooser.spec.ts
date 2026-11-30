@@ -8,51 +8,70 @@ for (const size of [
   { width: 768, height: 1024 },
   { width: 1440, height: 900 },
 ]) {
-  test(`setup fits ${size.width} by ${size.height} and previews lyrics choices`, async ({
+  test(`setup fits ${size.width} by ${size.height} and keeps downloads optional`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Welcome to Wave' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible();
     await page.getByRole('button', { name: 'Get started' }).click();
-    for (const heading of ['Your library', 'Make it yours', 'Your sound']) {
+    for (const heading of ['Your library', 'Make it yours']) {
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
       await page.getByRole('button', { name: 'Continue' }).click();
     }
-    await expect(page.getByRole('heading', { name: 'Find lyrics' })).toBeVisible();
-    await page.getByRole('switch', { name: 'Try more lyrics sources' }).click();
-    await expect(page.locator('.welcome-preview-lyrics')).toHaveClass(/is-expanded/);
-    const titleBox = await page.getByRole('heading', { name: 'Find lyrics' }).boundingBox();
-    expect(titleBox!.x).toBeGreaterThanOrEqual(0);
-    expect(titleBox!.x + titleBox!.width).toBeLessThanOrEqual(size.width + 1);
-    expect(await page.locator('.welcome-setup').evaluate((element) => element.scrollLeft)).toBe(0);
-    await expect(page.locator('.welcome-screen')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Wave on your devices' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Wave for Android/ })).toHaveAttribute(
+      'href',
+      '/api/download/android',
+    );
+    await expect(page.getByRole('link', { name: /Wave for Windows/ })).toHaveAttribute(
+      'href',
+      '/api/download/windows',
+    );
+    await expect(page.getByText(/iPhone and iPad app is not ready/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Explore Wave' })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       size.width,
     );
-    const dimensions = await page
-      .locator('.welcome-screen')
-      .evaluate((element) => ({ width: element.clientWidth, scroll: element.scrollWidth }));
-    expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.width + 1);
+    expect(
+      await page.locator('.welcome-screen').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
   });
 }
 
-test('setup previews imported songs and promotes the finish action', async ({ page }) => {
+test('setup imports music and lets the listener play it immediately', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Add my music' }).click();
-  await page.getByLabel('Choose music files').setInputFiles({
-    name: 'Signal.wav',
-    mimeType: 'audio/wav',
-    buffer: wav('Signal', 5),
-  });
+  await page
+    .getByLabel('Choose music files')
+    .setInputFiles({ name: 'Signal.wav', mimeType: 'audio/wav', buffer: wav('Signal', 5) });
   await expect(page.getByRole('button', { name: 'Add more music' })).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Show expanded player' }).click();
-  await expect(page.locator('.welcome-preview-player')).toHaveClass(/is-expanded/);
   await page.getByRole('button', { name: 'Play preview' }).click();
   await expect(page.getByRole('button', { name: 'Pause preview' })).toBeVisible();
   await expect(page.locator('.welcome-preview')).toContainText('Signal');
+  await page.getByRole('button', { name: 'Explore Wave' }).click();
+  await expect(page.getByRole('dialog', { name: 'Your library' })).toHaveCount(0);
+});
+
+test('downloading an app leaves the web setup open', async ({ page, context }) => {
+  await context.route('**/api/download/android', (route) =>
+    route.fulfill({ status: 200, contentType: 'text/html', body: 'Download' }),
+  );
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Wave on your devices' })).toBeVisible();
+  const popupEvent = page.waitForEvent('popup');
+  await page.getByRole('link', { name: /Wave for Android/ }).click();
+  const popup = await popupEvent;
+  await expect(page.getByRole('heading', { name: 'Wave on your devices' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('wave-welcome-done'))).toBeNull();
+  await popup.close();
+  await page.getByRole('button', { name: 'Explore Wave' }).click();
+  await expect(page.getByRole('main')).toBeVisible();
 });
 
 test('attached add menus open, close on scroll and give access to the original choices', async ({
@@ -125,32 +144,16 @@ test('Wave menus open from their trigger and keep keyboard selection', async ({ 
   await expect(theme).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('welcome animations respect reduced motion and setup remains navigable', async ({ page }) => {
+test('welcome respects reduced motion and keeps remaining choices reachable', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Welcome to Wave' })).toBeVisible();
   await expect(page.locator('.welcome-visual')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('.welcome-wave path').first()).toHaveCSS('animation-name', 'none');
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByLabel('Theme')).toBeVisible();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('switch', { name: 'Find lyrics automatically' })).toHaveAttribute(
-    'aria-checked',
-    'false',
-  );
-});
-
-test('all welcome steps remain reachable on a short narrow screen', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 480 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Get started' }).click();
-  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('button', { name: 'Add my music' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Explore Wave' })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await expect(page.getByRole('switch', { name: 'Find lyrics automatically' })).toHaveCount(0);
 });
 
 test('chapters revisit completed choices without skipping ahead', async ({ page }) => {
@@ -175,53 +178,27 @@ for (const size of [
   { width: 667, height: 375 },
   { width: 1440, height: 900 },
 ]) {
-  test(`the full personal setup is usable in Spanish at ${size.width} × ${size.height}`, async ({
+  test(`the short setup is usable in Spanish at ${size.width} × ${size.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(size);
     await page.addInitScript(() => localStorage.setItem('wave-language', 'es'));
     await page.goto('/');
-    const dialog = page.getByRole('dialog');
-    const privacy = page.getByRole('link', { name: 'Privacidad y derechos' });
-    await expect(privacy).toHaveAttribute('href', /privacy\.html$/);
-    await expect(privacy).toHaveAttribute('target', '_blank');
+    await expect(page.getByRole('link', { name: 'Privacidad y derechos' })).toHaveAttribute(
+      'href',
+      /docs\/privacy\/$/,
+    );
     await page.getByRole('button', { name: 'Empezar' }).click();
+    await expect(page.getByRole('heading', { name: 'Tu biblioteca' })).toBeVisible();
     await page.getByRole('button', { name: 'Continuar' }).click();
-    await page.getByRole('textbox', { name: 'Tu nombre' }).fill('Mar');
     await page.getByRole('switch', { name: 'Texto más grande' }).click();
-    const colorSwitch = page.getByRole('switch', { name: 'Colores de la portada del álbum' });
-    const colorLabel = colorSwitch.locator('xpath=../span');
-    const labelBox = (await colorLabel.boundingBox())!;
-    const switchBox = (await colorSwitch.boundingBox())!;
-    expect(labelBox.x + labelBox.width).toBeLessThanOrEqual(switchBox.x + 1);
-    expect(
-      Math.abs(labelBox.y + labelBox.height / 2 - (switchBox.y + switchBox.height / 2)),
-    ).toBeLessThan(3);
-    if (process.env.WAVE_CAPTURE_SETUP && [390, 1440].includes(size.width)) {
-      await page.mouse.move(0, 0);
-      await page.screenshot({
-        path: `docs/media/setup-${size.width === 390 ? 'mobile' : 'desktop'}.png`,
-      });
-    }
-    for (let step = 3; step <= 6; step++) {
-      const next = page.getByRole('button', { name: 'Continuar', exact: true });
-      await next.scrollIntoViewIfNeeded();
-      await expect(next).toBeInViewport();
-      const box = (await next.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(size.width + 1);
-      expect(await dialog.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
-      await next.click();
-      if (step === 4) {
-        await expect(
-          page.getByRole('switch', { name: 'Buscar letras automáticamente' }),
-        ).toHaveAttribute('aria-checked', 'false');
-      }
-    }
-    await expect(
-      page.getByRole('heading', { name: 'Todo listo para escuchar, Mar' }),
-    ).toBeVisible();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    await expect(page.getByRole('link', { name: /Wave para Android/ })).toBeVisible();
+    await expect(page.getByText(/cada aplicación mantiene su propia biblioteca/i)).toBeVisible();
     await page.getByRole('button', { name: 'Explorar Wave' }).scrollIntoViewIfNeeded();
     await expect(page.getByRole('button', { name: 'Explorar Wave' })).toBeInViewport();
+    expect(
+      await page.locator('.welcome-screen').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+    ).toBe(true);
   });
 }

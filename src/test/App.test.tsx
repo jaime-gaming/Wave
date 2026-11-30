@@ -62,11 +62,6 @@ describe('application', () => {
     render(<App />);
     await screen.findByRole('dialog', { name: 'Welcome to Wave' }, { timeout: 4000 });
     await user.click(screen.getByRole('button', { name: 'Get started' }));
-    await user.click(await screen.findByRole('button', { name: 'Continue' }));
-    await user.type(await screen.findByRole('textbox', { name: 'Your name' }), 'Alex');
-    for (let step = 0; step < 4; step++) {
-      await user.click(await screen.findByRole('button', { name: 'Continue' }));
-    }
     await user.click(await screen.findByRole('button', { name: 'Add my music' }));
     await user.click(await screen.findByRole('button', { name: /from this device/i }));
     const input = screen.getByLabelText('Choose music files', { selector: 'input' });
@@ -82,13 +77,12 @@ describe('application', () => {
       'tonal-button',
     );
     const explore = screen.getByRole('button', { name: 'Explore Wave' });
-    expect(explore).toHaveClass('filled-button');
+    expect(explore).toHaveClass('text-button');
     await user.click(explore);
     expect(await screen.findByRole('main')).toBeInTheDocument();
-    expect(localStorage.getItem('wave-listener-name')).toBe('Alex');
     expect(localStorage.getItem('wave-welcome-done')).toBe('true');
     await user.click(screen.getByRole('button', { name: 'Remix' }));
-    expect(await screen.findByText('Your Remix, Alex')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Remix' })).toBeInTheDocument();
   });
   it('shows an honest empty collection without sample songs', async () => {
     vi.mocked(getTracks).mockResolvedValue([]);

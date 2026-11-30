@@ -12821,3 +12821,39 @@ select option {
 .remix-compare {
   overflow-wrap: anywhere;
 }
+
+/* Keep the first choices useful now; downloads never interrupt the web setup. */
+.welcome-apps {
+  display: grid;
+  gap: 8px;
+  margin-top: 24px;
+}
+.welcome-apps a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--container);
+  color: var(--text);
+  text-decoration: none;
+}
+.welcome-apps a:hover {
+  background: var(--container-high);
+}
+.welcome-apps a > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.welcome-apps small,
+.welcome-step > .welcome-app-note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.welcome-step > .welcome-app-note {
+  margin-top: 10px;
+}

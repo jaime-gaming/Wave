@@ -1182,6 +1182,10 @@ object Loc {
             "Help and user guide" to "Ayuda y guía de uso",
             "Documentation" to "Documentación",
             "Leave without saving your changes?" to "¿Salir sin guardar los cambios?",
+            "Choose how Wave looks. You can change this later in Settings." to "Elige cómo se ve Wave. Puedes cambiarlo más tarde en Ajustes.",
+            "Keep listening in your browser, or download an available app." to "Sigue escuchando en el navegador o descarga una aplicación disponible.",
+            "Download for Android" to "Descargar para Android",
+            "The Windows download may be older and unsigned, and Windows may show a security warning." to "La descarga para Windows puede ser anterior y no estar firmada; Windows puede mostrar un aviso de seguridad.",
         )
 
         var choice: String by mutableStateOf("system")

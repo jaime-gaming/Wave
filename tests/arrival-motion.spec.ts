@@ -14,15 +14,12 @@ for (const size of [
     expect((await mark.boundingBox())!.width).toBeGreaterThan(100);
     await expect(page.getByRole('heading', { name: 'Welcome to Wave' })).toBeVisible();
     await page.getByRole('button', { name: 'Get started' }).click();
+    await expect(page.getByRole('heading', { name: 'Your library' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('heading', { name: 'Make it yours' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'Wave on your devices' })).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Find lyrics automatically' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByRole('heading', { name: 'Your sound' })).toBeVisible();
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await expect(page.getByRole('switch', { name: 'Find lyrics automatically' })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
   });
 }
 

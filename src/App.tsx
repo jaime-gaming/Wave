@@ -1990,35 +1990,8 @@ function WaveApp({
           onAnimations={onAnimations}
           largeText={largeText}
           onLargeText={setLargeText}
-          artworkColors={artworkColors}
-          onArtworkColors={setArtworkColors}
           theme={theme}
           onTheme={setTheme}
-          name={listenerName}
-          onName={setListenerName}
-          mixEnabled={player.mixEnabled}
-          onMixEnabled={player.setMixEnabled}
-          volumeFix={volumeFixEnabled}
-          onVolumeFix={(enabled) => {
-            if (enabled)
-              void player
-                .prepareVolumeFix()
-                .then(() => setVolumeFixEnabled(true))
-                .catch(() => library.setError(t('Volume could not be adjusted.')));
-            else setVolumeFixEnabled(false);
-          }}
-          automaticLyrics={automaticLyrics}
-          onAutomaticLyrics={(next) => {
-            setAutomaticLyrics(next);
-            try {
-              localStorage.setItem('wave-lyrics-consent-v1', 'true');
-            } catch {}
-          }}
-          wordSources={wordSources}
-          onWordSources={(next) => {
-            setWordSources(next);
-            setExtendedLyrics(next);
-          }}
           progress={library.progress}
           message={library.message}
           tracks={library.tracks}
