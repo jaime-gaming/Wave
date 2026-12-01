@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private string remixPeriod = "weekly";
     private double heard, heardMark;
     private bool hearing, listeningRecorded;
+    private int listeningSaved;
     private DateTime heardFrom = DateTime.UtcNow;
     private int index = -1;
     private string page = "Home", previousPage = "Home", repeat = "off";
@@ -590,7 +591,8 @@ public partial class MainWindow : Window
                 new DateTimeOffset(heardFrom).ToUnixTimeMilliseconds()));
             if (moodSignals.Count > 32) moodSignals.RemoveRange(0, moodSignals.Count - 32);
         }
-        heard = 0; hearing = false; listeningRecorded = false;
+        SaveListening();
+        heard = 0; hearing = false; listeningRecorded = false; listeningSaved = 0;
         CancelFade(); active.Close(); spare?.Close(); spare = null; spareReady = ready = false;
         index = position; var song = queue[index];
         if (!File.Exists(song.Path)) {
@@ -649,8 +651,9 @@ public partial class MainWindow : Window
                 fadeEnding = ending;
                 fadeLength = remaining;
                 fadeCue = 0;
+                SaveListening(outgoingSong);
                 outgoing = active; active = spare; spare = null; spareReady = false; index++;
-                heard = 0; hearing = false; listeningRecorded = false;
+                heard = 0; hearing = false; listeningRecorded = false; listeningSaved = 0;
                 active.Position = TimeSpan.FromSeconds(fadeCue); active.Volume = 0; active.Play(); Seek.Maximum = active.NaturalDuration.TimeSpan.TotalSeconds;
                 UpdateCurrent(); time = fadeCue;
                 if (preferences.OnlineLyrics && Current is { Lyrics.Length: 0 } nextSong) _ = Lookup(nextSong);
@@ -693,20 +696,28 @@ public partial class MainWindow : Window
         double step = time - heardMark;
         if (step is > 0 and <= 2.5) heard += step;
         heardMark = time;
-        if (listeningRecorded || heard < Listening.Threshold(Seek.Maximum)) return;
-        int seconds = (int)heard;
+        if (heard < Listening.Threshold(Seek.Maximum)) return;
         bool completed = ready && time >= Seek.Maximum - 1;
-        listeningRecorded = true;
-        RecordPlay(song, seconds, completed);
+        if (!listeningRecorded || (int)heard - listeningSaved >= 10 || (completed && listeningSaved < (int)heard))
+            SaveListening(song, completed);
     }
-    private void RecordPlay(Song song, int seconds, bool completed)
+    private void SaveListening(Song? song = null, bool? completed = null)
     {
+        song ??= Current;
+        if (song == null || heard < Listening.Threshold(Seek.Maximum)) return;
+        int seconds = (int)heard;
+        bool done = completed ?? (ready && heardMark >= Seek.Maximum - 1);
+        bool first = !listeningRecorded;
+        listeningRecorded = true;
+        listeningSaved = seconds;
         Safe(() => {
             long at = new DateTimeOffset(heardFrom).ToUnixTimeMilliseconds();
-            plays = Listening.Add(repository.Folder, plays, new Play(song.Id, at, seconds, completed));
-            moodSignals.Add(new NativeMoodSignal(song.Id, seconds, Math.Max(song.Duration, Seek.Maximum), completed, at));
-            if (moodSignals.Count > 32) moodSignals.RemoveRange(0, moodSignals.Count - 32);
-            Update(song with { PlayCount = song.PlayCount + 1, LastPlayed = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
+            plays = Listening.Add(repository.Folder, plays, new Play(song.Id, at, seconds, done));
+            if (first) {
+                moodSignals.Add(new NativeMoodSignal(song.Id, seconds, Math.Max(song.Duration, Seek.Maximum), done, at));
+                if (moodSignals.Count > 32) moodSignals.RemoveRange(0, moodSignals.Count - 32);
+                Update(song with { PlayCount = song.PlayCount + 1, LastPlayed = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
+            }
             if (page == "Remix" || page == "Home") Refresh();
         });
     }
@@ -767,11 +778,12 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void ToggleClick(object sender, RoutedEventArgs e) { if (!ready) return; CancelFade(); if (playing) active.Pause(); else { if (active.Position.TotalSeconds >= Seek.Maximum - .1) active.Position = TimeSpan.Zero; active.Play(); PrepareNext(); } playing = !playing; UpdatePlaybackLabels(); }
+    private void ToggleClick(object sender, RoutedEventArgs e) { if (!ready) return; CancelFade(); if (playing) { SaveListening(); hearing = false; active.Pause(); } else { if (active.Position.TotalSeconds >= Seek.Maximum - .1) active.Position = TimeSpan.Zero; active.Play(); PrepareNext(); } playing = !playing; UpdatePlaybackLabels(); }
     private void Advance(bool ended = false)
     {
         if (ended && (repeat == "one" || (repeat == "all" && queue.Count == 1))) {
-            heard = 0; hearing = false; listeningRecorded = false;
+            SaveListening();
+            heard = 0; hearing = false; listeningRecorded = false; listeningSaved = 0;
             CancelFade();
             var deck = active;
             deck.Position = TimeSpan.Zero;

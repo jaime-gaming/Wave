@@ -326,3 +326,32 @@ it('credits each collaborator in every recap without changing listening time', (
   }
   expect(listeningSummary(events, items, now).totalSeconds).toBe(180);
 });
+
+describe('calendar days and Remix selection', () => {
+  it('keeps each local day once when clocks change', () => {
+    const previous = process.env.TZ;
+    process.env.TZ = 'Europe/Madrid';
+    try {
+      for (const date of [new Date(2026, 2, 31, 12), new Date(2026, 9, 27, 12)]) {
+        const plays = Array.from({ length: 7 }, (_, index) => {
+          const local = new Date(date.getFullYear(), date.getMonth(), date.getDate() - index, 12);
+          return makePlay('signal', local.getTime(), 60, false);
+        });
+        const recap = weeklyRecap(plays, [track], date.getTime());
+        expect(new Set(recap.days.map((day) => day.key)).size).toBe(7);
+        expect(recap.days.map((day) => day.plays)).toEqual([1, 1, 1, 1, 1, 1, 1]);
+        expect(
+          listeningSummary(plays, [track], date.getTime(), 7).days.map((day) => day.plays),
+        ).toEqual([1, 1, 1, 1, 1, 1, 1]);
+      }
+    } finally {
+      process.env.TZ = previous;
+    }
+  });
+
+  it('fills a thin weekly mix with more than eight previously played songs', () => {
+    const songs = Array.from({ length: 12 }, (_, index) => makeTrack({ id: `old-${index}` }));
+    const plays = songs.map((song, index) => makePlay(song.id, at(20) + index * 1000, 60, false));
+    expect(weeklyRecap(plays, songs, now).mix).toHaveLength(12);
+  });
+});

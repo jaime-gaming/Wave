@@ -63,8 +63,7 @@ describe('application', () => {
     await screen.findByRole('dialog', { name: 'Welcome to Wave' }, { timeout: 4000 });
     await user.click(screen.getByRole('button', { name: 'Get started' }));
     await user.click(await screen.findByRole('button', { name: 'Add my music' }));
-    await user.click(await screen.findByRole('button', { name: /from this device/i }));
-    const input = screen.getByLabelText('Choose music files', { selector: 'input' });
+    const input = screen.getByLabelText('Import audio files', { selector: 'input' });
     fireEvent.change(input, {
       target: { files: [new File(['music'], 'Signal.wav', { type: 'audio/wav' })] },
     });
@@ -74,7 +73,7 @@ describe('application', () => {
     expect(localStorage.getItem('wave-welcome-done')).toBeNull();
     await act(async () => finishSave());
     expect(await screen.findByRole('button', { name: 'Add more music' })).toHaveClass(
-      'tonal-button',
+      'welcome-library-choice',
     );
     const explore = screen.getByRole('button', { name: 'Explore Wave' });
     expect(explore).toHaveClass('text-button');

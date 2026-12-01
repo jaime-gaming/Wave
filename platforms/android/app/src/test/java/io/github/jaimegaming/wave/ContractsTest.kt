@@ -26,18 +26,37 @@ class ContractsTest {
   val counter=ListeningCounter()
   val recorded=mutableListOf<Play>()
   fun sample(serial:Long, playing:Boolean, time:Double) {
-   counter.sample(serial,"song",playing,time,8.0,1_000L)?.let { recorded.add(it) }
+   counter.sample(serial,"song",playing,time,8.0,serial * 1_000L)?.let { recorded.add(it) }
   }
   for (second in 0..7) sample(1,true,second.toDouble())
   for (second in 8..70) sample(1,true,second.toDouble())
-  assertEquals("a long playback is still one play",1,recorded.size)
+  assertEquals("checkpoints update the same play",1,recorded.map { it.songId to it.at }.distinct().size)
+  assertTrue("later listening is included", recorded.last().seconds >= 60)
   sample(1,false,70.0);sample(1,true,70.0);sample(1,true,71.0)
-  assertEquals("resume does not create another play",1,recorded.size)
+  assertEquals("resume does not create another play",1,recorded.map { it.songId to it.at }.distinct().size)
   for (second in 0..5) sample(2,true,second.toDouble())
-  assertEquals("replaying the same song starts a new playback",2,recorded.size)
+  assertEquals("replaying the same song starts a new playback",2,recorded.map { it.songId to it.at }.distinct().size)
   val seeker=ListeningCounter()
   seeker.sample(1,"song",true,0.0,8.0,1_000L)
   assertNull(seeker.sample(1,"song",true,7.0,8.0,2_000L))
+ }
+ @Test fun recapUsesCalendarDaysWhenTheClockChanges() {
+  val old = java.util.TimeZone.getDefault()
+  try {
+   java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Madrid"))
+   for (month in listOf(java.util.Calendar.MARCH, java.util.Calendar.OCTOBER)) {
+    val calendar = java.util.Calendar.getInstance().apply { clear(); set(2026, month, if (month == java.util.Calendar.MARCH) 31 else 27, 12, 0) }
+    val now = calendar.timeInMillis
+    val plays = (0..6).map { offset ->
+     val date = calendar.clone() as java.util.Calendar
+     date.add(java.util.Calendar.DAY_OF_MONTH, -offset)
+     Play("song", date.timeInMillis, 60, false)
+    }
+    val recap = weekRecap(plays, emptyList(), now)
+    assertEquals(listOf(1,1,1,1,1,1,1), recap.days.map { it.plays })
+    assertEquals(7, recap.days.map { it.at }.distinct().size)
+   }
+  } finally { java.util.TimeZone.setDefault(old) }
  }
  @Test fun positionIsPublishedTenTimesASecond() { assertFalse(shouldPublishTime(10.0,10.05,false));assertTrue(shouldPublishTime(10.0,10.1,false));assertTrue(shouldPublishTime(10.0,10.02,true)) }
  @Test fun collectionSearchIgnoresAccentsAndWordOrder() {

@@ -47,7 +47,9 @@ public static class Listening
 
     public static List<Play> Add(string folder, List<Play> plays, Play play)
     {
-        var updated = plays.Append(play).OrderBy(p => p.At).ToList();
+        var previous = plays.FirstOrDefault(p => p.SongId == play.SongId && p.At == play.At);
+        if (previous != null) play = play with { Seconds = Math.Max(previous.Seconds, play.Seconds), Completed = previous.Completed || play.Completed };
+        var updated = plays.Where(p => p.SongId != play.SongId || p.At != play.At).Append(play).OrderBy(p => p.At).ToList();
 
 
         var keepFrom = DateTimeOffset.UtcNow.AddDays(-HistoryDays).ToUnixTimeMilliseconds();
@@ -164,7 +166,7 @@ public static class Listening
                 .Take(3).Select(entry => (entry.Key, entry.Value)).ToList(),
             mix.Take(RemixLength).ToList(),
             Enumerable.Range(0, 7)
-                .Select(index => new DaySlice(start + index * 24L * 60 * 60 * 1000, daySeconds[index], dayPlays[index]))
+                .Select(index => new DaySlice(end.AddDays(index - 6).TicksToMillis(), daySeconds[index], dayPlays[index]))
                 .ToList(),
             hours.ToList(),
             genres.OrderByDescending(entry => entry.Value.Seconds)

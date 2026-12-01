@@ -68,11 +68,14 @@ public struct HistoryEntry: Codable, Hashable, Sendable {
     public var songID: String
     public var playedAt: Date
     public var completed: Bool
+    // Older history entries did not store the actual listening duration.
+    public var seconds: TimeInterval?
 
-    public init(songID: String, playedAt: Date = Date(), completed: Bool = false) {
+    public init(songID: String, playedAt: Date = Date(), completed: Bool = false, seconds: TimeInterval? = nil) {
         self.songID = songID
         self.playedAt = playedAt
         self.completed = completed
+        self.seconds = seconds
     }
 }
 

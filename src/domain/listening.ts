@@ -79,6 +79,12 @@ const startOfDay = (at: number) => {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+function addCalendarDays(at: number, days: number): number {
+  const date = new Date(at);
+  date.setDate(date.getDate() + days);
+  return date.getTime();
+}
+
 export interface DayTotal {
   key: string;
   at: number;
@@ -139,11 +145,12 @@ export function listeningSummary(
   tracks: Track[],
   now: number,
   windowDays = 14,
+  topTrackLimit = 8,
 ): ListeningSummary {
   const byId = new Map(tracks.map((track) => [track.id, track]));
   const ordered = [...plays].sort((a, b) => a.at - b.at);
-  const weekStart = startOfDay(now) - 6 * DAY_MS;
-  const monthStart = startOfDay(now) - 29 * DAY_MS;
+  const weekStart = addCalendarDays(startOfDay(now), -6);
+  const monthStart = addCalendarDays(startOfDay(now), -29);
 
   let totalSeconds = 0;
   let weekSeconds = 0;
@@ -193,7 +200,7 @@ export function listeningSummary(
 
   const days: DayTotal[] = [];
   for (let index = windowDays - 1; index >= 0; index--) {
-    const at = startOfDay(now) - index * DAY_MS;
+    const at = addCalendarDays(startOfDay(now), -index);
     const key = dayKey(at);
     days.push(perDay.get(key) ?? { key, at, seconds: 0, plays: 0 });
   }
@@ -225,7 +232,7 @@ export function listeningSummary(
     monthSeconds,
     days,
     hours,
-    topTracks: ranked.slice(0, 8),
+    topTracks: ranked.slice(0, topTrackLimit),
     topArtists: [...artistTotals.values()]
       .sort((a, b) => b.plays - a.plays || b.seconds - a.seconds)
       .slice(0, 6),
@@ -314,11 +321,11 @@ export function weeklyRecap(
   weeksAgo = 0,
 ): WeekRecap {
   const byId = new Map(tracks.map((track) => [track.id, track]));
-  const end = startOfDay(now) - Math.max(0, weeksAgo) * 7 * DAY_MS;
-  const start = end - 6 * DAY_MS;
-  const previousStart = start - 7 * DAY_MS;
+  const end = addCalendarDays(startOfDay(now), -Math.max(0, weeksAgo) * 7);
+  const start = addCalendarDays(end, -6);
+  const previousStart = addCalendarDays(start, -7);
 
-  const inWeek = plays.filter((play) => play.at >= start && play.at < end + DAY_MS);
+  const inWeek = plays.filter((play) => play.at >= start && play.at < addCalendarDays(end, 1));
   const previous = plays.filter((play) => play.at >= previousStart && play.at < start);
 
   const trackTotals = new Map<string, TrackTotal>();
@@ -349,13 +356,14 @@ export function weeklyRecap(
   );
 
   const days: DayTotal[] = Array.from({ length: 7 }, (_, index) => {
-    const at = start + index * DAY_MS;
+    const at = addCalendarDays(start, index);
     return { key: dayKey(at), at, seconds: 0, plays: 0 };
   });
   const hours = Array.from({ length: 24 }, () => 0);
   const genres = new Map<string, { genre: string; seconds: number; plays: number }>();
   for (const play of inWeek) {
-    const index = Math.min(6, Math.max(0, Math.round((startOfDay(play.at) - start) / DAY_MS)));
+    const index = days.findIndex((day) => day.key === dayKey(play.at));
+    if (index < 0) continue;
     days[index].seconds += play.seconds;
     days[index].plays++;
     hours[new Date(play.at).getHours()]++;
@@ -375,7 +383,7 @@ export function weeklyRecap(
   const mix: Track[] = ranked.map((entry) => entry.track);
   if (mix.length < REMIX_LENGTH && weeksAgo === 0) {
     const seen = new Set(mix.map((track) => track.id));
-    const allTime = listeningSummary(plays, tracks, now).topTracks;
+    const allTime = listeningSummary(plays, tracks, now, 0, REMIX_LENGTH).topTracks;
     for (const entry of allTime) {
       if (mix.length >= REMIX_LENGTH) break;
       if (seen.has(entry.track.id)) continue;

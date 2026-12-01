@@ -149,6 +149,7 @@ class WaveState(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var sleepJob: Job? = null
     private val listeningCounter = ListeningCounter()
+    @Volatile private var historyGeneration = 0
 
 
 
@@ -243,16 +244,20 @@ class WaveState(
 
     private fun record(songId: String, at: Long, seconds: Int, completed: Boolean) {
         val duration = songs.find { it.id == songId }?.duration ?: 0.0
-        recordSignal(songId, seconds, duration, completed)
+        val generation = historyGeneration
         scope.launch {
-            withContext(Dispatchers.IO) {
-                repository.addPlay(Play(songId, at, seconds, completed))
-                repository.save(
+            val first = withContext(Dispatchers.IO) { synchronized(repository) {
+                if (generation != historyGeneration) return@synchronized false
+                val first = repository.addPlay(Play(songId, at, seconds, completed))
+                if (first) repository.save(
                     repository.load().map {
                         if (it.id == songId) it.copy(playCount = it.playCount + 1, lastPlayed = at) else it
                     },
                 )
-            }
+                first
+            } }
+            if (generation != historyGeneration) return@launch
+            if (first) recordSignal(songId, seconds, duration, completed)
             plays = repository.loadPlays()
             songs = repository.load()
             refreshAnalytics()
@@ -281,8 +286,10 @@ class WaveState(
     }
 
     fun clearHistory() {
+        historyGeneration++
+        listeningCounter.reset(System.currentTimeMillis())
         scope.launch {
-            withContext(Dispatchers.IO) { repository.clearPlays() }
+            withContext(Dispatchers.IO) { synchronized(repository) { repository.clearPlays() } }
             plays = emptyList()
             moodSignals.clear()
             refreshAnalytics()

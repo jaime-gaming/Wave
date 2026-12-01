@@ -514,6 +514,8 @@ function WaveApp({
   }, [listenerName]);
   const [startupDone, setStartupDone] = useState(false);
   const [setupActive, setSetupActive] = useState(false);
+  const [setupLeaving, setSetupLeaving] = useState(false);
+  const setupFocusPending = useRef(false);
   const [setupChecked, setSetupChecked] = useState(false);
   useEffect(() => {
     if (!startupDone || library.loading || setupChecked) return;
@@ -528,7 +530,12 @@ function WaveApp({
     try {
       localStorage.setItem('wave-welcome-done', 'true');
     } catch {}
-    setSetupActive(false);
+    setupFocusPending.current = true;
+    if (!animation.enabled) {
+      setSetupActive(false);
+      return;
+    }
+    setSetupLeaving(true);
   };
 
   const [dragging, setDragging] = useState(false);
@@ -537,6 +544,12 @@ function WaveApp({
   const searchInput = useRef<HTMLInputElement>(null);
   const categoryStrip = useRef<HTMLDivElement>(null);
   const workspaceRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (setupActive || !setupFocusPending.current) return;
+    setupFocusPending.current = false;
+    const timer = window.setTimeout(() => workspaceRef.current?.focus({ preventScroll: true }), 0);
+    return () => window.clearTimeout(timer);
+  }, [setupActive]);
   const headerRef = useRef<HTMLElement>(null);
   const dragDepth = useRef(0);
   const [bannerCovered, setBannerCovered] = useState(false);
@@ -981,7 +994,7 @@ function WaveApp({
       ];
 
   const setupRequired =
-    setupActive ||
+    (setupActive && !setupLeaving) ||
     (!library.loading &&
       !library.error &&
       !library.tracks.length &&
@@ -1996,7 +2009,16 @@ function WaveApp({
           message={library.message}
           tracks={library.tracks}
           error={library.error}
-          onAdd={openAddMusic}
+          onAdd={chooseFiles}
+          onYouTube={() => {
+            setAddInitialMode('youtube');
+            setAddOpen(true);
+          }}
+          leaving={setupLeaving}
+          onLeaveComplete={() => {
+            setSetupActive(false);
+            setSetupLeaving(false);
+          }}
           previewPlaying={!!player.current?.blob && player.state.playing}
           onPreviewPlay={
             library.tracks.some((track) => !!track.blob)

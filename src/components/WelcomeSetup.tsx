@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useI18n } from '../i18n';
 import { useWaveMotion } from '../ui/motion';
 import { ANDROID_APP_URL } from '../ui/androidApp';
-import { ArrowUpRight } from './Glyphs';
+import { ArrowUpRight, FolderOpen, YouTube } from './Glyphs';
 import { MaterialSwitch } from './MaterialSwitch';
 import { WaveSelect } from './WaveSelect';
 import { WaveWordmark } from './WaveWordmark';
@@ -25,6 +25,9 @@ export function WelcomeSetup({
   error,
   message,
   onAdd,
+  onYouTube,
+  leaving = false,
+  onLeaveComplete,
   onFinish,
   onPreviewPlay,
   previewPlaying = false,
@@ -40,6 +43,9 @@ export function WelcomeSetup({
   error: string;
   message: string;
   onAdd: () => void;
+  onYouTube?: () => void;
+  leaving?: boolean;
+  onLeaveComplete?: () => void;
   onFinish: () => void;
   onPreviewPlay?: () => void;
   previewPlaying?: boolean;
@@ -63,6 +69,11 @@ export function WelcomeSetup({
     };
   }, []);
   useEffect(() => {
+    if (!leaving) return;
+    const timeout = window.setTimeout(() => onLeaveComplete?.(), 700);
+    return () => window.clearTimeout(timeout);
+  }, [leaving, onLeaveComplete]);
+  useEffect(() => {
     const nav = chapters.current;
     const current = nav?.querySelector<HTMLElement>('[aria-current="step"]');
     if (!nav || !current) return;
@@ -82,9 +93,12 @@ export function WelcomeSetup({
   return (
     <dialog
       ref={dialog}
-      className="welcome-screen"
       aria-labelledby="welcome-title"
       onCancel={(event) => event.preventDefault()}
+      className={`welcome-screen${leaving ? ' is-leaving' : ''}`}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && leaving) onLeaveComplete?.();
+      }}
     >
       <motion.section
         className="welcome-setup"
@@ -230,17 +244,43 @@ export function WelcomeSetup({
                     <p>
                       {t('Wave does not come with songs. Add your own music or listen on YouTube.')}
                     </p>
-                    <div className="welcome-library-notes">
-                      <div>
-                        <strong>{t('From this device')}</strong>
-                        <span>{t('Your files stay on this device.')}</span>
-                      </div>
-                      <div>
-                        <strong>YouTube</strong>
-                        <span>
-                          {t('Search or paste a public YouTube link. Audio stays on YouTube.')}
+                    <div className="welcome-library-choices">
+                      <button
+                        type="button"
+                        onClick={onAdd}
+                        className="welcome-library-choice"
+                        aria-label={t(hasMusic ? 'Add more music' : 'Add my music')}
+                        aria-describedby="welcome-local-description"
+                      >
+                        <span className="welcome-choice-icon">
+                          <FolderOpen size={23} />
                         </span>
-                      </div>
+                        <span>
+                          <strong>{t(hasMusic ? 'Add more music' : 'Add my music')}</strong>
+                          <small id="welcome-local-description">
+                            {t('Your files stay on this device.')}
+                          </small>
+                        </span>
+                        <ArrowUpRight size={19} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onYouTube ?? onAdd}
+                        className="welcome-library-choice"
+                        aria-label="YouTube"
+                        aria-describedby="welcome-youtube-description"
+                      >
+                        <span className="welcome-choice-icon">
+                          <YouTube size={23} />
+                        </span>
+                        <span>
+                          <strong>YouTube</strong>
+                          <small>
+                            {t('Search or paste a public YouTube link. Audio stays on YouTube.')}
+                          </small>
+                        </span>
+                        <ArrowUpRight size={19} />
+                      </button>
                     </div>
                     {message && <p role="status">{t(message)}</p>}
                     {error && <p role="alert">{t(error)}</p>}
@@ -331,11 +371,6 @@ export function WelcomeSetup({
                   onClick={() => go(step - 1)}
                 >
                   {t('Back')}
-                </button>
-              )}
-              {step === 1 && (
-                <button className="tonal-button welcome-add" type="button" onClick={onAdd}>
-                  {t(hasMusic ? 'Add more music' : 'Add my music')}
                 </button>
               )}
               {step === 1 && hasMusic && onPreviewPlay && (

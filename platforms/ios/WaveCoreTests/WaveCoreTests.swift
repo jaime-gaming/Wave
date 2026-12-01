@@ -309,6 +309,13 @@ final class WaveRecapTests: XCTestCase {
         XCTAssertEqual(recap.days.reduce(0, +), 350, accuracy: 0.001)
     }
 
+    func testMeasuredListeningOverridesTheLegacyEstimate() {
+        let (songs, _, now, calendar) = fixture()
+        let entry = HistoryEntry(songID: "a", playedAt: now, seconds: 37)
+        let recap = WaveRecap.summarize(songs: songs, history: [entry], period: .weekly, now: now, calendar: calendar)
+        XCTAssertEqual(recap.seconds, 37, accuracy: 0.001)
+    }
+
     func testRecapCreditsCollaboratorsIndividually() {
         let (_, history, now, calendar) = fixture()
         let songs = [

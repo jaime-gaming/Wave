@@ -45,7 +45,7 @@ test('setup imports music and lets the listener play it immediately', async ({ p
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Add my music' }).click();
   await page
-    .getByLabel('Choose music files')
+    .getByLabel('Import audio files')
     .setInputFiles({ name: 'Signal.wav', mimeType: 'audio/wav', buffer: wav('Signal', 5) });
   await expect(page.getByRole('button', { name: 'Add more music' })).toBeVisible();
   await page.getByRole('button', { name: 'Play preview' }).click();
@@ -202,3 +202,22 @@ for (const size of [
     ).toBe(true);
   });
 }
+
+test('setup hands off to the app and leaves focus there', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Explore Wave' }).click();
+  await expect(page.locator('.welcome-screen')).toHaveCount(0);
+  await expect(page.getByRole('main')).toBeVisible();
+  await expect(page.locator('#main')).toBeFocused();
+});
+
+test('the YouTube option opens the matching choice during setup', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await page.locator('.welcome-library-choice').filter({ hasText: 'YouTube' }).click();
+  await expect(page.getByRole('dialog').last()).toContainText(/YouTube/);
+  await expect(page.locator('.welcome-screen')).toBeVisible();
+});

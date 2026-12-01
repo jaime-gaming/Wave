@@ -51,14 +51,30 @@ describe('recording what was listened to', () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   });
 
-  it('writes one play once the threshold is passed', async () => {
+  it('updates one play while listening continues', async () => {
     const { listen } = setup({ track, playing: true });
     await listen(10);
     expect(await getPlays()).toHaveLength(0);
     await listen(25);
     const plays = await getPlays();
 
-    expect(plays).toHaveLength(0);
+    expect(plays).toHaveLength(1);
+    expect(plays[0].seconds).toBeGreaterThanOrEqual(30);
+    await listen(10);
+    await vi.waitFor(async () => expect((await getPlays())[0].seconds).toBeGreaterThanOrEqual(40));
+    expect(await getPlays()).toHaveLength(1);
+  });
+
+  it('starts fresh after history is cleared during playback', async () => {
+    const { listen, result } = setup({ track, playing: true });
+    await listen(35);
+    await act(async () => {
+      await result.current.forget();
+    });
+    expect(await getPlays()).toHaveLength(0);
+    await listen(35);
+    await vi.waitFor(async () => expect(await getPlays()).toHaveLength(1));
+    expect((await getPlays())[0].seconds).toBeLessThan(35);
   });
 
   it('counts the first second of a short song', async () => {

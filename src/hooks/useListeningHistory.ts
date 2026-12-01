@@ -16,6 +16,7 @@ import { clearPlays, getPlays, savePlay } from '../data/listening';
 const SAMPLE_MS = 1_000;
 
 const MAX_STEP_SECONDS = 2.5;
+const CHECKPOINT_SECONDS = 10;
 
 const MOOD_DWELL_STAGES = [15, 30, 75];
 
@@ -30,6 +31,7 @@ interface Session {
   completed: boolean;
 
   moodStage: number;
+  savedSeconds: number;
 }
 
 export function useListeningHistory({
@@ -99,6 +101,7 @@ export function useListeningHistory({
       ]);
     }
     if (!countsAsPlay(current.seconds, current.duration)) return;
+    current.savedSeconds = heard;
     const play = makePlay(current.trackId, current.startedAt, heard, current.completed);
     setPlays((existing) => [...existing.filter((entry) => entry.id !== play.id), play]);
     writes.current = writes.current.then(() => savePlay(play)).catch(() => undefined);
@@ -131,6 +134,7 @@ export function useListeningHistory({
         last: Number.isFinite(initial) && initial >= 0 ? initial : null,
         completed: false,
         moodStage: 0,
+        savedSeconds: 0,
       };
     } else if (session.current.last === null) {
       const initial = readTimeRef.current();
@@ -141,10 +145,22 @@ export function useListeningHistory({
   useEffect(() => {
     if (!playing || !track) return;
     const timer = setInterval(() => {
-      const current = session.current;
-      if (!current) return;
       const position = readTimeRef.current();
       if (!Number.isFinite(position) || position < 0) return;
+      if (!session.current) {
+        // Clearing history during playback starts a fresh listening session.
+        session.current = {
+          trackId: track.id,
+          startedAt: Date.now(),
+          seconds: 0,
+          duration: track.duration,
+          last: position,
+          completed: false,
+          moodStage: 0,
+          savedSeconds: 0,
+        };
+      }
+      const current = session.current;
       if (current.last !== null) {
         const step = position - current.last;
         if (step > 0 && step <= MAX_STEP_SECONDS) current.seconds += step;
@@ -153,6 +169,15 @@ export function useListeningHistory({
 
       const length = current.duration || track.duration || 0;
       if (length > 0 && position >= length - 1) current.completed = true;
+
+      if (
+        countsAsPlay(current.seconds, current.duration) &&
+        (current.savedSeconds === 0 ||
+          current.seconds - current.savedSeconds >= CHECKPOINT_SECONDS ||
+          (current.completed && current.savedSeconds < Math.round(current.seconds)))
+      ) {
+        settle(current);
+      }
 
       const nextThreshold = MOOD_DWELL_STAGES[current.moodStage];
       if (nextThreshold !== undefined && current.seconds >= nextThreshold) {
@@ -173,7 +198,7 @@ export function useListeningHistory({
       }
     }, SAMPLE_MS);
     return () => clearInterval(timer);
-  }, [playing, track]);
+  }, [playing, track, settle]);
 
   const forget = useCallback(async () => {
     session.current = null;
