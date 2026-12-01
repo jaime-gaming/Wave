@@ -488,6 +488,7 @@ public partial class MainWindow
         var clear = ActionButton(Localization.T("Clear history"), () => {
             if (MessageBox.Show(this, Localization.T("Clear the listening history? The songs stay in your library."), "Wave", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             Listening.Clear(repository.Folder);
+            heard = 0; hearing = false; listeningRecorded = false; listeningSaved = 0;
             plays = [];
             moodSignals.Clear();
             Refresh();

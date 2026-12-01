@@ -199,8 +199,14 @@ class Library(private val context: Context) {
     }
 
     @Synchronized
-    fun addPlay(play: Play) {
-        val plays = loadPlays() + play
+    fun addPlay(play: Play): Boolean {
+        val existing = loadPlays()
+        val previous = existing.find { it.songId == play.songId && it.at == play.at }
+        val latest = if (previous == null) play else play.copy(
+            seconds = maxOf(previous.seconds, play.seconds),
+            completed = previous.completed || play.completed,
+        )
+        val plays = (existing.filterNot { it.songId == play.songId && it.at == play.at } + latest).sortedBy { it.at }
 
 
         val recentFrom = System.currentTimeMillis() - HISTORY_DAYS * 24L * 60 * 60 * 1000
@@ -215,6 +221,7 @@ class Library(private val context: Context) {
             )
         }
         write(history, array)
+        return previous == null
     }
 
     @Synchronized

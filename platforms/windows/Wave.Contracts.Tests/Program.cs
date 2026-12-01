@@ -115,6 +115,8 @@ var historyFolder = Path.Combine(Path.GetTempPath(), "wave-history-" + Guid.NewG
 try {
     var started = Listening.Add(historyFolder, new List<Play>(), played[0]);
     Check(Listening.Add(historyFolder, started, played[1]).Count == 2 && Listening.Load(historyFolder).Count == 2, "history round trip keeps one row per listen");
+    var updated = Listening.Add(historyFolder, started, played[0] with { Seconds = 90 });
+    Check(updated.Count == 1 && updated[0].Seconds == 90, "checkpoints update the same listen without losing time");
     Listening.Clear(historyFolder);
     Check(Listening.Load(historyFolder).Count == 0, "clearing history forgets every listen");
 } finally { if (Directory.Exists(historyFolder)) Directory.Delete(historyFolder, true); }

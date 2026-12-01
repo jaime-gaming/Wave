@@ -342,3 +342,67 @@
   font-size: 12px;
   line-height: 1.4;
 }
+
+/* A short handoff reveals the real app instead of abruptly removing setup. */
+.welcome-screen.is-leaving {
+  pointer-events: none;
+  animation: welcome-handoff 420ms cubic-bezier(0.2, 0, 0.2, 1) both;
+}
+.welcome-screen.is-leaving::backdrop {
+  animation: welcome-handoff 420ms cubic-bezier(0.2, 0, 0.2, 1) both;
+}
+@keyframes welcome-handoff {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.welcome-library-choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.welcome-library-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  width: 100%;
+  padding: 15px;
+  border-radius: 18px;
+  background: var(--container);
+  text-align: left;
+}
+.welcome-library-choice:hover {
+  background: var(--container-high);
+}
+.welcome-library-choice > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.welcome-library-choice small {
+  color: var(--muted);
+  line-height: 1.4;
+  font-size: 13px;
+}
+.welcome-choice-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 46px;
+  height: 46px;
+  border-radius: 15px;
+  color: var(--primary);
+  background: var(--primary-container);
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-screen.is-leaving {
+    animation-duration: 1ms;
+  }
+}
+:root[data-motion='reduced'] .welcome-screen.is-leaving {
+  animation-duration: 1ms;
+}

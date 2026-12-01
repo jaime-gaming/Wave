@@ -648,7 +648,16 @@ class ListeningCounter {
     private var startedAt = 0L
     private var heard = 0.0
     private var last: Double? = null
-    private var recorded = false
+    private var savedSeconds = 0
+    private var savedCompleted = false
+
+    fun reset(now: Long) {
+        startedAt = maxOf(now, startedAt + 1)
+        heard = 0.0
+        last = null
+        savedSeconds = 0
+        savedCompleted = false
+    }
 
     fun sample(serial: Long, songId: String?, playing: Boolean, position: Double, duration: Double, now: Long): Play? {
         if (this.serial != serial || this.songId != songId) {
@@ -657,13 +666,18 @@ class ListeningCounter {
             startedAt = now
             heard = 0.0
             last = null
-            recorded = false
+            savedSeconds = 0
+            savedCompleted = false
         }
         if (!playing || songId == null) {
             last = null
+            if (songId != null && savedSeconds > 0 && heard.toInt() > savedSeconds) {
+                savedSeconds = heard.toInt()
+                return Play(songId, startedAt, savedSeconds, savedCompleted)
+            }
             return null
         }
-        if (recorded || !position.isFinite() || position < 0) return null
+        if (!position.isFinite() || position < 0) return null
         val previous = last
         if (previous != null) {
             val step = position - previous
@@ -671,8 +685,12 @@ class ListeningCounter {
         }
         last = position
         if (heard < playThreshold(duration)) return null
-        recorded = true
-        return Play(songId, startedAt, heard.toInt(), duration > 0 && position >= duration - 1)
+        val seconds = heard.toInt()
+        val completed = duration > 0 && position >= duration - 1
+        if (savedSeconds > 0 && seconds - savedSeconds < 10 && !(completed && !savedCompleted)) return null
+        savedSeconds = seconds
+        savedCompleted = completed
+        return Play(songId, startedAt, seconds, completed)
     }
 }
 
@@ -812,12 +830,18 @@ private fun startOfDay(at: Long): Long {
     return calendar.timeInMillis
 }
 
+private fun calendarDay(at: Long, offset: Int): Long = java.util.Calendar.getInstance().run {
+    timeInMillis = startOfDay(at)
+    add(java.util.Calendar.DAY_OF_MONTH, offset)
+    timeInMillis
+}
+
 fun weekRecap(plays: List<Play>, songs: List<Song>, now: Long, weeksAgo: Int = 0): WeekRecap {
     val byId = songs.associateBy { it.id }
-    val end = startOfDay(now) - 7L * 24 * 60 * 60 * 1000 * weeksAgo.coerceAtLeast(0)
-    val start = end - 6 * 24 * 60 * 60 * 1000L
-    val finish = end + 24 * 60 * 60 * 1000L
-    val previousStart = start - 7 * 24 * 60 * 60 * 1000L
+    val end = calendarDay(now, -7 * weeksAgo.coerceIn(0, 52))
+    val start = calendarDay(end, -6)
+    val finish = calendarDay(end, 1)
+    val previousStart = calendarDay(start, -7)
 
 
     val week = plays.filter { it.at >= start && it.at < finish }
@@ -829,10 +853,11 @@ fun weekRecap(plays: List<Play>, songs: List<Song>, now: Long, weeksAgo: Int = 0
     val dayPlays = IntArray(7)
     val hours = IntArray(24)
     val genres = mutableMapOf<String, GenreSlice>()
-    val day = 24L * 60 * 60 * 1000
+    val dayStarts = (0 until 7).map { calendarDay(start, it) }
     for (play in week) {
 
-        val dayIndex = (((startOfDay(play.at) - start) / day).toInt()).coerceIn(0, 6)
+        val dayIndex = dayStarts.indexOf(startOfDay(play.at))
+        if (dayIndex < 0) continue
         daySeconds[dayIndex] += play.seconds
         dayPlays[dayIndex] += 1
         val hour = java.util.Calendar.getInstance().apply { timeInMillis = play.at }
@@ -884,7 +909,7 @@ fun weekRecap(plays: List<Play>, songs: List<Song>, now: Long, weeksAgo: Int = 0
             .map { it.key to it.value },
         songs = mix.take(REMIX_LENGTH),
         days = (0 until 7).map { index ->
-            DaySlice(at = start + index * day, seconds = daySeconds[index], plays = dayPlays[index])
+            DaySlice(at = dayStarts[index], seconds = daySeconds[index], plays = dayPlays[index])
         },
         hours = hours.toList(),
         genres = genres.values.sortedByDescending { it.seconds },

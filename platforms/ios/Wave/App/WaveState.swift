@@ -102,6 +102,7 @@ final class WaveState: ObservableObject {
         player.onTick = { [weak self] time in
             guard let self else { return }
             self.currentTime = time
+            self.sampleListening(time)
             if self.checkSleepTimer() { return }
             self.startPendingMix(at: time)
             self.updateNowPlaying()
@@ -111,6 +112,7 @@ final class WaveState: ObservableObject {
         }
         player.onMixCompleted = { [weak self] id in
             self?.currentID = id
+            if let song = self?.current { self?.record(song) }
             self?.isPlaying = true
             self?.armMix()
             self?.updateNowPlaying()
@@ -433,6 +435,8 @@ final class WaveState: ObservableObject {
     }
 
     private func pauseFromRemote() {
+        saveListening()
+        listeningLast = nil
         player.pause()
         isPlaying = false
         updateNowPlaying()
@@ -460,7 +464,6 @@ final class WaveState: ObservableObject {
             }
             playbackError = nil
             isPlaying = player.isPlaying
-            record(nextSong)
             updateNowPlaying()
         } else {
             guard player.play(url: persistence.url(for: nextSong)) else {
@@ -501,12 +504,15 @@ final class WaveState: ObservableObject {
         self.currentID = song.id
         currentTime = 0
         isPlaying = true
+        record(song)
         armMix()
         updateNowPlaying()
     }
 
     func seek(_ seconds: TimeInterval) {
         guard seconds.isFinite else { return }
+        saveListening()
+        listeningLast = nil
         player.seek(seconds)
         currentTime = player.time
         armMix()
@@ -541,14 +547,10 @@ final class WaveState: ObservableObject {
                 playSelection(candidates, startingAt: first)
                 if playbackError != nil { player.pause(); isPlaying = false; updateNowPlaying() }
             } else {
-                player.pause()
-                isPlaying = false
-                updateNowPlaying()
+                pauseFromRemote()
             }
         } else {
-            player.pause()
-            isPlaying = false
-            updateNowPlaying()
+            pauseFromRemote()
         }
     }
 
@@ -599,7 +601,6 @@ final class WaveState: ObservableObject {
         pendingMix = nil
         guard player.startMix(nextURL: persistence.url(for: incoming), nextID: incoming.id, plan: safePlan) else { return }
         isPlaying = true
-        record(incoming)
         updateNowPlaying()
     }
 
@@ -621,10 +622,50 @@ final class WaveState: ObservableObject {
         return WaveMix.plan(outgoing: a, incoming: b)
     }
 
+    private var listeningSong: Song?
+    private var listeningStarted = Date()
+    private var listeningSeconds: TimeInterval = 0
+    private var listeningSaved: TimeInterval = 0
+    private var listeningLast: TimeInterval?
+    private var listeningCompleted = false
+
     private func record(_ song: Song) {
+        saveListening()
+        listeningSong = song
+        listeningStarted = Date()
+        listeningSeconds = 0
+        listeningSaved = 0
+        listeningLast = nil
+        listeningCompleted = false
+    }
+
+    private func sampleListening(_ time: TimeInterval) {
+        guard let song = listeningSong, time.isFinite, time >= 0 else { return }
+        if let last = listeningLast {
+            let step = time - last
+            if step > 0 && step <= 2.5 { listeningSeconds += step }
+        }
+        listeningLast = time
+        if song.duration > 0 && time >= song.duration - 1 { listeningCompleted = true }
+        let threshold = song.duration > 0 ? max(5, min(30, song.duration / 2)) : 30
+        if listeningSeconds >= threshold && (listeningSaved == 0 || listeningSeconds - listeningSaved >= 10 || (listeningCompleted && listeningSaved < listeningSeconds - 1)) {
+            saveListening()
+        }
+    }
+
+    private func saveListening() {
+        guard let song = listeningSong else { return }
+        let threshold = song.duration > 0 ? max(5, min(30, song.duration / 2)) : 30
+        guard listeningSeconds >= threshold else { return }
+        let entry = HistoryEntry(songID: song.id, playedAt: listeningStarted, completed: listeningCompleted, seconds: listeningSeconds)
         var next = snapshot
-        next.history.append(HistoryEntry(songID: song.id))
+        if let index = next.history.firstIndex(where: { $0.songID == song.id && $0.playedAt == listeningStarted }) {
+            next.history[index] = entry
+        } else {
+            next.history.append(entry)
+        }
         if next.history.count > 366 * 4 { next.history.removeFirst(next.history.count - 366 * 4) }
+        listeningSaved = listeningSeconds
         snapshot = next
         persist()
     }

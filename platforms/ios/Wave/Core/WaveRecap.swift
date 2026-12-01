@@ -114,7 +114,9 @@ public enum WaveRecap {
 
         for entry in history where entry.playedAt >= start && entry.playedAt < end {
             guard let song = byID[entry.songID] else { continue }
-            let seconds = max(0, song.duration) * (entry.completed ? 1 : 0.5)
+            // Preserve estimates for older entries; new plays carry measured listening time.
+            let seconds = entry.seconds.map { $0.isFinite ? max(0, $0) : 0 }
+                ?? max(0, song.duration) * (entry.completed ? 1 : 0.5)
             let offset: Int
             switch component {
             case .month:
