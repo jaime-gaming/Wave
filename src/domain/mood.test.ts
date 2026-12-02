@@ -227,3 +227,8 @@ it('keeps repeated skips from overcorrecting the inferred mood', () => {
     expect(Math.abs(adjusted.vector[axis] - baseline.vector[axis])).toBeLessThanOrEqual(0.341);
   }
 });
+
+it('does not infer enjoyment from seeking to the end of a long song', () => {
+  expect(dwellEngagement(3, 240, true)).toBeLessThan(0);
+  expect(dwellEngagement(200, 240, true)).toBeGreaterThan(1);
+});

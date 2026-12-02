@@ -114,3 +114,17 @@ test('guide topics lead directly to their sections and follow the selected theme
   await page.getByRole('link', { name: 'Documentación', exact: true }).click();
   await expect(page).toHaveURL(/\/docs\/es\/$/);
 });
+
+test('language changes blur the documentation and respect reduced motion', async ({ page }) => {
+  await page.goto('/docs/');
+  const switched = page.waitForURL('**/docs/es/');
+  await page.getByRole('link', { name: 'Español' }).click();
+  await expect(page.locator('body')).toHaveClass(/docs-language-leaving/);
+  await switched;
+  await expect(page.locator('html')).toHaveAttribute('lang', 'es');
+  await expect(page.getByRole('heading', { name: 'Documentación' })).toBeVisible();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.getByRole('link', { name: 'English' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('body')).not.toHaveClass(/docs-language-leaving/);
+});

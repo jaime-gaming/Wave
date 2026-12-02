@@ -21,6 +21,9 @@ private struct PlayerBarInset: ViewModifier {
 struct RootView: View {
     @EnvironmentObject private var state: WaveState
     @State private var importing = false
+    @State private var welcomeOpen = false
+    @State private var importAfterWelcome = false
+    @AppStorage("wave.welcomeDone") private var welcomeDone = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
@@ -129,6 +132,48 @@ struct RootView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { state.checkSleepTimer() }
+            }
+            .task {
+                await Task.yield()
+                if !welcomeDone && state.songs.isEmpty && ProcessInfo.processInfo.environment["WAVE_CAPTURE_PAGE"] == nil {
+                    welcomeOpen = true
+                }
+            }
+            .sheet(isPresented: $welcomeOpen, onDismiss: {
+                if importAfterWelcome { importAfterWelcome = false; importing = true }
+            }) {
+                NavigationStack {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 22) {
+                            Image(systemName: "waveform")
+                                .font(.system(size: 48, weight: .medium))
+                                .foregroundStyle(WaveTheme.accent)
+                            Text(WaveTheme.loc("Welcome to Wave")).font(.largeTitle.bold())
+                            Text(WaveTheme.loc("Your music, your space. Let’s set it up together."))
+                                .foregroundStyle(WaveTheme.muted)
+                            Button {
+                                welcomeDone = true
+                                importAfterWelcome = true
+                                welcomeOpen = false
+                            } label: {
+                                Label(WaveTheme.loc("Add my music"), systemImage: "folder.badge.plus")
+                                    .frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .tint(WaveTheme.accent)
+                            Toggle(WaveTheme.loc("Automatic lyrics"), isOn: Binding(get: { state.automaticLyricsEnabled }, set: { state.automaticLyricsEnabled = $0 }))
+                                .tint(WaveTheme.accent)
+                            Text(WaveTheme.loc("Look up missing lyrics for the song you play. Its title and artist are sent to LRCLIB; your audio stays here."))
+                                .font(.footnote).foregroundStyle(WaveTheme.muted)
+                            Button(WaveTheme.loc("Explore Wave")) { welcomeDone = true; welcomeOpen = false }
+                                .frame(maxWidth: .infinity)
+                        }
+                        .padding(24)
+                        .frame(maxWidth: 560, alignment: .leading)
+                    }
+                    .background(WaveTheme.background.ignoresSafeArea())
+                }
+                .interactiveDismissDisabled()
             }
             .fileImporter(
                 isPresented: $importing,

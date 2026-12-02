@@ -22,6 +22,7 @@ export const DETAILS_RETRY_MS = 30 * 24 * 60 * 60_000;
 export const DETAILS_BATCH = 12;
 
 export const DETAILS_GAP_MS = 700;
+export const DETAILS_BREAK_MS = 60_000;
 
 export function detailsEnabled(): boolean {
   try {
@@ -42,6 +43,7 @@ export function detailsQueue(
   now = Date.now(),
   excluded: ReadonlySet<string> = new Set(),
   verifyRoles = false,
+  ignoreChecked = false,
 ): Track[] {
   const worth = tracks.filter((track) => {
     const verifyComplete =
@@ -53,7 +55,8 @@ export function detailsQueue(
       !!track.title.trim() &&
       !!track.artist.trim();
     if (excluded.has(track.id) || (!needsDetails(track) && !verifyComplete)) return false;
-    if (track.detailsCheckedAt && now - track.detailsCheckedAt < DETAILS_RETRY_MS) return false;
+    if (!ignoreChecked && track.detailsCheckedAt && now - track.detailsCheckedAt < DETAILS_RETRY_MS)
+      return false;
     return true;
   });
   const missing = (track: Track) => (track.artwork ? 0 : 2) + (track.year ? 0 : 1);
@@ -100,6 +103,7 @@ export function useCatalogueDetails({
 }) {
   const [filling, setFilling] = useState(0);
   const [completed, setCompleted] = useState(0);
+  const [breakUntil, setBreakUntil] = useState(0);
   const asked = useRef(new Set<string>());
   const running = useRef(false);
   const active = useRef<AbortController | null>(null);
@@ -108,130 +112,175 @@ export function useCatalogueDetails({
     return () => active.current?.abort();
   }, [enabled, online, contrastCatalogues]);
 
-  const run = useCallback(async () => {
-    if (!enabled || !online || running.current) return;
-    const queue = detailsQueue(tracks, Date.now(), asked.current, verifyRoles);
-    if (!queue.length) return;
-    running.current = true;
-    const controller = new AbortController();
-    active.current = controller;
-    const signal = controller.signal;
-    setFilling(queue.length);
-    const country = preferredCountry();
-    try {
-      for (const track of queue) {
-        if (signal.aborted) break;
-        asked.current.add(track.id);
-        const query = catalogueQuery(track);
-        if (!query) {
-          await markDetailsChecked(track.id);
-          continue;
-        }
-        let releases = await searchCatalogue(query, { country, signal });
-        let apple = [...releases];
-        let deezer: CatalogueRelease[] = [];
-        let musicBrainz: CatalogueRelease[] = [];
-        let release: CatalogueRelease | undefined =
-          confirmedRoleRelease(track, releases) ?? bestRelease(track, releases);
-        if (!release && !signal.aborted) {
-          for (const fallback of catalogueFallbackQueries(track)) {
-            const results = await searchCatalogue(fallback, { country, signal });
-            apple = [...apple, ...results];
-            releases = [...releases, ...results];
-            release = confirmedRoleRelease(track, releases) ?? bestRelease(track, releases);
-            if (release || signal.aborted) break;
+  const run = useCallback(
+    async (manual = false) => {
+      if (!enabled || !online || running.current || Date.now() < breakUntil) return;
+      const queue = detailsQueue(tracks, Date.now(), asked.current, verifyRoles, manual);
+      if (!queue.length) return;
+      running.current = true;
+      const controller = new AbortController();
+      active.current = controller;
+      const signal = controller.signal;
+      setFilling(queue.length);
+      const country = preferredCountry();
+      try {
+        for (const track of queue) {
+          if (signal.aborted) break;
+          asked.current.add(track.id);
+          const query = catalogueQuery(track);
+          if (!query) {
+            await markDetailsChecked(track.id);
+            continue;
           }
-        }
-        if ((!release || contrastCatalogues) && !signal.aborted) {
-          deezer = await searchDeezer(query, signal);
-          releases = [...releases, ...deezer];
-          release = confirmedRoleRelease(track, releases) ?? bestRelease(track, releases);
-        }
-        if (contrastCatalogues && !signal.aborted) {
-          musicBrainz = await searchMusicBrainz(query, signal);
-          releases = [...releases, ...musicBrainz];
-          // Check all candidates together, so an original-orientation match from one
-          // provider prevents an unsafe role swap suggested by another.
-          release = confirmedRoleRelease(track, releases) ?? bestRelease(track, releases);
-        }
-        if (signal.aborted) break;
-        // Do not apply a conflicting role swap even if it scored well in isolation.
-        if (
-          release &&
-          confirmedRoleRelease(track, [release]) &&
-          !confirmedRoleRelease(track, releases)
-        ) {
-          release = undefined;
-        }
-        if (!release) {
-          await markDetailsChecked(track.id);
-          await new Promise((resolve) => setTimeout(resolve, DETAILS_GAP_MS));
-          continue;
-        }
-        const { patch, filled } = detailsPatch(track, release);
-        const candidates = contrastCatalogues
-          ? [apple, deezer, musicBrainz].flatMap((source) => {
-              const match = confirmedRoleRelease(track, source) ?? bestRelease(track, source);
-              return match ? [match] : [];
-            })
-          : [];
-        const disagreement = catalogueDisagreements(candidates);
-        const remove = (field: keyof typeof patch, label: string) => {
-          delete patch[field];
-          const index = filled.indexOf(label);
-          if (index >= 0) filled.splice(index, 1);
-        };
-        if (disagreement.album) {
-          remove('album', 'album');
-          remove('trackNumber', 'order');
-          delete patch.discNumber;
-        }
-        if (disagreement.year) remove('year', 'year');
-        if (disagreement.genre) {
-          delete patch.genres;
-          for (const label of ['genre', 'genres']) {
+          let attempts = 0;
+          let failures = 0;
+          const unavailable = () => {
+            failures++;
+          };
+          attempts++;
+          let releases = await searchCatalogue(query, {
+            country,
+            signal,
+            onUnavailable: unavailable,
+          });
+          let apple = [...releases];
+          let deezer: CatalogueRelease[] = [];
+          let musicBrainz: CatalogueRelease[] = [];
+          let release: CatalogueRelease | undefined =
+            confirmedRoleRelease(track, releases) ?? bestRelease(track, releases);
+          if (!release && !signal.aborted && failures === 0) {
+            for (const fallback of catalogueFallbackQueries(track)) {
+              attempts++;
+              const results = await searchCatalogue(fallback, {
+                country,
+                signal,
+                onUnavailable: unavailable,
+              });
+              apple = [...apple, ...results];
+              releases = [...releases, ...results];
+              release = confirmedRoleRelease(track, releases) ?? bestRelease(track, releases);
+              if (release || signal.aborted || failures > 0) break;
+            }
+          }
+          if ((!release || contrastCatalogues) && !signal.aborted) {
+            attempts++;
+            const beforeDeezer = failures;
+            deezer = await searchDeezer(query, signal, unavailable);
+            if (!release && !deezer.length && !signal.aborted && failures === beforeDeezer) {
+              const fallback = catalogueFallbackQueries(track)[0];
+              if (fallback) {
+                attempts++;
+                deezer = await searchDeezer(fallback, signal, unavailable);
+              }
+            }
+            releases = [...releases, ...deezer];
+            release = confirmedRoleRelease(track, releases) ?? bestRelease(track, releases);
+          }
+          if (contrastCatalogues && !signal.aborted) {
+            musicBrainz = await searchMusicBrainz(query, signal);
+            releases = [...releases, ...musicBrainz];
+            // Check all candidates together, so an original-orientation match from one
+            // provider prevents an unsafe role swap suggested by another.
+            release = confirmedRoleRelease(track, releases) ?? bestRelease(track, releases);
+          }
+          if (signal.aborted) break;
+          // Do not apply a conflicting role swap even if it scored well in isolation.
+          if (
+            release &&
+            confirmedRoleRelease(track, [release]) &&
+            !confirmedRoleRelease(track, releases)
+          ) {
+            release = undefined;
+          }
+          if (!release) {
+            if (attempts > 0 && failures > 0) {
+              asked.current.delete(track.id);
+              setBreakUntil(Date.now() + DETAILS_BREAK_MS);
+              break;
+            }
+            await markDetailsChecked(track.id);
+            await new Promise((resolve) => setTimeout(resolve, DETAILS_GAP_MS));
+            continue;
+          }
+          const { patch, filled } = detailsPatch(track, release);
+          const candidates = contrastCatalogues
+            ? [apple, deezer, musicBrainz].flatMap((source) => {
+                const match = confirmedRoleRelease(track, source) ?? bestRelease(track, source);
+                return match ? [match] : [];
+              })
+            : [];
+          const disagreement = catalogueDisagreements(candidates);
+          const remove = (field: keyof typeof patch, label: string) => {
+            delete patch[field];
             const index = filled.indexOf(label);
             if (index >= 0) filled.splice(index, 1);
+          };
+          if (disagreement.album) {
+            remove('album', 'album');
+            remove('trackNumber', 'order');
+            delete patch.discNumber;
           }
-        }
+          if (disagreement.year) remove('year', 'year');
+          if (disagreement.genre) {
+            delete patch.genres;
+            for (const label of ['genre', 'genres']) {
+              const index = filled.indexOf(label);
+              if (index >= 0) filled.splice(index, 1);
+            }
+          }
 
-        if (!disagreement.album && !track.artwork && release.artworkUrl) {
-          const file = await downloadCover(release.artworkUrl, signal);
-          if (file) {
-            try {
-              patch.artwork = await readArtwork(file);
-              filled.push('cover');
-            } catch {}
+          if (!disagreement.album && !track.artwork && release.artworkUrl) {
+            const file = await downloadCover(release.artworkUrl, signal);
+            if (file) {
+              try {
+                patch.artwork = await readArtwork(file);
+                filled.push('cover');
+              } catch {}
+            }
           }
+          if (signal.aborted) break;
+          const updated = filled.length ? await onUpdate(track.id, patch, track) : null;
+          if (!updated) await markDetailsChecked(track.id);
+          if (updated && filled.length) setCompleted((count) => count + 1);
+          await new Promise((resolve) => setTimeout(resolve, DETAILS_GAP_MS));
         }
-        if (signal.aborted) break;
-        const updated = filled.length ? await onUpdate(track.id, patch, track) : null;
-        if (!updated) await markDetailsChecked(track.id);
-        if (updated && filled.length) setCompleted((count) => count + 1);
-        await new Promise((resolve) => setTimeout(resolve, DETAILS_GAP_MS));
+      } catch {
+        if (!signal.aborted) setBreakUntil(Date.now() + DETAILS_BREAK_MS);
+      } finally {
+        running.current = false;
+        if (active.current === controller) active.current = null;
+        if (signal.aborted) asked.current.clear();
+        setFilling(0);
       }
-    } catch {
-    } finally {
-      running.current = false;
-      if (active.current === controller) active.current = null;
-      if (signal.aborted) asked.current.clear();
-      setFilling(0);
-    }
-  }, [enabled, online, onUpdate, tracks, verifyRoles, contrastCatalogues]);
+    },
+    [enabled, online, onUpdate, tracks, verifyRoles, contrastCatalogues, breakUntil],
+  );
 
   useEffect(() => {
-    if (!enabled || !online || filling) return;
+    if (!enabled || !online || filling || breakUntil > Date.now()) return;
 
     const timer = setTimeout(() => void run(), 1_500);
     return () => clearTimeout(timer);
-  }, [enabled, online, run, filling]);
+  }, [enabled, online, run, filling, breakUntil]);
+
+  useEffect(() => {
+    if (!breakUntil) return;
+    const timer = setTimeout(
+      () => {
+        asked.current.clear();
+        setBreakUntil(0);
+      },
+      Math.max(0, breakUntil - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [breakUntil]);
 
   const lookUp = useCallback(() => {
     asked.current.clear();
-    return run();
+    return run(true);
   }, [run]);
 
-  return { filling, completed, lookUp };
+  return { filling, completed, lookUp, takingBreak: breakUntil !== 0, online };
 }
 
 export function detailsSummary(tracks: Track[]): { incomplete: number; complete: number } {

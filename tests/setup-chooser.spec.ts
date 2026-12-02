@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { wav } from './helpers/audio';
+import { mkdir, writeFile } from 'node:fs/promises';
 
 for (const size of [
   { width: 320, height: 640 },
@@ -220,4 +221,31 @@ test('the YouTube option opens the matching choice during setup', async ({ page 
   await page.locator('.welcome-library-choice').filter({ hasText: 'YouTube' }).click();
   await expect(page.getByRole('dialog').last()).toContainText(/YouTube/);
   await expect(page.locator('.welcome-screen')).toBeVisible();
+});
+
+test('name and optional online features are chosen separately', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Your name (optional)').fill('Alex');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await expect(page.getByRole('button', { name: 'Add a folder' })).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const autoFill = page.getByRole('switch', { name: 'Auto Fill' });
+  const lyrics = page.getByRole('switch', { name: 'Automatic lyrics' });
+  await expect(autoFill).not.toBeChecked();
+  await expect(lyrics).not.toBeChecked();
+  await lyrics.click();
+  await expect(autoFill).not.toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem('wave-lyrics-consent-v1'))).toBe('true');
+  expect(await page.evaluate(() => localStorage.getItem('wave-listener-name'))).toBe('Alex');
+});
+
+test('a folder can be selected directly during setup', async ({ page }, testInfo) => {
+  const folder = testInfo.outputPath('music');
+  await mkdir(folder, { recursive: true });
+  await writeFile(`${folder}/Folder.wav`, wav('Folder', 5));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await page.getByLabel('Choose a music folder').setInputFiles(folder);
+  await expect(page.getByRole('button', { name: 'Add more music' })).toBeVisible();
+  await expect(page.locator('.welcome-preview')).toContainText('Folder');
 });

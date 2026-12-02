@@ -56,7 +56,9 @@ export function dwellEngagement(seconds: number, duration = 0, completed = false
   const len = Number.isFinite(duration) && duration > 0 ? duration : 0;
   const ratio = len > 0 ? clamp(heard / len, 0, 1) : 0;
 
-  if (completed || (len > 0 && ratio >= 0.85) || heard >= 180) return 1.35;
+  // Reaching the end after a seek is not the same as hearing the song.
+  const credibleCompletion = completed && (len > 0 ? ratio >= 0.5 : heard >= 30);
+  if (credibleCompletion || (len > 0 && ratio >= 0.85) || heard >= 180) return 1.35;
   if (heard >= 25 || (len > 0 && ratio >= 0.35 && heard >= 12)) {
     const progress = len > 0 ? ratio : clamp((heard - 25) / 140, 0, 1);
     return 0.55 + progress * 0.65;

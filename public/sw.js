@@ -17,6 +17,7 @@ const SHELL = [
   './docs/guia/index.html',
   './docs/privacy/index.html',
   './docs/docs.css',
+  './docs/language.js',
   './wave.svg',
   './wave-wordmark.svg',
   './fonts/nunito-sans-latin.woff2',

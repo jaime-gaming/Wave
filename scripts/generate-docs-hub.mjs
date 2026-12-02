@@ -12,12 +12,12 @@ const text = {
     skip: 'Skip to content',
     back: 'Back to Wave',
     language: 'Language',
-    intro: 'Find help with your music, your library and your devices.',
+    intro: 'A little help, whenever you need it.',
     notice:
       'This documentation describes the version in development. The public website and downloads may be older.',
     navigation: 'Documentation',
     guide: 'Wave guide',
-    guideDescription: 'The essentials, from your first song to keeping a copy of your library.',
+    guideDescription: 'The little things that help you enjoy your music.',
     sections: 'In the guide',
     sectionsDescription: 'Choose a topic to go straight to that part of the guide.',
     descriptions: [
@@ -44,13 +44,12 @@ const text = {
     skip: 'Saltar al contenido',
     back: 'Volver a Wave',
     language: 'Idioma',
-    intro: 'Encuentra ayuda sobre tu música, tu biblioteca y tus dispositivos.',
+    intro: 'Una pequeña ayuda, cuando la necesites.',
     notice:
       'Esta documentación describe la versión en preparación. La web pública y las descargas pueden ser anteriores.',
     navigation: 'Documentación',
     guide: 'Guía de Wave',
-    guideDescription:
-      'Lo esencial, desde tu primera canción hasta guardar una copia de tu biblioteca.',
+    guideDescription: 'Lo esencial para disfrutar de tu música.',
     sections: 'En la guía',
     sectionsDescription: 'Elige un tema para ir directamente a ese apartado.',
     descriptions: [
@@ -110,7 +109,7 @@ for (const [lang, d] of Object.entries(text)) {
   await save(
     lang === 'en' ? 'public/docs/index.html' : 'public/docs/es/index.html',
     `<!doctype html>
-<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="${lang === 'en' ? '../' : '../../'}"><title>${esc(d.title)} — Wave</title><link rel="stylesheet" href="privacy.css"><link rel="stylesheet" href="docs/docs.css"><script src="privacy-theme.js" defer></script></head>
+<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="${lang === 'en' ? '../' : '../../'}"><title>${esc(d.title)} — Wave</title><link rel="stylesheet" href="privacy.css"><link rel="stylesheet" href="docs/docs.css"><script src="privacy-theme.js" defer></script><script src="docs/language.js" defer></script></head>
 <body class="docs-body"><a class="guide-skip" href="${d.hubUrl}#content">${esc(d.skip)}</a>
 <header class="docs-top"><a class="docs-brand" href="./" aria-label="Wave"><img src="wave-wordmark.svg" alt=""></a><span class="docs-top-title">${esc(d.title)}</span><nav class="docs-languages" aria-label="${esc(d.language)}"><a href="docs/" lang="en"${lang === 'en' ? ' aria-current="page"' : ''}>English</a><a href="docs/es/" lang="es"${lang === 'es' ? ' aria-current="page"' : ''}>Español</a></nav></header>
 <div class="docs-layout"><aside class="docs-rail"><nav aria-label="${esc(d.navigation)}"><a class="docs-rail-current" href="${d.hubUrl}" aria-current="page">${book}<span>${esc(d.title)}</span></a><a href="${d.guideUrl}">${esc(d.guide)}</a><a href="docs/privacy/">${esc(d.privacy)}</a><a href="https://github.com/jaime-gaming/Wave/releases">${esc(d.downloads)}</a></nav><a class="docs-back" href="./">← ${esc(d.back)}</a></aside>

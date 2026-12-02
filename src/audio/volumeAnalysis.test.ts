@@ -66,6 +66,13 @@ describe('Fix volume', () => {
     expect(fix.gain).toBeLessThanOrEqual(1);
   });
 
+  it('checks between samples when estimating peak headroom', () => {
+    const audio = tone(0.04);
+    audio.set([-0.8, 0.9, 0.7, -0.9], 100);
+    const fix = volumeCorrection([audio], 22050);
+    expect(fix.peakDb).toBeGreaterThan(20 * Math.log10(0.9));
+  });
+
   it('refuses silence, invalid samples and invalid sample rates', () => {
     expect(() => volumeCorrection([new Float32Array(100)], 22050)).toThrow();
     expect(() => volumeCorrection([new Float32Array([NaN])], 22050)).toThrow();

@@ -1184,6 +1184,16 @@ public static partial class Localization {
             ["Keep listening in your browser, or download an available app."] = "Sigue escuchando en el navegador o descarga una aplicación disponible.",
             ["Download for Android"] = "Descargar para Android",
             ["The Windows download may be older and unsigned, and Windows may show a security warning."] = "La descarga para Windows puede ser anterior y no estar firmada; Windows puede mostrar un aviso de seguridad.",
+            ["Your name (optional)"] = "Tu nombre (opcional)",
+            ["Add a folder"] = "Añadir una carpeta",
+            ["Bring in your music at once."] = "Añade tu música de una vez.",
+            ["Choose a music folder"] = "Elegir una carpeta de música",
+            ["Make Wave feel like yours."] = "Haz Wave a tu manera.",
+            ["A little help online"] = "Una pequeña ayuda en línea",
+            ["Song and artist names are shared to find details and lyrics. Your audio stays here."] = "Se comparten los nombres de canciones y artistas para buscar detalles y letras. Tu audio se queda aquí.",
+            ["Taking a break"] = "Tomando un descanso",
+            ["Waiting for a connection"] = "Esperando conexión",
+            ["Try again later"] = "Vuelve a intentarlo más tarde",
         };
 
     public static string Choice { get; private set; } = "system";

@@ -68,7 +68,7 @@ export function TrackEditor({
 
   const runCatalogueSearch = async (termOverride?: string) => {
     const query = (termOverride ?? searchTerm).trim();
-    if (!query || searching) return;
+    if (!query || searching || !online) return;
     const controller = new AbortController();
     catalogueRequest.current = controller;
     setSearching(true);
@@ -197,128 +197,126 @@ export function TrackEditor({
                 />
               </label>
             ))}
-            {online && (
-              <div className="metadata-matcher">
-                <button
-                  type="button"
-                  className="editor-submenu-button"
-                  disabled={busy}
-                  onClick={() => {
-                    const nextOpen = !matchingOpen;
-                    setMatchingOpen(nextOpen);
-                    if (!nextOpen) {
-                      catalogueRequest.current?.abort();
-                      catalogueRequest.current = null;
-                      setSearching(false);
-                    }
-                    if (nextOpen && !matches.length) {
-                      const nextTerm = catalogueQuery({
-                        ...track,
-                        title: metadata.title,
-                        artist: metadata.artist,
-                      });
-                      setSearchTerm(nextTerm);
-                      void runCatalogueSearch(nextTerm);
-                    }
-                  }}
-                >
-                  <span>
-                    <strong>{t('Find song details')}</strong>
-                    <small>
-                      {t('Search Apple Music, MusicBrainz and Deezer using the song details.')}
-                    </small>
-                  </span>
-                  <Search size={18} aria-hidden="true" />
-                </button>
-                {matchingOpen && (
-                  <div className="metadata-matcher-panel">
-                    <div className="metadata-matcher-bar">
-                      <input
-                        type="search"
-                        value={searchTerm}
-                        placeholder={t('Artist and song title')}
-                        onChange={(event) => setSearchTerm(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter') {
-                            event.preventDefault();
-                            void runCatalogueSearch();
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="tonal-button"
-                        disabled={searching || !searchTerm.trim()}
-                        onClick={() => void runCatalogueSearch()}
-                      >
-                        {searching ? t('Searching…') : t('Search')}
-                      </button>
-                    </div>
-                    {searching && (
-                      <button
-                        type="button"
-                        className="text-button"
-                        onClick={() => {
-                          catalogueRequest.current?.abort();
-                          catalogueRequest.current = null;
-                          setSearching(false);
-                          setSearchNote(t('Search canceled. Results already found are kept.'));
-                        }}
-                      >
-                        {t('Cancel search')}
-                      </button>
-                    )}
-                    {searchNote && (
-                      <p className="metadata-matcher-note" role="status">
-                        {searchNote}
-                      </p>
-                    )}
-                    {!!matches.length && (
-                      <div className="metadata-matcher-list">
-                        {matches.map(({ release, score }, index) => {
-                          const delta =
-                            track.duration > 0 && release.duration
-                              ? Math.abs(release.duration - track.duration)
-                              : null;
-                          const aligned = delta !== null && delta <= 4;
-                          return (
-                            <button
-                              key={`${release.title}-${release.artist}-${index}`}
-                              type="button"
-                              className="metadata-match-row"
-                              disabled={busy}
-                              onClick={() => void applyMatch(release)}
-                            >
-                              {release.artworkUrl && (
-                                <img src={release.artworkUrl} alt="" loading="lazy" />
-                              )}
-                              <span className="metadata-match-info">
-                                <strong>{release.title}</strong>
-                                <small>
-                                  {release.artist}
-                                  {release.provider ? ` · ${release.provider}` : ''}
-                                  {release.album ? ` · ${release.album}` : ''}
-                                  {release.year ? ` (${release.year})` : ''}
-                                </small>
-                              </span>
-                              <span className="metadata-match-meta">
-                                {release.duration ? formatTime(release.duration) : ''}
-                                {aligned && (
-                                  <em className="metadata-match-badge">{t('Similar duration')}</em>
-                                )}
-                                {!aligned && score >= 0.72 && (
-                                  <em className="metadata-match-badge">{t('Close match')}</em>
-                                )}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+            <div className="metadata-matcher">
+              <button
+                type="button"
+                className="editor-submenu-button"
+                disabled={busy || !online}
+                onClick={() => {
+                  const nextOpen = !matchingOpen;
+                  setMatchingOpen(nextOpen);
+                  if (!nextOpen) {
+                    catalogueRequest.current?.abort();
+                    catalogueRequest.current = null;
+                    setSearching(false);
+                  }
+                  if (nextOpen && !matches.length) {
+                    const nextTerm = catalogueQuery({
+                      ...track,
+                      title: metadata.title,
+                      artist: metadata.artist,
+                    });
+                    setSearchTerm(nextTerm);
+                    void runCatalogueSearch(nextTerm);
+                  }
+                }}
+              >
+                <span>
+                  <strong>{t(online ? 'Find song details' : 'Waiting for a connection')}</strong>
+                  <small>
+                    {t('Search Apple Music, MusicBrainz and Deezer using the song details.')}
+                  </small>
+                </span>
+                <Search size={18} aria-hidden="true" />
+              </button>
+              {matchingOpen && (
+                <div className="metadata-matcher-panel">
+                  <div className="metadata-matcher-bar">
+                    <input
+                      type="search"
+                      value={searchTerm}
+                      placeholder={t('Artist and song title')}
+                      onChange={(event) => setSearchTerm(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          void runCatalogueSearch();
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="tonal-button"
+                      disabled={searching || !searchTerm.trim() || !online}
+                      onClick={() => void runCatalogueSearch()}
+                    >
+                      {searching ? t('Searching…') : t('Search')}
+                    </button>
                   </div>
-                )}
-              </div>
-            )}
+                  {searching && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        catalogueRequest.current?.abort();
+                        catalogueRequest.current = null;
+                        setSearching(false);
+                        setSearchNote(t('Search canceled. Results already found are kept.'));
+                      }}
+                    >
+                      {t('Cancel search')}
+                    </button>
+                  )}
+                  {searchNote && (
+                    <p className="metadata-matcher-note" role="status">
+                      {searchNote}
+                    </p>
+                  )}
+                  {!!matches.length && (
+                    <div className="metadata-matcher-list">
+                      {matches.map(({ release, score }, index) => {
+                        const delta =
+                          track.duration > 0 && release.duration
+                            ? Math.abs(release.duration - track.duration)
+                            : null;
+                        const aligned = delta !== null && delta <= 4;
+                        return (
+                          <button
+                            key={`${release.title}-${release.artist}-${index}`}
+                            type="button"
+                            className="metadata-match-row"
+                            disabled={busy}
+                            onClick={() => void applyMatch(release)}
+                          >
+                            {release.artworkUrl && (
+                              <img src={release.artworkUrl} alt="" loading="lazy" />
+                            )}
+                            <span className="metadata-match-info">
+                              <strong>{release.title}</strong>
+                              <small>
+                                {release.artist}
+                                {release.provider ? ` · ${release.provider}` : ''}
+                                {release.album ? ` · ${release.album}` : ''}
+                                {release.year ? ` (${release.year})` : ''}
+                              </small>
+                            </span>
+                            <span className="metadata-match-meta">
+                              {release.duration ? formatTime(release.duration) : ''}
+                              {aligned && (
+                                <em className="metadata-match-badge">{t('Similar duration')}</em>
+                              )}
+                              {!aligned && score >= 0.72 && (
+                                <em className="metadata-match-badge">{t('Close match')}</em>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
             {onBalance && (
               <button
                 type="button"

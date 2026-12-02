@@ -79,3 +79,8 @@ it('keeps the outgoing fade until its end and rejects a short incoming song', ()
   expect(fullTailMixSeconds(239.8, 240, 0, 40)).toBeUndefined();
   expect(fullTailMixSeconds(218, Number.NaN, 0, 40)).toBeUndefined();
 });
+
+it('rejects transitions starting before either recording', () => {
+  expect(fullTailMixSeconds(-1, 10, 0, 30)).toBeUndefined();
+  expect(fullTailMixSeconds(1, 10, -1, 30)).toBeUndefined();
+});

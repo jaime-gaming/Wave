@@ -14,6 +14,8 @@ export function LocalMetadataReview({
   onToggle,
   onLookUp,
   filling = 0,
+  takingBreak = false,
+  online = true,
   onFindArtistPhotos,
   artistPhotoProgress,
   advanced,
@@ -24,6 +26,8 @@ export function LocalMetadataReview({
   onToggle?: (enabled: boolean) => void;
   onLookUp?: () => void;
   filling?: number;
+  takingBreak?: boolean;
+  online?: boolean;
   completed?: number;
   onFindArtistPhotos?: () => void;
   artistPhotoProgress?: { done: number; total: number; found: number } | null;
@@ -63,16 +67,30 @@ export function LocalMetadataReview({
         <p role="status">
           {!enabled
             ? t('Wave won’t look up song details while this is off.')
-            : filling
-              ? t('Looking after your music…')
-              : gaps
-                ? t('{count} songs could use a little more detail.', { count: gaps })
-                : t('Every song knows what it is.')}
+            : !online
+              ? t('Waiting for a connection')
+              : takingBreak
+                ? t('Try again later')
+                : filling
+                  ? t('Looking after your music…')
+                  : gaps
+                    ? t('{count} songs could use a little more detail.', { count: gaps })
+                    : t('Every song knows what it is.')}
         </p>
         {!!gaps && onLookUp && enabled && (
-          <button className="tonal-button" onClick={onLookUp} disabled={!!filling}>
+          <button
+            className="tonal-button"
+            onClick={onLookUp}
+            disabled={!!filling || takingBreak || !online}
+          >
             <Search size={17} aria-hidden="true" />
-            {filling ? t('Looking up…') : t('Look up now')}
+            {!online
+              ? t('Waiting for a connection')
+              : takingBreak
+                ? t('Taking a break')
+                : filling
+                  ? t('Looking up…')
+                  : t('Look up now')}
           </button>
         )}
       </div>
@@ -100,7 +118,9 @@ export function LocalMetadataReview({
               className="tonal-button"
               onClick={onFindArtistPhotos}
               disabled={
-                !!artistPhotoProgress && artistPhotoProgress.done < artistPhotoProgress.total
+                !enabled ||
+                !online ||
+                (!!artistPhotoProgress && artistPhotoProgress.done < artistPhotoProgress.total)
               }
             >
               <Search size={17} aria-hidden="true" /> {t('Find artist photos')}

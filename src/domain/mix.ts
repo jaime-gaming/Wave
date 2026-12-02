@@ -44,6 +44,9 @@ export function fullTailMixSeconds(
   const seconds = playbackEnd - startAt;
   if (
     ![startAt, playbackEnd, cue, incomingEnd].every(Number.isFinite) ||
+    startAt < 0 ||
+    cue < 0 ||
+    incomingEnd <= 0 ||
     seconds < 0.5 ||
     cue + seconds > incomingEnd
   )

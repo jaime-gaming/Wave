@@ -1,4 +1,4 @@
-export const VOLUME_FIX_VERSION = 2;
+export const VOLUME_FIX_VERSION = 3;
 
 export const TARGET_LUFS = -11.0;
 
@@ -102,10 +102,23 @@ function estimateTruePeak(channel: Float32Array, frames: number): number {
     const abs = Math.abs(s);
     if (abs > peak) peak = abs;
     if (i >= 1 && i + 2 < frames && abs > 0.25) {
-      const mid =
-        0.5625 * (channel[i] + channel[i + 1]) - 0.0625 * (channel[i - 1] + channel[i + 2]);
-      const absMid = Math.abs(mid);
-      if (absMid > peak) peak = absMid;
+      // A cubic estimate at quarter-sample intervals catches inter-sample
+      // peaks that a single midpoint misses. This is an estimate, not a
+      // standards-certified true-peak measurement.
+      const a = channel[i - 1],
+        b = channel[i],
+        c = channel[i + 1],
+        d = channel[i + 2];
+      for (let quarter = 1; quarter <= 3; quarter++) {
+        const t = quarter / 4;
+        const sample =
+          0.5 *
+          (2 * b +
+            (-a + c) * t +
+            (2 * a - 5 * b + 4 * c - d) * t * t +
+            (-a + 3 * b - 3 * c + d) * t * t * t);
+        if (Math.abs(sample) > peak) peak = Math.abs(sample);
+      }
     }
   }
   return peak;

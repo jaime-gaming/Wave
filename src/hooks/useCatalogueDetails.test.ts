@@ -221,7 +221,8 @@ it('continues beyond the first batch even when no track is updated', async () =>
       await vi.advanceTimersByTimeAsync(8_000);
     });
     const queries = vi.mocked(searchDeezer).mock.calls.map(([query]) => query);
-    expect(queries).toHaveLength(tracks.length);
+    for (const track of tracks)
+      expect(queries.some((query) => query.includes(track.title))).toBe(true);
     expect(update).not.toHaveBeenCalled();
     unmount();
   } finally {
@@ -424,5 +425,45 @@ it('keeps conflicting album, year, genre and cover out of automatic updates', as
     view.unmount();
   } finally {
     vi.useRealTimers();
+  }
+});
+
+it('allows a deliberate retry of recently checked songs', () => {
+  const track = { ...bare('retry'), detailsCheckedAt: Date.now() };
+  expect(detailsQueue([track])).toEqual([]);
+  expect(detailsQueue([track], Date.now(), new Set(), false, true)).toEqual([track]);
+});
+
+it('takes a break instead of marking unavailable sources as checked', async () => {
+  vi.useFakeTimers();
+  try {
+    const { markDetailsChecked } = await import('../data/library');
+    vi.mocked(markDetailsChecked).mockClear();
+    vi.mocked(searchCatalogue).mockImplementation(async (_q, options) => {
+      options?.onUnavailable?.();
+      return [];
+    });
+    vi.mocked(searchDeezer).mockImplementation(async (_q, _signal, failed) => {
+      failed?.();
+      return [];
+    });
+    const track = bare('offline');
+    const { result, unmount } = renderHook(() =>
+      useCatalogueDetails({ tracks: [track], onUpdate: vi.fn(async () => null), enabled: true }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(result.current.takingBreak).toBe(true);
+    expect(markDetailsChecked).not.toHaveBeenCalled();
+    const calls = vi.mocked(searchCatalogue).mock.calls.length;
+    await act(async () => {
+      await result.current.lookUp();
+    });
+    expect(searchCatalogue).toHaveBeenCalledTimes(calls);
+    unmount();
+  } finally {
+    vi.useRealTimers();
+    vi.mocked(searchCatalogue).mockReset().mockResolvedValue([]);
   }
 });

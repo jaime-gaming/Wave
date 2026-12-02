@@ -12857,3 +12857,38 @@ select option {
 .welcome-step > .welcome-app-note {
   margin-top: 10px;
 }
+
+/* Keep the anchored picker and cards visually separate at every width. */
+.remix-week-select {
+  margin-block: 8px clamp(22px, 3vw, 36px);
+}
+.remix-feature {
+  border-radius: 24px;
+  overflow: hidden;
+}
+.remix-mini-panel {
+  overflow: hidden;
+}
+.section-scroll-dock__bar {
+  min-width: 0;
+  gap: clamp(4px, 1vw, 12px);
+  padding-inline: clamp(10px, 2vw, 24px);
+}
+.section-scroll-dock__back {
+  flex: 0 0 auto;
+}
+.section-scroll-dock__heading {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.section-scroll-dock__actions {
+  flex: 0 0 auto;
+}
+@media (max-width: 360px) {
+  .section-scroll-dock__title {
+    font-size: 17px;
+  }
+  .section-scroll-dock__actions {
+    gap: 0;
+  }
+}

@@ -9,6 +9,13 @@ import { WaveSelect } from './WaveSelect';
 import { WaveWordmark } from './WaveWordmark';
 import { WelcomePreview } from './WelcomePreview';
 import type { Track } from '../domain/types';
+import {
+  canShowFolderPicker,
+  pickFolder,
+  readFolder,
+  rememberFolder,
+  supportsDirectoryInput,
+} from '../data/folders';
 
 type Theme = 'dark' | 'light' | 'system';
 type Progress = { done: number; total: number; added?: number; fileName?: string } | null;
@@ -25,6 +32,13 @@ export function WelcomeSetup({
   error,
   message,
   onAdd,
+  onFolderFiles,
+  name = '',
+  onName,
+  automaticLyrics = false,
+  onAutomaticLyrics,
+  detailsEnabled = false,
+  onDetailsEnabled,
   onYouTube,
   leaving = false,
   onLeaveComplete,
@@ -43,6 +57,13 @@ export function WelcomeSetup({
   error: string;
   message: string;
   onAdd: () => void;
+  onFolderFiles?: (files: File[]) => void;
+  name?: string;
+  onName?: (value: string) => void;
+  automaticLyrics?: boolean;
+  onAutomaticLyrics?: (value: boolean) => void;
+  detailsEnabled?: boolean;
+  onDetailsEnabled?: (value: boolean) => void;
   onYouTube?: () => void;
   leaving?: boolean;
   onLeaveComplete?: () => void;
@@ -54,6 +75,37 @@ export function WelcomeSetup({
   const animation = useWaveMotion();
   const dialog = useRef<HTMLDialogElement>(null);
   const chapters = useRef<HTMLElement>(null);
+  const directory = useRef<HTMLInputElement>(null);
+  const [folderError, setFolderError] = useState('');
+  const [folderBusy, setFolderBusy] = useState(false);
+  const chooseFolder = async () => {
+    setFolderError('');
+    if (canShowFolderPicker()) {
+      const result = await pickFolder();
+      if (result.ok) {
+        setFolderBusy(true);
+        try {
+          const files = await readFolder(result.handle);
+          if (!files.length) setFolderError(t('No music files in that folder.'));
+          else {
+            onFolderFiles?.(files);
+            void rememberFolder(result.handle).catch(() => undefined);
+          }
+        } catch {
+          setFolderError(t('That folder could not be read. Nothing was imported.'));
+        } finally {
+          setFolderBusy(false);
+        }
+        return;
+      }
+      if (result.reason === 'cancelled') return;
+    }
+    if (supportsDirectoryInput()) directory.current?.click();
+    else
+      setFolderError(
+        t('This browser cannot hand over a whole folder. Choose the files inside it.'),
+      );
+  };
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
   const [furthest, setFurthest] = useState(0);
@@ -224,11 +276,18 @@ export function WelcomeSetup({
                         />
                       </div>
                     </div>
-                    <p className="welcome-hint">
-                      {t(
-                        'Your local music stays on this device unless you choose to share it. You can change these choices later.',
-                      )}
-                    </p>
+                    {onName && (
+                      <label className="welcome-name">
+                        <span>{t('Your name (optional)')}</span>
+                        <input
+                          value={name}
+                          maxLength={40}
+                          onChange={(event) => onName(event.target.value)}
+                          autoComplete="nickname"
+                          placeholder={t('What should we call you?')}
+                        />
+                      </label>
+                    )}
                     <a
                       className="welcome-privacy-link"
                       href={`${import.meta.env.BASE_URL}docs/privacy/`}
@@ -263,6 +322,39 @@ export function WelcomeSetup({
                         </span>
                         <ArrowUpRight size={19} />
                       </button>
+                      {onFolderFiles && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => void chooseFolder()}
+                            disabled={folderBusy}
+                            className="welcome-library-choice"
+                            aria-label={t('Add a folder')}
+                          >
+                            <span className="welcome-choice-icon">
+                              <FolderOpen size={23} />
+                            </span>
+                            <span>
+                              <strong>{t('Add a folder')}</strong>
+                              <small>{t('Bring in your music at once.')}</small>
+                            </span>
+                            <ArrowUpRight size={19} />
+                          </button>
+                          <input
+                            ref={directory}
+                            type="file"
+                            className="file-input"
+                            aria-label={t('Choose a music folder')}
+                            multiple
+                            {...({ webkitdirectory: '' } as Record<string, string>)}
+                            onChange={(event) => {
+                              const files = [...(event.target.files ?? [])];
+                              if (files.length) onFolderFiles(files);
+                              event.target.value = '';
+                            }}
+                          />
+                        </>
+                      )}
                       <button
                         type="button"
                         onClick={onYouTube ?? onAdd}
@@ -275,20 +367,21 @@ export function WelcomeSetup({
                         </span>
                         <span>
                           <strong>YouTube</strong>
-                          <small>
+                          <small id="welcome-youtube-description">
                             {t('Search or paste a public YouTube link. Audio stays on YouTube.')}
                           </small>
                         </span>
                         <ArrowUpRight size={19} />
                       </button>
                     </div>
+                    {folderError && <p role="alert">{folderError}</p>}
                     {message && <p role="status">{t(message)}</p>}
                     {error && <p role="alert">{t(error)}</p>}
                   </>
                 )}
                 {step === 2 && (
                   <>
-                    <p>{t('Choose how Wave looks. You can change this later in Settings.')}</p>
+                    <p>{t('Make Wave feel like yours.')}</p>
                     <div className="welcome-options">
                       <div className="welcome-row">
                         <span>{t('Theme')}</span>
@@ -320,6 +413,34 @@ export function WelcomeSetup({
                           onChange={onAnimations}
                         />
                       </div>
+                    </div>
+                    <div className="welcome-online">
+                      <strong>{t('A little help online')}</strong>
+                      <p>
+                        {t(
+                          'Song and artist names are shared to find details and lyrics. Your audio stays here.',
+                        )}
+                      </p>
+                      {onDetailsEnabled && (
+                        <div className="welcome-row">
+                          <span>{t('Auto Fill')}</span>
+                          <MaterialSwitch
+                            label={t('Auto Fill')}
+                            checked={detailsEnabled}
+                            onChange={onDetailsEnabled}
+                          />
+                        </div>
+                      )}
+                      {onAutomaticLyrics && (
+                        <div className="welcome-row">
+                          <span>{t('Automatic lyrics')}</span>
+                          <MaterialSwitch
+                            label={t('Automatic lyrics')}
+                            checked={automaticLyrics}
+                            onChange={onAutomaticLyrics}
+                          />
+                        </div>
+                      )}
                     </div>
                   </>
                 )}
@@ -424,11 +545,11 @@ export function WelcomeSetup({
             </svg>
             <WelcomePreview
               step={[0, 4, 1, 6][step]}
-              name=""
+              name={name}
               theme={theme}
               largeText={largeText}
               volumeFix={false}
-              automaticLyrics={false}
+              automaticLyrics={automaticLyrics}
               wordSources={false}
               tracks={tracks}
             />

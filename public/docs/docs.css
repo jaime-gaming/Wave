@@ -318,3 +318,79 @@
     border: 1px solid CanvasText;
   }
 }
+
+/* The same soft surfaces, type and colour as the player. */
+.docs-body {
+  background:
+    radial-gradient(
+      ellipse 65% 40% at 78% 0%,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent 75%
+    ),
+    var(--bg);
+}
+.docs-top {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+.docs-layout main {
+  max-width: 1120px;
+}
+.docs-heading h1 {
+  font-weight: 850;
+  font-size: clamp(36px, 5vw, 62px);
+}
+.docs-guide {
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  min-height: 110px;
+}
+.docs-topics {
+  gap: 10px;
+  background: transparent;
+  overflow: visible;
+}
+.docs-topic {
+  border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--line) 65%, transparent);
+}
+.docs-resources {
+  background: var(--surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .docs-body :is(a, .docs-guide, .docs-topic) {
+    transition:
+      background 180ms ease,
+      transform 180ms ease;
+  }
+  .docs-topic:hover,
+  .docs-guide:hover {
+    transform: translateY(-2px);
+  }
+  .docs-language-leaving :is(.docs-top-title, .docs-languages, .docs-layout) {
+    filter: blur(7px);
+    opacity: 0.15;
+    transition:
+      filter 210ms ease,
+      opacity 210ms ease;
+  }
+  .docs-language-arriving :is(.docs-top-title, .docs-languages, .docs-layout) {
+    animation: docs-language-in 420ms ease both;
+  }
+  @keyframes docs-language-in {
+    from {
+      filter: blur(7px);
+      opacity: 0.15;
+    }
+    to {
+      filter: blur(0);
+      opacity: 1;
+    }
+  }
+}
+@media (max-width: 360px) {
+  .docs-top {
+    flex-wrap: wrap;
+  }
+  .docs-top-title {
+    display: none;
+  }
+}

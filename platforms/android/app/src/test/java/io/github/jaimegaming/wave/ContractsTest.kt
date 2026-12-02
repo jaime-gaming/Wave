@@ -58,6 +58,10 @@ class ContractsTest {
    }
   } finally { java.util.TimeZone.setDefault(old) }
  }
+ @Test fun seekingToTheEndDoesNotImplyTheSongWasEnjoyed() {
+  assertTrue(dwellEngagement(3, 240.0, true) < 0)
+  assertTrue(dwellEngagement(200, 240.0, true) > 1)
+ }
  @Test fun positionIsPublishedTenTimesASecond() { assertFalse(shouldPublishTime(10.0,10.05,false));assertTrue(shouldPublishTime(10.0,10.1,false));assertTrue(shouldPublishTime(10.0,10.02,true)) }
  @Test fun collectionSearchIgnoresAccentsAndWordOrder() {
   assertTrue(matchesSearch("Sigur Rós", "ros sigur"))

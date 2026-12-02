@@ -37,6 +37,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import io.github.jaimegaming.wave.wave
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -85,6 +89,37 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
     }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         tree?.let { state.importFolder(it) }
+    }
+    val welcomePreferences = context.wave.preferences()
+    var welcomeOpen by remember {
+        mutableStateOf(opening == Opening.Default && state.songs.isEmpty() && !welcomePreferences.getBoolean("welcomeDone", false))
+    }
+    fun finishWelcome() {
+        welcomePreferences.edit().putBoolean("welcomeDone", true).apply()
+        welcomeOpen = false
+    }
+    if (welcomeOpen) {
+        AlertDialog(
+            onDismissRequest = { finishWelcome() },
+            title = { Text(Loc.t("Welcome to Wave")) },
+            text = {
+                Column {
+                    Text(Loc.t("Your music, your space. Let’s set it up together."))
+                    Spacer(Modifier.height(16.dp))
+                    TextButton(onClick = { finishWelcome(); folder.launch(null) }) { Text(Loc.t("Add a folder")) }
+                    TextButton(onClick = { finishWelcome(); picker.launch(arrayOf("audio/*")) }) { Text(Loc.t("Add my music")) }
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(Loc.t("Automatic lyrics"))
+                            Text(Loc.t("Look up missing lyrics for the song you play. Its title and artist are sent to LRCLIB; your audio stays here."), style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(checked = state.onlineLyrics, onCheckedChange = { state.setLyricsOnline(it) })
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { finishWelcome() }) { Text(Loc.t("Explore Wave")) } },
+        )
     }
     val addMusic: () -> Unit = { state.addOpen = true }
     var settingsReturn by remember { mutableStateOf(Destination.Home) }
