@@ -21,6 +21,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -52,6 +54,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -103,7 +107,7 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
             onDismissRequest = { finishWelcome() },
             title = { Text(Loc.t("Welcome to Wave")) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(Loc.t("Your music, your space. Let’s set it up together."))
                     Spacer(Modifier.height(16.dp))
                     TextButton(onClick = { finishWelcome(); folder.launch(null) }) { Text(Loc.t("Add a folder")) }
@@ -114,7 +118,8 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
                             Text(Loc.t("Automatic lyrics"))
                             Text(Loc.t("Look up missing lyrics for the song you play. Its title and artist are sent to LRCLIB; your audio stays here."), style = MaterialTheme.typography.bodySmall)
                         }
-                        Switch(checked = state.onlineLyrics, onCheckedChange = { state.setLyricsOnline(it) })
+                        val lyricsLabel = Loc.t("Automatic lyrics")
+                        Switch(checked = state.onlineLyrics, onCheckedChange = { state.setLyricsOnline(it) }, modifier = Modifier.semantics { contentDescription = lyricsLabel })
                     }
                 }
             },
