@@ -1,7 +1,7 @@
 import { ArtistCredits } from './ArtistCredits';
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Reorder, useDragControls } from 'motion/react';
-import { ListMusic, Plus, AudioLines, Pause } from './Glyphs';
+import { ListMusic, Plus, AudioLines, Pause, GripVertical } from './Glyphs';
 import { Artwork } from './Artwork';
 import { EmptyState } from './EmptyState';
 import { formatTime, type Track } from '../domain/types';
@@ -29,7 +29,6 @@ function QueueRow({
   onArtist?: (name: string) => void;
 }) {
   const controls = useDragControls(),
-    dragged = useRef(false),
     animation = useWaveMotion(),
     t = useT(),
     online = useOnline(),
@@ -40,9 +39,6 @@ function QueueRow({
       value={track.id}
       dragListener={false}
       dragControls={controls}
-      onDragStart={() => {
-        dragged.current = true;
-      }}
       onDrag={(event) => {
         if ('clientY' in event) onDragPosition(event.clientY);
       }}
@@ -59,11 +55,7 @@ function QueueRow({
         className="queue-entry__play"
         aria-disabled={offlineTrack || undefined}
         aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-        aria-description={t('Drag the song to reorder, or use Alt and the arrow keys.')}
-        onPointerDown={(event) => {
-          dragged.current = false;
-          controls.start(event);
-        }}
+        aria-description={t('Use Alt and the arrow keys to change the order.')}
         onKeyDown={(event) => {
           if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
             event.preventDefault();
@@ -71,8 +63,7 @@ function QueueRow({
           }
         }}
         onClick={() => {
-          if (!dragged.current && !offlineTrack) player.dispatch({ type: 'jump', id: track.id });
-          dragged.current = false;
+          if (!offlineTrack) player.dispatch({ type: 'jump', id: track.id });
         }}
         aria-label={
           offlineTrack
@@ -102,6 +93,23 @@ function QueueRow({
         <span className="queue-entry__time">{formatTime(track.duration)}</span>
       </button>
       <ArtistCredits artist={track.artist} onArtist={onArtist} className="queue-entry__artists" />
+      <button
+        type="button"
+        className="icon-button queue-entry__drag"
+        aria-label={t('Move {title} in queue', { title: track.title })}
+        aria-description={t('Drag to move, or use Alt and the arrow keys.')}
+        onPointerDown={(event) => {
+          controls.start(event);
+        }}
+        onKeyDown={(event) => {
+          if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+            event.preventDefault();
+            onMove(event.key === 'ArrowUp' ? -1 : 1);
+          }
+        }}
+      >
+        <GripVertical size={19} aria-hidden="true" />
+      </button>
       <button
         className="icon-button queue-entry__remove"
         onClick={() => player.dispatch({ type: 'remove', id: track.id })}

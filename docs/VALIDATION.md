@@ -1007,3 +1007,9 @@ record and the certificate remain dashboard settings that only the maintainer ca
 
 - Daily Mix preparation uses a single status card with reduced-motion support on web, Android and Windows.
 - Windows adds a session-only sleep timer with deadline/cancellation contract coverage. Android's timer now accounts for elapsed device sleep while the app state remains alive and displays the remaining time. Native builds and on-device background/suspend behavior must be checked separately.
+
+### Mobile, queue and player follow-up
+
+- The current web suite passed 993 unit tests; the mobile Home menu, queue, player transitions, setup and documentation language change were exercised in Chromium at several viewport sizes. This does not replace testing on physical phones or every browser.
+- Four existing browser checks in `mobile-library.spec.ts` and `player-stage.spec.ts` still fail against the unchanged parent `91e1278`: one expects the former local-metadata screen, one selects both the real and animated seek controls, and two expect older lyrics labels or attribution. The separate settings focus failure reproduced on the parent and was fixed in this pass.
+- A music service's explicit retry request is still respected. Album names equal to an artist are excluded from album groups without deleting the underlying song tags; automatic completion can replace an unedited mistaken album when a different match is found.

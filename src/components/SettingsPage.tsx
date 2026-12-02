@@ -18,7 +18,7 @@ const sections = [
   {
     id: 'playback',
     title: 'Playback',
-    note: 'Mix, volume and local Autoplay',
+    note: 'Mix, volume and what plays next',
     icon: SlidersHorizontal,
   },
   { id: 'lyrics', title: 'Lyrics', note: 'Optional automatic lyric search', icon: Captions },

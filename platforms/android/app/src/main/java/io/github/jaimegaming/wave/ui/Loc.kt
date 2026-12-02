@@ -1196,6 +1196,17 @@ object Loc {
             "Taking a break" to "Tomando un descanso",
             "Waiting for a connection" to "Esperando conexión",
             "Try again later" to "Vuelve a intentarlo más tarde",
+            "Use Alt and the arrow keys to change the order." to "Usa Alt y las flechas para cambiar el orden.",
+            "Move {title} in queue" to "Mover {title} en la cola",
+            "Drag to move, or use Alt and the arrow keys." to "Arrastra para mover o usa Alt y las flechas.",
+            "Mix, volume and what plays next" to "Mix, volumen y lo que suena después",
+            "Check more music services" to "Consultar más servicios de música",
+            "Check Deezer and MusicBrainz too. Song titles and artists are shared with them. Your own edits stay as they are." to "Consultar también Deezer y MusicBrainz. Se comparten los títulos y artistas. Tus propios cambios se conservan.",
+            "Wave can find missing details, covers and artist photos online. Song and artist names are shared with music services; your audio stays here." to "Wave puede buscar detalles, portadas y fotos de artistas en internet. Se comparten los títulos y artistas con servicios de música; tu audio se queda aquí.",
+            "Previous page" to "Página anterior",
+            "Next page" to "Página siguiente",
+            "Check songs with Apple and Deezer for swapped titles and artists. Song names are shared with them. Your edits and decisions are kept." to "Comprueba con Apple y Deezer si los títulos y artistas están intercambiados. Se comparten los nombres de las canciones. Tus cambios y decisiones se conservan.",
+            "Find missing videos with public Piped and Invidious services. Song titles and artists are shared with them. Existing clips are kept." to "Busca vídeos que falten con los servicios públicos Piped e Invidious. Se comparten los títulos y artistas. Los clips existentes se conservan.",
         )
 
         var choice: String by mutableStateOf("system")

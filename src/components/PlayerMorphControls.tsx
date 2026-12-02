@@ -295,7 +295,16 @@ export function PlayerMorphControls({
             }}
             animate={{
               ...(present ? to : from),
-              opacity: present ? 1 : fallback ? 0 : 1,
+              opacity:
+                kind === 'title'
+                  ? present
+                    ? [1, 1, 0]
+                    : [0, 1, 1]
+                  : present
+                    ? 1
+                    : fallback
+                      ? 0
+                      : 1,
               color: present ? toColor : fromColor,
               ...(kind === 'play'
                 ? {
@@ -310,7 +319,10 @@ export function PlayerMorphControls({
             transition={{
               duration: 0.48,
               ease: [0.22, 1, 0.36, 1],
-              opacity: { duration: present ? (fallback ? 0.28 : 0.14) : 0, ease: 'easeInOut' },
+              opacity:
+                kind === 'title'
+                  ? { duration: 0.48, times: [0, 0.72, 1], ease: 'easeInOut' }
+                  : { duration: present ? (fallback ? 0.28 : 0.14) : 0, ease: 'easeInOut' },
             }}
             onAnimationComplete={() => {
               if (present && !settled) {

@@ -12892,3 +12892,67 @@ select option {
     gap: 0;
   }
 }
+
+/* The add control stays in the heading's own row, never on top of the shortcuts. */
+.home-overview .section-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 48px;
+}
+.home-overview .section-heading h2 {
+  min-width: 0;
+  flex: 1 1 140px;
+}
+.home-overview .section-heading .add-menu {
+  position: relative;
+  flex: 0 0 auto;
+}
+.home-overview .section-heading .add-menu-trigger {
+  min-height: 44px;
+  white-space: nowrap;
+}
+.home-overview .home-shortcuts {
+  clear: both;
+}
+.settings-suboption {
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left: 2px solid var(--outline-variant);
+}
+.auto-fill-advanced summary[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.material-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (max-width: 360px) {
+  .home-overview .section-heading h2 {
+    flex-basis: 100%;
+  }
+  .home-overview .section-heading .add-menu {
+    max-width: 100%;
+  }
+}
+/* On Home the expanded add choices reserve space rather than covering Favorites. */
+.home-overview .section-heading {
+  align-items: flex-start;
+}
+.home-overview .section-heading h2 {
+  align-self: center;
+}
+.home-overview .add-menu--labelled .add-menu-panel,
+.home-overview .add-menu--labelled.opens-up .add-menu-panel,
+.home-overview .add-menu--labelled.opens-right .add-menu-panel,
+.home-overview .add-menu--labelled.opens-right.opens-up .add-menu-panel {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  margin-top: 4px;
+  padding: 4px;
+  translate: none;
+  transform-origin: center top;
+}

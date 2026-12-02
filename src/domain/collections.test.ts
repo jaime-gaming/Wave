@@ -84,3 +84,10 @@ describe('an artist tag that names two acts', () => {
     expect(primaryArtist('Solo')).toBe('Solo');
   });
 });
+
+it('keeps songs but does not create an album from the artist name', () => {
+  const song = makeTrack({ album: 'Wave Tests', artist: 'wave tests' });
+  expect(collectAlbums([song])).toHaveLength(0);
+  expect(collectArtists([song])[0].tracks).toEqual([song]);
+  expect(song.album).toBe('Wave Tests');
+});

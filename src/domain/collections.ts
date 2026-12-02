@@ -1,4 +1,5 @@
 import type { Track } from './types';
+import { albumIsArtist } from './albumNames';
 
 export interface AlbumGroup {
   id: string;
@@ -20,6 +21,7 @@ export function albumKey(track: Pick<Track, 'artist' | 'album'>): string {
 export function collectAlbums(tracks: Track[]): AlbumGroup[] {
   const groups = new Map<string, AlbumGroup>();
   for (const track of tracks) {
+    if (albumIsArtist(track.album, track.artist)) continue;
     const id = albumKey(track);
     const group = groups.get(id);
     if (group) {

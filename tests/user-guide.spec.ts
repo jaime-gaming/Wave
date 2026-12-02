@@ -128,3 +128,18 @@ test('language changes blur the documentation and respect reduced motion', async
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('body')).not.toHaveClass(/docs-language-leaving/);
 });
+
+test('documentation language transition staggers surfaces while the header slides without blur', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/docs/');
+  await page.getByRole('link', { name: 'Español' }).click();
+  const first = page.locator('.docs-topic').first();
+  const last = page.locator('.docs-topic').last();
+  expect(await first.evaluate((el) => getComputedStyle(el).animationDelay)).toBe('0.12s');
+  expect(await last.evaluate((el) => getComputedStyle(el).animationDelay)).toBe('0.33s');
+  await expect(page.locator('.docs-top')).toHaveCSS('animation-name', 'docs-header-out');
+  await expect(page.locator('.docs-top')).toHaveCSS('filter', 'none');
+  await expect(page).toHaveURL(/\/docs\/es\/$/);
+});

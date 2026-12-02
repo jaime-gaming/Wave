@@ -771,3 +771,54 @@ body,
     right: 45px;
   }
 }
+
+/* A separate grip leaves the song list free to scroll with a finger. */
+.queue-entry__play {
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.queue-entry__play:active {
+  cursor: pointer;
+}
+.queue-entry__drag {
+  flex: 0 0 40px;
+  width: 40px;
+  min-width: 40px;
+  height: 44px;
+  min-height: 44px;
+  color: var(--muted);
+  touch-action: none;
+  cursor: grab;
+}
+.queue-entry__drag:active {
+  cursor: grabbing;
+}
+.queue-entry__remove {
+  min-height: 44px;
+  height: 44px;
+}
+.queue-entry__artists {
+  right: 125px;
+  bottom: 12px;
+}
+.listening-queue__list {
+  padding-right: 4px;
+}
+@media (max-width: 600px) {
+  .queue-sheet {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .queue-entry__artists {
+    right: 85px;
+  }
+  .queue-entry__time {
+    display: none;
+  }
+  .queue-entry__play {
+    padding-block: 10px;
+  }
+  .listening-queue__summary .tonal-button {
+    min-height: 44px;
+    font-size: 12px;
+  }
+}

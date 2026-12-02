@@ -2725,3 +2725,36 @@
 .player-modal:not(.player-background-morphing) > .player-morph-background {
   visibility: hidden;
 }
+
+/* Never expose the page underneath while the surface changes colour. */
+.player-modal.player-background-morphing:not(.has-youtube-video) {
+  background: var(--background);
+}
+.player-modal.player-cover-morph-ready .stage-cover,
+.player-modal.player-controls-morph-ready .stage-play,
+.player-modal.player-controls-morph-ready .stage-skip,
+.player-modal.player-controls-morph-ready .stage-track,
+.player-modal.player-controls-morph-ready .stage-transport .wave-seek,
+.player-modal.player-controls-morph-ready .stage-modes button,
+.player-modal.player-controls-morph-ready .stage-volume button {
+  transition: none;
+}
+
+/* Fade the real title into the moving title instead of snapping its alignment. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced'])
+    .player-modal.player-controls-morphing.morph-has-title:not([inert])
+    .stage-track {
+    opacity: 1;
+    animation: morph-title-arrive 480ms ease both;
+  }
+  @keyframes morph-title-arrive {
+    0%,
+    65% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+}

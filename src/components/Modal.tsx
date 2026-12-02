@@ -1,4 +1,11 @@
-import { useEffect, useRef, type ReactNode, type CSSProperties, type RefObject } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type CSSProperties,
+  type RefObject,
+} from 'react';
 import { X } from './Glyphs';
 import { motion, useIsPresent, type TargetAndTransition, type Transition } from 'motion/react';
 import { useWaveMotion } from '../ui/motion';
@@ -49,9 +56,10 @@ export function Modal({
   const backdropStart = useRef(false);
   const animation = useWaveMotion();
   const present = useIsPresent();
-  useEffect(() => {
+  const [focusRef] = useState(() => returnFocusRef);
+  useLayoutEffect(() => {
     const dialog = ref.current;
-    const previous = returnFocusRef?.current ?? document.activeElement;
+    const previous = focusRef?.current ?? document.activeElement;
     dialog?.showModal();
     return () => {
       dialog?.close();
@@ -68,7 +76,7 @@ export function Modal({
       }
       if (!remaining.length) document.getElementById('main')?.focus({ preventScroll: true });
     };
-  }, [returnFocusRef]);
+  }, [focusRef]);
   return (
     <motion.dialog
       initial={

@@ -35,8 +35,9 @@ test('an incoming pairing link needs confirmation before connecting', async ({ p
 
 test('extended library searches require separate opt-in', async ({ page }) => {
   await page.goto('/Settings/Library');
+  await page.getByRole('switch', { name: 'Auto Fill' }).click();
   await page.getByText('Advanced options', { exact: true }).click();
-  const comparison = page.getByRole('switch', { name: 'Compare more catalogues' });
+  const comparison = page.getByRole('switch', { name: 'Check more music services' });
   await expect(comparison).not.toBeChecked();
   const roles = page.getByRole('switch', { name: 'Verify artist and title across the library' });
   const clips = page.getByRole('switch', { name: 'Find clips across the library' });

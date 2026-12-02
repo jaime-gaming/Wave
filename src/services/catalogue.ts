@@ -1,3 +1,4 @@
+import { searchRetryDelay } from './searchRetry';
 import type { CatalogueRelease } from '../domain/catalogue';
 
 export const CATALOGUE_ROOT = 'https://itunes.apple.com';
@@ -70,7 +71,11 @@ export function parseCatalogueResults(payload: unknown): CatalogueRelease[] {
 
 export async function searchCatalogue(
   term: string,
-  options: { signal?: AbortSignal; country?: string; onUnavailable?: () => void } = {},
+  options: {
+    signal?: AbortSignal;
+    country?: string;
+    onUnavailable?: (retryAfterMs?: number) => void;
+  } = {},
 ): Promise<CatalogueRelease[]> {
   const query = term.trim();
   if (!query) return [];
@@ -94,7 +99,7 @@ export async function searchCatalogue(
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) {
-      options.onUnavailable?.();
+      options.onUnavailable?.(searchRetryDelay(response));
       await response.body?.cancel().catch(() => undefined);
       return [];
     }

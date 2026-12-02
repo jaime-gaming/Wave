@@ -74,23 +74,17 @@ it('can go back or skip without changing unrelated settings', async () => {
   expect(options.onTheme).not.toHaveBeenCalled();
 });
 
-it('shows imported songs in the library and permits listening immediately', async () => {
+it('shows imported songs in the library without a playback button', async () => {
   const { makeTrack } = await import('../test/fixtures');
   const options = props();
-  const play = vi.fn();
   const user = userEvent.setup();
-  const view = render(<WelcomeSetup {...options} onPreviewPlay={play} />);
+  const view = render(<WelcomeSetup {...options} />);
   await user.click(screen.getByRole('button', { name: 'Get started' }));
   view.rerender(
-    <WelcomeSetup
-      {...options}
-      onPreviewPlay={play}
-      tracks={[makeTrack({ title: 'Signal', artist: 'Artist' })]}
-    />,
+    <WelcomeSetup {...options} tracks={[makeTrack({ title: 'Signal', artist: 'Artist' })]} />,
   );
   expect(await screen.findByRole('button', { name: 'Add more music' })).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Play preview' }));
-  expect(play).toHaveBeenCalledOnce();
+  expect(screen.queryByRole('button', { name: 'Play preview' })).not.toBeInTheDocument();
   await waitFor(() =>
     expect(view.container.querySelector('.welcome-preview')).toHaveTextContent('Signal'),
   );

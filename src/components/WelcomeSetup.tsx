@@ -43,8 +43,6 @@ export function WelcomeSetup({
   leaving = false,
   onLeaveComplete,
   onFinish,
-  onPreviewPlay,
-  previewPlaying = false,
 }: {
   animations: boolean;
   onAnimations: (value: boolean) => void;
@@ -68,8 +66,6 @@ export function WelcomeSetup({
   leaving?: boolean;
   onLeaveComplete?: () => void;
   onFinish: () => void;
-  onPreviewPlay?: () => void;
-  previewPlaying?: boolean;
 }) {
   const { t, choice, setChoice } = useI18n();
   const animation = useWaveMotion();
@@ -492,15 +488,6 @@ export function WelcomeSetup({
                   onClick={() => go(step - 1)}
                 >
                   {t('Back')}
-                </button>
-              )}
-              {step === 1 && hasMusic && onPreviewPlay && (
-                <button
-                  className="tonal-button welcome-preview-action"
-                  type="button"
-                  onClick={onPreviewPlay}
-                >
-                  {t(previewPlaying ? 'Pause preview' : 'Play preview')}
                 </button>
               )}
               {step < titles.length - 1 && (

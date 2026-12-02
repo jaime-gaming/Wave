@@ -17,12 +17,12 @@ import { rolesReviewKey } from '../domain/metadata';
 
 export const DETAILS_FLAG = 'wave-complete-details';
 
-export const DETAILS_RETRY_MS = 30 * 24 * 60 * 60_000;
+export const DETAILS_RETRY_MS = 7 * 24 * 60 * 60_000;
 
 export const DETAILS_BATCH = 12;
 
 export const DETAILS_GAP_MS = 700;
-export const DETAILS_BREAK_MS = 60_000;
+export const DETAILS_BREAK_MS = 20_000;
 
 export function detailsEnabled(): boolean {
   try {
@@ -134,8 +134,10 @@ export function useCatalogueDetails({
           }
           let attempts = 0;
           let failures = 0;
-          const unavailable = () => {
+          let providerDelay = 0;
+          const unavailable = (retryAfterMs?: number) => {
             failures++;
+            providerDelay = Math.max(providerDelay, retryAfterMs ?? 0);
           };
           attempts++;
           let releases = await searchCatalogue(query, {
@@ -195,7 +197,7 @@ export function useCatalogueDetails({
           if (!release) {
             if (attempts > 0 && failures > 0) {
               asked.current.delete(track.id);
-              setBreakUntil(Date.now() + DETAILS_BREAK_MS);
+              setBreakUntil(Date.now() + Math.max(DETAILS_BREAK_MS, providerDelay));
               break;
             }
             await markDetailsChecked(track.id);

@@ -115,7 +115,7 @@ test('queue reordering preserves native playback and survives reload, with keybo
   await song.press('Alt+ArrowDown');
   await expect(titles).toHaveText(['B', 'C', 'A']);
   await expect(queue.locator('[aria-live="polite"]')).toHaveText('A, position 3 of 3');
-  const drag = queue.getByRole('button', { name: 'Play B from queue' }),
+  const drag = queue.getByRole('button', { name: 'Move B in queue' }),
     box = await drag.boundingBox();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.mouse.down();
