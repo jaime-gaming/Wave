@@ -32,3 +32,24 @@ it('distinguishes native dialog padding from backdrop clicks', () => {
   fireEvent.click(dialog, { clientX: 10, clientY: 35 });
   expect(close).toHaveBeenCalledOnce();
 });
+
+it('keeps a dialog open when the return focus target changes', () => {
+  const first = { current: document.createElement('button') };
+  const second = { current: document.createElement('button') };
+  const view = render(
+    <Modal title="Player" onClose={() => {}} returnFocusRef={first}>
+      Music
+    </Modal>,
+  );
+  const dialog = screen.getByRole('dialog') as HTMLDialogElement;
+  const show = vi.spyOn(dialog, 'showModal');
+  const close = vi.spyOn(dialog, 'close');
+  view.rerender(
+    <Modal title="Player" onClose={() => {}} returnFocusRef={second}>
+      Music
+    </Modal>,
+  );
+  expect(show).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+  expect(dialog).toHaveAttribute('open');
+});

@@ -6,7 +6,7 @@
     if (sessionStorage.getItem(key) === 'yes' && !reduce.matches) {
       sessionStorage.removeItem(key);
       document.body.classList.add('docs-language-arriving');
-      window.setTimeout(() => document.body.classList.remove('docs-language-arriving'), 550);
+      window.setTimeout(() => document.body.classList.remove('docs-language-arriving'), 1000);
     }
   } catch {}
   document.querySelectorAll('.docs-languages a:not([aria-current])').forEach((link) => {
@@ -26,7 +26,7 @@
         sessionStorage.setItem(key, 'yes');
       } catch {}
       document.body.classList.add('docs-language-leaving');
-      window.setTimeout(() => window.location.assign(link.href), 220);
+      window.setTimeout(() => window.location.assign(link.href), 510);
     });
   });
   window.addEventListener('pageshow', () =>

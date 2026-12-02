@@ -544,11 +544,6 @@ export function PlayerBar(props: PlayerProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [expanded, props.queueOpen, player]);
-  useEffect(() => {
-    if (!expanded) return;
-    const timer = setTimeout(() => setLyricsOpen(true), 0);
-    return () => clearTimeout(timer);
-  }, [expanded, player.current?.id]);
   return (
     <>
       <BreakPrompt

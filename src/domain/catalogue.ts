@@ -1,3 +1,4 @@
+import { albumIsArtist } from './albumNames';
 import { metadataIssues, rolesReviewKey } from './metadata';
 import type { Track } from './types';
 
@@ -57,6 +58,7 @@ export function needsDetails(track: Track): boolean {
     !track.genres?.length ||
     isPlaceholderArtist(track.artist) ||
     isPlaceholderAlbum(track.album) ||
+    albumIsArtist(track.album, track.artist) ||
     looksLikeFileName(track) ||
     (!track.trackNumber && !isPlaceholderAlbum(track.album))
   );
@@ -92,7 +94,10 @@ export function catalogueFallbackQueries(track: Track): string[] {
   };
   const bare = bareTitle(track.title);
   const artist = isPlaceholderArtist(track.artist) ? '' : cleanQueryPiece(track.artist);
-  const album = isPlaceholderAlbum(track.album) ? '' : cleanQueryPiece(track.album);
+  const album =
+    isPlaceholderAlbum(track.album) || albumIsArtist(track.album, track.artist)
+      ? ''
+      : cleanQueryPiece(track.album);
   if (bare && artist) add(`${artist} ${bare}`);
   if (bare && album) add(`${bare} ${album}`);
   if (artist && bare) add(`${bare} ${artist}`);
@@ -260,7 +265,12 @@ export function detailsPatch(track: Track, release: CatalogueRelease): DetailsPa
     patch.artist = release.artist.trim();
     filled.push('artist');
   }
-  if (isPlaceholderAlbum(track.album) && !isPlaceholderAlbum(release.album)) {
+  if (
+    (isPlaceholderAlbum(track.album) || albumIsArtist(track.album, track.artist)) &&
+    !isPlaceholderAlbum(release.album) &&
+    !albumIsArtist(release.album, release.artist) &&
+    !albumIsArtist(release.album, patch.artist ?? track.artist)
+  ) {
     patch.album = release.album.trim();
     filled.push('album');
   }
@@ -276,6 +286,8 @@ export function detailsPatch(track: Track, release: CatalogueRelease): DetailsPa
 
   const sameAlbum =
     !isPlaceholderAlbum(track.album) &&
+    !albumIsArtist(track.album, track.artist) &&
+    !albumIsArtist(release.album, release.artist) &&
     !!release.album &&
     bareTitle(track.album) !== '' &&
     (bareTitle(track.album) === bareTitle(release.album) ||
@@ -306,6 +318,7 @@ export function detailsComplete(track: Track): boolean {
     !!track.artwork &&
     !isPlaceholderArtist(track.artist) &&
     !isPlaceholderAlbum(track.album) &&
+    !albumIsArtist(track.album, track.artist) &&
     !!track.year &&
     !looksLikeFileName(track) &&
     (isPlaceholderAlbum(track.album) || !!track.trackNumber)

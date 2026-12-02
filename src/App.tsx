@@ -181,7 +181,21 @@ function WaveApp({
     } catch {}
   }, [volumeFixEnabled]);
   const [videoClip, setVideoClip] = useState(() => readFlag('wave-video-clip'));
-  const [wordSources, setWordSources] = useState(extendedLyricsEnabled);
+  const [wordSources, setWordSources] = useState(() => automaticLyrics && extendedLyricsEnabled());
+  const changeAutomaticLyrics = useCallback((next: boolean) => {
+    setAutomaticLyrics(next);
+    if (!next) {
+      setWordSources(false);
+      setExtendedLyrics(false);
+    } else {
+      try {
+        localStorage.setItem('wave-lyrics-consent-v1', 'true');
+      } catch {}
+    }
+  }, []);
+  useEffect(() => {
+    if (!automaticLyrics) setExtendedLyrics(false);
+  }, [automaticLyrics]);
   useEffect(() => {
     try {
       localStorage.setItem('wave-video-clip', String(videoClip));
@@ -356,7 +370,24 @@ function WaveApp({
     setPage(settingsPrevious.current);
 
     setSettingsSection(null);
-    requestAnimationFrame(() => settingsOpener.current?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const original = settingsOpener.current;
+      if (original?.isConnected && !original.closest('[inert], [aria-hidden="true"]')) {
+        original.focus({ preventScroll: true });
+        if (document.activeElement === original) return;
+      }
+      const fallback = [
+        ...document.querySelectorAll<HTMLButtonElement>(
+          '.section-scroll-dock__actions button, .header-actions .settings-button',
+        ),
+      ].find(
+        (button) =>
+          button.getAttribute('aria-label') === t('Open settings') &&
+          !button.closest('[inert], [aria-hidden="true"]') &&
+          button.getClientRects().length,
+      );
+      fallback?.focus({ preventScroll: true });
+    });
   };
   const [removeTarget, setRemoveTarget] = useState<Track | null>(null);
   const [removing, setRemoving] = useState(false);
@@ -1501,6 +1532,16 @@ function WaveApp({
                         <>
                           <div className="settings-switch-row">
                             <div>
+                              <strong>{t('Automatic lyrics')}</strong>
+                            </div>
+                            <MaterialSwitch
+                              label={t('Automatic lyrics')}
+                              checked={automaticLyrics}
+                              onChange={changeAutomaticLyrics}
+                            />
+                          </div>
+                          <div className="settings-switch-row settings-suboption">
+                            <div>
                               <strong>{t('Try more lyrics sources')}</strong>
                               <p className="settings-warning">
                                 {t('Unofficial sources. Only the title and artist are sent.')}
@@ -1508,25 +1549,11 @@ function WaveApp({
                             </div>
                             <MaterialSwitch
                               label={t('Try more lyrics sources')}
-                              checked={wordSources}
+                              checked={automaticLyrics && wordSources}
+                              disabled={!automaticLyrics}
                               onChange={(next) => {
                                 setWordSources(next);
                                 setExtendedLyrics(next);
-                              }}
-                            />
-                          </div>
-                          <div className="settings-switch-row">
-                            <div>
-                              <strong>{t('Automatic lyrics')}</strong>
-                            </div>
-                            <MaterialSwitch
-                              label={t('Automatic lyrics')}
-                              checked={automaticLyrics}
-                              onChange={(next) => {
-                                setAutomaticLyrics(next);
-                                try {
-                                  localStorage.setItem('wave-lyrics-consent-v1', 'true');
-                                } catch {}
                               }}
                             />
                           </div>
@@ -1550,15 +1577,16 @@ function WaveApp({
                               <>
                                 <div className="settings-switch-row">
                                   <div>
-                                    <strong>{t('Compare more catalogues')}</strong>
+                                    <strong>{t('Check more music services')}</strong>
                                     <p className="settings-note">
                                       {t(
-                                        'With Auto Fill on, compare new searches with Deezer and MusicBrainz. Song titles and artists are sent to those services. Existing manual edits are kept.',
+                                        'Check Deezer and MusicBrainz too. Song titles and artists are shared with them. Your own edits stay as they are.',
                                       )}
                                     </p>
                                   </div>
                                   <MaterialSwitch
-                                    label={t('Compare more catalogues')}
+                                    label={t('Check more music services')}
+                                    disabled={!detailsOn}
                                     checked={contrastCatalogues}
                                     onChange={setContrastCatalogues}
                                   />
@@ -1570,12 +1598,13 @@ function WaveApp({
                                     </strong>
                                     <p className="settings-note">
                                       {t(
-                                        'With Auto Fill on, check even complete songs against Apple and Deezer to detect swapped artist and title. Song names are sent to those providers. Manual edits and prior decisions are kept.',
+                                        'Check songs with Apple and Deezer for swapped titles and artists. Song names are shared with them. Your edits and decisions are kept.',
                                       )}
                                     </p>
                                   </div>
                                   <MaterialSwitch
                                     label={t('Verify artist and title across the library')}
+                                    disabled={!detailsOn}
                                     checked={verifyLibraryRoles}
                                     onChange={setVerifyLibraryRoles}
                                   />
@@ -1585,12 +1614,13 @@ function WaveApp({
                                     <strong>{t('Find clips across the library')}</strong>
                                     <p className="settings-note">
                                       {t(
-                                        'With Auto Fill on, send song titles and artists to public Piped and Invidious servers to find missing videos. Existing clips are kept. Turn this off to stop new requests.',
+                                        'Find missing videos with public Piped and Invidious services. Song titles and artists are shared with them. Existing clips are kept.',
                                       )}
                                     </p>
                                   </div>
                                   <MaterialSwitch
                                     label={t('Find clips across the library')}
+                                    disabled={!detailsOn}
                                     checked={libraryClips}
                                     onChange={setLibraryClips}
                                   />
@@ -2018,14 +2048,7 @@ function WaveApp({
           detailsEnabled={detailsOn}
           onDetailsEnabled={toggleDetails}
           automaticLyrics={automaticLyrics}
-          onAutomaticLyrics={(next) => {
-            if (next) {
-              try {
-                localStorage.setItem('wave-lyrics-consent-v1', 'true');
-              } catch {}
-            }
-            setAutomaticLyrics(next);
-          }}
+          onAutomaticLyrics={changeAutomaticLyrics}
           onYouTube={() => {
             setAddInitialMode('youtube');
             setAddOpen(true);
@@ -2035,17 +2058,6 @@ function WaveApp({
             setSetupActive(false);
             setSetupLeaving(false);
           }}
-          previewPlaying={!!player.current?.blob && player.state.playing}
-          onPreviewPlay={
-            library.tracks.some((track) => !!track.blob)
-              ? () => {
-                  const local = library.tracks.filter((track) => !!track.blob);
-                  if (player.current && local.some((track) => track.id === player.current?.id))
-                    player.dispatch({ type: 'toggle' });
-                  else player.play(local, local[0].id);
-                }
-              : undefined
-          }
           onFinish={finishSetup}
         />
       )}

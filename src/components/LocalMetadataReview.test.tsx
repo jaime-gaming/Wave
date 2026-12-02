@@ -33,3 +33,22 @@ it('shows a disabled search while sources are taking a break', () => {
   );
   expect(screen.getByRole('button', { name: /Taking a break/ })).toBeDisabled();
 });
+
+it('keeps advanced options closed until Auto Fill is enabled', async () => {
+  const user = userEvent.setup();
+  const view = render(
+    <LocalMetadataReview tracks={[]} enabled={false} advanced={<button>More choices</button>} />,
+  );
+  const summary = screen.getByText('Advanced options');
+  await user.click(summary);
+  expect(summary.closest('details')).not.toHaveAttribute('open');
+  view.rerender(
+    <LocalMetadataReview tracks={[]} enabled advanced={<button>More choices</button>} />,
+  );
+  await user.click(summary);
+  expect(summary.closest('details')).toHaveAttribute('open');
+  view.rerender(
+    <LocalMetadataReview tracks={[]} enabled={false} advanced={<button>More choices</button>} />,
+  );
+  expect(summary.closest('details')).not.toHaveAttribute('open');
+});

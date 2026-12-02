@@ -365,24 +365,109 @@
   .docs-guide:hover {
     transform: translateY(-2px);
   }
-  .docs-language-leaving :is(.docs-top-title, .docs-languages, .docs-layout) {
-    filter: blur(7px);
-    opacity: 0.15;
-    transition:
-      filter 210ms ease,
-      opacity 210ms ease;
+  /* Each surface moves on its own, from top to bottom. */
+  :is(
+    .docs-rail nav > *,
+    .docs-back,
+    .docs-heading,
+    .docs-notice,
+    .docs-guide,
+    .docs-section-heading,
+    .docs-topic,
+    .docs-resource,
+    .docs-footer
+  ) {
+    --language-delay: 0ms;
   }
-  .docs-language-arriving :is(.docs-top-title, .docs-languages, .docs-layout) {
-    animation: docs-language-in 420ms ease both;
+  :is(.docs-notice, .docs-guide) {
+    --language-delay: 45ms;
+  }
+  .docs-section-heading {
+    --language-delay: 90ms;
+  }
+  .docs-topic:nth-child(1),
+  .docs-resource:nth-child(1) {
+    --language-delay: 120ms;
+  }
+  .docs-topic:nth-child(2),
+  .docs-resource:nth-child(2) {
+    --language-delay: 155ms;
+  }
+  .docs-topic:nth-child(3),
+  .docs-resource:nth-child(3) {
+    --language-delay: 190ms;
+  }
+  .docs-topic:nth-child(4) {
+    --language-delay: 225ms;
+  }
+  .docs-topic:nth-child(5) {
+    --language-delay: 260ms;
+  }
+  .docs-topic:nth-child(6) {
+    --language-delay: 295ms;
+  }
+  .docs-topic:nth-child(7),
+  .docs-footer {
+    --language-delay: 330ms;
+  }
+  .docs-language-leaving
+    :is(
+      .docs-rail nav > *,
+      .docs-back,
+      .docs-heading,
+      .docs-notice,
+      .docs-guide,
+      .docs-section-heading,
+      .docs-topic,
+      .docs-resource,
+      .docs-footer
+    ) {
+    animation: docs-language-out 170ms ease var(--language-delay) both;
+  }
+  .docs-language-arriving
+    :is(
+      .docs-rail nav > *,
+      .docs-back,
+      .docs-heading,
+      .docs-notice,
+      .docs-guide,
+      .docs-section-heading,
+      .docs-topic,
+      .docs-resource,
+      .docs-footer
+    ) {
+    animation: docs-language-in 300ms ease var(--language-delay) both;
+  }
+  .docs-language-leaving .docs-top {
+    animation: docs-header-out 240ms ease both;
+  }
+  .docs-language-arriving .docs-top {
+    animation: docs-header-in 300ms ease both;
+  }
+  @keyframes docs-language-out {
+    to {
+      filter: blur(7px);
+      opacity: 0;
+      transform: translateY(-4px);
+    }
   }
   @keyframes docs-language-in {
     from {
       filter: blur(7px);
-      opacity: 0.15;
+      opacity: 0;
+      transform: translateY(6px);
     }
+  }
+  @keyframes docs-header-out {
     to {
-      filter: blur(0);
-      opacity: 1;
+      opacity: 0;
+      transform: translateY(-100%);
+    }
+  }
+  @keyframes docs-header-in {
+    from {
+      opacity: 0;
+      transform: translateY(-100%);
     }
   }
 }

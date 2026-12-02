@@ -1,3 +1,4 @@
+import { searchRetryDelay } from './searchRetry';
 import type { CatalogueRelease } from '../domain/catalogue';
 
 let nextRequestAt = 0;
@@ -118,7 +119,7 @@ export async function searchMusicBrainz(
 export async function searchDeezer(
   raw: string,
   signal?: AbortSignal,
-  onUnavailable?: () => void,
+  onUnavailable?: (retryAfterMs?: number) => void,
 ): Promise<CatalogueRelease[]> {
   const query = raw.trim().slice(0, 200);
   if (query.length < 2 || signal?.aborted) return [];
@@ -134,7 +135,7 @@ export async function searchDeezer(
       body: JSON.stringify({ query }),
     });
     if (!response.ok) {
-      onUnavailable?.();
+      onUnavailable?.(searchRetryDelay(response));
       return [];
     }
     const data: unknown = await response.json();

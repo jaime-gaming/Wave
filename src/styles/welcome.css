@@ -461,3 +461,48 @@
     transform: scale(0.98);
   }
 }
+
+/* Keep preview artwork aligned and make the larger-text choice genuinely larger. */
+.welcome-preview-kicker .wave-wordmark-mark {
+  width: 32px;
+  height: 22px;
+}
+.welcome-preview-album:nth-child(n) {
+  transform: none;
+}
+.welcome-preview-library {
+  align-items: start;
+}
+.welcome-preview-library .welcome-preview-album {
+  display: grid;
+  align-content: start;
+}
+.welcome-preview-library .welcome-preview-album .artwork,
+.welcome-preview-library .welcome-sleeve {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.welcome-preview.is-large-text .welcome-preview-body > strong {
+  font-size: clamp(26px, 2.7vw, 36px);
+}
+.welcome-preview.is-large-text .welcome-preview-body p,
+.welcome-preview.is-large-text .welcome-preview-row,
+.welcome-preview.is-large-text .welcome-preview-meta {
+  font-size: 15px;
+}
+@media (max-width: 760px) {
+  .welcome-preview.is-large-text .welcome-preview-body > strong {
+    font-size: clamp(26px, 6vw, 32px);
+  }
+}
+@media (max-width: 760px) {
+  .welcome-visual {
+    display: flex;
+    order: 2;
+    min-height: 0;
+    width: auto;
+    margin: 0 22px 24px;
+    padding: 18px;
+  }
+}

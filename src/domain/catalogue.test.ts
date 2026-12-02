@@ -256,3 +256,18 @@ it('compares both orientations, respects manual decisions and detects swaps with
     confirmedRoleRelease({ ...track, rolesReviewed: rolesReviewKey(track) }, [release]),
   ).toBeUndefined();
 });
+
+it('never fills an album with the artist name and can replace an existing mistaken one', () => {
+  const track = makeTrack({ artist: 'Example Artist', album: 'Unknown album' });
+  const same = { title: track.title, artist: 'Example Artist', album: 'example ARTIST' };
+  expect(detailsPatch(track, same).patch.album).toBeUndefined();
+  const mistaken = { ...track, album: 'Example Artist' };
+  expect(needsDetails(mistaken)).toBe(true);
+  expect(detailsPatch(mistaken, { ...same, album: 'A real album' }).patch.album).toBe(
+    'A real album',
+  );
+  expect(
+    detailsPatch({ ...mistaken, editedAt: Date.now() }, { ...same, album: 'A real album' }).patch
+      .album,
+  ).toBeUndefined();
+});

@@ -4,6 +4,7 @@ import { Captions, Check, Heart, Music2, PlayPauseGlyph, SlidersHorizontal } fro
 import { useT } from '../i18n';
 import { useWaveMotion } from '../ui/motion';
 import { Artwork } from './Artwork';
+import { WaveWordmark } from './WaveWordmark';
 import type { Track } from '../domain/types';
 
 /** A different visual story for each chapter, not a second interactive app. */
@@ -62,7 +63,7 @@ export function WelcomePreview({
       className={`welcome-preview welcome-preview--${theme} welcome-preview--${view}${largeText ? ' is-large-text' : ''}`}
     >
       <div className="welcome-preview-kicker">
-        <span>WAVE</span>
+        <WaveWordmark variant="mark" />
         <Music2 size={18} />
       </div>
       <AnimatePresence mode="wait" initial={false}>

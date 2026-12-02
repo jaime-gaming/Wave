@@ -54,7 +54,7 @@ export function LocalMetadataReview({
           <strong>{t('Auto Fill')}</strong>
           <span>
             {t(
-              'Wave can find missing song details, covers and artist photos online. Song and artist names are shared with music catalogues; your audio stays here.',
+              'Wave can find missing details, covers and artist photos online. Song and artist names are shared with music services; your audio stays here.',
             )}
           </span>
         </div>
@@ -95,8 +95,13 @@ export function LocalMetadataReview({
         )}
       </div>
       {advanced && (
-        <details className="auto-fill-review auto-fill-advanced">
-          <summary>
+        <details className="auto-fill-review auto-fill-advanced" open={enabled ? undefined : false}>
+          <summary
+            aria-disabled={!enabled || undefined}
+            onClick={(event) => {
+              if (!enabled) event.preventDefault();
+            }}
+          >
             {t('Advanced options')} <ChevronRight size={18} aria-hidden="true" />
           </summary>
           <div className="auto-fill-advanced-content">{advanced}</div>
@@ -185,7 +190,7 @@ export function LocalMetadataReview({
           <nav aria-label={t('Metadata pages')}>
             <button
               className="icon-button"
-              aria-label={t('Previous metadata page')}
+              aria-label={t('Previous page')}
               disabled={!current}
               onClick={() => setPage(current - 1)}
             >
@@ -196,7 +201,7 @@ export function LocalMetadataReview({
             </span>
             <button
               className="icon-button"
-              aria-label={t('Next metadata page')}
+              aria-label={t('Next page')}
               disabled={current + 1 === pages}
               onClick={() => setPage(current + 1)}
             >

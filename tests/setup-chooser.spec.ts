@@ -41,7 +41,7 @@ for (const size of [
   });
 }
 
-test('setup imports music and lets the listener play it immediately', async ({ page }) => {
+test('setup imports music and shows it without a play preview button', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Add my music' }).click();
@@ -49,8 +49,7 @@ test('setup imports music and lets the listener play it immediately', async ({ p
     .getByLabel('Import audio files')
     .setInputFiles({ name: 'Signal.wav', mimeType: 'audio/wav', buffer: wav('Signal', 5) });
   await expect(page.getByRole('button', { name: 'Add more music' })).toBeVisible();
-  await page.getByRole('button', { name: 'Play preview' }).click();
-  await expect(page.getByRole('button', { name: 'Pause preview' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Play preview' })).toHaveCount(0);
   await expect(page.locator('.welcome-preview')).toContainText('Signal');
   await page.getByRole('button', { name: 'Explore Wave' }).click();
   await expect(page.getByRole('dialog', { name: 'Your library' })).toHaveCount(0);
@@ -121,10 +120,11 @@ test('attached add menus open, close on scroll and give access to the original c
   await page.waitForTimeout(200);
   const collectionPanel = await collection.locator('.add-menu-panel').boundingBox();
   const collectionTrigger = await add.boundingBox();
-  expect(collectionPanel!.y).toBeLessThanOrEqual(collectionTrigger!.y + 2);
-  expect(collectionPanel!.y + collectionPanel!.height).toBeGreaterThanOrEqual(
+  expect(collectionPanel!.y).toBeGreaterThanOrEqual(
     collectionTrigger!.y + collectionTrigger!.height - 2,
   );
+  const favorites = await collection.locator('.home-shortcut').last().boundingBox();
+  expect(collectionPanel!.y + collectionPanel!.height).toBeLessThanOrEqual(favorites!.y + 1);
   expect(collectionPanel!.x).toBeGreaterThanOrEqual(0);
   expect(collectionPanel!.x + collectionPanel!.width).toBeLessThanOrEqual(390);
   await page.keyboard.press('Escape');
@@ -248,4 +248,20 @@ test('a folder can be selected directly during setup', async ({ page }, testInfo
   await page.getByLabel('Choose a music folder').setInputFiles(folder);
   await expect(page.getByRole('button', { name: 'Add more music' })).toBeVisible();
   await expect(page.locator('.welcome-preview')).toContainText('Folder');
+});
+
+test('the mobile appearance preview uses the Wave mark and larger text grows', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Get started' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const visual = page.locator('.welcome-visual');
+  await expect(visual).toBeVisible();
+  await expect(visual.locator('.welcome-preview-kicker .wave-wordmark-mark')).toBeAttached();
+  const heading = visual.locator('.welcome-preview-body > strong');
+  await expect(heading).toHaveText('Appearance');
+  const before = await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  await page.getByRole('switch', { name: 'Larger text' }).click();
+  const after = await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(after).toBeGreaterThan(before);
 });
