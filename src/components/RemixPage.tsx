@@ -412,7 +412,7 @@ export function RemixPage({
                 ] as const
               ).map((card, index) => (
                 <motion.section
-                  layout={animation.enabled ? 'position' : false}
+                  layout={animation.enabled}
                   initial={animation.enabled ? { opacity: 0, y: 10 } : false}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ ...animation.lateral, delay: animation.enabled ? index * 0.05 : 0 }}
@@ -477,7 +477,14 @@ export function RemixPage({
                         initial={animation.enabled ? { opacity: 0, height: 0 } : false}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
-                        transition={animation.expressive}
+                        transition={
+                          animation.enabled
+                            ? {
+                                height: { duration: 0.38, ease: [0.22, 1, 0.36, 1] },
+                                opacity: { duration: 0.2 },
+                              }
+                            : { duration: 0 }
+                        }
                       >
                         {section === 'time' && (
                           <>

@@ -92,7 +92,7 @@ public static class NativeMood
     public static double DwellWeight(int seconds, double duration, bool completed)
     {
         double ratio = duration > 0 ? Math.Clamp(seconds / duration, 0, 1) : 0;
-        if (completed || ratio >= 0.85 || seconds >= 180) return 1.35;
+        if ((completed && (duration > 0 ? ratio >= 0.5 : seconds >= 30)) || ratio >= 0.85 || seconds >= 180) return 1.35;
         if (seconds >= 25 || (ratio >= 0.35 && seconds >= 12)) return 0.55 + ratio * 0.65;
         if (seconds >= 12) return 0.22;
         if (seconds >= 2) return -(0.40 - (seconds / 12.0) * 0.24);

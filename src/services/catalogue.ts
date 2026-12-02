@@ -70,7 +70,7 @@ export function parseCatalogueResults(payload: unknown): CatalogueRelease[] {
 
 export async function searchCatalogue(
   term: string,
-  options: { signal?: AbortSignal; country?: string } = {},
+  options: { signal?: AbortSignal; country?: string; onUnavailable?: () => void } = {},
 ): Promise<CatalogueRelease[]> {
   const query = term.trim();
   if (!query) return [];
@@ -94,11 +94,13 @@ export async function searchCatalogue(
       headers: { Accept: 'application/json' },
     });
     if (!response.ok) {
+      options.onUnavailable?.();
       await response.body?.cancel().catch(() => undefined);
       return [];
     }
     return parseCatalogueResults(JSON.parse(await response.text()));
   } catch {
+    if (!options.signal?.aborted) options.onUnavailable?.();
     return [];
   } finally {
     clearTimeout(timer);

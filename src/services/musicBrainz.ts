@@ -115,7 +115,11 @@ export async function searchMusicBrainz(
   }
 }
 
-export async function searchDeezer(raw: string, signal?: AbortSignal): Promise<CatalogueRelease[]> {
+export async function searchDeezer(
+  raw: string,
+  signal?: AbortSignal,
+  onUnavailable?: () => void,
+): Promise<CatalogueRelease[]> {
   const query = raw.trim().slice(0, 200);
   if (query.length < 2 || signal?.aborted) return [];
   const controller = new AbortController();
@@ -129,7 +133,10 @@ export async function searchDeezer(raw: string, signal?: AbortSignal): Promise<C
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ query }),
     });
-    if (!response.ok) return [];
+    if (!response.ok) {
+      onUnavailable?.();
+      return [];
+    }
     const data: unknown = await response.json();
     if (
       !data ||
@@ -174,6 +181,7 @@ export async function searchDeezer(raw: string, signal?: AbortSignal): Promise<C
         ];
       });
   } catch {
+    if (!signal?.aborted) onUnavailable?.();
     return [];
   } finally {
     clearTimeout(timer);

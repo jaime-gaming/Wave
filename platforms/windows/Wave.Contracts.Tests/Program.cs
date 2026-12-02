@@ -225,3 +225,5 @@ using (var vector = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.
     catch (InvalidDataException) { rejected = true; }
     Check(rejected, "Windows rejects corrupted backup bytes");
 }
+
+Check(NativeCollections.DwellWeight(3, 240, true) < 0, "seeking to the end is not evidence of enjoying a whole song");

@@ -4,6 +4,7 @@ import { beforeEach, afterEach, it, vi, expect } from 'vitest';
 import { measureVolume, type VolumeFix } from '../audio/volumeFix';
 import { makeTrack } from '../test/fixtures';
 import { useVolumeFix } from './useVolumeFix';
+import { VOLUME_FIX_VERSION } from '../audio/volumeAnalysis';
 vi.mock('../audio/volumeFix', () => ({ measureVolume: vi.fn() }));
 const fix: VolumeFix = { gain: 3, rmsDb: -28, peakDb: -16, measuredAt: 1 };
 beforeEach(() => {
@@ -83,7 +84,10 @@ it('skips oversized and unknown recordings and continues past an unreadable sour
 });
 
 it('allows an explicit reanalysis of a previously balanced song', async () => {
-  const saved = makeTrack({ id: 'saved', volumeFix: { ...fix, algorithmVersion: 2 } });
+  const saved = makeTrack({
+    id: 'saved',
+    volumeFix: { ...fix, algorithmVersion: VOLUME_FIX_VERSION },
+  });
   const onSave = vi.fn().mockResolvedValue(undefined);
   const { result } = renderHook(() => useVolumeFix([saved], true, false, onSave));
   expect(measureVolume).not.toHaveBeenCalled();

@@ -1608,6 +1608,8 @@ function WaveApp({
                             onToggle={toggleDetails}
                             onLookUp={() => void catalogue.lookUp()}
                             filling={catalogue.filling}
+                            takingBreak={catalogue.takingBreak}
+                            online={online}
                             completed={catalogue.completed}
                             onFindArtistPhotos={() => void artistPhotoSearch.find()}
                             artistPhotoProgress={artistPhotoSearch.progress}
@@ -2010,6 +2012,20 @@ function WaveApp({
           tracks={library.tracks}
           error={library.error}
           onAdd={chooseFiles}
+          onFolderFiles={importFiles}
+          name={listenerName}
+          onName={setListenerName}
+          detailsEnabled={detailsOn}
+          onDetailsEnabled={toggleDetails}
+          automaticLyrics={automaticLyrics}
+          onAutomaticLyrics={(next) => {
+            if (next) {
+              try {
+                localStorage.setItem('wave-lyrics-consent-v1', 'true');
+              } catch {}
+            }
+            setAutomaticLyrics(next);
+          }}
           onYouTube={() => {
             setAddInitialMode('youtube');
             setAddOpen(true);

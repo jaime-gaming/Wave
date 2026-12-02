@@ -371,7 +371,7 @@ fun classifyMood(vec: MoodVector): String = when {
 fun dwellEngagement(seconds: Int, duration: Double, completed: Boolean): Double {
     val ratio = if (duration > 0) (seconds / duration).coerceIn(0.0, 1.0) else 0.0
     return when {
-        completed || ratio >= 0.85 || seconds >= 180 -> 1.35
+        (completed && (if (duration > 0) ratio >= 0.5 else seconds >= 30)) || ratio >= 0.85 || seconds >= 180 -> 1.35
         seconds >= 25 || (ratio >= 0.35 && seconds >= 12) -> 0.55 + ratio * 0.65
         seconds >= 12 -> 0.22
         seconds >= 2 -> -(0.40 - (seconds / 12.0) * 0.24)

@@ -21,3 +21,15 @@ it('lets the listener resolve an ambiguous filename in either direction without 
   await userEvent.click(screen.getByRole('button', { name: 'These details are correct' }));
   expect(resolve).toHaveBeenCalledWith('signal', 'keep');
 });
+
+it('shows a disabled search while sources are taking a break', () => {
+  render(
+    <LocalMetadataReview
+      tracks={[makeTrack({ artwork: undefined })]}
+      enabled
+      onLookUp={vi.fn()}
+      takingBreak
+    />,
+  );
+  expect(screen.getByRole('button', { name: /Taking a break/ })).toBeDisabled();
+});

@@ -406,3 +406,58 @@
 :root[data-motion='reduced'] .welcome-screen.is-leaving {
   animation-duration: 1ms;
 }
+
+.welcome-name {
+  display: grid;
+  gap: 7px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.welcome-name input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 15px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 15px;
+  background: var(--container);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.welcome-name input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.welcome-online {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 19px;
+  background: var(--container);
+}
+.welcome-online > strong {
+  color: var(--text);
+}
+.welcome-online > p {
+  margin: 5px 0 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.welcome-online .welcome-row {
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .welcome-library-choice {
+    transition:
+      transform 220ms ease,
+      background 220ms ease;
+  }
+  :root:not([data-motion='reduced']) .welcome-library-choice:hover {
+    transform: translateX(4px);
+  }
+  :root:not([data-motion='reduced']) .welcome-library-choice:active {
+    transform: scale(0.98);
+  }
+}
