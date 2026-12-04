@@ -19,6 +19,7 @@ import io.github.jaimegaming.wave.Play
 import io.github.jaimegaming.wave.Player
 import io.github.jaimegaming.wave.Playlist
 import io.github.jaimegaming.wave.Song
+import io.github.jaimegaming.wave.albumIsArtist
 import io.github.jaimegaming.wave.albumIdentity
 import io.github.jaimegaming.wave.groupArtistSongs
 import io.github.jaimegaming.wave.dailyMixes
@@ -348,6 +349,7 @@ class WaveState(
     fun favorites(): List<Song> = songs.filter { it.favorite }
 
     fun albums(): Map<String, List<Song>> = songs
+        .filterNot { albumIsArtist(it.artist, it.album) }
         .groupBy { albumIdentity(it.artist, it.album) }
         .toSortedMap()
 

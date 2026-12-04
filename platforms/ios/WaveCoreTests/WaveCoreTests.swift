@@ -127,6 +127,16 @@ final class WaveLibraryTests: XCTestCase {
         XCTAssertEqual(Set(albums.map(\.id)).count, 3)
     }
 
+    func testArtistNameAlbumsAreHiddenWithoutRemovingSongs() {
+        let placeholder = Song(id: "placeholder", title: "Song", artist: "Wave Tests", album: " WAVE-tests ", fileName: "one.m4a")
+        let real = Song(id: "real", title: "Song 2", artist: "Wave Tests", album: "Ocean", fileName: "two.m4a")
+        let songs = [placeholder, real]
+        XCTAssertEqual(WaveLibrary.albumGroups(in: songs).map(\.title), ["Ocean"])
+        XCTAssertEqual(WaveLibrary.albums(in: songs), ["Ocean"])
+        XCTAssertEqual(WaveLibrary.search(songs, query: "Song").count, 2)
+        XCTAssertFalse(WaveLibrary.albumIsArtist(Song(title: "Untitled", artist: "", album: "", fileName: "three.m4a")))
+    }
+
     func testDailyMixesAreCompleteBoundedAndStable() {
         let library = (0..<45).map { index in
             Song(id: "song-\(index)", title: "Song \(index)", artist: "Artist \(index % 7)", fileName: "\(index).mp3")

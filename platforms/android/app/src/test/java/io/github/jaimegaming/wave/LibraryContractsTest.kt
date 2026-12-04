@@ -52,6 +52,15 @@ class LibraryContractsTest {
     }
 
     @Test
+    fun hidesArtistNameAlbumPlaceholdersWithoutChangingTheSong() {
+        val song = song("placeholder", artist = "Wave Tests", album = " WAVE-tests ")
+        assertTrue(albumIsArtist(song.artist, song.album))
+        assertEquals(" WAVE-tests ", song.album)
+        assertTrue(!albumIsArtist("Wave Tests", "Ocean"))
+        assertTrue(!albumIsArtist("", ""))
+    }
+
+    @Test
     fun albumIdentitySeparatesArtistsAndAmbiguousBoundaries() {
         assertTrue(albumIdentity("One", "Shared") != albumIdentity("Two", "Shared"))
         assertTrue(albumIdentity("ab", "c") != albumIdentity("a", "bc"))

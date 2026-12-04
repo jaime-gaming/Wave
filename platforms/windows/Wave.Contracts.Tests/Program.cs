@@ -10,6 +10,9 @@ sleep.Cancel();
 Check(!sleep.Expired(sleepStart.AddHours(2)), "cancelled sleep timer stays off");
 var a = new Song("a", "First", "Artist", "Album", "a.wav", "a.wav");
 var b = a with { Id = "b", Title = "Second" };
+var placeholderAlbum = a with { Artist = "Wave Tests", Album = " WAVE-tests " };
+Check(NativeCollections.AlbumIsArtist(placeholderAlbum) && placeholderAlbum.Album == " WAVE-tests "
+    && !NativeCollections.AlbumIsArtist(a) && !NativeCollections.AlbumIsArtist(a with { Artist = "", Album = "" }), "artist-name album placeholders are hidden without changing songs");
 Check(NativeCollections.Resolve(new[] { "b", "missing", "b", "a" }, new[] { a, b }).Select(s => s.Id).SequenceEqual(new[] { "b", "a" }), "ordered playlist snapshot excludes missing/duplicate IDs");
 Check(Math.Abs(NativeCollections.MixWindow(90, 60) - 12) < .00001
     && Math.Abs(NativeCollections.MixWindow(180, 180) - 21.6) < .00001

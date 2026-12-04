@@ -211,6 +211,14 @@ public static class NativeMood
 
 public static class NativeCollections
 {
+    // Match the web library without changing the original song metadata.
+    public static bool AlbumIsArtist(Song song)
+    {
+        static string Key(string value) => Regex.Replace(value.Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"[^\p{L}\p{N}]+", " ").Trim();
+        var name = Key(song.Album);
+        return name.Length > 0 && name == Key(song.Artist);
+    }
+
     // Keep ambiguous conjunctions intact; split explicit collaborators as on the web.
     public static List<string> ArtistCredits(string? artist)
     {

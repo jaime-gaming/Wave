@@ -1207,6 +1207,16 @@ object Loc {
             "Next page" to "Página siguiente",
             "Check songs with Apple and Deezer for swapped titles and artists. Song names are shared with them. Your edits and decisions are kept." to "Comprueba con Apple y Deezer si los títulos y artistas están intercambiados. Se comparten los nombres de las canciones. Tus cambios y decisiones se conservan.",
             "Find missing videos with public Piped and Invidious services. Song titles and artists are shared with them. Existing clips are kept." to "Busca vídeos que falten con los servicios públicos Piped e Invidious. Se comparten los títulos y artistas. Los clips existentes se conservan.",
+            "You can change all of this later in Settings." to "Puedes cambiar todo esto más adelante en Ajustes.",
+            "Where would you like to find your music?" to "¿Dónde te gustaría encontrar tu música?",
+            "How should Wave feel?" to "¿Cómo quieres que sea Wave?",
+            "Which look do you prefer?" to "¿Qué aspecto prefieres?",
+            "Would you like larger text?" to "¿Quieres el texto más grande?",
+            "Would you like animations?" to "¿Quieres animaciones?",
+            "Find missing song details with Auto Fill?" to "¿Buscar con Auto Fill los detalles que falten?",
+            "Find lyrics automatically?" to "¿Buscar letras automáticamente?",
+            "Where would you like to listen?" to "¿Dónde te gustaría escuchar?",
+            "Yes" to "Sí",
         )
 
         var choice: String by mutableStateOf("system")

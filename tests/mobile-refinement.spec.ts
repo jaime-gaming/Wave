@@ -22,6 +22,8 @@ for (const width of [320, 390, 430, 700, 1000]) {
     const menu = (await panel.boundingBox())!;
     const movedFavorite = (await favorite.boundingBox())!;
     expect(menu.y + menu.height).toBeLessThanOrEqual(movedFavorite.y + 1);
+    await favorite.click();
+    await expect(page.locator('.home-overview .add-menu-panel')).not.toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );

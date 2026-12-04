@@ -167,3 +167,50 @@ it('returns to standard colors when artwork colors are disabled, even during a m
   hook.rerender({ enabled: true });
   expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('295.000');
 });
+
+it('reveals palette changes from the expanded player centre and the sidebar edge', () => {
+  const shell = document.createElement('div');
+  shell.className = 'has-wide-rail test-palette-player';
+  document.body.append(shell);
+  const bar = player();
+  shell.append(bar);
+  bar.getBoundingClientRect = () => ({
+    left: 0,
+    top: 100,
+    right: 250,
+    bottom: 700,
+    width: 250,
+    height: 600,
+    x: 0,
+    y: 100,
+    toJSON: () => ({}),
+  });
+  const start = vi.fn((update: () => void) => {
+    update();
+    return { ready: Promise.resolve(), finished: Promise.resolve(), skipTransition: vi.fn() };
+  });
+  Object.defineProperty(document, 'startViewTransition', { configurable: true, value: start });
+  const hook = renderHook(({ artwork }) => useAppPalette(artwork), {
+    initialProps: { artwork: 'red' },
+  });
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-x')).toBe('0px');
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('400px');
+  const dialog = document.createElement('dialog');
+  dialog.className = 'player-modal test-palette-player';
+  dialog.setAttribute('open', '');
+  dialog.getBoundingClientRect = () => ({
+    left: 0,
+    top: 0,
+    right: 800,
+    bottom: 600,
+    width: 800,
+    height: 600,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  });
+  document.body.append(dialog);
+  hook.rerender({ artwork: 'blue' });
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-x')).toBe('400px');
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('300px');
+});

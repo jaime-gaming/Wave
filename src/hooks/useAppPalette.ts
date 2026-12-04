@@ -54,10 +54,15 @@ export function useAppPalette(
       root.style.setProperty('--wave-saturation', s);
       persistPalette(h, s);
     };
-    // The reveal emerges from the centre of the compact player, not its cover.
-    // When the player has not been laid out, apply without inventing a wave.
+    // The open player is the visible surface. Otherwise use the compact player's
+    // lower edge, or its inner edge when it sits in the desktop sidebar.
     const bar = document.querySelector<HTMLElement>('.player-bar');
-    const box = bar?.getBoundingClientRect();
+    const dialog = document.querySelector<HTMLElement>('dialog.player-modal[open]:not([inert])');
+    const stageBox = dialog?.getBoundingClientRect();
+    const box =
+      stageBox && stageBox.width > 0 && stageBox.height > 0
+        ? stageBox
+        : bar?.getBoundingClientRect();
     if (
       motion.enabled &&
       box &&
@@ -70,8 +75,11 @@ export function useAppPalette(
       document.visibilityState === 'visible' &&
       document.startViewTransition
     ) {
-      const x = box.left + box.width / 2;
-      const y = Math.min(innerHeight, box.bottom);
+      const isStage = !!stageBox && box === stageBox;
+      const isSidebar =
+        !isStage && !!bar?.closest('.has-wide-rail') && innerWidth >= 701 && innerWidth <= 1099;
+      const x = isSidebar ? box.left : box.left + box.width / 2;
+      const y = isStage || isSidebar ? box.top + box.height / 2 : Math.min(innerHeight, box.bottom);
       root.style.setProperty('--palette-origin-x', `${x}px`);
       root.style.setProperty('--palette-origin-y', `${y}px`);
       root.style.setProperty(

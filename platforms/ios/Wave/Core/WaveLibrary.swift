@@ -176,13 +176,24 @@ public enum WaveLibrary {
         return groups.values.sorted { normalized($0).localizedCompare(normalized($1)) == .orderedAscending }
     }
 
+    // Match the web library: hide artist-name album placeholders, never delete songs.
+    public static func albumIsArtist(_ song: Song) -> Bool {
+        func key(_ value: String) -> String {
+            value.precomposedStringWithCompatibilityMapping.lowercased()
+                .replacingOccurrences(of: "[^\\p{L}\\p{N}]+", with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let album = key(song.album)
+        return !album.isEmpty && album == key(song.artist)
+    }
+
     public static func albums(in songs: [Song]) -> [String] {
-        Array(Set(songs.map { $0.album }.filter { !$0.isEmpty })).sorted { normalized($0).localizedCompare(normalized($1)) == .orderedAscending }
+        Array(Set(songs.filter { !albumIsArtist($0) }.map { $0.album }.filter { !$0.isEmpty })).sorted { normalized($0).localizedCompare(normalized($1)) == .orderedAscending }
     }
 
     public static func albumGroups(in songs: [Song]) -> [AlbumGroup] {
         struct Key: Hashable { let artist: String; let album: String }
-        let groups = Dictionary(grouping: songs) { Key(artist: $0.artist, album: $0.album) }
+        let groups = Dictionary(grouping: songs.filter { !albumIsArtist($0) }) { Key(artist: $0.artist, album: $0.album) }
         return groups.map { key, songs in
             AlbumGroup(title: key.album, artist: key.artist, songs: sorted(songs, by: .title))
         }.sorted { first, second in

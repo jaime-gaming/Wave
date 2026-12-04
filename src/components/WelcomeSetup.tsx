@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useI18n } from '../i18n';
 import { useWaveMotion } from '../ui/motion';
 import { ANDROID_APP_URL } from '../ui/androidApp';
 import { ArrowUpRight, FolderOpen, YouTube } from './Glyphs';
-import { MaterialSwitch } from './MaterialSwitch';
 import { WaveSelect } from './WaveSelect';
 import { WaveWordmark } from './WaveWordmark';
 import { WelcomePreview } from './WelcomePreview';
@@ -19,6 +18,54 @@ import {
 
 type Theme = 'dark' | 'light' | 'system';
 type Progress = { done: number; total: number; added?: number; fileName?: string } | null;
+
+function moveChoice(event: KeyboardEvent<HTMLDivElement>) {
+  if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+  const options = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')];
+  const current = options.indexOf(document.activeElement as HTMLButtonElement);
+  if (current < 0 || !options.length) return;
+  event.preventDefault();
+  const direction = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+  const target = options[(current + direction + options.length) % options.length];
+  target.focus();
+  target.click();
+}
+
+function WelcomeChoice({
+  question,
+  value,
+  onChange,
+}: {
+  question: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <fieldset className="welcome-question">
+      <legend>{question}</legend>
+      <div
+        className="welcome-choice-options"
+        role="radiogroup"
+        aria-label={question}
+        onKeyDown={moveChoice}
+      >
+        {[true, false].map((option) => (
+          <button
+            key={String(option)}
+            type="button"
+            role="radio"
+            aria-checked={value === option}
+            tabIndex={value === option ? 0 : -1}
+            onClick={() => onChange(option)}
+          >
+            {t(option ? 'Yes' : 'Not now')}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 export function WelcomeSetup({
   animations,
@@ -257,6 +304,9 @@ export function WelcomeSetup({
                 {step === 0 && (
                   <>
                     <p>{t('Your music, your space. Let’s set it up together.')}</p>
+                    <p className="welcome-later">
+                      {t('You can change all of this later in Settings.')}
+                    </p>
                     <div className="welcome-options">
                       <div className="welcome-row">
                         <span>{t('Language')}</span>
@@ -296,9 +346,7 @@ export function WelcomeSetup({
                 )}
                 {step === 1 && (
                   <>
-                    <p>
-                      {t('Wave does not come with songs. Add your own music or listen on YouTube.')}
-                    </p>
+                    <p>{t('Where would you like to find your music?')}</p>
                     <div className="welcome-library-choices">
                       <button
                         type="button"
@@ -377,39 +425,39 @@ export function WelcomeSetup({
                 )}
                 {step === 2 && (
                   <>
-                    <p>{t('Make Wave feel like yours.')}</p>
-                    <div className="welcome-options">
-                      <div className="welcome-row">
-                        <span>{t('Theme')}</span>
-                        <WaveSelect
-                          label={t('Theme')}
-                          value={theme}
-                          onChange={(value) => onTheme(value as Theme)}
-                          options={(['system', 'dark', 'light'] as const).map((value) => ({
-                            value,
-                            label: t(
-                              value === 'system' ? 'System' : value === 'dark' ? 'Dark' : 'Light',
-                            ),
-                          }))}
-                        />
+                    <p>{t('How should Wave feel?')}</p>
+                    <fieldset className="welcome-question">
+                      <legend>{t('Which look do you prefer?')}</legend>
+                      <div
+                        className="welcome-choice-options"
+                        role="radiogroup"
+                        aria-label={t('Which look do you prefer?')}
+                        onKeyDown={moveChoice}
+                      >
+                        {(['system', 'dark', 'light'] as const).map((value) => (
+                          <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={theme === value}
+                            tabIndex={theme === value ? 0 : -1}
+                            onClick={() => onTheme(value)}
+                          >
+                            {t(value === 'system' ? 'System' : value === 'dark' ? 'Dark' : 'Light')}
+                          </button>
+                        ))}
                       </div>
-                      <div className="welcome-row">
-                        <span>{t('Larger text')}</span>
-                        <MaterialSwitch
-                          label={t('Larger text')}
-                          checked={largeText}
-                          onChange={onLargeText}
-                        />
-                      </div>
-                      <div className="welcome-row">
-                        <span>{t('Animations')}</span>
-                        <MaterialSwitch
-                          label={t('Animations')}
-                          checked={animations}
-                          onChange={onAnimations}
-                        />
-                      </div>
-                    </div>
+                    </fieldset>
+                    <WelcomeChoice
+                      question={t('Would you like larger text?')}
+                      value={largeText}
+                      onChange={onLargeText}
+                    />
+                    <WelcomeChoice
+                      question={t('Would you like animations?')}
+                      value={animations}
+                      onChange={onAnimations}
+                    />
                     <div className="welcome-online">
                       <strong>{t('A little help online')}</strong>
                       <p>
@@ -418,31 +466,31 @@ export function WelcomeSetup({
                         )}
                       </p>
                       {onDetailsEnabled && (
-                        <div className="welcome-row">
-                          <span>{t('Auto Fill')}</span>
-                          <MaterialSwitch
-                            label={t('Auto Fill')}
-                            checked={detailsEnabled}
-                            onChange={onDetailsEnabled}
-                          />
-                        </div>
+                        <WelcomeChoice
+                          question={t('Find missing song details with Auto Fill?')}
+                          value={detailsEnabled}
+                          onChange={onDetailsEnabled}
+                        />
                       )}
                       {onAutomaticLyrics && (
-                        <div className="welcome-row">
-                          <span>{t('Automatic lyrics')}</span>
-                          <MaterialSwitch
-                            label={t('Automatic lyrics')}
-                            checked={automaticLyrics}
-                            onChange={onAutomaticLyrics}
-                          />
-                        </div>
+                        <WelcomeChoice
+                          question={t('Find lyrics automatically?')}
+                          value={automaticLyrics}
+                          onChange={onAutomaticLyrics}
+                        />
                       )}
                     </div>
+                    <p className="welcome-later">
+                      {t('You can change all of this later in Settings.')}
+                    </p>
                   </>
                 )}
                 {step === 3 && (
                   <>
-                    <p>{t('Keep listening in your browser, or download an available app.')}</p>
+                    <p>{t('Where would you like to listen?')}</p>
+                    <p className="welcome-later">
+                      {t('Keep listening in your browser, or download an available app.')}
+                    </p>
                     <div className="welcome-apps">
                       <a href={ANDROID_APP_URL} target="_blank" rel="noopener noreferrer">
                         <span>

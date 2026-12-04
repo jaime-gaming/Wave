@@ -6,9 +6,18 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import java.text.Normalizer
+import java.util.Locale
 
 // Length-prefix the artist so same-named albums by different artists remain separate.
 fun albumIdentity(artist: String, album: String): String = "${artist.length}:$artist$album"
+
+// Hide artist-name album placeholders without altering the song metadata.
+fun albumIsArtist(artist: String, album: String): Boolean {
+    fun key(value: String) = Normalizer.normalize(value, Normalizer.Form.NFKC)
+        .lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+    val name = key(album)
+    return name.isNotEmpty() && name == key(artist)
+}
 
 // Match the web artist-credit rules without treating band names joined by & as collaborations.
 fun artistCredits(artist: String): List<String> {

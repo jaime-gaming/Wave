@@ -143,13 +143,13 @@ public partial class MainWindow : Window
             "Search" => Localization.T("Songs, albums and artists on this device"),
             "Settings" => Localization.T("Playback, appearance, lyrics and storage"),
             "Remix" => Localization.T("The songs you played this week"),
-            "Albums" when collection == null => NativeCollections.Count(tracks.Select(AlbumKey).Distinct().Count(), "album"),
+            "Albums" when collection == null => NativeCollections.Count(tracks.Where(s => !NativeCollections.AlbumIsArtist(s)).Select(AlbumKey).Distinct().Count(), "album"),
             "Artists" when collection == null => NativeCollections.Count(tracks.Select(s => s.Artist).Distinct().Count(), "artist"),
             "Playlists" when collection == null => NativeCollections.Count(playlists.Count, "playlist"),
             "Favorites" => NativeCollections.Count(tracks.Count(s => s.Favorite), "favorite"),
 
 
-            _ => $"{NativeCollections.Count(tracks.Count, "song")} · {NativeCollections.Count(tracks.Select(AlbumKey).Distinct().Count(), "album")}",
+            _ => $"{NativeCollections.Count(tracks.Count, "song")} · {NativeCollections.Count(tracks.Where(s => !NativeCollections.AlbumIsArtist(s)).Select(AlbumKey).Distinct().Count(), "album")}",
         };
     }
 
