@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { WelcomeSetup } from './WelcomeSetup';
@@ -29,8 +29,15 @@ it('offers immediate choices, library import and optional downloads without fini
   expect(options.onAdd).toHaveBeenCalledOnce();
   expect(options.onFinish).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Continue' }));
-  expect(await screen.findByRole('combobox', { name: 'Theme' })).toBeInTheDocument();
-  await user.click(screen.getByRole('switch', { name: 'Larger text' }));
+  expect(
+    await screen.findByRole('radiogroup', { name: 'Which look do you prefer?' }),
+  ).toBeInTheDocument();
+  await user.click(
+    within(screen.getByRole('radiogroup', { name: 'Would you like larger text?' })).getByRole(
+      'radio',
+      { name: 'Yes' },
+    ),
+  );
   expect(options.onLargeText).toHaveBeenCalledWith(true);
   expect(screen.queryByRole('switch', { name: 'Mix' })).not.toBeInTheDocument();
   expect(

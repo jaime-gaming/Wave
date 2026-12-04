@@ -42,9 +42,7 @@ for (const width of [320, 390, 1440]) {
     expect(collectionPanel.y + collectionPanel.height).toBeGreaterThanOrEqual(
       collectionButton.y + collectionButton.height,
     );
-    expect(collectionPanel.y + collectionPanel.height).toBeGreaterThan(
-      collectionButton.y + collectionButton.height + 80,
-    );
+    expect(collectionPanel.height).toBeGreaterThan(collectionButton.height + 80);
     for (const label of ['Files', 'Folder', 'YouTube']) {
       await expect(
         page.locator('.home-overview .add-menu-panel strong', { hasText: label }),

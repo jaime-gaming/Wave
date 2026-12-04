@@ -12937,22 +12937,7 @@ select option {
     max-width: 100%;
   }
 }
-/* On Home the expanded add choices reserve space rather than covering Favorites. */
-.home-overview .section-heading {
-  align-items: flex-start;
-}
-.home-overview .section-heading h2 {
-  align-self: center;
-}
-.home-overview .add-menu--labelled .add-menu-panel,
-.home-overview .add-menu--labelled.opens-up .add-menu-panel,
-.home-overview .add-menu--labelled.opens-right .add-menu-panel,
-.home-overview .add-menu--labelled.opens-right.opens-up .add-menu-panel {
-  position: relative;
-  inset: auto;
-  width: 100%;
-  margin-top: 4px;
-  padding: 4px;
-  translate: none;
-  transform-origin: center top;
+/* Leave room for the original attached menu when it opens over the shortcuts. */
+.home-overview:has(.add-menu--labelled.is-open:not(.opens-up)) .home-shortcuts {
+  margin-top: 140px;
 }

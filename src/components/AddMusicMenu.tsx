@@ -116,7 +116,12 @@ export function AddMusicMenu({
             root.current?.style.setProperty('--add-trigger-width', `${box.width}px`);
             root.current?.style.setProperty('--add-trigger-height', `${box.height}px`);
             setToRight(box.left < 190 && window.innerWidth - box.right > 190);
-            setOpensUp(label && window.innerHeight - box.bottom < 160 && box.top > 160);
+            setOpensUp(
+              label &&
+                box.top > 160 &&
+                (window.innerHeight - box.bottom < 160 ||
+                  !!root.current?.closest('.home-overview')),
+            );
           }
           setOpen((value) => !value);
         }}

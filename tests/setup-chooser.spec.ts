@@ -120,9 +120,7 @@ test('attached add menus open, close on scroll and give access to the original c
   await page.waitForTimeout(200);
   const collectionPanel = await collection.locator('.add-menu-panel').boundingBox();
   const collectionTrigger = await add.boundingBox();
-  expect(collectionPanel!.y).toBeGreaterThanOrEqual(
-    collectionTrigger!.y + collectionTrigger!.height - 2,
-  );
+  expect(collectionPanel!.y).toBeLessThanOrEqual(collectionTrigger!.y + 1);
   const favorites = await collection.locator('.home-shortcut').last().boundingBox();
   expect(collectionPanel!.y + collectionPanel!.height).toBeLessThanOrEqual(favorites!.y + 1);
   expect(collectionPanel!.x).toBeGreaterThanOrEqual(0);
@@ -135,14 +133,12 @@ test('Wave menus open from their trigger and keep keyboard selection', async ({ 
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
-  const theme = page.getByRole('combobox', { name: 'Theme' });
-  await theme.click();
-  await expect(page.getByRole('listbox', { name: 'Theme' })).toBeVisible();
-  await page.keyboard.press('Home');
-  await page.keyboard.press('End');
-  await page.keyboard.press('Enter');
-  await expect(theme).toContainText('Light');
-  await expect(theme).toHaveAttribute('aria-expanded', 'false');
+  const theme = page.getByRole('radiogroup', { name: 'Which look do you prefer?' });
+  const selected = theme.getByRole('radio', { name: 'System' });
+  await selected.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(theme.getByRole('radio', { name: 'Light' })).toHaveAttribute('aria-checked', 'true');
 });
 
 test('welcome respects reduced motion and keeps remaining choices reachable', async ({ page }) => {
@@ -153,7 +149,7 @@ test('welcome respects reduced motion and keeps remaining choices reachable', as
   await expect(page.locator('.welcome-wave path').first()).toHaveCSS('animation-name', 'none');
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByLabel('Theme')).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Which look do you prefer?' })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Find lyrics automatically' })).toHaveCount(0);
 });
 
@@ -192,7 +188,10 @@ for (const size of [
     await page.getByRole('button', { name: 'Empezar' }).click();
     await expect(page.getByRole('heading', { name: 'Tu biblioteca' })).toBeVisible();
     await page.getByRole('button', { name: 'Continuar' }).click();
-    await page.getByRole('switch', { name: 'Texto más grande' }).click();
+    await page
+      .getByRole('radiogroup', { name: '¿Quieres el texto más grande?' })
+      .getByRole('radio', { name: 'Sí' })
+      .click();
     await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(page.getByRole('link', { name: /Wave para Android/ })).toBeVisible();
     await expect(page.getByText(/cada aplicación mantiene su propia biblioteca/i)).toBeVisible();
@@ -229,12 +228,23 @@ test('name and optional online features are chosen separately', async ({ page })
   await page.getByRole('button', { name: 'Get started' }).click();
   await expect(page.getByRole('button', { name: 'Add a folder' })).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
-  const autoFill = page.getByRole('switch', { name: 'Auto Fill' });
-  const lyrics = page.getByRole('switch', { name: 'Automatic lyrics' });
-  await expect(autoFill).not.toBeChecked();
-  await expect(lyrics).not.toBeChecked();
-  await lyrics.click();
-  await expect(autoFill).not.toBeChecked();
+  const autoFill = page.getByRole('radiogroup', {
+    name: 'Find missing song details with Auto Fill?',
+  });
+  const lyrics = page.getByRole('radiogroup', { name: 'Find lyrics automatically?' });
+  await expect(autoFill.getByRole('radio', { name: 'Not now' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await expect(lyrics.getByRole('radio', { name: 'Not now' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await lyrics.getByRole('radio', { name: 'Yes' }).click();
+  await expect(autoFill.getByRole('radio', { name: 'Not now' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   expect(await page.evaluate(() => localStorage.getItem('wave-lyrics-consent-v1'))).toBe('true');
   expect(await page.evaluate(() => localStorage.getItem('wave-listener-name'))).toBe('Alex');
 });
@@ -261,7 +271,10 @@ test('the mobile appearance preview uses the Wave mark and larger text grows', a
   const heading = visual.locator('.welcome-preview-body > strong');
   await expect(heading).toHaveText('Appearance');
   const before = await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  await page.getByRole('switch', { name: 'Larger text' }).click();
+  await page
+    .getByRole('radiogroup', { name: 'Would you like larger text?' })
+    .getByRole('radio', { name: 'Yes' })
+    .click();
   const after = await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(after).toBeGreaterThan(before);
 });
