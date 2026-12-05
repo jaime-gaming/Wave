@@ -1215,6 +1215,9 @@ public static partial class Localization {
             ["Find lyrics automatically?"] = "¿Buscar letras automáticamente?",
             ["Where would you like to listen?"] = "¿Dónde te gustaría escuchar?",
             ["Yes"] = "Sí",
+            ["Let’s make Wave yours, {name}."] = "Hagamos Wave a tu medida, {name}.",
+            ["Would you like a little help finding song details and lyrics?"] = "¿Quieres ayuda para encontrar los detalles y las letras de tus canciones?",
+            ["Would you like Wave to find missing song details?"] = "¿Quieres que Wave busque los detalles que falten de tus canciones?",
         };
 
     public static string Choice { get; private set; } = "system";

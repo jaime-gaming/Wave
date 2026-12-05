@@ -16,7 +16,7 @@ import { LocalFeedback } from './components/LocalFeedback';
 import { PlatformLinks } from './components/PlatformLinks';
 import { formatAppRoute, parseAppRoute, usePageRoute } from './hooks/usePageRoute';
 import { useWakeLock } from './hooks/useWakeLock';
-import type { MixSelection } from './components/DailyMixPage';
+import { DailyMixPage, type MixSelection } from './components/DailyMixPage';
 import { SettingsPage, type SettingsSection } from './components/SettingsPage';
 import { LocalMetadataReview } from './components/LocalMetadataReview';
 import { useOnline } from './ui/network';
@@ -104,9 +104,6 @@ const LyricsEditor = lazy(() =>
 );
 const TrackEditor = lazy(() =>
   import('./components/TrackEditor').then((module) => ({ default: module.TrackEditor })),
-);
-const DailyMixPage = lazy(() =>
-  import('./components/DailyMixPage').then((module) => ({ default: module.DailyMixPage })),
 );
 import { Artwork } from './components/Artwork';
 import { LibraryContent } from './components/LibraryContent';

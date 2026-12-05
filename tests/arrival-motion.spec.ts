@@ -18,6 +18,8 @@ for (const size of [
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('heading', { name: 'Make it yours' })).toBeVisible();
     await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'A little help online' })).toBeVisible();
+    await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('heading', { name: 'Wave on your devices' })).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Find lyrics automatically' })).toHaveCount(0);
   });

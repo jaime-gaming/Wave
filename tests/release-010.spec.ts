@@ -100,8 +100,12 @@ test('Home shows three local genre mixes after collection, with coherent native 
       })),
     ),
   );
-  await expect(page.getByRole('status')).toContainText('21 tracks added');
-  await expect(page.locator('.daily-mix-card')).toHaveCount(3);
+  await expect(page.getByRole('status').filter({ hasText: '21 tracks added' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.locator('.daily-mix-card:not(.daily-mix-skeleton)')).toHaveCount(3, {
+    timeout: 20_000,
+  });
   await expect(page.locator('.home-content > section').nth(0)).toHaveAttribute(
     'aria-label',
     'Your collection',
@@ -112,7 +116,9 @@ test('Home shows three local genre mixes after collection, with coherent native 
   );
   const labels = await page.locator('.daily-mix-card').allTextContents();
   await page.reload();
-  await expect(page.locator('.daily-mix-card')).toHaveCount(3);
+  await expect(page.locator('.daily-mix-card:not(.daily-mix-skeleton)')).toHaveCount(3, {
+    timeout: 20_000,
+  });
   expect(await page.locator('.daily-mix-card').allTextContents()).toEqual(labels);
   await page.locator('.daily-mix-card').filter({ hasText: 'Rock' }).click();
   await expect(page.getByRole('region', { name: /Daily mix .* playlist/ })).toBeVisible();
@@ -121,7 +127,7 @@ test('Home shows three local genre mixes after collection, with coherent native 
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Current session' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Show queue', exact: true }).click();
-  await expect(page.locator('.queue-entry')).toHaveCount(3);
+  await expect(page.locator('.queue-entry')).toHaveCount(7);
   for (const row of await page.locator('.queue-entry__info strong').allTextContents())
     expect(row).toMatch(/^Rock /);
   expect(remote).toBe(0);

@@ -182,7 +182,13 @@ export function WelcomeSetup({
     setStep(next);
     setFurthest((current) => Math.max(current, next));
   };
-  const titles = ['Welcome to Wave', 'Your library', 'Make it yours', 'Wave on your devices'];
+  const titles = [
+    'Welcome to Wave',
+    'Your library',
+    'Make it yours',
+    'A little help online',
+    'Wave on your devices',
+  ];
   const loading = !!progress;
   const hasMusic = tracks.length > 0;
   return (
@@ -425,7 +431,11 @@ export function WelcomeSetup({
                 )}
                 {step === 2 && (
                   <>
-                    <p>{t('How should Wave feel?')}</p>
+                    <p>
+                      {name.trim()
+                        ? t('Let’s make Wave yours, {name}.', { name: name.trim() })
+                        : t('How should Wave feel?')}
+                    </p>
                     <fieldset className="welcome-question">
                       <legend>{t('Which look do you prefer?')}</legend>
                       <div
@@ -458,8 +468,15 @@ export function WelcomeSetup({
                       value={animations}
                       onChange={onAnimations}
                     />
+                    <p className="welcome-later">
+                      {t('You can change all of this later in Settings.')}
+                    </p>
+                  </>
+                )}
+                {step === 3 && (
+                  <>
+                    <p>{t('Would you like a little help finding song details and lyrics?')}</p>
                     <div className="welcome-online">
-                      <strong>{t('A little help online')}</strong>
                       <p>
                         {t(
                           'Song and artist names are shared to find details and lyrics. Your audio stays here.',
@@ -467,7 +484,7 @@ export function WelcomeSetup({
                       </p>
                       {onDetailsEnabled && (
                         <WelcomeChoice
-                          question={t('Find missing song details with Auto Fill?')}
+                          question={t('Would you like Wave to find missing song details?')}
                           value={detailsEnabled}
                           onChange={onDetailsEnabled}
                         />
@@ -485,7 +502,7 @@ export function WelcomeSetup({
                     </p>
                   </>
                 )}
-                {step === 3 && (
+                {step === 4 && (
                   <>
                     <p>{t('Where would you like to listen?')}</p>
                     <p className="welcome-later">
@@ -579,7 +596,7 @@ export function WelcomeSetup({
               <path d="M0 90 C65 90 65 30 130 30 S195 150 260 150 S325 45 390 45 S465 130 530 95 S580 65 600 65" />
             </svg>
             <WelcomePreview
-              step={[0, 4, 1, 6][step]}
+              step={[0, 4, 1, 2, 6][step]}
               name={name}
               theme={theme}
               largeText={largeText}

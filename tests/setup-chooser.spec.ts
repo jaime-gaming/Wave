@@ -17,7 +17,7 @@ for (const size of [
     await expect(page.getByRole('heading', { name: 'Welcome to Wave' })).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible();
     await page.getByRole('button', { name: 'Get started' }).click();
-    for (const heading of ['Your library', 'Make it yours']) {
+    for (const heading of ['Your library', 'Make it yours', 'A little help online']) {
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
       await page.getByRole('button', { name: 'Continue' }).click();
     }
@@ -61,6 +61,7 @@ test('downloading an app leaves the web setup open', async ({ page, context }) =
   );
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('heading', { name: 'Wave on your devices' })).toBeVisible();
@@ -193,6 +194,7 @@ for (const size of [
       .getByRole('radio', { name: 'Sí' })
       .click();
     await page.getByRole('button', { name: 'Continuar' }).click();
+    await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(page.getByRole('link', { name: /Wave para Android/ })).toBeVisible();
     await expect(page.getByText(/cada aplicación mantiene su propia biblioteca/i)).toBeVisible();
     await page.getByRole('button', { name: 'Explorar Wave' }).scrollIntoViewIfNeeded();
@@ -228,8 +230,10 @@ test('name and optional online features are chosen separately', async ({ page })
   await page.getByRole('button', { name: 'Get started' }).click();
   await expect(page.getByRole('button', { name: 'Add a folder' })).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Let’s make Wave yours, Alex.')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
   const autoFill = page.getByRole('radiogroup', {
-    name: 'Find missing song details with Auto Fill?',
+    name: 'Would you like Wave to find missing song details?',
   });
   const lyrics = page.getByRole('radiogroup', { name: 'Find lyrics automatically?' });
   await expect(autoFill.getByRole('radio', { name: 'Not now' })).toHaveAttribute(
@@ -278,3 +282,37 @@ test('the mobile appearance preview uses the Wave mark and larger text grows', a
   const after = await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   expect(after).toBeGreaterThan(before);
 });
+
+for (const size of [
+  { width: 320, height: 480 },
+  { width: 667, height: 375 },
+  { width: 1440, height: 700 },
+]) {
+  test(`setup keeps its actions visible while its questions scroll at ${size.width} × ${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Get started' }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'Make it yours' })).toBeVisible();
+    const step = page.locator('.welcome-step');
+    const next = page.getByRole('button', { name: 'Continue' });
+    await expect(next).toBeInViewport();
+    const dimensions = await step.evaluate((el) => ({
+      height: el.clientHeight,
+      content: el.scrollHeight,
+    }));
+    if (size.width < 700) expect(dimensions.content).toBeGreaterThan(dimensions.height);
+    await step.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect(
+      page.getByRole('radiogroup', { name: 'Would you like animations?' }),
+    ).toBeInViewport();
+    await expect(next).toBeInViewport();
+    await next.click();
+    await expect(page.getByRole('heading', { name: 'A little help online' })).toBeVisible();
+    await expect(next).toBeInViewport();
+  });
+}
