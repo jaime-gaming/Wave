@@ -1,0 +1,61 @@
+name: iOS build from GitHub
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'platforms/ios/**'
+      - '.github/workflows/ios-build.yml'
+  pull_request:
+    paths:
+      - 'platforms/ios/**'
+      - '.github/workflows/ios-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ios-artifacts:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select Apple's build tools on the runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE=$(python3 -c 'from pathlib import Path; import re; apps=[p for p in Path("/Applications").glob("Xcode_26*.app") if (p/"Contents/Developer").is_dir()]; key=lambda p: tuple(map(int, re.search(r"Xcode_([\d.]+)\.app", p.name).group(1).split("."))) if re.search(r"Xcode_([\d.]+)\.app", p.name) else (0,); print(max(apps, key=key)/"Contents/Developer" if apps else "", end="")')
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Test the shared core
+        run: swift test --package-path platforms/ios
+      - name: Build for the simulator
+        run: |
+          set -euo pipefail
+          xcodebuild -project platforms/ios/Wave.xcodeproj -scheme Wave \
+            -configuration Release -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/wave-simulator" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent "$RUNNER_TEMP/wave-simulator/Build/Products/Release-iphonesimulator/Wave.app" "$RUNNER_TEMP/Wave-iOS-simulator.zip"
+      - name: Build for iPhone and iPad without signing
+        run: |
+          set -euo pipefail
+          xcodebuild -project platforms/ios/Wave.xcodeproj -scheme Wave \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/wave-device" \
+            CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent "$RUNNER_TEMP/wave-device/Build/Products/Release-iphoneos/Wave.app" "$RUNNER_TEMP/Wave-iOS-device-unsigned.zip"
+      - name: Save builds from this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: Wave-iOS-unsigned
+          path: |
+            ${{ runner.temp }}/Wave-iOS-simulator.zip
+            ${{ runner.temp }}/Wave-iOS-device-unsigned.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Explain the result
+        run: |
+          echo 'These are unsigned builds. The simulator build runs only in an iOS simulator; the device build cannot be installed or uploaded to the App Store without Apple signing and provisioning. Nothing was published.' >> "$GITHUB_STEP_SUMMARY"

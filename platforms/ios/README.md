@@ -9,7 +9,7 @@
 </p>
 
 A SwiftUI app for iPhone and iPad, iOS 17 and newer. It is **source-only for now**:
-open `Wave.xcodeproj` in Xcode or build it for the simulator in CI. There is no
+build it from GitHub Actions without installing Xcode locally, or open `Wave.xcodeproj` on a Mac. There is no
 signing identity, no development team, no `.ipa` in the Release assets and no
 App Store upload.
 
@@ -88,6 +88,21 @@ Xcode 26 or newer on macOS 26 (or another macOS host with the iOS 26 SDK). The
 app and widget-extension targets have `CODE_SIGNING_ALLOWED = NO`, so a
 simulator build needs no team or certificate. A real device needs signing
 configured separately; that is deliberately not part of this change.
+
+## Build from GitHub without a Mac
+
+In GitHub, open **Actions → iOS build from GitHub → Run workflow** and choose the branch.
+After the run succeeds, download **Wave-iOS-unsigned** from its artifacts. It contains
+one build for an iOS simulator and an unsigned iPhone/iPad build. GitHub runs Apple's
+build tools on its own macOS runner; nothing needs to be installed on your computer.
+The download expires after 14 days. These files are not a public release and the
+unsigned device build cannot be installed on an iPhone or sent to the App Store.
+
+To distribute the app, a verified Apple Developer account, valid signing certificates
+and matching provisioning profiles for the app and widget are still required. The
+project is not yet configured or validated for signed distribution. Do not put signing
+credentials in the repository or chat. Real-device testing and App Store review remain
+necessary; a successful GitHub build does not replace them.
 
 ## Build and test
 

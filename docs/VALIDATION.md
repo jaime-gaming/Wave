@@ -2,6 +2,12 @@
 
 Development target: 0.3 in progress. Entries below are dated historical snapshots, not a current certification. In particular, historical claims about Windows signing, releases, unavailable browsers and CI status describe earlier revisions only. For the current unsigned Windows packaging and public-release distinction see [Windows release](WINDOWS_RELEASE.md). For a current device checklist see [manual checks](MANUAL_CHECKS.es.md). Check the latest CI and release assets independently before publication.
 
+## GitHub iOS build, setup and Daily Mix follow-up — 19 November 2026
+
+- The manually runnable GitHub iOS workflow produces simulator and unsigned device build artifacts. It uses Apple's hosted tools and no local Mac is needed, but neither artifact is a signed, installable release or an App Store upload. Signing, provisioning, physical-device checks and publication are still outstanding.
+- Setup separates appearance from optional online assistance and keeps its controls reachable in small or landscape windows. Screenshot capture now waits for a completed mix and explicitly checks that its detail and play controls exist before saving the image. Daily Mix is bundled with the app rather than depending on a separate lazy-loaded page; the reported production error was not reproduced locally, so its precise cause remains unconfirmed.
+- Local verification: 994 component/unit tests, 44 release contracts, build, lint, formatting, npm audit and a deployment dry run passed. Chromium checked setup, its scroll region and Daily Mix including opening and playing a seven-song mix. An unrelated player-transition timing test failed under concurrent load and passed on isolated retry. These checks are not a physical-device or publication certification.
+
 ## Artist credits and documentation hub — 19 November 2026
 
 - Web song credits now use separate artist controls with plain comma separators across library rows, album cards, playback views, queue, Remix and song-selection/order dialogs. Clicking a comma in a song row or compact player no longer triggers the surrounding action. Editor/search-result previews and external provider text are not artist links; artist parsing cannot unambiguously identify every group name. Selection/order dialogs ask before discarding unsaved changes.

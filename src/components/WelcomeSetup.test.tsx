@@ -22,7 +22,7 @@ it('offers immediate choices, library import and optional downloads without fini
   const user = userEvent.setup();
   render(<WelcomeSetup {...options} />);
   expect(screen.getByRole('combobox', { name: 'Language' })).toBeInTheDocument();
-  expect(screen.getByText('Step 1 of 4')).toBeInTheDocument();
+  expect(screen.getByText('Step 1 of 5')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Get started' }));
   expect(await screen.findByRole('heading', { name: 'Your library' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Add my music' }));
@@ -43,6 +43,8 @@ it('offers immediate choices, library import and optional downloads without fini
   expect(
     screen.queryByRole('switch', { name: 'Find lyrics automatically' }),
   ).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(await screen.findByRole('heading', { name: 'A little help online' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   expect(await screen.findByRole('heading', { name: 'Wave on your devices' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Wave for Android/ })).toHaveAttribute(

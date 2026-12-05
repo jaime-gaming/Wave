@@ -184,7 +184,10 @@ const shot = async (page: Page, name: string) => {
 
 const home = await context.newPage();
 await home.goto(origin);
-await home.waitForTimeout(1200);
+await home
+  .locator('.daily-mix-card:not(.daily-mix-skeleton)')
+  .first()
+  .waitFor({ state: 'visible', timeout: 30_000 });
 await shot(home, 'home-desktop.png');
 
 await home.getByRole('button', { name: 'Remix', exact: true }).click();
@@ -198,7 +201,10 @@ await home.getByRole('button', { name: 'Home', exact: true }).click();
 await home.waitForTimeout(600);
 
 await home.getByRole('button', { name: /Open Daily mix 1/ }).click();
-await home.waitForTimeout(650);
+await home
+  .getByRole('region', { name: /Daily mix .* playlist/ })
+  .waitFor({ state: 'visible', timeout: 15_000 });
+await home.getByRole('button', { name: 'Play mix', exact: true }).waitFor({ state: 'visible' });
 await shot(home, 'daily-mix-desktop.png');
 
 await home.getByRole('button', { name: 'Play mix', exact: true }).click();
@@ -234,7 +240,10 @@ await seedDemoLibrary(mobileSeed);
 await mobileSeed.close();
 const mobile = await mobileContext.newPage();
 await mobile.goto(origin);
-await mobile.waitForTimeout(1200);
+await mobile
+  .locator('.daily-mix-card:not(.daily-mix-skeleton)')
+  .first()
+  .waitFor({ state: 'visible', timeout: 30_000 });
 await shot(mobile, 'home-mobile.png');
 await mobile.getByRole('button', { name: 'Remix', exact: true }).click();
 await mobile.waitForTimeout(900);

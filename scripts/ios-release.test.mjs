@@ -398,6 +398,14 @@ test('XCTest, generated Spanish, docs and macOS 26 CI travel with the app', () =
   const readme = read('README.md');
   const platforms = read('docs/PLATFORMS.md');
   const iosReadme = read('platforms/ios/README.md');
+  const githubBuild = read('.github/workflows/ios-build.yml');
+  assert.match(githubBuild, /workflow_dispatch:/);
+  assert.match(githubBuild, /generic\/platform=iOS Simulator/);
+  assert.match(githubBuild, /generic\/platform=iOS'/);
+  assert.match(githubBuild, /CODE_SIGNING_ALLOWED=NO/);
+  assert.match(githubBuild, /Wave-iOS-unsigned/);
+  assert.doesNotMatch(githubBuild, /secrets\.|gh release upload|altool/);
+
   assert.match(readme, /SwiftUI app for iPhone and iPad/);
   assert.match(readme, /docs\/media\/ios-home\.png/);
   assert.match(readme, /no\s+App Store upload/);

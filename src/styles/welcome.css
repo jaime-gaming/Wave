@@ -562,3 +562,77 @@
 .welcome-online .welcome-choice-options button[aria-checked='true'] {
   background: var(--primary-container);
 }
+
+/* Keep navigation in view and let only the current questions scroll. */
+.welcome-screen {
+  overflow: hidden;
+}
+.welcome-screen .welcome-setup {
+  height: min(820px, calc(100dvh - 64px));
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: hidden;
+}
+.welcome-content {
+  align-self: stretch;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 20px;
+}
+.welcome-content > .welcome-step {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-right: 6px;
+}
+.welcome-actions {
+  flex: 0 0 auto;
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  .welcome-screen .welcome-setup {
+    height: 100dvh;
+    min-height: 0;
+  }
+  .welcome-masthead,
+  .welcome-chapters {
+    flex: 0 0 auto;
+  }
+  .welcome-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .welcome-visual {
+    flex: 0 0 auto;
+    height: min(21dvh, 170px);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .welcome-stage-art {
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+  }
+  .welcome-preview {
+    transform: none;
+  }
+}
+@media (max-height: 600px) {
+  .welcome-visual {
+    display: none !important;
+  }
+  .welcome-masthead {
+    padding-block: 8px;
+  }
+  .welcome-chapters {
+    padding-top: 4px;
+  }
+  .welcome-content h2 {
+    margin: 8px 0;
+    font-size: clamp(24px, 5vh, 36px);
+  }
+}

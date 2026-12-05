@@ -1217,6 +1217,9 @@ object Loc {
             "Find lyrics automatically?" to "¿Buscar letras automáticamente?",
             "Where would you like to listen?" to "¿Dónde te gustaría escuchar?",
             "Yes" to "Sí",
+            "Let’s make Wave yours, {name}." to "Hagamos Wave a tu medida, {name}.",
+            "Would you like a little help finding song details and lyrics?" to "¿Quieres ayuda para encontrar los detalles y las letras de tus canciones?",
+            "Would you like Wave to find missing song details?" to "¿Quieres que Wave busque los detalles que falten de tus canciones?",
         )
 
         var choice: String by mutableStateOf("system")
