@@ -165,27 +165,6 @@ It is not a replacement for a streaming catalogue or a cloud backup. Some featur
 network requests, YouTube playback is subject to its provider's rules, and codec or offline support
 varies by platform. [Why Wave](docs/WHY_WAVE.md) explains both the benefits and the trade-offs.
 
-## Build and run from source
-
-For the web, install Git and Node.js **22.12+ in the 22.x line or 24+**, then:
-
-```sh
-git clone https://github.com/jaime-gaming/Wave.git
-cd Wave
-npm ci
-npm run dev
-```
-
-Open the local address printed by Vite. The development server includes the local metadata API;
-no API key is needed. For a production build, run `npm run build` and `npm run preview`.
-A deploy is a separate action; see [development](docs/DEVELOPMENT.md) and
-[hosting](docs/PLATFORMS.md#browser-and-cloudflare).
-
-For native source, start with the [Android](docs/PLATFORMS.md#android),
-[Windows](docs/PLATFORMS.md#windows) or [iOS](platforms/ios/README.md) instructions. The iOS app
-uses Liquid Glass on supported iOS versions, with a fallback on earlier versions. Native features,
-codecs and release availability are not identical to the website.
-
 ## Learn more and contribute
 
 - [Documentation index](docs/README.md) · [Why Wave](docs/WHY_WAVE.md) · [Platform comparison](docs/PLATFORMS.md)
