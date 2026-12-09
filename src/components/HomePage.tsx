@@ -8,7 +8,7 @@ import { memo, useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import {
   ArrowUpRight,
-  Disc3,
+  Albums,
   Heart,
   ListMusic,
   Music2,
@@ -50,6 +50,7 @@ export const HomePage = memo(function HomePage({
   tracks,
   listening,
   moodSignals,
+  moodEnabled = true,
   playlists,
   current,
   playing,
@@ -71,6 +72,7 @@ export const HomePage = memo(function HomePage({
   tracks: Track[];
   listening?: ListeningSummary;
   moodSignals?: ListeningSignal[];
+  moodEnabled?: boolean;
   artistPhotos?: Map<string, string | undefined>;
 
   onDevices?: () => void;
@@ -109,16 +111,17 @@ export const HomePage = memo(function HomePage({
         current,
         (track) => cachedAnalysis(track.blob),
         moodSignals,
+        moodEnabled,
       ),
-    [tracks, listening, current, moodSignals],
+    [tracks, listening, current, moodSignals, moodEnabled],
   );
   const albums = useMemo(() => {
     const rankMap = new Map(recommendations.map((track, idx) => [track.id, 12 - idx]));
     const weight = (ids: string[]) => ids.reduce((sum, id) => sum + (rankMap.get(id) ?? 0), 0);
-    return collectAlbums(tracks).sort(
-      (a, b) =>
-        weight(b.tracks.map((track) => track.id)) - weight(a.tracks.map((track) => track.id)),
-    );
+    return collectAlbums(tracks)
+      .map((album) => ({ album, weight: weight(album.tracks.map((track) => track.id)) }))
+      .sort((a, b) => b.weight - a.weight)
+      .map(({ album }) => album);
   }, [tracks, recommendations]);
   const artists = useMemo(() => collectArtists(tracks), [tracks]);
   const recent = useMemo(() => recommendations.slice(0, 8), [recommendations]);
@@ -129,7 +132,7 @@ export const HomePage = memo(function HomePage({
   const counts = [tracks.length, albums.length, artists.length, playlists.length, favoriteCount];
   const destinations = [
     ['songs', t('Songs'), Music2],
-    ['albums', t('Albums'), Disc3],
+    ['albums', t('Albums'), Albums],
     ['artists', t('Artists'), Users],
     ['playlists', t('Playlists'), ListMusic],
     ['favorites', t('Favorites'), Heart],
@@ -216,6 +219,7 @@ export const HomePage = memo(function HomePage({
         </motion.button>
       )}
       <DailyMixes
+        moodEnabled={moodEnabled}
         tracks={tracks}
         listening={listening}
         loading={loading}
@@ -290,7 +294,6 @@ export const HomePage = memo(function HomePage({
                       <PlaylistShortcut
                         key={playlist.id}
                         playlist={playlist}
-                        tracks={tracks}
                         onPlaylist={onPlaylist}
                       />
                     ))}
@@ -329,14 +332,12 @@ export const HomePage = memo(function HomePage({
 
 function PlaylistShortcut({
   playlist,
-  tracks,
   onPlaylist,
 }: {
   playlist: import('../domain/types').Playlist;
-  tracks: import('../domain/types').Track[];
   onPlaylist: (id: string) => void;
 }) {
-  const visual = usePlaylistVisual(playlist, tracks),
+  const visual = usePlaylistVisual(playlist),
     palette = useArtworkColor(visual.artwork);
   return (
     <button className="home-playlist" style={palette} onClick={() => onPlaylist(playlist.id)}>

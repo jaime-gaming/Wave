@@ -11,6 +11,7 @@ export function homeRecommendations(
   current?: Track,
   analysisLookup?: (track: Track) => TrackAnalysis | undefined,
   moodSignals?: ListeningSignal[],
+  moodEnabled = true,
 ): Track[] {
   const plays = new Map(listening?.topTracks.map((item) => [item.track.id, item.plays]));
   const artists = new Map(
@@ -31,13 +32,9 @@ export function homeRecommendations(
             at: item.at,
           }))
         : undefined;
-  const sessionMood = inferListeningMood(
-    tracks,
-    [...recentIds].reverse(),
-    current,
-    analysisLookup,
-    derivedSignals,
-  );
+  const sessionMood = moodEnabled
+    ? inferListeningMood(tracks, [...recentIds].reverse(), current, analysisLookup, derivedSignals)
+    : undefined;
 
   const jitter = (id: string) => {
     let hash = 2166136261;

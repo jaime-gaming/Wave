@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -32,7 +33,7 @@ public partial class MainWindow
             back.Content = Iconography.With("chevron-left", Localization.T("Back"), 16, 6);
             back.Click += (_, _) => Safe(() => ShowPage(previousPage));
             SettingsBody.Children.Add(back);
-            foreach (var item in new[] { ("Appearance", "Theme, larger text and motion"), ("Playback", "Mix and local Autoplay"), ("Lyrics", "Optional automatic lyric search"), ("Library", "Song information and cover editing"), ("Storage", "Your original local files"), ("About", "Version, source and privacy") }) {
+            foreach (var item in new[] { ("Appearance", "Theme, larger text and motion"), ("Playback", "Mix and local Autoplay"), ("Lyrics", "Optional automatic lyric search"), ("Library", "Song information and cover editing"), ("Privacy", "Online lyrics and documentation"), ("Storage", "Your original local files"), ("About", "Version, source and privacy") }) {
                 var row = new Grid { Margin = new Thickness(0) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -169,6 +170,11 @@ public partial class MainWindow
             case "Lyrics":
                 Toggle(Localization.T("Automatic lyrics"), preferences.OnlineLyrics, value => preferences = preferences with { OnlineLyrics = value });
                 SettingsBody.Children.Add(Label(Localization.T("Optional LRCLIB lookup sends song metadata and connection IP, never audio. Saved lyrics work offline. Manual search remains available in song options without starting playback."))); break;
+            case "Privacy":
+                Toggle(Localization.T("Automatic lyrics"), preferences.OnlineLyrics, value => preferences = preferences with { OnlineLyrics = value });
+                SettingsBody.Children.Add(Label(Localization.T("Shares song names to find lyrics; never audio.")));
+                SettingsBody.Children.Add(Label(Localization.T("Manual searches still connect when you choose them.")));
+                SettingsBody.Children.Add(ActionButton(Localization.T("Documentation"), () => Process.Start(new ProcessStartInfo("https://wave.jaime-gaming.com/docs/") { UseShellExecute = true }))); break;
             case "Library":
                 Toggle(Localization.T("Enable library editing"), preferences.Editor, value => preferences = preferences with { Editor = value });
                 SettingsBody.Children.Add(Label(Localization.T("Edit titles, artists, albums and covers in song options. These changes never rewrite your original audio."))); break;
@@ -212,12 +218,17 @@ public partial class MainWindow
                 }
                 break;
             case "About":
-                SettingsBody.Children.Add(Label("Wave 0.3.0", 23));
+                var assembly = System.Reflection.Assembly.GetExecutingAssembly();
+                var release = assembly.GetName().Version;
+                var metadata = assembly.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>().ToDictionary(item => item.Key, item => item.Value);
+                SettingsBody.Children.Add(Label($"Wave {release?.Major}.{release?.Minor}.{release?.Build}", 23));
+                if (metadata.TryGetValue("WaveTechnicalVersion", out var platformVersion) && metadata.TryGetValue("WaveNativeVersion", out var nativeVersion))
+                    SettingsBody.Children.Add(Label($"{platformVersion} · {nativeVersion}"));
                 SettingsBody.Children.Add(Label(Localization.T("Your music. Your collection. No account required.")));
                 SettingsBody.Children.Add(ActionButton(Localization.T("Source code"), () => Process.Start(new ProcessStartInfo("https://github.com/jaime-gaming/Wave") { UseShellExecute = true })));
                 SettingsBody.Children.Add(ActionButton(Localization.T("Wave on the web · link devices"), () => Process.Start(new ProcessStartInfo("https://wave.jaime-gaming.com/Settings") { UseShellExecute = true })));
                 SettingsBody.Children.Add(ActionButton(Localization.T("Wave for Android"), () => Process.Start(new ProcessStartInfo("https://github.com/jaime-gaming/Wave/releases/latest") { UseShellExecute = true })));
-                SettingsBody.Children.Add(ActionButton(Localization.T("Privacy & rights"), () => Process.Start(new ProcessStartInfo("https://wave.jaime-gaming.com/privacy.html") { UseShellExecute = true })));
+                SettingsBody.Children.Add(ActionButton(Localization.T("Documentation"), () => Process.Start(new ProcessStartInfo("https://wave.jaime-gaming.com/docs/") { UseShellExecute = true })));
                 SettingsBody.Children.Add(Label(Localization.T("Use audio and lyrics you may lawfully access. See the repository privacy information."))); break;
         }
     }

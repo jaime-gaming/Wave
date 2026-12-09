@@ -208,6 +208,16 @@ export function LyricsPanel({
   const [follow, setFollow] = useState(true),
     [adjusting, setAdjusting] = useState(false);
   const animation = useWaveMotion();
+  const resumeTimer = useRef<number | undefined>(undefined);
+  const cancelResume = useCallback(() => {
+    window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = undefined;
+  }, []);
+  const scheduleResume = useCallback(() => {
+    cancelResume();
+    resumeTimer.current = window.setTimeout(() => setFollow(true), 2000);
+  }, [cancelResume]);
+  useEffect(() => cancelResume, [cancelResume]);
   const lyrics = track.lyrics,
     index = lyrics ? activeLyricIndex(lyrics, time) : -1,
     activeTime = index >= 0 ? lyrics?.lines[index].time : undefined;
@@ -216,26 +226,57 @@ export function LyricsPanel({
   const seek = useCallback(
     (seconds: number) => {
       onSeek(Math.max(0, seconds + (lyrics?.offsetMs ?? 0) / 1000));
+      cancelResume();
       setFollow(true);
     },
-    [onSeek, lyrics?.offsetMs],
+    [onSeek, lyrics?.offsetMs, cancelResume],
   );
   useLayoutEffect(() => {
     const el = pane.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-
-    const fit = (smooth: boolean) => {
+    let frame = 0;
+    const fit = (animate: boolean) => {
       const line = el.querySelector<HTMLElement>('.lyric-line.active');
       if (!line || (!follow && !cinematic)) return;
-      el.scrollTo({
-        top: line.offsetTop - el.clientHeight / 2 + line.clientHeight / 2,
-        behavior: smooth && animation.enabled ? 'smooth' : 'instant',
-      });
+      cancelAnimationFrame(frame);
+      const target = Math.max(
+        0,
+        Math.min(
+          el.scrollHeight - el.clientHeight,
+          line.offsetTop - el.clientHeight / 2 + line.clientHeight / 2,
+        ),
+      );
+      if (!animate || !animation.enabled || Math.abs(target - el.scrollTop) < 1) {
+        el.scrollTo({ top: target, behavior: 'instant' });
+        return;
+      }
+      const start = el.scrollTop;
+      let started: number | undefined;
+      const move = (now: number) => {
+        started ??= now;
+        const progress = Math.min(1, (now - started) / 650);
+        // A small overshoot settles back on the active line.
+        const x = progress - 1;
+        const ease = 1 + 2.25 * x * x * x + 1.25 * x * x;
+        el.scrollTo({ top: start + (target - start) * ease, behavior: 'instant' });
+        if (progress < 1) frame = requestAnimationFrame(move);
+      };
+      frame = requestAnimationFrame(move);
     };
-    const observer = new ResizeObserver(() => fit(false));
+    let initial = true;
+    const observer = new ResizeObserver(() => {
+      if (initial) {
+        initial = false;
+        return;
+      }
+      fit(false);
+    });
     observer.observe(el);
     fit(true);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [cinematic, activeTime, lyrics?.raw, lyrics?.offsetMs, follow, animation.enabled]);
   const [timingError, setTimingError] = useState('');
   const adjustOffset = async (delta: number) => {
@@ -293,8 +334,18 @@ export function LyricsPanel({
           <div
             ref={pane}
             className="lyrics-scroll"
-            onWheel={() => setFollow(false)}
-            onTouchMove={() => setFollow(false)}
+            onMouseEnter={cancelResume}
+            onWheel={() => {
+              cancelResume();
+              setFollow(false);
+            }}
+            onTouchMove={() => {
+              cancelResume();
+              setFollow(false);
+            }}
+            onMouseLeave={scheduleResume}
+            onTouchEnd={scheduleResume}
+            onTouchCancel={scheduleResume}
           >
             {lyrics.lines.map((line, i) =>
               line.time !== undefined ? (
@@ -330,7 +381,10 @@ export function LyricsPanel({
                 <button
                   className="text-button"
                   aria-pressed={follow}
-                  onClick={() => setFollow((value) => !value)}
+                  onClick={() => {
+                    cancelResume();
+                    setFollow((value) => !value);
+                  }}
                 >
                   <LocateFixed size={18} />
                   <span className="sr-only">

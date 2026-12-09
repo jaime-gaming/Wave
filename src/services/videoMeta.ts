@@ -1,5 +1,6 @@
+import { onlineFetch } from '../ui/network';
 import { YOUTUBE_PLAYLIST_ID, YOUTUBE_VIDEO_ID, youtubeThumbnailUrl } from '../domain/youtube';
-import { cleanYouTubeAuthor, splitVideoTitle } from '../domain/youtubeTrack';
+import { cleanYouTubeAuthor, isLiveRecording, splitVideoTitle } from '../domain/youtubeTrack';
 
 export interface VideoMeta {
   title: string;
@@ -181,7 +182,7 @@ export async function fetchVideoMeta(
 ): Promise<VideoMeta | null> {
   if (!YOUTUBE_VIDEO_ID.test(videoId)) return null;
   if (options.signal?.aborted) return null;
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? onlineFetch;
   const timeoutMs = options.timeoutMs ?? VIDEO_META_TIMEOUT_MS;
   const deadline = performance.now() + (options.budgetMs ?? VIDEO_META_BUDGET_MS);
 
@@ -270,7 +271,7 @@ export async function fetchYouTubePlaylist(
 ): Promise<YouTubePlaylistMeta | null> {
   if (!YOUTUBE_PLAYLIST_ID.test(playlistId)) return null;
   if (options.signal?.aborted) return null;
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? onlineFetch;
   const timeoutMs = options.timeoutMs ?? 8_000;
 
   if (canUseWorkerEndpoint(options)) {
@@ -438,7 +439,7 @@ export async function searchYouTubeCatalog(
     return cached.items;
   }
 
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? onlineFetch;
   const timeoutMs = options.timeoutMs ?? 2_800;
 
   const raceController = new AbortController();
@@ -505,8 +506,14 @@ export async function searchYouTubeCatalog(
     }
     const winner = await Promise.any(attempts);
     if (options.signal?.aborted) return [];
-    CATALOG_SEARCH_CACHE.set(cacheKey, { at: Date.now(), items: winner });
-    return winner;
+    const wantsLive = /\b(?:live|en vivo|en directo|unplugged)\b/iu.test(query);
+    const ranked = [...winner].sort(
+      (a, b) =>
+        Number(isLiveRecording(b.rawTitle) === wantsLive) -
+        Number(isLiveRecording(a.rawTitle) === wantsLive),
+    );
+    CATALOG_SEARCH_CACHE.set(cacheKey, { at: Date.now(), items: ranked });
+    return ranked;
   } catch {
     return [];
   } finally {

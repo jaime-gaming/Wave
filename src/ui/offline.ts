@@ -1,3 +1,5 @@
+import { onlineFeaturesEnabled, subscribeOnlineFeatures } from './network';
+
 const RELOAD_KEY = 'wave-shell-reloaded';
 
 export interface RegisterOptions {
@@ -43,17 +45,26 @@ export function registerServiceWorker(options: RegisterOptions = {}): void {
   const reload = options.reload ?? (() => window.location.reload());
   const hadController = !!container.controller;
 
+  let started = false;
   const start = () => {
+    if (!onlineFeaturesEnabled() || started) return;
+    started = true;
     void container
       .register(`${base}sw.js`, { scope: base, updateViaCache: 'none' })
       .then((registration) => {
-        void registration.update().catch(() => undefined);
+        if (onlineFeaturesEnabled()) void registration.update().catch(() => undefined);
         doc.addEventListener('visibilitychange', () => {
-          if (!doc.hidden) void registration.update().catch(() => undefined);
+          if (!doc.hidden && onlineFeaturesEnabled())
+            void registration.update().catch(() => undefined);
         });
       })
-      .catch(() => {});
+      .catch(() => {
+        started = false;
+      });
   };
+  subscribeOnlineFeatures(() => {
+    if (onlineFeaturesEnabled()) start();
+  });
 
   if (doc.readyState === 'complete') start();
   else window.addEventListener('load', start, { once: true });

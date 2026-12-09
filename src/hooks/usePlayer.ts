@@ -1,3 +1,4 @@
+import { usePlaybackExclusivity } from './usePlaybackExclusivity';
 import {
   automaticMixSeconds,
   fullTailMixSeconds,
@@ -74,7 +75,12 @@ export function usePlayer(
   libraryReady = true,
   silenceStore?: SilenceStore,
   volumeFixEnabled = false,
+  moodEnabled = true,
 ) {
+  const moodEnabledRef = useRef(moodEnabled);
+  useEffect(() => {
+    moodEnabledRef.current = moodEnabled;
+  }, [moodEnabled]);
   const [saved] = useState(readPlaybackSession);
   const [repeatSerial, setRepeatSerial] = useState(0);
   const [mixEnabled, setMixEnabled] = useState(savedMix);
@@ -151,6 +157,19 @@ export function usePlayer(
   const engine = useRef<MixAudio | null>(null);
   const context = useRef({ tracks, trackById, trackByBlob, mixEnabled, autoplay, online });
   const stateRef = useRef(state);
+  const interruptedByAnotherTab = useCallback(() => {
+    engine.current?.pause();
+    dispatch({ type: 'pause' });
+    setError('Your music is playing in another tab');
+  }, []);
+  usePlaybackExclusivity(state.playing, interruptedByAnotherTab);
+  useEffect(() => {
+    if (state.playing) {
+      // Clear the handoff notice when the listener explicitly starts this player again.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setError((value) => (value === 'Your music is playing in another tab' ? '' : value));
+    }
+  }, [state.playing]);
   const current = trackById.get(state.queue[state.index]);
 
   const playable = resolvePlayable(current, tracks);
@@ -328,6 +347,7 @@ export function usePlayer(
         (track) => cachedAnalysis(track.blob),
         moodSignalsRef.current,
         ctx.online,
+        moodEnabledRef.current,
       );
       if (!ids.length) return false;
       dispatch({ type: 'continue', ids, advance });

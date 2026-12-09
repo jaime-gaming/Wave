@@ -168,7 +168,7 @@ it('returns to standard colors when artwork colors are disabled, even during a m
   expect(document.documentElement.style.getPropertyValue('--wave-hue')).toBe('295.000');
 });
 
-it('reveals palette changes from the expanded player centre and the sidebar edge', () => {
+it('reveals palette changes from the expanded player bottom and the sidebar right edge', () => {
   const shell = document.createElement('div');
   shell.className = 'has-wide-rail test-palette-player';
   document.body.append(shell);
@@ -193,7 +193,7 @@ it('reveals palette changes from the expanded player centre and the sidebar edge
   const hook = renderHook(({ artwork }) => useAppPalette(artwork), {
     initialProps: { artwork: 'red' },
   });
-  expect(document.documentElement.style.getPropertyValue('--palette-origin-x')).toBe('0px');
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-x')).toBe('250px');
   expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('400px');
   const dialog = document.createElement('dialog');
   dialog.className = 'player-modal test-palette-player';
@@ -212,5 +212,5 @@ it('reveals palette changes from the expanded player centre and the sidebar edge
   document.body.append(dialog);
   hook.rerender({ artwork: 'blue' });
   expect(document.documentElement.style.getPropertyValue('--palette-origin-x')).toBe('400px');
-  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('300px');
+  expect(document.documentElement.style.getPropertyValue('--palette-origin-y')).toBe('600px');
 });

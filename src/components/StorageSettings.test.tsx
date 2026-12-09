@@ -18,11 +18,11 @@ it('does not start a reset during an import', () => {
   render(<StorageSettings tracks={[]} importing />);
   expect(screen.getByRole('button', { name: 'Reset Wave' })).toBeDisabled();
 });
-it('offers backup controls and prevents restoring over a library or while importing', async () => {
+it('allows adding a copy to a library and prevents restoring while importing', async () => {
   const { makeTrack } = await import('../test/fixtures');
   const view = render(<StorageSettings tracks={[makeTrack()]} />);
   expect(screen.getByRole('button', { name: 'Save a copy' })).toBeEnabled();
-  expect(screen.getByLabelText('Open a copy')).toBeDisabled();
+  expect(screen.getByLabelText('Open a copy')).toBeEnabled();
   expect(
     screen.getByText(/Your settings, connected devices and chosen folders are not included/),
   ).toBeInTheDocument();

@@ -107,9 +107,9 @@ test('the iOS app has a complete source-only tree with bounded opt-in lookups', 
         `${path} must not make network requests`,
       );
       if (path !== 'platforms/ios/Wave/App/System/WaveShareSheet.swift') {
-        // A user-opened privacy link is not a background network lookup.
+        // A user-opened documentation link is not a background network lookup.
         const allowedLink = path.endsWith('/Views/SettingsView.swift')
-          ? source.replace('https://wave.jaime-gaming.com/privacy.html', '')
+          ? source.replaceAll('https://wave.jaime-gaming.com/docs/', '')
           : source;
         assert.doesNotMatch(allowedLink, /https:\/\//, `${path} must not call a service`);
       }
@@ -117,10 +117,13 @@ test('the iOS app has a complete source-only tree with bounded opt-in lookups', 
   }
 });
 
-test('iOS settings offer an explicit privacy link', () => {
-  has(
-    'platforms/ios/Wave/App/Views/SettingsView.swift',
-    /Link\(WaveTheme\.loc\("Privacy & rights"\), destination: URL\(string: "https:\/\/wave\.jaime-gaming\.com\/privacy\.html"\)/,
+test('iOS privacy exposes the existing lyrics control and documentation', () => {
+  const settings = read('platforms/ios/Wave/App/Views/SettingsView.swift');
+  assert.match(settings, /Section\(WaveTheme\.loc\("Privacy"\)\)/);
+  assert.match(settings, /state\.automaticLyricsEnabled/);
+  assert.match(
+    settings,
+    /Link\(WaveTheme\.loc\("Documentation"\), destination: URL\(string: "https:\/\/wave\.jaime-gaming\.com\/docs\/"\)/,
   );
 });
 

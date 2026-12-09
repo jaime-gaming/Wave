@@ -1,10 +1,17 @@
+import { onlineFetch, useOnline } from '../ui/network';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Check, FileUp, ListMusic, Upload } from './Glyphs';
 import { Modal } from './Modal';
 import { isLink, parsePlaylistText, type ParsedList } from '../domain/importFile';
 import { parseImportLink } from '../domain/linkImport';
 import { parseYouTubeLink, youtubeThumbnailUrl } from '../domain/youtube';
-import { suggestedPlaylistName } from '../domain/playlistImport';
+import {
+  suggestedPlaylistName,
+  matchEntries,
+  chooseCandidate,
+  skipCandidate,
+  type ImportReport,
+} from '../domain/playlistImport';
 import { findPlaylistVideos, type YouTubeProposal } from '../services/playlistYouTube';
 import {
   fetchVideoMeta,
@@ -15,6 +22,7 @@ import type { Track } from '../domain/types';
 import { useT } from '../i18n';
 
 export function MigrationSheet({
+  tracks,
   onSave,
   onAddVideo,
   onClose,
@@ -25,7 +33,10 @@ export function MigrationSheet({
   onClose: () => void;
 }) {
   const t = useT();
+  const online = useOnline();
   const [text, setText] = useState('');
+  const [source, setSource] = useState<'youtube' | 'library'>('youtube');
+  const [localReport, setLocalReport] = useState<ImportReport | null>(null);
   const [list, setList] = useState<ParsedList | null>(null);
   const [proposals, setProposals] = useState<YouTubeProposal[] | null>(null);
   const [name, setName] = useState('');
@@ -55,11 +66,16 @@ export function MigrationSheet({
   );
 
   const inspect = async (raw: string, fromFile?: string) => {
+    if (!online && (source === 'youtube' || isLink(raw))) {
+      setError(t('Online features are off in Privacy.'));
+      return;
+    }
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
     setError('');
     setSaved(false);
+    setLocalReport(null);
     setFromUrl(false);
     setReading(true);
     setProgress({ done: 0, total: 0 });
@@ -99,7 +115,7 @@ export function MigrationSheet({
             accepted: true,
           }));
         } else {
-          const response = await fetch('/api/import-playlist', {
+          const response = await onlineFetch('/api/import-playlist', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url: raw.trim() }),
@@ -115,6 +131,14 @@ export function MigrationSheet({
       if (controller.signal.aborted) return;
       if (!parsed.entries.length) {
         setError(t('That text did not contain any songs Wave could read.'));
+        return;
+      }
+      if (source === 'library') {
+        const report = matchEntries(parsed.entries, tracks);
+        if (controller.signal.aborted) return;
+        setList(parsed);
+        setLocalReport(report);
+        setName(parsed.name ?? suggestedPlaylistName(fromFile, 'the other app'));
         return;
       }
       setProgress({ done: 0, total: parsed.entries.length });
@@ -181,6 +205,24 @@ export function MigrationSheet({
     }
   };
 
+  const saveLocal = async () => {
+    if (!localReport?.trackIds.length || saveLock.current) return;
+    saveLock.current = true;
+    setSaving(true);
+    setError('');
+    try {
+      if (!(await onSave(name.trim() || t('Imported playlist'), localReport.trackIds)))
+        throw new Error('save');
+      setSavedCount(localReport.trackIds.length);
+      setSaved(true);
+    } catch {
+      setError(t('Changes could not be saved. Please try again.'));
+    } finally {
+      saveLock.current = false;
+      setSaving(false);
+    }
+  };
+
   const selected = proposals?.filter((item) => item.accepted && item.video) ?? [];
   const confirm = async () => {
     if (!selected.length || saveLock.current || editingMatch !== null) return;
@@ -240,8 +282,131 @@ export function MigrationSheet({
             {t('Back to playlists')}
           </button>
         </div>
+      ) : localReport && list ? (
+        <div className="migration-review">
+          {fromUrl && (
+            <p className="migration-hint">
+              {t(
+                'Only the publicly visible songs could be read. The list may be incomplete; review before saving. No audio was downloaded.',
+              )}
+            </p>
+          )}
+          {(list.truncated || list.skipped > 0) && (
+            <p className="migration-hint">
+              {t('Some entries could not be read or exceeded the import limit.')}
+            </p>
+          )}
+          <p>
+            {t('{count} songs matched in your library', { count: localReport.trackIds.length })}
+          </p>
+          <p className="migration-hint">
+            {t('Review possible matches. Songs not found will be left out.')}
+          </p>
+          <label className="form-field">
+            {t('Name for the new playlist')}
+            <input
+              value={name}
+              disabled={saving}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </label>
+          <ul className="migration-rows">
+            {localReport.matches.map((match, index) => {
+              const choices = [
+                ...new Set(
+                  [match.trackId, ...match.alternatives.map((item) => item.trackId)].filter(
+                    (id): id is string => !!id,
+                  ),
+                ),
+              ];
+              return (
+                <li key={match.entry.id} className={match.status}>
+                  <span>
+                    <strong>{match.entry.title}</strong>
+                    <small>{match.entry.artist || t('Unknown artist')}</small>
+                    {choices.length ? (
+                      <label className="form-field">
+                        {t('Match in your library')}
+                        <select
+                          disabled={saving}
+                          value={match.status === 'matched' ? (match.trackId ?? '') : ''}
+                          onChange={(event) => {
+                            setLocalReport(
+                              event.target.value
+                                ? chooseCandidate(localReport, index, event.target.value)
+                                : skipCandidate(localReport, index),
+                            );
+                          }}
+                        >
+                          <option value="">{t('Leave out')}</option>
+                          {choices.map((id) => {
+                            const track = tracks.find((item) => item.id === id);
+                            return track ? (
+                              <option key={id} value={id}>
+                                {track.title} — {track.artist} · {track.album}
+                              </option>
+                            ) : null;
+                          })}
+                        </select>
+                      </label>
+                    ) : (
+                      <small>{t('Not found in your library')}</small>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="migration-actions">
+            <button
+              type="button"
+              className="tonal-button"
+              disabled={saving}
+              onClick={() => {
+                setLocalReport(null);
+                setError('');
+              }}
+            >
+              <ArrowLeft size={18} /> {t('Back')}
+            </button>
+            <button
+              type="button"
+              className="filled-button"
+              disabled={saving || !localReport.trackIds.length}
+              onClick={() => void saveLocal()}
+            >
+              <ListMusic size={18} />{' '}
+              {saving
+                ? t('Saving…')
+                : t('Create playlist with {count}', { count: localReport.trackIds.length })}
+            </button>
+          </div>
+        </div>
       ) : !proposals || !list ? (
         <div className="migration-input">
+          <fieldset className="migration-source">
+            <legend>{t('Choose where to find songs')}</legend>
+            <label>
+              <input
+                type="radio"
+                name="migration-source"
+                checked={source === 'youtube'}
+                disabled={reading}
+                onChange={() => setSource('youtube')}
+              />{' '}
+              {t('Find on YouTube')}
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="migration-source"
+                checked={source === 'library'}
+                disabled={reading}
+                onChange={() => setSource('library')}
+              />{' '}
+              {t('Use my library')}
+            </label>
+          </fieldset>
           <p className="modal-description">
             {t(
               'Paste a public Spotify, YouTube or Deezer link, a song list, or choose an exported file.',
@@ -249,7 +414,9 @@ export function MigrationSheet({
           </p>
           <p className="migration-hint">
             {t(
-              'Wave searches YouTube for these songs. Titles and artists are sent for this search; audio is not downloaded.',
+              source === 'youtube'
+                ? 'Wave searches YouTube for these songs. Titles and artists are sent for this search; audio is not downloaded.'
+                : 'Wave matches the list with songs already in your library. No songs are downloaded.',
             )}
           </p>
           <label className="form-field">
@@ -269,10 +436,28 @@ export function MigrationSheet({
                 : t('Reading public link…')}
             </p>
           )}
+          {!online && (source === 'youtube' || isLink(text)) && (
+            <p role="status">{t('Online features are off in Privacy.')}</p>
+          )}
           <div className="migration-actions">
+            {reading && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  request.current?.abort();
+                  fileRequest.current++;
+                  setReading(false);
+                }}
+              >
+                {t('Cancel')}
+              </button>
+            )}
             <button
               className="filled-button"
-              disabled={reading || !text.trim()}
+              disabled={
+                reading || !text.trim() || (!online && (source === 'youtube' || isLink(text)))
+              }
               onClick={() => void inspect(text, 'pasted list')}
             >
               <ListMusic size={18} aria-hidden="true" />
@@ -280,7 +465,7 @@ export function MigrationSheet({
             </button>
             <button
               className="tonal-button"
-              disabled={reading}
+              disabled={reading || (!online && source === 'youtube')}
               onClick={() => file.current?.click()}
             >
               <FileUp size={18} aria-hidden="true" />

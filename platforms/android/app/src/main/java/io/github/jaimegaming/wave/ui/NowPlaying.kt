@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,7 +58,6 @@ import io.github.jaimegaming.wave.LyricLine
 import io.github.jaimegaming.wave.Player
 import io.github.jaimegaming.wave.Song
 import io.github.jaimegaming.wave.parseLrc
-import kotlinx.coroutines.delay
 
 
 
@@ -97,11 +97,13 @@ fun NowPlayingScreen(
     val dragging by listState.interactionSource.collectIsDraggedAsState()
     var followAfter by remember(song.id) { mutableStateOf(0L) }
     LaunchedEffect(dragging) {
-        if (dragging || followAfter > 0L) followAfter = android.os.SystemClock.elapsedRealtime() + 6_500L
+        if (dragging || followAfter > 0L) followAfter = android.os.SystemClock.elapsedRealtime() + 2_000L
     }
 
     LaunchedEffect(active, song.id, dragging, followAfter, motionEnabled) {
-        if (active >= 0 && !dragging && android.os.SystemClock.elapsedRealtime() >= followAfter) {
+        if (active >= 0 && !dragging) {
+            val remaining = followAfter - android.os.SystemClock.elapsedRealtime()
+            if (remaining > 0) delay(remaining)
             if (motionEnabled) listState.animateScrollToItem(active) else listState.scrollToItem(active)
         }
     }

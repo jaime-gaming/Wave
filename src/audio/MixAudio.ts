@@ -495,6 +495,8 @@ export class MixAudio {
     const incoming = this.spare,
       outgoing = this.active;
     if (
+      !Number.isFinite(seconds) ||
+      seconds <= 0 ||
       this.pending ||
       this.fading ||
       this.blocked === blob ||
@@ -516,6 +518,13 @@ export class MixAudio {
     const remaining = this.mixRemaining;
     const available = Math.min(incoming.element.duration, incomingBounds.end || Infinity) - cue;
 
+    if (
+      !Number.isFinite(remaining) ||
+      !Number.isFinite(available) ||
+      remaining <= 0 ||
+      available <= 0
+    )
+      return;
     if (!options.planned && !options.miniRepeat && this.mixEnabled && remaining > available) return;
     const length =
       options.planned || options.miniRepeat || !this.mixEnabled

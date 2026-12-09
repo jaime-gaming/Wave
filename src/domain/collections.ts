@@ -15,8 +15,8 @@ export interface ArtistGroup {
   albums: AlbumGroup[];
   duration: number;
 }
-export function albumKey(track: Pick<Track, 'artist' | 'album'>): string {
-  return JSON.stringify([track.artist, track.album]);
+export function albumKey(track: Pick<Track, 'artist' | 'album' | 'albumArtist'>): string {
+  return JSON.stringify([track.albumArtist?.trim() || track.artist, track.album]);
 }
 export function collectAlbums(tracks: Track[]): AlbumGroup[] {
   const groups = new Map<string, AlbumGroup>();
@@ -32,7 +32,7 @@ export function collectAlbums(tracks: Track[]): AlbumGroup[] {
       groups.set(id, {
         id,
         name: track.album,
-        artist: track.artist,
+        artist: track.albumArtist?.trim() || track.artist,
         tracks: [track],
         cover: track,
         addedAt: track.addedAt,
@@ -84,18 +84,21 @@ export function primaryArtist(artist: string): string {
   return artistCredits(artist)[0] || artist;
 }
 
+// Case-only aliases share a presentation group; punctuation and accents remain significant.
+export const artistCaseKey = (name: string) => name.trim().normalize('NFC').toLowerCase();
+
 export function collectArtists(tracks: Track[]): ArtistGroup[] {
-  const groups = new Map<string, Track[]>();
+  const groups = new Map<string, { name: string; songs: Track[] }>();
   for (const track of tracks) {
     for (const name of artistCredits(track.artist)) {
-      const songs = groups.get(name);
-      if (songs) {
-        if (!songs.includes(track)) songs.push(track);
-      } else groups.set(name, [track]);
+      const key = artistCaseKey(name);
+      const group = groups.get(key);
+      if (group) group.songs.push(track);
+      else groups.set(key, { name, songs: [track] });
     }
   }
   return [...groups]
-    .map(([name, songs]) => ({
+    .map(([, { name, songs }]) => ({
       name,
       tracks: songs,
       albums: collectAlbums(songs),

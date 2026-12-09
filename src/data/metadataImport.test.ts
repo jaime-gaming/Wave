@@ -13,6 +13,7 @@ it('validates imported fields and prioritizes a front cover without changing sou
       title: '  Signal\0 ',
       artist: 'Wave Tests',
       album: 'First light',
+      albumartist: 'Various Artists',
       genre: ['Soul', 'Soul'],
       year: 1998,
       track: { no: 2 },
@@ -30,6 +31,7 @@ it('validates imported fields and prioritizes a front cover without changing sou
   expect(track).toMatchObject({
     title: 'Signal',
     album: 'First light',
+    albumArtist: 'Various Artists',
     trackNumber: 2,
     discNumber: 1,
     year: 1998,

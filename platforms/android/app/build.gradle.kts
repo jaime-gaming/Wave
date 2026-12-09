@@ -2,7 +2,11 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id(
 android {
     namespace = "io.github.jaimegaming.wave"
     compileSdk = 36
-    defaultConfig { applicationId = "io.github.jaimegaming.wave"; minSdk = 26; targetSdk = 36; versionCode = 7; versionName = "0.3.0" }
+    defaultConfig {
+        applicationId = "io.github.jaimegaming.wave"; minSdk = 26; targetSdk = 36; versionCode = 7; versionName = "0.3.0"
+        buildConfigField("String", "WAVE_TECHNICAL_VERSION", "\"and0.3.0\"")
+        buildConfigField("String", "WAVE_NATIVE_VERSION", "\"nat0.3.0\"")
+    }
     signingConfigs {
         create("release") {
             val keystorePath = System.getenv("WAVE_ANDROID_KEYSTORE")
@@ -23,7 +27,7 @@ android {
             }
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     testOptions { unitTests.isIncludeAndroidResources = true }
 }

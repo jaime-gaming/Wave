@@ -54,8 +54,7 @@ export function useAppPalette(
       root.style.setProperty('--wave-saturation', s);
       persistPalette(h, s);
     };
-    // The open player is the visible surface. Otherwise use the compact player's
-    // lower edge, or its inner edge when it sits in the desktop sidebar.
+    // Start at the bottom centre, or the right edge of the sidebar player.
     const bar = document.querySelector<HTMLElement>('.player-bar');
     const dialog = document.querySelector<HTMLElement>('dialog.player-modal[open]:not([inert])');
     const stageBox = dialog?.getBoundingClientRect();
@@ -78,8 +77,8 @@ export function useAppPalette(
       const isStage = !!stageBox && box === stageBox;
       const isSidebar =
         !isStage && !!bar?.closest('.has-wide-rail') && innerWidth >= 701 && innerWidth <= 1099;
-      const x = isSidebar ? box.left : box.left + box.width / 2;
-      const y = isStage || isSidebar ? box.top + box.height / 2 : Math.min(innerHeight, box.bottom);
+      const x = isSidebar ? Math.min(innerWidth, box.right) : box.left + box.width / 2;
+      const y = isSidebar ? box.top + box.height / 2 : Math.min(innerHeight, box.bottom);
       root.style.setProperty('--palette-origin-x', `${x}px`);
       root.style.setProperty('--palette-origin-y', `${y}px`);
       root.style.setProperty(

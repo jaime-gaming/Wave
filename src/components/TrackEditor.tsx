@@ -42,6 +42,7 @@ export function TrackEditor({
     title: track.title,
     artist: track.artist,
     album: track.album,
+    albumArtist: track.albumArtist,
     artwork: track.artwork,
   });
   const [trimming, setTrimming] = useState(false);
@@ -197,6 +198,20 @@ export function TrackEditor({
                 />
               </label>
             ))}
+            <label className="form-field">
+              {t('Album artist (optional)')}
+              <input
+                value={metadata.albumArtist ?? ''}
+                maxLength={200}
+                disabled={busy}
+                onChange={(event) =>
+                  setMetadata((current) => ({ ...current, albumArtist: event.target.value }))
+                }
+              />
+              <small>
+                {t('Use the same album artist for songs by different artists on the same album.')}
+              </small>
+            </label>
             <div className="metadata-matcher">
               <button
                 type="button"
@@ -288,7 +303,7 @@ export function TrackEditor({
                             disabled={busy}
                             onClick={() => void applyMatch(release)}
                           >
-                            {release.artworkUrl && (
+                            {online && release.artworkUrl && (
                               <img src={release.artworkUrl} alt="" loading="lazy" />
                             )}
                             <span className="metadata-match-info">

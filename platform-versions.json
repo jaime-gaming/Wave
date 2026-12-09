@@ -1,0 +1,8 @@
+{
+  "global": "0.3.0",
+  "web": "web0.3.0",
+  "windows": "win0.3.0",
+  "android": "and0.3.0",
+  "ios": "ios0.3.0",
+  "native": "nat0.3.0"
+}

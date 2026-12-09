@@ -150,3 +150,51 @@ it('preserves exact duplicates unless explicitly skipped and refuses a later non
   db.close();
   await expect(prepared.restore(true)).rejects.toThrow('Library not empty');
 });
+
+it('adds a copy safely to a non-empty library and remaps colliding references', async () => {
+  const audio = new NodeBlob(['old audio']) as unknown as Blob;
+  await saveTrack(makeTrack({ id: 'song', title: 'From the copy', blob: audio }));
+  let db = await openLibrary();
+  await db.put('playlists', {
+    id: 'list',
+    name: 'From the copy',
+    description: '',
+    trackIds: ['song'],
+    createdAt: 1,
+    updatedAt: 1,
+  });
+  await db.put('plays', { id: 'play', trackId: 'song', at: 1, seconds: 10, completed: false });
+  db.close();
+  const copy = await exportLibrary();
+  db = await openLibrary();
+  await db.put(
+    'tracks',
+    makeTrack({
+      id: 'song',
+      title: 'Existing',
+      blob: new NodeBlob(['new audio']) as unknown as Blob,
+    }),
+  );
+  await db.put('playlists', {
+    id: 'list',
+    name: 'Existing',
+    description: '',
+    trackIds: ['song'],
+    createdAt: 2,
+    updatedAt: 2,
+  });
+  db.close();
+  const prepared = await (await import('./index')).prepareLibrary(copy);
+  await prepared.restore(false, true);
+  db = await openLibrary();
+  const tracks = await db.getAll('tracks');
+  const restored = tracks.find((track) => track.title === 'From the copy')!;
+  expect(restored.id).not.toBe('song');
+  expect(await restored.blob!.text()).toBe('old audio');
+  expect((await db.get('tracks', 'song'))?.title).toBe('Existing');
+  const playlists = await db.getAll('playlists');
+  expect(playlists.find((list) => list.name === 'From the copy')?.trackIds).toEqual([restored.id]);
+  expect((await db.get('playlists', 'list'))?.name).toBe('Existing');
+  expect((await db.getAll('plays')).find((play) => play.trackId === restored.id)).toBeTruthy();
+  db.close();
+});

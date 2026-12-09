@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import type { ViteDevServer, PreviewServer } from 'vite';
 import playlistWorker from './src/worker/index.ts';
+import { localPairing } from './src/worker/pairingLocal.ts';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -35,7 +36,7 @@ function installApi(server: ViteDevServer | PreviewServer) {
     let body = '';
     for await (const chunk of req) {
       body += String(chunk);
-      if (body.length > 16_384) {
+      if (body.length > 30_000) {
         res.statusCode = 413;
         res.end();
         return;
@@ -53,9 +54,10 @@ function installApi(server: ViteDevServer | PreviewServer) {
     });
     const response = await playlistWorker.fetch(request, {
       ASSETS: { fetch: async () => new Response(null, { status: 404 }) },
+      ...localPairing,
     });
     res.writeHead(response.status, Object.fromEntries(response.headers));
-    res.end(await response.text());
+    res.end(Buffer.from(await response.arrayBuffer()));
   });
 }
 

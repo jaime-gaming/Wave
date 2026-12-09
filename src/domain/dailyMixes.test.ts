@@ -179,3 +179,32 @@ it('names daily snapshots by local date and avoids existing names', () => {
     "27/11/2026's 3rd Daily Mix",
   );
 });
+
+it('does not use mood groups when mood choices are disabled', () => {
+  const tracks = Array.from({ length: 14 }, (_, index) =>
+    makeTrack({
+      id: `privacy-${index}`,
+      artist: index % 2 ? 'Artist A' : 'Artist B',
+      genres: [],
+    }),
+  );
+  const mixes = dailyMixes(tracks, '2026-11-19', {}, [], false);
+  expect(mixes.every((mix) => mix.basis !== 'mood')).toBe(true);
+});
+
+it('never uses Daily Mix as a genre or the fallback description', () => {
+  const tracks = Array.from({ length: 12 }, (_, i) =>
+    makeTrack({
+      id: `generic-${i}`,
+      artist: `Artist ${i % 3}`,
+      title: ['Quiet Sleep', 'Dance party', 'Ocean waves'][i % 3],
+      genres: ['Daily Mix', 'Daily mix 1'],
+    }),
+  );
+  const mixes = dailyMixes(tracks, '2026-11-19');
+  expect(mixes.length).toBeGreaterThan(0);
+  for (const mix of mixes) {
+    expect(mix.label).not.toMatch(/^daily\s*mix/i);
+    expect(mix.descriptor).not.toMatch(/^daily\s*mix/i);
+  }
+});

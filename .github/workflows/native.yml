@@ -308,6 +308,7 @@ jobs:
           fi
           xcrun simctl boot "$DEVICE" || true
           xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl ui "$DEVICE" appearance dark
           DERIVED="$RUNNER_TEMP/WaveCaptureDerivedData"
           xcodebuild \
             -project platforms/ios/Wave.xcodeproj \

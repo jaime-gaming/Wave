@@ -36,7 +36,8 @@ export function QrScanner({
       if (stopped) return;
       const element = video.current;
       if (element && element.readyState >= 2 && context) {
-        const width = 480;
+        // Preserve detail in dense connection codes while bounding work per frame.
+        const width = Math.min(960, element.videoWidth || 960);
         const height = Math.round((element.videoHeight / element.videoWidth) * width) || 480;
         if (canvas.width !== width || canvas.height !== height) {
           canvas.width = width;
@@ -88,6 +89,10 @@ export function QrScanner({
           video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
           audio: false,
         });
+        if (stopped) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
         if (video.current) {
           video.current.srcObject = stream;
           await video.current.play().catch(() => undefined);
@@ -118,15 +123,15 @@ export function QrScanner({
       </div>
       {error ? (
         <p className="qr-scanner-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       ) : (
         <p className="qr-scanner-hint">
-          <Camera size={16} aria-hidden="true" /> Point at the code on the other device.
+          <Camera size={16} aria-hidden="true" /> {t('Point at the code on the other device.')}
         </p>
       )}
       <button className="tonal-button" onClick={onCancel}>
-        <X size={16} /> Close
+        <X size={16} /> {t('Close')}
       </button>
     </div>
   );

@@ -73,3 +73,17 @@ it('offers a persistent opt-out without recording an answer', () => {
   expect(record.ratings).toEqual([]);
   expect(screen.queryByText('What do you think of Mix?')).not.toBeInTheDocument();
 });
+
+it('reports opting out so settings can reflect the choice immediately', () => {
+  const now = Date.now();
+  localStorage.setItem(
+    FEEDBACK_KEY,
+    JSON.stringify({ firstSeen: now - 8 * DAY, nextAt: 0, uses: 12, ratings: [] }),
+  );
+  vi.spyOn(Math, 'random').mockReturnValue(0);
+  const onDisabled = vi.fn();
+  render(<LocalFeedback onDisabled={onDisabled} />);
+  act(() => window.dispatchEvent(new CustomEvent('wave:feature-used', { detail: 'Mix' })));
+  fireEvent.click(screen.getByRole('button', { name: 'Do not ask again' }));
+  expect(onDisabled).toHaveBeenCalledOnce();
+});

@@ -166,7 +166,7 @@ export function StorageSettings({
         </p>
         <p>
           {t(
-            'You can open this copy in an empty Wave library in a browser. It will not replace a library that already has songs. Close other Wave tabs first.',
+            'You can add a copy to your library in this browser. Your existing music will stay. Close other Wave tabs first.',
           )}
         </p>
         <p>
@@ -205,9 +205,6 @@ export function StorageSettings({
               )}
             </p>
           </div>
-        )}
-        {tracks.length > 0 && (
-          <p>{t('To open a copy, first use Wave in a browser with an empty library.')}</p>
         )}
         <div className="storage-actions">
           <button
@@ -248,13 +245,13 @@ export function StorageSettings({
             {t('Save a copy')}
           </button>
           <label
-            className={`tonal-button storage-import${backupBusy || importing || tracks.length ? ' is-disabled' : ''}`}
+            className={`tonal-button storage-import${backupBusy || importing ? ' is-disabled' : ''}`}
           >
             {t('Open a copy')}
             <input
               type="file"
               accept=".wavebackup"
-              disabled={backupBusy || importing || tracks.length > 0}
+              disabled={backupBusy || importing}
               onChange={async (event) => {
                 const file = event.currentTarget.files?.[0];
                 event.currentTarget.value = '';
@@ -305,6 +302,11 @@ export function StorageSettings({
                 <p>
                   {t(
                     'Check your copy before adding its contents. Your existing library will not be replaced.',
+                  )}
+                </p>
+                <p>
+                  {t(
+                    'Songs already in your library are not checked for duplicates. Existing artist details and album order are kept.',
                   )}
                 </p>
                 {message && (
@@ -425,24 +427,19 @@ export function StorageSettings({
                     <button
                       type="button"
                       className="tonal-button"
-                      disabled={
-                        backupBusy ||
-                        importing ||
-                        tracks.length > 0 ||
-                        (!legacy && !identityConfirmed)
-                      }
+                      disabled={backupBusy || importing || (!legacy && !identityConfirmed)}
                       onClick={async () => {
                         setBackupBusy(true);
                         setMessage('');
                         setRestoreStage('Saving your library');
                         setRestoreProgress(null);
                         try {
-                          await openedBackup.restore(skipDuplicates);
+                          await openedBackup.restore(skipDuplicates, true);
                           window.location.reload();
                         } catch {
                           setMessage(
                             t(
-                              'Could not restore this backup. Check the file and make sure the library is empty.',
+                              'Could not add this copy. Check the file and available space, then try again.',
                             ),
                           );
                           setBackupBusy(false);

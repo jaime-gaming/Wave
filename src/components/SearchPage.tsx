@@ -1,5 +1,6 @@
+import { availableArtwork, useOnlineFeatures } from '../ui/network';
 import { memo, useDeferredValue, useEffect, useMemo, useState, type RefObject } from 'react';
-import { Search, X, Music2, Disc3, Users, ListMusic, ArrowUpRight } from './Glyphs';
+import { Search, X, Music2, Albums, Users, ListMusic, ArrowUpRight } from './Glyphs';
 import { motion } from 'motion/react';
 import type { Track, Playlist, LibraryView } from '../domain/types';
 import { collectAlbums, collectArtists, initials } from '../domain/collections';
@@ -59,6 +60,7 @@ export const SearchPage = memo(function SearchPage({
   onCreatePlaylist,
 }: Props) {
   const t = useT();
+  const onlineFeatures = useOnlineFeatures();
 
   const [kind, setKind] = useState<'All' | 'Songs' | 'Artists' | 'Albums' | 'Playlists'>('All');
   const [recent, setRecent] = useState<string[]>(loadRecentSearches);
@@ -234,7 +236,7 @@ export const SearchPage = memo(function SearchPage({
                 {
                   id: 'albums',
                   label: t('Albums'),
-                  icon: Disc3,
+                  icon: Albums,
                   count: collectAlbums(tracks).length,
                 },
                 {
@@ -313,8 +315,8 @@ export const SearchPage = memo(function SearchPage({
                     transition={animation.fast}
                   >
                     <span className="search-artist-image">
-                      {photos.get(a.name) ? (
-                        <img src={photos.get(a.name)} alt="" />
+                      {availableArtwork(photos.get(a.name), onlineFeatures) ? (
+                        <img src={availableArtwork(photos.get(a.name), onlineFeatures)} alt="" />
                       ) : (
                         initials(a.name)
                       )}
@@ -341,7 +343,6 @@ export const SearchPage = memo(function SearchPage({
           {(kind === 'All' || kind === 'Playlists') && playlists.length > 0 && (
             <PlaylistCollection
               playlists={playlists}
-              tracks={tracks}
               query=""
               onOpen={onPlaylist}
               onCreate={onCreatePlaylist}

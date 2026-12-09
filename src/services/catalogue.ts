@@ -1,9 +1,10 @@
+import { onlineFetch } from '../ui/network';
 import { searchRetryDelay } from './searchRetry';
 import type { CatalogueRelease } from '../domain/catalogue';
 
 export const CATALOGUE_ROOT = 'https://itunes.apple.com';
 export const CATALOGUE_TIMEOUT_MS = 7_000;
-export const CATALOGUE_RESULT_LIMIT = 8;
+export const CATALOGUE_RESULT_LIMIT = 20;
 
 interface ItunesTrack {
   trackName?: unknown;
@@ -92,7 +93,7 @@ export async function searchCatalogue(
       limit: String(CATALOGUE_RESULT_LIMIT),
       country,
     })}`;
-    const response = await fetch(url, {
+    const response = await onlineFetch(url, {
       signal: controller.signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
@@ -116,7 +117,7 @@ export async function searchCatalogue(
 export async function downloadCover(url: string, signal?: AbortSignal): Promise<File | undefined> {
   if (!url.startsWith('https://')) return undefined;
   try {
-    const response = await fetch(url, {
+    const response = await onlineFetch(url, {
       signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',

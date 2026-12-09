@@ -81,7 +81,12 @@ export function transitionCompatibility(
   const harmonic = harmonicCompatibility(outgoing.key, incoming.key);
 
   let tempoFit = 0.6;
-  if (trusted(outgoing) && trusted(incoming)) {
+  if (
+    trusted(outgoing) &&
+    trusted(incoming) &&
+    !isRubato(outgoing.beats) &&
+    !isRubato(incoming.beats)
+  ) {
     const rel = tempoRelation(outgoing.beats.bpm, incoming.beats.bpm);
     tempoFit = Math.max(0.1, Math.min(1, 1 - rel.difference * 3.4));
     if (rel.kind === 'half' || rel.kind === 'double') tempoFit = Math.max(tempoFit, 0.88);

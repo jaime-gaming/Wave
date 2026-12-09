@@ -36,7 +36,8 @@ repository. See the full [Android build and signing notes](../../docs/PLATFORMS.
 ## Scope
 
 Local files, library browsing, playlists, Remix, lyrics, playback controls and native media-session
-features are implemented. Explicit YouTube search and embedded playback are a separate preview,
+features are implemented. The experimental sync helpers are not wired into the app;
+see [Android sync work](../../docs/ANDROID-SYNC-WORK.md) for their status. Explicit YouTube search and embedded playback are a separate preview,
 not part of the native library or queue. Web device linking, web backup restore and full web
 feature parity are not implemented. Libraries are independent; keep your original music. Playback,
 background behaviour, accessibility and battery use still need real-device validation.

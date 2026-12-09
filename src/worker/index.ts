@@ -1,3 +1,5 @@
+import { handlePairing, type PairEnvironment } from './pairingRelay';
+export { PairingRoom, PairingRateLimit } from './pairingRelay';
 import {
   parseKugouCandidates,
   parseNetEaseSongs,
@@ -39,7 +41,7 @@ interface AssetBinding {
   fetch(request: Request): Promise<Response>;
 }
 
-interface Env {
+interface Env extends PairEnvironment {
   ASSETS: AssetBinding;
 }
 
@@ -810,15 +812,18 @@ async function handleDeezerSearch(request: Request, url: URL): Promise<Response>
   if (!isSameOrigin(request, url))
     return json({ error: 'Cross-origin requests are not allowed.' }, 403);
   let query: string;
+  let artistsOnly = false;
   try {
-    query = clean(((await request.json()) as { query?: unknown }).query);
+    const body = (await request.json()) as { query?: unknown; artistsOnly?: unknown };
+    query = clean(body.query);
+    artistsOnly = body.artistsOnly === true;
   } catch {
     return json({ error: 'Send a search query.' }, 400);
   }
   if (query.length < 2) return json({ results: [] });
   try {
     const response = await fetch(
-      `https://api.deezer.com/search?${new URLSearchParams({ q: query, limit: '20' })}`,
+      `https://api.deezer.com/search${artistsOnly ? '/artist' : ''}?${new URLSearchParams({ q: query, limit: '20' })}`,
       {
         signal: AbortSignal.timeout(5000),
         redirect: 'error',
@@ -836,8 +841,9 @@ async function handleDeezerSearch(request: Request, url: URL): Promise<Response>
         artist?: { name?: unknown; picture_medium?: unknown };
         album?: { title?: unknown };
       };
-      const title = clean(row.title),
-        artist = clean(row.artist?.name),
+      const artistRow = value as { name?: unknown; picture_medium?: unknown };
+      const title = artistsOnly ? 'Artist' : clean(row.title),
+        artist = artistsOnly ? clean(artistRow.name) : clean(row.artist?.name),
         album = clean(row.album?.title);
       if (!title || !artist) return [];
       const duration =
@@ -847,7 +853,9 @@ async function handleDeezerSearch(request: Request, url: URL): Promise<Response>
       let artistArtworkUrl: string | undefined;
       try {
         const image = new URL(
-          typeof row.artist?.picture_medium === 'string' ? row.artist.picture_medium : '',
+          typeof (artistsOnly ? artistRow.picture_medium : row.artist?.picture_medium) === 'string'
+            ? ((artistsOnly ? artistRow.picture_medium : row.artist?.picture_medium) as string)
+            : '',
         );
         if (
           image.protocol === 'https:' &&
@@ -870,6 +878,71 @@ async function handleDeezerSearch(request: Request, url: URL): Promise<Response>
     return json({ results });
   } catch {
     return json({ results: [] });
+  }
+}
+
+async function handleArtistPhoto(request: Request, url: URL): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+  if (!isSameOrigin(request, url))
+    return json({ error: 'Cross-origin requests are not allowed.' }, 403);
+  try {
+    const body = await request.text();
+    if (body.length > 4096) return json({ error: 'Invalid image.' }, 400);
+    const image = new URL((JSON.parse(body) as { url: string }).url);
+    if (
+      image.protocol !== 'https:' ||
+      !['cdns-images.dzcdn.net', 'e-cdns-images.dzcdn.net'].includes(image.hostname) ||
+      image.port ||
+      image.username ||
+      image.password ||
+      !image.pathname.startsWith('/images/artist/')
+    )
+      return json({ error: 'Invalid image.' }, 400);
+    const source = await fetch(image.href, {
+      redirect: 'error',
+      signal: AbortSignal.timeout(6000),
+      headers: { accept: 'image/jpeg,image/png,image/webp' },
+    });
+    const type = source.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+    const max = 5 * 1024 * 1024;
+    if (
+      !source.ok ||
+      !type ||
+      !['image/jpeg', 'image/png', 'image/webp'].includes(type) ||
+      Number(source.headers.get('content-length') ?? 0) > max ||
+      !source.body
+    )
+      return json({ error: 'Image unavailable.' }, 502);
+    const reader = source.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let length = 0;
+    try {
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        length += part.value.byteLength;
+        if (length > max) return json({ error: 'Image unavailable.' }, 502);
+        chunks.push(part.value);
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+    if (!length) return json({ error: 'Image unavailable.' }, 502);
+    const bytes = new Uint8Array(length);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return new Response(bytes.buffer, {
+      headers: {
+        'content-type': type,
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      },
+    });
+  } catch {
+    return json({ error: 'Image unavailable.' }, 502);
   }
 }
 
@@ -946,12 +1019,14 @@ async function handleDownload(request: Request, platform: string): Promise<Respo
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/pair/')) return handlePairing(request, env);
     if (url.pathname.startsWith('/api/download/'))
       return handleDownload(request, url.pathname.slice('/api/download/'.length));
     if (url.pathname === '/api/import-playlist') return handleImportPlaylist(request, url);
     if (url.pathname === '/api/youtube-meta') return handleYouTubeMeta(request, url);
     if (url.pathname === '/api/youtube-playlist') return handleYouTubePlaylist(request, url);
     if (url.pathname === '/api/youtube-search') return handleYouTubeSearch(request, url);
+    if (url.pathname === '/api/artist-photo') return handleArtistPhoto(request, url);
     if (url.pathname === '/api/deezer-search') return handleDeezerSearch(request, url);
     if (url.pathname === '/api/word-lyrics') return handleWordLyrics(request, url);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);

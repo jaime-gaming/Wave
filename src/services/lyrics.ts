@@ -1,3 +1,4 @@
+import { onlineFetch } from '../ui/network';
 import { lyricsRequest, LyricsPaused } from './lyricsRequests';
 import { lyricsCooldown, rememberLyricsCooldown } from './lyricsCooldown';
 import { parseLyrics, validLyricTimeline, type Lyrics } from '../domain/lyrics';
@@ -92,7 +93,7 @@ async function fetchLyrics(track: Track, signal: AbortSignal): Promise<LyricsRes
       params.set('duration', String(track.duration));
     const request = (path: string, query: URLSearchParams) =>
       lyricsRequest(controller.signal, async () => {
-        const response = await fetch(`${ROOT}/${path}?${query}`, {
+        const response = await onlineFetch(`${ROOT}/${path}?${query}`, {
           signal: controller.signal,
           credentials: 'omit',
           referrerPolicy: 'no-referrer',

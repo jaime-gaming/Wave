@@ -1,3 +1,4 @@
+import { onlineFeaturesEnabled, subscribeOnlineFeatures } from '../ui/network';
 import { decodeSignal, encodeSignal } from './signal';
 
 export type TransportState = 'idle' | 'gathering' | 'waiting' | 'connecting' | 'open' | 'closed';
@@ -31,6 +32,7 @@ export function createTransport(
     onState: (state: TransportState) => void;
   },
 ): Transport {
+  if (!onlineFeaturesEnabled()) throw new Error('Online features are off in Privacy.');
   const peer = new RTCPeerConnection({
     iceServers: [{ urls: [STUN_URL, 'stun:stun.cloudflare.com:3478'] }],
   });
@@ -41,6 +43,11 @@ export function createTransport(
     reject: (error: Error) => void;
   }[] = [];
   let sendTail: Promise<void> = Promise.resolve();
+  let cancelGather: (() => void) | undefined;
+  let phase: 'new' | 'preparing' | 'waiting-answer' | 'answering' | 'answered' | 'complete' = 'new';
+  let accepting = false;
+  let acceptedAnswer = '';
+  let unsubscribe = () => {};
   const failPending = () => {
     const pending = pendingOpen;
     pendingOpen = [];
@@ -51,11 +58,28 @@ export function createTransport(
   const setState = (next: TransportState) => {
     if (state === next || isClosed()) return;
     state = next;
-    if (next === 'closed') failPending();
+    if (next === 'closed') {
+      cancelGather?.();
+      failPending();
+    }
     handlers.onState(next);
   };
 
+  const shutdown = () => {
+    if (isClosed()) return;
+    unsubscribe();
+    setState('closed');
+    try {
+      channel?.close();
+    } catch {}
+    peer.close();
+  };
+
   const attach = (next: RTCDataChannel) => {
+    if (isClosed() || (channel && channel !== next)) {
+      next.close();
+      return;
+    }
     channel = next;
     next.bufferedAmountLowThreshold = 256 * 1024;
     next.onopen = () => {
@@ -64,8 +88,8 @@ export function createTransport(
       pendingOpen = [];
       for (const waiter of pending) waiter.resolve(next);
     };
-    next.onclose = () => setState('closed');
-    next.onerror = () => setState('closed');
+    next.onclose = shutdown;
+    next.onerror = shutdown;
     next.onmessage = (event) => {
       if (typeof event.data === 'string') handlers.onMessage(event.data);
     };
@@ -73,7 +97,7 @@ export function createTransport(
 
   peer.ondatachannel = (event) => attach(event.channel);
   peer.onconnectionstatechange = () => {
-    if (peer.connectionState === 'failed') setState('closed');
+    if (peer.connectionState === 'failed' || peer.connectionState === 'closed') shutdown();
     if (peer.connectionState === 'connecting') setState('connecting');
   };
 
@@ -85,6 +109,7 @@ export function createTransport(
       }
       let quiet: ReturnType<typeof setTimeout> | undefined;
       const done = () => {
+        cancelGather = undefined;
         clearTimeout(timer);
         clearTimeout(quiet);
         peer.onicegatheringstatechange = null;
@@ -92,6 +117,7 @@ export function createTransport(
         resolve();
       };
       const timer = setTimeout(done, GATHER_TIMEOUT_MS);
+      cancelGather = done;
       // Once a public candidate is available, allow a short quiet period for other
       // interfaces. Host-only candidates keep the full timeout for restrictive NATs.
       let hasPublicCandidate = false;
@@ -112,51 +138,91 @@ export function createTransport(
     });
 
   const describe = async (mode: 'offer' | 'answer'): Promise<Wire> => {
+    if (isClosed()) throw new Error('The connection closed.');
     await gather();
+    if (isClosed()) throw new Error('The connection closed.');
     const description = peer.localDescription;
     if (!description) throw new Error('The connection could not be prepared.');
     return { description: description.toJSON(), candidates: [], mode };
   };
 
+  unsubscribe = subscribeOnlineFeatures(() => {
+    if (!onlineFeaturesEnabled()) shutdown();
+  });
   return {
     get state() {
       return state;
     },
     async localCode() {
-      if (!channel && !polite) {
+      if (isClosed()) throw new Error('The connection closed.');
+      if (polite || phase !== 'new')
+        throw new Error('This connection has already started. Start again if needed.');
+      phase = 'preparing';
+      try {
         attach(peer.createDataChannel('wave-sync', { ordered: true }));
         setState('gathering');
         await peer.setLocalDescription(await peer.createOffer());
         const wire = await describe('offer');
+        phase = 'waiting-answer';
         setState('waiting');
         return encodeSignal(wire);
+      } catch (error) {
+        shutdown();
+        throw error;
       }
-      setState('waiting');
-      const wire = await describe('answer');
-      return encodeSignal(wire);
     },
     async acceptCode(code) {
-      const wire = await decodeSignal<Wire>(code);
-      if (
-        !wire ||
-        !['offer', 'answer'].includes(wire.mode) ||
-        wire.description?.type !== wire.mode ||
-        typeof wire.description.sdp !== 'string' ||
-        !Array.isArray(wire.candidates) ||
-        wire.candidates.length > 256
-      ) {
-        throw new Error('Invalid connection code. Ask the other device for a new one.');
+      if (isClosed()) throw new Error('The connection closed.');
+      if (accepting) throw new Error('Please wait while the connection is being prepared.');
+      accepting = true;
+      try {
+        const wire = await decodeSignal<Wire>(code);
+        if (isClosed()) throw new Error('The connection closed.');
+        if (
+          !wire ||
+          !['offer', 'answer'].includes(wire.mode) ||
+          wire.description?.type !== wire.mode ||
+          typeof wire.description.sdp !== 'string' ||
+          !Array.isArray(wire.candidates) ||
+          wire.candidates.length > 256
+        ) {
+          throw new Error('Invalid connection code. Ask the other device for a new one.');
+        }
+        if (wire.mode === 'offer') {
+          if (!polite || phase !== 'new')
+            throw new Error('This is the first link. Use the reply from the other device instead.');
+          phase = 'answering';
+          setState('connecting');
+          try {
+            await peer.setRemoteDescription(wire.description);
+            for (const candidate of wire.candidates) await peer.addIceCandidate(candidate);
+            await peer.setLocalDescription(await peer.createAnswer());
+            const answer = await describe('answer');
+            phase = 'answered';
+            setState('waiting');
+            return await encodeSignal(answer);
+          } catch {
+            shutdown();
+            throw new Error('The devices could not use this link. Start again on both devices.');
+          }
+        }
+        if (!polite && phase === 'complete' && acceptedAnswer === code) return null;
+        if (polite || phase !== 'waiting-answer')
+          throw new Error('Open the first device where you started, then paste this reply there.');
+        setState('connecting');
+        try {
+          await peer.setRemoteDescription(wire.description);
+          for (const candidate of wire.candidates) await peer.addIceCandidate(candidate);
+          acceptedAnswer = code;
+          phase = 'complete';
+          return null;
+        } catch {
+          shutdown();
+          throw new Error('The devices could not use this link. Start again on both devices.');
+        }
+      } finally {
+        accepting = false;
       }
-      setState('connecting');
-      if (wire.mode === 'offer') {
-        await peer.setRemoteDescription(wire.description);
-        for (const candidate of wire.candidates) await peer.addIceCandidate(candidate);
-        await peer.setLocalDescription(await peer.createAnswer());
-        return this.localCode();
-      }
-      await peer.setRemoteDescription(wire.description);
-      for (const candidate of wire.candidates) await peer.addIceCandidate(candidate);
-      return null;
     },
     send(payload: string) {
       const task = sendTail.then(async () => {
@@ -204,12 +270,6 @@ export function createTransport(
     onState(handler) {
       handlers.onState = handler;
     },
-    close() {
-      setState('closed');
-      try {
-        channel?.close();
-      } catch {}
-      peer.close();
-    },
+    close: shutdown,
   };
 }

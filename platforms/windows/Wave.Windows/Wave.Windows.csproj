@@ -30,6 +30,8 @@
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="WaveTechnicalVersion" Value="win0.3.0" />
+    <AssemblyMetadata Include="WaveNativeVersion" Value="nat0.3.0" />
     <Resource Include="Wave.ico" />
     <!-- Nunito Sans, the typeface the web build loads (SIL Open Font License). -->
     <Resource Include="Assets\NunitoSans-*.ttf" />

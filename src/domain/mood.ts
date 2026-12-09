@@ -101,15 +101,15 @@ interface MoodPreset {
 
 const GENRE_PROFILES: [RegExp, MoodPreset][] = [
   [
-    /\b(?:ambient|drone|new age|meditation|sleep|soundscape)\b/i,
+    /\b(?:ambient|drone|new age|meditation|nature sounds|sound bath|dark jazz|sleep|soundscape|dark ambient|field recording|space music)\b/i,
     { energy: 0.14, valence: 0.48, intensity: 0.1, intimacy: 0.94, tempo: 0.2, theme: 'calm' },
   ],
   [
-    /\b(?:lo-?fi|chillhop|chillout|chill|downtempo|trip-?hop|lounge)\b/i,
+    /\b(?:lo[ -]?fi|chillhop|chillout|chill|downtempo|psychill|vapor soul|balearic|trip[ -]?hop|lounge|illbient)\b/i,
     { energy: 0.28, valence: 0.52, intensity: 0.22, intimacy: 0.82, tempo: 0.3, theme: 'calm' },
   ],
   [
-    /\b(?:classical|piano|baroque|chamber|orchestral|instrumental|soundtrack|score|neoclassical)\b/i,
+    /\b(?:classical|clasica|piano|baroque|barroco|chamber|orchestral|instrumental|soundtrack|score|neoclassical|minimalism)\b/i,
     {
       energy: 0.3,
       valence: 0.48,
@@ -120,11 +120,11 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     },
   ],
   [
-    /\b(?:jazz|bossa|swing|smooth jazz|bebop)\b/i,
+    /\b(?:jazz|bossa|swing|smooth jazz|bebop|cool jazz|hard bop|gypsy jazz)\b/i,
     { energy: 0.4, valence: 0.62, intensity: 0.3, intimacy: 0.72, tempo: 0.42, theme: 'calm' },
   ],
   [
-    /\b(?:acoustic|folk|singer-?songwriter|americana|unplugged|trova)\b/i,
+    /\b(?:acoustic|acustica|folk|singer[ -]?songwriter|americana|unplugged|trova|cantautor|bluegrass|celtic|tradicional|indie folk|alt[ -]?country|country|sierreño|sirr?eno|sertanejo)\b/i,
     {
       energy: 0.34,
       valence: 0.46,
@@ -135,7 +135,7 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     },
   ],
   [
-    /\b(?:ballad|balada|bolero|blues|sad|slowcore|shoegaze|dream ?pop|emo|goth)\b/i,
+    /\b(?:ballad|balada|bolero|blues|sad|slowcore|shoegaze|dream ?pop|emo|goth|fado|sadcore|post[ -]?rock|dream ?folk)\b/i,
     {
       energy: 0.32,
       valence: 0.24,
@@ -146,7 +146,7 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     },
   ],
   [
-    /\b(?:soul|r&b|rnb|neo-?soul|motown)\b/i,
+    /\b(?:soul|r[ &]+b|rnb|neo[ -]?soul|motown|rhythm and blues|quiet storm)\b/i,
     { energy: 0.48, valence: 0.54, intensity: 0.4, intimacy: 0.65, tempo: 0.44, theme: 'romance' },
   ],
   [
@@ -154,19 +154,23 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     { energy: 0.68, valence: 0.44, intensity: 0.62, intimacy: 0.62, tempo: 0.66, theme: 'night' },
   ],
   [
-    /\b(?:indie|alternative|alt-?rock|britpop|post-?punk|new wave)\b/i,
+    /\b(?:phonk|drift phonk|uk garage|2[ -]?step|jersey club|bass house|future bass|brazilian funk|baile funk|funk brasileiro)\b/i,
+    { energy: 0.86, valence: 0.48, intensity: 0.84, intimacy: 0.32, tempo: 0.78, theme: 'energy' },
+  ],
+  [
+    /\b(?:indie|alternative|alt[ -]?rock|britpop|post[ -]?punk|new wave)\b/i,
     { energy: 0.58, valence: 0.48, intensity: 0.54, intimacy: 0.48, tempo: 0.56 },
   ],
   [
-    /\b(?:pop|synth-?pop|electropop|k-?pop|j-?pop|dance-?pop|disco|funk|nu-?disco)\b/i,
+    /\b(?:pop|synth[ -]?pop|electropop|k[ -]?pop|j[ -]?pop|dance[ -]?pop|disco|funk|nu[ -]?disco|city pop|dancehall pop)\b/i,
     { energy: 0.76, valence: 0.8, intensity: 0.62, intimacy: 0.24, tempo: 0.66, theme: 'dance' },
   ],
   [
-    /\b(?:reggaeton|reggaet[oó]n|latin|salsa|bachata|merengue|cumbia|afrobeat|afrobeats|dancehall|tropical|reggae|perreo|dembow)\b/i,
+    /\b(?:reggaeton|latin|salsa|bachata|merengue|cumbia|afrobeat|afrobeats|dancehall|tropical|reggae|perreo|dembow|afropop|amapiano|soca|afro house|gqom|highlife|zouk|kompa|kuduro|kwaito|kizomba|vallenato|samba|son cubano)\b/i,
     { energy: 0.78, valence: 0.82, intensity: 0.68, intimacy: 0.22, tempo: 0.62, theme: 'dance' },
   ],
   [
-    /\b(?:flamenco|rumba|copla|tango|mariachi|ranchera|corrido|corridos|regional mexicano|bossa nova)\b/i,
+    /\b(?:flamenco|rumba|copla|tango|mariachi|ranchera|corrido|corridos|regional mexicano|bossa nova|sevillanas|norteno|nortena|tejano|huapango|fandango)\b/i,
     {
       energy: 0.54,
       valence: 0.56,
@@ -177,11 +181,7 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     },
   ],
   [
-    /\b(?:phonk|drift phonk|uk garage|2-?step|jersey club|bass house|future bass)\b/i,
-    { energy: 0.86, valence: 0.48, intensity: 0.84, intimacy: 0.32, tempo: 0.78, theme: 'energy' },
-  ],
-  [
-    /\b(?:post-?rock|math rock|ambient pop|bedroom pop|indie folk|chamber pop)\b/i,
+    /\b(?:post[ -]?rock|math rock|ambient pop|bedroom pop|indie folk|chamber pop)\b/i,
     {
       energy: 0.42,
       valence: 0.44,
@@ -196,11 +196,11 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     { energy: 0.84, valence: 0.68, intensity: 0.78, intimacy: 0.3, tempo: 0.76, theme: 'energy' },
   ],
   [
-    /\b(?:techno|dubstep|drum ?& ?bass|dnb|jungle|hardstyle|breakbeat|industrial|rave|hyperpop)\b/i,
+    /\b(?:techno|dubstep|drum[ &]+bass|dnb|jungle|hardstyle|breakbeat|industrial|rave|hyperpop|gabber|hardtechno|hardcore techno|speedcore|footwork|breakcore|acid techno|psytrance|goa trance|uptempo)\b/i,
     { energy: 0.92, valence: 0.45, intensity: 0.92, intimacy: 0.35, tempo: 0.88, theme: 'energy' },
   ],
   [
-    /\b(?:hip-?hop|rap|trap|drill|boom ?bap|urbano|grime)\b/i,
+    /\b(?:hip[ -]?hop|rap|trap|drill|boom ?bap|urbano|grime|cloud rap|rap latino|rage rap|uk drill|pluggnb|boom bap)\b/i,
     { energy: 0.7, valence: 0.48, intensity: 0.74, intimacy: 0.36, tempo: 0.54, theme: 'energy' },
   ],
   [
@@ -208,7 +208,7 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     { energy: 0.76, valence: 0.52, intensity: 0.78, intimacy: 0.28, tempo: 0.66, theme: 'energy' },
   ],
   [
-    /\b(?:metal|heavy metal|death metal|thrash|metalcore|punk|hardcore|screamo|nu-?metal)\b/i,
+    /\b(?:metal|heavy metal|death metal|thrash|metalcore|punk|hardcore|screamo|nu[ -]?metal|black metal|deathcore|grindcore)\b/i,
     { energy: 0.94, valence: 0.28, intensity: 0.96, intimacy: 0.22, tempo: 0.84, theme: 'intense' },
   ],
 ];

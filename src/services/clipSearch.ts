@@ -1,3 +1,4 @@
+import { onlineFetch } from '../ui/network';
 import { lookupMetadata } from '../domain/lyricsMatch';
 
 import {
@@ -186,7 +187,7 @@ async function askProviders(
 ): Promise<
   { status: 'unavailable' } | { status: 'answered'; answered: boolean; candidates: ClipCandidate[] }
 > {
-  const fetcher = options.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
+  const fetcher = options.fetcher ?? (typeof fetch === 'function' ? onlineFetch : undefined);
   if (!fetcher) return { status: 'unavailable' };
 
   if (options.refresh) cooling.clear();

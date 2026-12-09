@@ -5,27 +5,27 @@ implementations and local libraries; they are **not yet functionally equivalent*
 an app does not automatically synchronize its library with the others. The web remains the
 reference for capabilities not yet implemented natively.
 
-| Capability                     | Web                | Windows               | Android                                                      | iOS                                                           |
-| ------------------------------ | ------------------ | --------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
-| Local library and playlists    | Yes                | Yes                   | Yes                                                          | Yes, basic editing and ordered playback                       |
-| Daily Mix                      | Full local engine  | Native engine         | Native engine                                                | Simpler local daily selection                                 |
-| YouTube search and playback    | Integrated         | Not yet               | Explicit search and embedded player; not in library or queue | Explicit search and embedded player; not in library or queue  |
-| Online lyrics                  | Optional lookup    | Optional lookup       | Optional lookup                                              | Optional manual or automatic LRCLIB; local enhanced LRC words |
-| Online catalogue metadata      | Yes                | Not yet               | Not yet                                                      | Explicit iTunes search and apply                              |
-| Web-compatible device linking  | Yes                | Not yet in native app | Not yet in native app                                        | Not yet                                                       |
-| Fix Volume                     | Yes                | Not yet               | Not yet                                                      | Not yet                                                       |
-| Web backup import/export       | Yes, empty restore | Not yet               | Not yet                                                      | Not yet                                                       |
-| Listening card share, no audio | Not yet            | Not yet               | Implemented                                                  | Implemented                                                   |
-| Local audio video clip         | Browser dependent  | Not yet               | Not yet                                                      | Not yet                                                       |
-| Artwork color preference       | Yes                | Not yet               | Yes                                                          | Not yet                                                       |
+| Capability                     | Web                 | Windows               | Android                                                      | iOS                                                           |
+| ------------------------------ | ------------------- | --------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
+| Local library and playlists    | Yes                 | Yes                   | Yes                                                          | Yes, basic editing and ordered playback                       |
+| Daily Mix                      | Full local engine   | Native engine         | Native engine                                                | Simpler local daily selection                                 |
+| YouTube search and playback    | Integrated          | Not yet               | Explicit search and embedded player; not in library or queue | Explicit search and embedded player; not in library or queue  |
+| Online lyrics                  | Optional lookup     | Optional lookup       | Optional lookup                                              | Optional manual or automatic LRCLIB; local enhanced LRC words |
+| Online catalogue metadata      | Yes                 | Not yet               | Not yet                                                      | Explicit iTunes search and apply                              |
+| Web-compatible device linking  | Yes                 | Not yet in native app | Not yet in native app                                        | Not yet                                                       |
+| Fix Volume                     | Yes                 | Not yet               | Not yet                                                      | Not yet                                                       |
+| Web backup import/export       | Yes, replace or add | Not yet               | Not yet                                                      | Not yet                                                       |
+| Listening card share, no audio | Not yet             | Not yet               | Implemented                                                  | Implemented                                                   |
+| Local audio video clip         | Browser dependent   | Not yet               | Not yet                                                      | Not yet                                                       |
+| Artwork color preference       | Yes                 | Not yet               | Yes                                                          | Not yet                                                       |
 
-Web clip sharing creates a 15–20 second video locally from eligible local songs (15 seconds to 10 minutes, up to 48 MiB), with a download fallback. Direct file sharing, formats, and WhatsApp Status availability depend on the browser and device; YouTube audio cannot be exported. The native listening card is a separate still image without audio.
+Web clip creation makes a 25-second video locally from eligible local songs (25 seconds to 10 minutes, up to 48 MiB): 20 seconds of song followed by a 5-second Wave logo ending with continued audio. Supported browsers encode without waiting for playback; other browsers may record in real time, and creation speed varies by device. On a computer Wave attempts a download and provides a download button; on mobile web it also offers sharing when supported. Direct sharing, formats, and WhatsApp Status availability depend on the browser and device; YouTube audio cannot be exported. Native apps do not create this video; the native listening card is a separate still image without audio.
 
 ### Sharing a clip from a phone browser
 
 ![Mobile Wave showing the preview of a generated vertical clip](media/share-clip-mobile.png)
 
-The picture shows a clip created in Wave using an example song and cover. The lights respond to the music. To share your own, open a song's options, choose **Share a clip**, and create the video. Choose WhatsApp when sharing and then choose Status. If WhatsApp does not appear, download the clip and choose it from your gallery.
+The picture shows a clip created in Wave using an example song and cover. The lights respond to the music. To make your own on mobile web, open a song's options, choose **Share a clip**, and create the video. Choose WhatsApp when sharing and then choose Status. If WhatsApp does not appear, download the clip and choose it from your gallery.
 
 This picture shows Wave, not a published WhatsApp status. Sharing may differ between phones. Publishing to WhatsApp has not yet been checked on a phone. The Android and iOS apps currently share a picture rather than a video.
 

@@ -78,7 +78,7 @@ export function ContextMenu({
               : e.key === 'End'
                 ? items.length - 1
                 : (index + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
-          ]?.focus();
+          ]?.focus({ preventScroll: false });
         }
         if (e.key === 'Tab') {
           e.preventDefault();

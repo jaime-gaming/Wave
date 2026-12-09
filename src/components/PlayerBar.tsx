@@ -1,3 +1,6 @@
+import { albumDisplay } from '../domain/albumNames';
+import { RAIL_MORPH_PARTS, type RailBoxes } from '../ui/railMorph';
+import { useOnlineFeatures } from '../ui/network';
 import { ArtistCredits } from './ArtistCredits';
 import { PlayerActionButton } from './PlayerActionButton';
 import { useIdleListening } from '../hooks/useIdleListening';
@@ -39,23 +42,52 @@ import { usePlayerColors } from '../hooks/usePlayerColors';
 import { usePlaybackTime } from '../hooks/playbackClock';
 
 import { useT } from '../i18n';
-function PlayerLighting({ animated }: { animated: boolean }) {
+function PlayerLighting({
+  animated,
+  barRef,
+}: {
+  animated: boolean;
+  barRef: RefObject<HTMLElement | null>;
+}) {
   const present = useIsPresent();
+  const lighting = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = lighting.current;
+    const bar = barRef.current?.getBoundingClientRect();
+    const dialog = node?.closest('dialog')?.getBoundingClientRect();
+    if (
+      !animated ||
+      !node ||
+      !bar ||
+      !dialog ||
+      !bar.width ||
+      !bar.height ||
+      !dialog.width ||
+      !dialog.height
+    )
+      return;
+    const small = {
+      transform: `translate(${bar.left - dialog.left}px, ${bar.top - dialog.top}px) scale(${bar.width / dialog.width}, ${bar.height / dialog.height})`,
+      opacity: 0.35,
+    };
+    const full = { transform: 'translate(0px, 0px) scale(1, 1)', opacity: 1 };
+    const effect = node.animate(present ? [small, full] : [full, small], {
+      duration: 480,
+      easing: 'cubic-bezier(.22,1,.36,1)',
+      fill: 'both',
+    });
+    effect.id = 'player-lighting-morph';
+    return () => effect.cancel();
+  }, [animated, barRef, present]);
   return (
-    <motion.div
-      className="stage-lighting-morph"
-      style={{ transformOrigin: '50% 100%' }}
-      initial={animated ? { opacity: 0, scaleX: 0.3, scaleY: 0.12 } : false}
-      animate={
-        present ? { opacity: 1, scaleX: 1, scaleY: 1 } : { opacity: 0, scaleX: 0.3, scaleY: 0.12 }
-      }
-      transition={{ duration: animated ? 0.48 : 0, ease: [0.22, 1, 0.36, 1] }}
-    >
+    <div ref={lighting} className="stage-lighting-morph" style={{ transformOrigin: 'top left' }}>
       <MusicLighting className="stage-aura" />
-    </motion.div>
+    </div>
   );
 }
 type PlayerProps = {
+  wideRail?: boolean;
+  takeRailPlayerFrom?: () => RailBoxes | null;
   player: ReturnType<typeof usePlayer>;
   artworkColors?: boolean;
   onFavorite: (track: Track) => void;
@@ -119,6 +151,7 @@ function PlayerDetails({
 }: PlayerProps & { readerActive?: boolean; time: number; cue?: MixCue | null }) {
   const t = useT();
   const { current, state, duration, volume, dispatch } = player;
+  const onlineFeatures = useOnlineFeatures();
   // The opening title is measured as the destination of the compact-player
   // morph. Do not independently slide that destination while it is in flight.
   const [openingTrack] = useState(() => current?.id);
@@ -188,12 +221,15 @@ function PlayerDetails({
                   onArtist={onArtist}
                   className="stage-artist"
                 />
+                <span className="stage-metadata__separator" aria-hidden="true">
+                  ·
+                </span>
                 <button
                   className="metadata-link stage-album"
                   onClick={() => onAlbum?.(current)}
                   aria-label={t('Open album {album}', { album: current.album })}
                 >
-                  {current.album}
+                  {albumDisplay(current.album).name}
                 </button>
               </div>
             ) : (
@@ -298,7 +334,7 @@ function PlayerDetails({
                 action="clip"
                 value={videoClip}
                 className={videoClip && !player.youTube ? 'active' : ''}
-                disabled={!current || !!player.youTube}
+                disabled={!onlineFeatures || !current || !!player.youTube}
                 aria-label={
                   player.youTube
                     ? t('YouTube songs always show their video')
@@ -424,7 +460,144 @@ export function PlayerBar(props: PlayerProps) {
     onQueue,
     onArtist,
     videoClip = false,
+    wideRail,
+    takeRailPlayerFrom,
   } = props;
+
+  const animation = useWaveMotion();
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    const from = takeRailPlayerFrom?.();
+    if (
+      !bar ||
+      !from ||
+      !animation.enabled ||
+      window.innerWidth < 701 ||
+      window.innerWidth > 1099 ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    const animations: Animation[] = [];
+    const previousOverflow = bar.style.overflow;
+    const oldSurface = from.get(':surface');
+    const previousStyle = {
+      background: bar.style.background,
+      boxShadow: bar.style.boxShadow,
+      borderColor: bar.style.borderColor,
+      isolation: bar.style.isolation,
+      transition: bar.style.transition,
+    };
+    // Resolve the destination after cancelling the CSS background transition;
+    // otherwise getComputedStyle captures an intermediate, wrong palette.
+    bar.style.transition = 'none';
+    const nextSurface = bar.getBoundingClientRect();
+    let surface: HTMLSpanElement | undefined;
+    if (
+      oldSurface &&
+      oldSurface.width &&
+      oldSurface.height &&
+      nextSurface.width &&
+      nextSurface.height
+    ) {
+      const style = getComputedStyle(bar);
+      surface = document.createElement('span');
+      surface.className = 'rail-player-surface';
+      surface.setAttribute('aria-hidden', 'true');
+      Object.assign(surface.style, {
+        position: 'fixed',
+        pointerEvents: 'none',
+        zIndex: '-1',
+        boxSizing: 'border-box',
+      });
+      bar.prepend(surface);
+      const movement = surface.animate(
+        [
+          {
+            left: `${oldSurface.left}px`,
+            top: `${oldSurface.top}px`,
+            width: `${oldSurface.width}px`,
+            height: `${oldSurface.height}px`,
+            borderRadius: from.radius || '22px',
+            backgroundColor: from.background || style.backgroundColor,
+          },
+          {
+            left: `${nextSurface.left}px`,
+            top: `${nextSurface.top}px`,
+            width: `${nextSurface.width}px`,
+            height: `${nextSurface.height}px`,
+            borderRadius: style.borderRadius,
+            backgroundColor: style.backgroundColor,
+          },
+        ],
+        { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' },
+      );
+      movement.id = 'rail-player-surface';
+      animations.push(movement);
+      bar.style.background = 'transparent';
+      bar.style.borderColor = 'transparent';
+      bar.style.boxShadow = 'none';
+      bar.style.isolation = 'isolate';
+    }
+    bar.style.overflow = 'visible';
+    const lighting = bar.querySelector<HTMLElement>('.compact-lighting-morph');
+    if (
+      lighting &&
+      oldSurface?.width &&
+      oldSurface.height &&
+      nextSurface.width &&
+      nextSurface.height
+    ) {
+      const effect = lighting.animate(
+        [
+          {
+            transform: `translate(${oldSurface.left - nextSurface.left}px, ${oldSurface.top - nextSurface.top}px) scale(${oldSurface.width / nextSurface.width}, ${oldSurface.height / nextSurface.height})`,
+            opacity: wideRail ? 0.35 : 1,
+          },
+          { transform: 'translate(0px, 0px) scale(1, 1)', opacity: wideRail ? 1 : 0.35 },
+        ],
+        { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' },
+      );
+      effect.id = 'rail-lighting-morph';
+      animations.push(effect);
+    }
+    for (const selector of RAIL_MORPH_PARTS) {
+      const part = bar.querySelector<HTMLElement>(selector);
+      const old = from.get(selector);
+      const next = part?.getBoundingClientRect();
+      if (!part || !next || !next.width || !next.height) continue;
+      const first = old
+        ? {
+            transformOrigin: 'top left',
+            transform: `translate(${old.left - next.left}px, ${old.top - next.top}px) scale(${old.width / next.width}, ${old.height / next.height})`,
+            opacity: 1,
+          }
+        : { transformOrigin: 'center', transform: 'scale(.92)', opacity: 0 };
+      const movement = part.animate(
+        [first, { transformOrigin: old ? 'top left' : 'center', transform: 'none', opacity: 1 }],
+        { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' },
+      );
+      movement.id = 'rail-player-part';
+      animations.push(movement);
+    }
+    let finished = false;
+    const restore = () => {
+      if (!finished) {
+        finished = true;
+        bar.style.overflow = previousOverflow;
+        bar.style.background = previousStyle.background;
+        bar.style.boxShadow = previousStyle.boxShadow;
+        bar.style.borderColor = previousStyle.borderColor;
+        bar.style.isolation = previousStyle.isolation;
+        bar.style.transition = previousStyle.transition;
+        surface?.remove();
+      }
+    };
+    void Promise.all(animations.map((item) => item.finished.catch(() => undefined))).then(restore);
+    return () => {
+      animations.forEach((item) => item.cancel());
+      restore();
+    };
+  }, [wideRail, takeRailPlayerFrom, animation.enabled]);
 
   const cue = useMixCue(player.mixCue);
 
@@ -482,8 +655,6 @@ export function PlayerBar(props: PlayerProps) {
     props.artworkColors !== false && player.state.playing ? player.current?.artwork : undefined,
     props.artworkColors !== false ? player.blend : null,
   );
-  const animation = useWaveMotion();
-
   const [clipLive, setClipLive] = useState(false);
 
   const clipShowing = clipLive && videoClip && showing;
@@ -581,6 +752,9 @@ export function PlayerBar(props: PlayerProps) {
           if (opener) onOpen(opener);
         }}
       >
+        <div className="compact-lighting-morph" aria-hidden="true">
+          <MusicLighting className="compact-aura" />
+        </div>
         <div className="compact-player">
           <div className="compact-track">
             <button
@@ -824,7 +998,7 @@ export function PlayerBar(props: PlayerProps) {
               onRemove={player.removeSilence}
               onKeep={player.keepSilence}
             />
-            <PlayerLighting animated={animation.enabled} />
+            <PlayerLighting animated={animation.enabled} barRef={barRef} />
             {animation.enabled && !idle && player.current && (
               <>
                 {!player.blend && !pending && (

@@ -757,59 +757,38 @@ body,
 
 .queue-entry__artists {
   position: absolute;
-  left: 86px;
-  bottom: 13px;
+  left: 96px;
+  bottom: 12px;
   right: 85px;
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 600px) {
-  .queue-entry__artists {
-    left: 73px;
-    right: 45px;
-  }
-}
-
-/* A separate grip leaves the song list free to scroll with a finger. */
 .queue-entry__play {
-  touch-action: pan-y;
-  cursor: pointer;
-}
-.queue-entry__play:active {
-  cursor: pointer;
-}
-.queue-entry__drag {
-  flex: 0 0 40px;
-  width: 40px;
-  min-width: 40px;
-  height: 44px;
-  min-height: 44px;
-  color: var(--muted);
   touch-action: none;
   cursor: grab;
 }
-.queue-entry__drag:active {
+.queue-entry__play:active {
   cursor: grabbing;
 }
 .queue-entry__remove {
   min-height: 44px;
   height: 44px;
 }
-.queue-entry__artists {
-  right: 125px;
-  bottom: 12px;
-}
+/* Leave a touch-scroll gutter outside the directly draggable rows. */
 .listening-queue__list {
-  padding-right: 4px;
+  padding-right: 18px;
+}
+@media (max-width: 700px) {
+  .queue-entry__artists {
+    left: 80px;
+    right: 50px;
+  }
 }
 @media (max-width: 600px) {
   .queue-sheet {
     padding-bottom: max(16px, env(safe-area-inset-bottom));
-  }
-  .queue-entry__artists {
-    right: 85px;
   }
   .queue-entry__time {
     display: none;
@@ -821,4 +800,117 @@ body,
     min-height: 44px;
     font-size: 12px;
   }
+}
+
+/* The same music lights travel from the compact player into the rail and stage. */
+.compact-lighting-morph {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  transform-origin: top left;
+  opacity: 0.35;
+}
+.has-wide-rail .compact-lighting-morph {
+  opacity: 1;
+}
+.compact-aura {
+  position: absolute;
+  inset: 0;
+}
+.compact-aura i {
+  width: max(260px, 70vw);
+  height: max(220px, 70vh);
+}
+.compact-aura .music-lighting__bass {
+  left: -45%;
+  bottom: -100%;
+}
+.compact-aura .music-lighting__body {
+  right: -45%;
+  bottom: -80%;
+}
+.compact-aura .music-lighting__air {
+  top: -130%;
+  left: 5%;
+}
+.player-bar .compact-player {
+  position: relative;
+  z-index: 1;
+}
+
+/* Right-click stays readable and reachable even beside a screen edge. */
+.context-menu {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.context-menu__title {
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--outline-variant);
+}
+.context-menu [role='menuitem'] {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.context-menu [role='menuitem']:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .context-menu [role='menuitem'] {
+    transition: none;
+  }
+}
+:root[data-motion='reduced'] .context-menu [role='menuitem'] {
+  transition: none;
+}
+
+.devices-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 14px;
+}
+.devices-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  border: 1px solid var(--outline-variant);
+}
+.devices-choice.is-active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary-container) 35%, var(--surface));
+}
+.devices-choice > div {
+  flex: 1;
+}
+.devices-choice h3,
+.devices-choice p {
+  margin: 0;
+}
+.devices-choice p {
+  margin-top: 5px;
+}
+.devices-choice-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: var(--primary-container);
+  color: var(--primary);
+}
+.devices-start-panel ol {
+  padding-inline-start: 22px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.devices-start-panel li + li {
+  margin-top: 5px;
+}
+.devices-scan {
+  margin: 4px 0 14px;
 }

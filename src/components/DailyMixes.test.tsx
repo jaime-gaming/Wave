@@ -38,7 +38,7 @@ describe('DailyMixes', () => {
 
     rerender(<DailyMixes tracks={tracks} loading={false} busy={false} onOpen={onOpen} />);
     expect(screen.getByRole('button', { name: /Open Daily mix 1/i })).toBeInTheDocument();
-    expect(localStorage.getItem('wave-daily-mixes-v3')).toBeTruthy();
+    expect(localStorage.getItem('wave-daily-mixes-v4')).toBeTruthy();
 
     unmount();
     render(<DailyMixes tracks={tracks} loading={false} busy={false} onOpen={onOpen} />);

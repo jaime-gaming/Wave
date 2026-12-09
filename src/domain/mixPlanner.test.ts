@@ -586,3 +586,11 @@ it('treats adjacent tempos across the folding boundary as close, not half-time',
   expect(plan.seconds).toBeGreaterThan(10);
   expect(plan.notes.join(' ')).not.toMatch(/Half-time relation/);
 });
+
+it('does not give an unstable tempo a confident compatibility boost', () => {
+  const stable = analysis();
+  const unstable = analysis({ beats: { bpm: 120, offset: 0, confidence: 0.9, stability: 0.2 } });
+  expect(transitionCompatibility(stable, unstable)).toBeLessThan(
+    transitionCompatibility(stable, stable),
+  );
+});

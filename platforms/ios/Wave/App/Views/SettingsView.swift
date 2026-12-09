@@ -72,6 +72,22 @@ struct SettingsView: View {
                     }
                     .tint(WaveTheme.accent)
                 }
+                Section(WaveTheme.loc("Privacy")) {
+                    Toggle(isOn: Binding(get: { state.automaticLyricsEnabled }, set: { state.automaticLyricsEnabled = $0 })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(WaveTheme.loc("Automatic lyrics"))
+                            Text(WaveTheme.loc("Shares song names to find lyrics; never audio."))
+                                .font(.footnote)
+                                .foregroundStyle(WaveTheme.muted)
+                        }
+                    }
+                    .tint(WaveTheme.accent)
+                    Text(WaveTheme.loc("Manual searches and YouTube still connect when you choose them."))
+                        .font(.footnote)
+                        .foregroundStyle(WaveTheme.muted)
+                    Link(WaveTheme.loc("Documentation"), destination: URL(string: "https://wave.jaime-gaming.com/docs/")!)
+                        .tint(WaveTheme.accent)
+                }
                 Section(WaveTheme.loc("About")) {
                     HStack {
                         Text(WaveTheme.loc("Version"))
@@ -79,7 +95,13 @@ struct SettingsView: View {
                         Text(WaveTheme.version)
                             .foregroundStyle(WaveTheme.muted)
                     }
-                    Link(WaveTheme.loc("Privacy & rights"), destination: URL(string: "https://wave.jaime-gaming.com/privacy.html")!)
+                    if let platform = Bundle.main.object(forInfoDictionaryKey: "WaveTechnicalVersion") as? String,
+                       let native = Bundle.main.object(forInfoDictionaryKey: "WaveNativeVersion") as? String {
+                        Text("\(platform) · \(native)")
+                            .font(.footnote)
+                            .foregroundStyle(WaveTheme.muted)
+                    }
+                    Link(WaveTheme.loc("Documentation"), destination: URL(string: "https://wave.jaime-gaming.com/docs/")!)
                         .tint(WaveTheme.accent)
                     Text(WaveTheme.loc("Your local music stays on this device unless you choose to share it."))
                         .font(.footnote)

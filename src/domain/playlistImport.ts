@@ -334,11 +334,26 @@ export function chooseCandidate(
   const matches = report.matches.map((match, index) => {
     if (index !== entryIndex) {
       return match.trackId === trackId && match.status === 'matched'
-        ? { ...match, status: 'ambiguous' as MatchStatus, trackId: undefined, score: 0 }
+        ? { ...match, status: 'ambiguous' as MatchStatus, score: 0 }
         : match;
     }
     return { ...match, status: 'matched' as MatchStatus, trackId, score: 1 };
   });
+  const accepted = matches.filter((match) => match.status === 'matched' && match.trackId);
+  return {
+    matches,
+    matchedCount: accepted.length,
+    ambiguousCount: matches.filter((match) => match.status === 'ambiguous').length,
+    missingCount: matches.filter((match) => match.status === 'missing').length,
+    trackIds: [...new Set(accepted.map((match) => match.trackId as string))],
+  };
+}
+
+export function skipCandidate(report: ImportReport, entryIndex: number): ImportReport {
+  if (!report.matches[entryIndex]) throw new Error('Unknown playlist entry.');
+  const matches = report.matches.map((match, index) =>
+    index === entryIndex ? { ...match, status: 'ambiguous' as MatchStatus } : match,
+  );
   const accepted = matches.filter((match) => match.status === 'matched' && match.trackId);
   return {
     matches,

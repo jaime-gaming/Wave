@@ -20,6 +20,9 @@ struct NowPlayingView: View {
     private let idleClock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     @State private var lines: [LyricLine] = []
+    @State private var lyricsDragging = false
+    @State private var lyricsWaiting = false
+    @State private var lyricsResumeTask: Task<Void, Never>?
 
     private var activeLine: Int? {
         WaveLyrics.activeLine(lines, at: state.currentTime)
@@ -349,11 +352,37 @@ struct NowPlayingView: View {
                     }
                     .padding(.vertical)
                 }
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 3)
+                        .onChanged { _ in
+                            lyricsResumeTask?.cancel()
+                            lyricsDragging = true
+                            lyricsWaiting = true
+                        }
+                        .onEnded { _ in
+                            lyricsDragging = false
+                            lyricsResumeTask?.cancel()
+                            lyricsResumeTask = Task { @MainActor in
+                                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                                guard !Task.isCancelled else { return }
+                                lyricsWaiting = false
+                                guard let index = activeLine else { return }
+                                if state.ambientMotion {
+                                    withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) { proxy.scrollTo(index, anchor: .center) }
+                                } else { proxy.scrollTo(index, anchor: .center) }
+                            }
+                        }
+                )
                 .onChange(of: activeLine) { _, index in
-                    guard let index else { return }
+                    guard let index, !lyricsDragging, !lyricsWaiting else { return }
                     if state.ambientMotion {
-                        withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(index, anchor: .center) }
+                        withAnimation(.spring(response: 0.55, dampingFraction: 0.82)) { proxy.scrollTo(index, anchor: .center) }
                     } else { proxy.scrollTo(index, anchor: .center) }
+                }
+                .onDisappear {
+                    lyricsResumeTask?.cancel()
+                    lyricsWaiting = false
+                    lyricsDragging = false
                 }
             }
         }

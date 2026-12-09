@@ -127,7 +127,7 @@ it('cycles through imported songs in the library preview and cleans up the timer
         largeText={false}
         volumeFix={false}
         automaticLyrics={false}
-        wordSources={false}
+        detailsEnabled={false}
         tracks={[
           makeTrack({ id: 'a', title: 'One' }),
           makeTrack({ id: 'b', title: 'Two' }),
@@ -155,7 +155,7 @@ it('reflects the Mix setting in the sound preview', async () => {
     largeText: false,
     volumeFix: false,
     automaticLyrics: false,
-    wordSources: false,
+    detailsEnabled: false,
   };
   const view = render(<WelcomePreview {...previewProps} mixEnabled={false} />);
   expect(view.container.querySelector('.welcome-preview-mix')).not.toHaveClass(
@@ -165,5 +165,35 @@ it('reflects the Mix setting in the sound preview', async () => {
   view.rerender(<WelcomePreview {...previewProps} mixEnabled />);
   expect(view.container.querySelector('.welcome-preview-mix')?.className).toMatch(
     /is-(demonstrating|preview)/,
+  );
+});
+
+it('gives import feedback its own spaced surface', async () => {
+  const options = props();
+  render(<WelcomeSetup {...options} message="1 track added" />);
+  await userEvent.click(screen.getByRole('button', { name: 'Get started' }));
+  expect(await screen.findByRole('status')).toHaveClass('welcome-import-status');
+});
+
+it('previews the player and its example words as online choices change', async () => {
+  const { WelcomePreview } = await import('./WelcomePreview');
+  const previewProps = {
+    step: 3,
+    name: '',
+    theme: 'system' as const,
+    largeText: false,
+    volumeFix: false,
+    automaticLyrics: false,
+    detailsEnabled: false,
+  };
+  const view = render(<WelcomePreview {...previewProps} />);
+  expect(screen.getByLabelText('Example player')).toBeInTheDocument();
+  expect(screen.getByLabelText('Unknown title')).toBeInTheDocument();
+  expect(screen.queryByText('Try more lyrics sources')).not.toBeInTheDocument();
+  expect(view.container.querySelector('.welcome-demo-words')).not.toHaveClass('is-on');
+  view.rerender(<WelcomePreview {...previewProps} automaticLyrics detailsEnabled />);
+  expect(view.container.querySelector('.welcome-demo-words')).toHaveClass('is-on');
+  expect(view.container.querySelector('.welcome-demo-title strong')).toHaveTextContent(
+    'Your music',
   );
 });

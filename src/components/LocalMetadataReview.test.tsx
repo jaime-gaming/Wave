@@ -34,7 +34,7 @@ it('shows a disabled search while sources are taking a break', () => {
   expect(screen.getByRole('button', { name: /Taking a break/ })).toBeDisabled();
 });
 
-it('keeps advanced options closed until Auto Fill is enabled', async () => {
+it('keeps advanced options closed until Smart Fill is enabled', async () => {
   const user = userEvent.setup();
   const view = render(
     <LocalMetadataReview tracks={[]} enabled={false} advanced={<button>More choices</button>} />,

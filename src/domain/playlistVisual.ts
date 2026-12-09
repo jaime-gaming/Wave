@@ -4,19 +4,21 @@ const escape = (s: string) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!,
   );
 
-export function playlistIcon(id: string, name: string, colors: string[] = []): string {
-  let hash = 0;
-  for (const c of id) hash = (Math.imul(hash, 31) + c.charCodeAt(0)) >>> 0;
-  const tones = ['#596c7d', '#736882', '#58716c', '#806858', '#626d8c', '#7c6370'];
-  const palette = colors.length
-    ? colors.slice(0, 4)
-    : [tones[((hash ^ (hash >>> 8)) >>> 0) % tones.length]];
-  const rgb = palette[0].match(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/);
-  const ink =
-    rgb && 0.2126 * Number(rgb[1]) + 0.7152 * Number(rgb[2]) + 0.0722 * Number(rgb[3]) > 165
-      ? '#172033'
-      : '#fff';
+/** A stable Wave sleeve; custom covers always take precedence. */
+export function playlistIcon(id: string, name: string): string {
+  let hash = 2166136261;
+  for (const c of id) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619) >>> 0;
+  const tones = [
+    ['#273b60', '#a8c2f2'],
+    ['#493954', '#e0bedb'],
+    ['#284c48', '#a9d8ca'],
+    ['#5a4037', '#e8c1a8'],
+    ['#383c64', '#c4c9fa'],
+    ['#533b4b', '#e2bbcd'],
+  ];
+  const [background, ink] = tones[hash % tones.length];
   const letters = Array.from(name.trim()).slice(0, 2).join('').toLocaleUpperCase();
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><title>${escape(name)}</title><rect width="320" height="320" rx="32" fill="${escape(palette[0])}"/><rect width="320" height="320" rx="32" fill="#000" opacity=".12"/>${palette.map((c, i) => `<rect x="0" y="${32 + (i * 256) / palette.length}" width="12" height="${256 / palette.length}" fill="${escape(c)}"/>`).join('')}<g fill="none" stroke="${ink}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M82 116h89M82 153h89M82 190h49M223 112v94"/><path d="M223 112l27 8"/><ellipse cx="206" cy="210" rx="17" ry="13" fill="${ink}"/></g><text x="28" y="39" font-family="system-ui,sans-serif" font-size="16" font-weight="600" letter-spacing="1" fill="${ink}" opacity=".8">${escape(letters)}</text></svg>`;
+  const amplitude = 22 + ((hash >>> 8) % 18);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><title>${escape(name)}</title><rect width="320" height="320" rx="32" fill="${background}"/><circle cx="160" cy="154" r="105" fill="${ink}" opacity=".09"/><circle cx="160" cy="154" r="78" fill="none" stroke="${ink}" stroke-width="1.5" opacity=".24"/><path d="M52 154 C78 154 78 ${154 - amplitude} 105 ${154 - amplitude} S132 ${154 + amplitude} 160 ${154 + amplitude} S188 ${154 - amplitude} 215 ${154 - amplitude} S242 154 268 154" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round"/><path d="M52 154h216" fill="none" stroke="${ink}" stroke-width="1" opacity=".22"/><text x="32" y="290" font-family="system-ui,sans-serif" font-size="17" font-weight="700" letter-spacing="2" fill="${ink}">${escape(letters)}</text><text x="288" y="290" text-anchor="end" font-family="system-ui,sans-serif" font-size="11" font-weight="700" letter-spacing="2" fill="${ink}" opacity=".7">WAVE</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

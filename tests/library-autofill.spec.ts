@@ -1,7 +1,9 @@
 import { expect, test } from './helpers/returning-user';
 import { wav } from './helpers/audio';
 
-test('Library offers editing and Auto Fill; lookups start only after consent', async ({ page }) => {
+test('Library offers editing and Smart Fill; lookups start only after consent', async ({
+  page,
+}) => {
   let deezer = 0;
   await page.route('**/api/deezer-search', async (route) => {
     deezer++;
@@ -17,7 +19,7 @@ test('Library offers editing and Auto Fill; lookups start only after consent', a
   await expect(page.getByRole('status')).toContainText('1 track added');
   await page.goto('/Settings/Library');
   const editing = page.getByRole('switch', { name: 'Library editing' });
-  const autoFill = page.getByRole('switch', { name: 'Auto Fill' });
+  const autoFill = page.getByRole('switch', { name: 'Smart Fill' });
   await expect(editing).toBeVisible();
   await expect(autoFill).toHaveAttribute('aria-checked', 'false');
   await expect(page.locator('.settings-page-options').getByRole('switch')).toHaveCount(2);

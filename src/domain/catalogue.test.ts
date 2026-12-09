@@ -271,3 +271,19 @@ it('never fills an album with the artist name and can replace an existing mistak
       .album,
   ).toBeUndefined();
 });
+
+it('never treats live and studio releases as the same recording', () => {
+  const song = makeTrack({ title: 'A Song', artist: 'Artist', album: 'Album' });
+  const studio = { title: 'A Song', artist: 'Artist', album: 'Album' };
+  const live = { ...studio, title: 'A Song (Live at Home)' };
+  expect(scoreRelease(song, live)).toBe(0);
+  expect(scoreRelease({ ...song, title: live.title }, studio)).toBe(0);
+});
+
+it('does not mistake a short title for a different longer song by the same artist', () => {
+  const song = makeTrack({ title: 'Love', artist: 'Artist', duration: 200 });
+  const exact = { title: 'Love (Remastered)', artist: 'Artist', album: 'Album', duration: 200 };
+  const different = { ...exact, title: 'Love Again' };
+  expect(scoreRelease(song, different)).toBe(0);
+  expect(bestRelease(song, [different, exact])).toBe(exact);
+});

@@ -29,13 +29,14 @@ test('an incoming pairing link needs confirmation before connecting', async ({ p
   await expect(page.getByRole('button', { name: 'Show my code' })).toBeHidden();
   await incoming.getByRole('button', { name: 'Cancel' }).click();
   await expect(incoming).toBeHidden();
+  await page.getByRole('button', { name: 'Start linking' }).click();
   await expect(page.getByRole('button', { name: 'Show my code' })).toBeVisible();
   expect(new URL(page.url()).hash).toBe('');
 });
 
 test('extended library searches require separate opt-in', async ({ page }) => {
   await page.goto('/Settings/Library');
-  await page.getByRole('switch', { name: 'Auto Fill' }).click();
+  await page.getByRole('switch', { name: 'Smart Fill' }).click();
   await page.getByText('Advanced options', { exact: true }).click();
   const comparison = page.getByRole('switch', { name: 'Check more music services' });
   await expect(comparison).not.toBeChecked();

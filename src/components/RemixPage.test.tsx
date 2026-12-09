@@ -64,6 +64,7 @@ describe('the Remix page', () => {
     await user.click(screen.getByRole('button', { name: /Save as playlist/i }));
     expect(props.onSave).toHaveBeenCalledWith(recap.mix, recap);
 
+    await user.click(screen.getByRole('button', { name: 'View songs' }));
     expect(screen.getAllByText('2×').length).toBe(1);
   });
 
@@ -285,4 +286,56 @@ it('opens individual artist profiles from a collaboration without playing the so
   await userEvent.click(screen.getAllByRole('button', { name: 'Open artist B' })[0]);
   expect(onArtist).toHaveBeenCalledWith('B');
   expect(onPlay).not.toHaveBeenCalled();
+});
+
+it('shows the most listened tagged genre and changes it with the selected period', () => {
+  const tagged = makeTrack({ id: 'tagged', genres: ['Rock', 'rock'] });
+  const event = makePlay('tagged', now - 1000, 60, true);
+  const weekly = weeklyRecap([event], [tagged], now);
+  expect(weekly.genres).toEqual([{ genre: 'Rock', seconds: 60, plays: 1 }]);
+  render(
+    <RemixPage
+      {...props}
+      summary={listeningSummary([event], [tagged], now)}
+      recap={weekly}
+      history={[weekly]}
+    />,
+  );
+  expect(screen.getByRole('region', { name: 'Your weekly music genre' })).toHaveTextContent('Rock');
+});
+
+it('places the genre after the compact playlist and saves the selected period', async () => {
+  const tagged = makeTrack({ id: 'tagged', genres: ['Jazz'] });
+  const events = [makePlay('tagged', now - 1000, 70, true)];
+  const monthly = monthlyRecaps(events, [tagged], now);
+  const yearly = yearlyRecaps(events, [tagged], now);
+  const onSave = vi.fn().mockResolvedValue(true);
+  const user = userEvent.setup();
+  render(
+    <RemixPage
+      {...props}
+      summary={listeningSummary(events, [tagged], now)}
+      recap={weeklyRecap(events, [tagged], now)}
+      history={weeklyRecaps(events, [tagged], now)}
+      monthlyHistory={monthly}
+      yearlyHistory={yearly}
+      onSave={onSave}
+    />,
+  );
+  for (const [name, period, current] of [
+    ['Weekly', 'weekly', weeklyRecap(events, [tagged], now)],
+    ['Monthly', 'monthly', monthly[0]],
+    ['Yearly', 'yearly', yearly[0]],
+  ] as const) {
+    await user.click(screen.getByRole('tab', { name }));
+    const playlist = screen.getByRole('region', { name: 'Your Remix' });
+    const genre = screen.getByRole('region', { name: `Your ${period} music genre` });
+    expect(playlist.compareDocumentPosition(genre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(playlist).queryByRole('list')).not.toBeInTheDocument();
+    await user.click(within(playlist).getByRole('button', { name: 'Save as playlist' }));
+    expect(onSave).toHaveBeenLastCalledWith(
+      current.mix,
+      expect.objectContaining({ start: current.start, end: current.end }),
+    );
+  }
 });

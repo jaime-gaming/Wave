@@ -405,6 +405,13 @@ export const Heart = ({ children, ...props }: IconProps) => (
   </Pen>
 );
 
+export const Scissors = paths(() => [
+  ring(6, 6, 2.5),
+  ring(6, 18, 2.5),
+  'M8 7.6 20 18',
+  'M8 16.4 20 6',
+]);
+
 export const Film = ({ children, className, ...props }: IconProps) => {
   const clipId = useId();
   return (
@@ -573,6 +580,15 @@ export const SlidersHorizontal = paths(() => [
   ring(8.7, 7.7, 2.3),
   ring(15.1, 16.3, 2.3),
 ]);
+
+// A simple record: two complete circles, with no sleeve or lettering.
+export const Albums = ({ children, className, ...props }: IconProps) => (
+  <Pen className={`wave-glyph wave-glyph--albums${className ? ` ${className}` : ''}`} {...props}>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="2.1" />
+    {children}
+  </Pen>
+);
 
 export const Disc3 = Record;
 

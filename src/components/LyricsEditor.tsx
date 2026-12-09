@@ -1,3 +1,4 @@
+import { useOnline } from '../ui/network';
 import { lookupLyrics } from '../services/lyrics';
 import { extendedLyricsEnabled } from '../services/lyricsExtra';
 import { lyricsCooldown } from '../services/lyricsCooldown';
@@ -20,6 +21,7 @@ export function LyricsEditor({
   onClose: () => void;
 }) {
   const t = useT();
+  const online = useOnline();
   const [raw, setRaw] = useState(track.lyrics?.raw ?? ''),
     [offset, setOffset] = useState(track.lyrics?.offsetMs ?? 0);
   const [busy, setBusy] = useState(false),
@@ -40,7 +42,7 @@ export function LyricsEditor({
   }, [cooldown, retryAt, now]);
   const search = async () => {
     const deadline = Math.max(cooldown, retryAt, lyricsCooldown());
-    if (searching || deadline > Date.now()) {
+    if (!online || searching || deadline > Date.now()) {
       setCooldown(deadline);
       setNow(Date.now());
       return;
@@ -121,7 +123,13 @@ export function LyricsEditor({
           <div className="editor-lookup-actions">
             <button
               className="tonal-button"
-              disabled={busy || searching || !canLookup(track) || Math.max(cooldown, retryAt) > now}
+              disabled={
+                !online ||
+                busy ||
+                searching ||
+                !canLookup(track) ||
+                Math.max(cooldown, retryAt) > now
+              }
               onClick={() => void search()}
             >
               <Search size={18} />

@@ -1,0 +1,191 @@
+/** Temporary signaling only. No library entries or audio pass through this service. */
+interface Storage {
+  get<T>(key: string): Promise<T | undefined>;
+  put<T>(key: string, value: T): Promise<void>;
+  deleteAll(): Promise<void>;
+  setAlarm(time: number): Promise<void>;
+}
+interface State {
+  storage: Storage;
+  blockConcurrencyWhile<T>(callback: () => Promise<T>): Promise<T>;
+}
+interface Stub {
+  fetch(request: Request): Promise<Response>;
+}
+export interface Namespace {
+  idFromName(name: string): unknown;
+  get(id: unknown): Stub;
+}
+export interface PairEnvironment {
+  PAIR_ROOMS?: Namespace;
+  PAIR_LIMITS?: Namespace;
+}
+
+const TTL = 120_000;
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+  });
+const randomToken = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+const validToken = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f]{48}$/u.test(x);
+const validCode = (x: unknown): x is string => typeof x === 'string' && /^\d{6}$/u.test(x);
+const validSignal = (x: unknown): x is string =>
+  typeof x === 'string' && x.length <= 24_000 && /^wave1\.[dp]\.[A-Za-z0-9_-]+$/u.test(x);
+type Room = { until: number; host: string; offer: string; guest?: string; answer?: string };
+
+export class PairingRoom {
+  constructor(private state: State) {}
+  async alarm() {
+    await this.state.storage.deleteAll();
+  }
+  fetch(request: Request) {
+    return this.state.blockConcurrencyWhile(async () => {
+      const data = (await request.json()) as Record<string, unknown>;
+      const action = new URL(request.url).pathname;
+      let room = await this.state.storage.get<Room>('room');
+      if (room && room.until <= Date.now()) {
+        await this.state.storage.deleteAll();
+        room = undefined;
+      }
+      if (action === '/create') {
+        if (room) return json({ error: 'occupied' }, 409);
+        if (!validSignal(data.offer) || !validToken(data.host))
+          return json({ error: 'invalid' }, 400);
+        room = { until: Date.now() + TTL, host: data.host, offer: data.offer };
+        await this.state.storage.put('room', room);
+        await this.state.storage.setAlarm(room.until);
+        return json({ ok: true });
+      }
+      if (!room) return json({ error: 'expired' }, 404);
+      if (action === '/join') {
+        if (room.guest) return json({ error: 'used' }, 409);
+        room.guest = randomToken();
+        await this.state.storage.put('room', room);
+        return json({ offer: room.offer, guest: room.guest });
+      }
+      if (action === '/answer') {
+        if (
+          !validToken(data.guest) ||
+          data.guest !== room.guest ||
+          !validSignal(data.answer) ||
+          room.answer
+        )
+          return json({ error: 'invalid' }, 403);
+        room.answer = data.answer;
+        await this.state.storage.put('room', room);
+        return json({ ok: true });
+      }
+      if (action === '/poll') {
+        if (!validToken(data.host) || data.host !== room.host)
+          return json({ error: 'invalid' }, 403);
+        if (!room.answer) return json({ waiting: true });
+        const answer = room.answer;
+        await this.state.storage.deleteAll();
+        return json({ answer });
+      }
+      if (action === '/cancel') {
+        if (!validToken(data.host) || data.host !== room.host)
+          return json({ error: 'invalid' }, 403);
+        await this.state.storage.deleteAll();
+        return json({ ok: true });
+      }
+      return json({ error: 'invalid' }, 404);
+    });
+  }
+}
+
+export class PairingRateLimit {
+  constructor(private state: State) {}
+  async alarm() {
+    await this.state.storage.deleteAll();
+  }
+  fetch(request: Request) {
+    const limit = new URL(request.url).pathname === '/lookup' ? 20 : 200;
+    return this.state.blockConcurrencyWhile(async () => {
+      const now = Date.now();
+      let entry = await this.state.storage.get<{ until: number; count: number }>('rate');
+      if (!entry || entry.until <= now) entry = { until: now + 60_000, count: 0 };
+      entry.count++;
+      await this.state.storage.put('rate', entry);
+      await this.state.storage.setAlarm(entry.until);
+      return json({ allowed: entry.count <= limit });
+    });
+  }
+}
+
+export async function handlePairing(request: Request, env: PairEnvironment): Promise<Response> {
+  const rooms = env.PAIR_ROOMS,
+    limits = env.PAIR_LIMITS;
+  if (!rooms || !limits) return json({ error: 'unavailable' }, 503);
+  if (request.method !== 'POST') return json({ error: 'method' }, 405);
+  const origin = request.headers.get('origin');
+  if (origin && origin !== new URL(request.url).origin) return json({ error: 'origin' }, 403);
+  if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json'))
+    return json({ error: 'type' }, 415);
+  if (Number(request.headers.get('content-length') || 0) > 30_000)
+    return json({ error: 'large' }, 413);
+  let data: Record<string, unknown>;
+  try {
+    const reader = request.body?.getReader();
+    if (!reader) return json({ error: 'invalid' }, 400);
+    const decoder = new TextDecoder();
+    let body = '',
+      length = 0;
+    try {
+      while (true) {
+        const part = await reader.read();
+        if (part.done) break;
+        length += part.value.byteLength;
+        if (length > 30_000) return json({ error: 'large' }, 413);
+        body += decoder.decode(part.value, { stream: true });
+      }
+      body += decoder.decode();
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+    data = JSON.parse(body);
+    if (!data || typeof data !== 'object' || Array.isArray(data))
+      return json({ error: 'invalid' }, 400);
+  } catch {
+    return json({ error: 'invalid' }, 400);
+  }
+  const action = new URL(request.url).pathname.split('/').pop();
+  if (!['create', 'join', 'answer', 'poll', 'cancel'].includes(action ?? ''))
+    return json({ error: 'invalid' }, 404);
+  const address = request.headers.get('cf-connecting-ip') || 'local';
+  const group = action === 'create' || action === 'join' ? 'lookup' : 'exchange';
+  const limiter = limits.get(limits.idFromName(`${group}:${address}`));
+  const result = await limiter.fetch(new Request(`https://internal/${group}`));
+  if (!((await result.json()) as { allowed: boolean }).allowed) return json({ error: 'rate' }, 429);
+  if (action === 'create') {
+    if (!validSignal(data.offer)) return json({ error: 'invalid' }, 400);
+    const host = randomToken();
+    // Rejection sampling avoids bias while picking one of a million codes.
+    for (let attempt = 0; attempt < 8; attempt++) {
+      let value: number;
+      do {
+        value = crypto.getRandomValues(new Uint32Array(1))[0];
+      } while (value >= 4_294_000_000);
+      const code = String(value % 1_000_000).padStart(6, '0');
+      const response = await rooms.get(rooms.idFromName(code)).fetch(
+        new Request('https://internal/create', {
+          method: 'POST',
+          body: JSON.stringify({ host, offer: data.offer }),
+        }),
+      );
+      if (response.ok) return json({ code, host });
+      if (response.status !== 409) return json({ error: 'unavailable' }, 503);
+    }
+    return json({ error: 'unavailable' }, 503);
+  }
+  if (!validCode(data.code)) return json({ error: 'invalid' }, 400);
+  return rooms
+    .get(rooms.idFromName(data.code))
+    .fetch(
+      new Request(`https://internal/${action}`, { method: 'POST', body: JSON.stringify(data) }),
+    );
+}

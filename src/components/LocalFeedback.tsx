@@ -40,7 +40,7 @@ function write(value: RecordState): boolean {
   }
 }
 
-export function LocalFeedback() {
+export function LocalFeedback({ onDisabled }: { onDisabled?: () => void } = {}) {
   const t = useT();
   const animation = useWaveMotion();
   const [thanks, setThanks] = useState(false);
@@ -101,6 +101,7 @@ export function LocalFeedback() {
     record.disabled = true;
     write(record);
     setFeature(null);
+    onDisabled?.();
   };
   const card = (
     <motion.aside
