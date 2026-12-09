@@ -267,3 +267,16 @@ body {
 .guide-skip:focus {
   transform: translateY(0);
 }
+
+.docs-return-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.privacy-nav {
+  flex-wrap: wrap;
+}
+.wordmark {
+  text-decoration: none;
+}

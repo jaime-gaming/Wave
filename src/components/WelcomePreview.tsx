@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState } from 'react';
-import { Captions, Check, Heart, Music2, PlayPauseGlyph, SlidersHorizontal } from './Glyphs';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Check, Heart, Music2, PlayPauseGlyph, SlidersHorizontal } from './Glyphs';
 import { useT } from '../i18n';
 import { useWaveMotion } from '../ui/motion';
 import { Artwork } from './Artwork';
@@ -16,7 +16,7 @@ export function WelcomePreview({
   volumeFix,
   mixEnabled = false,
   automaticLyrics,
-  wordSources,
+  detailsEnabled,
   tracks = [],
   expanded = false,
 }: {
@@ -27,7 +27,7 @@ export function WelcomePreview({
   volumeFix: boolean;
   mixEnabled?: boolean;
   automaticLyrics: boolean;
-  wordSources: boolean;
+  detailsEnabled: boolean;
   tracks?: Track[];
   expanded?: boolean;
 }) {
@@ -113,20 +113,25 @@ export function WelcomePreview({
           )}
           {view === 'appearance' && (
             <>
-              <p>{t('Make it yours')}</p>
-              <strong>{t('Appearance')}</strong>
-              <div className="welcome-theme-samples">
-                <span />
-                <span />
-                <span />
-              </div>
-              <div className="welcome-preview-meta">
-                <span>{t('Theme')}</span>
-                <b>{themeName}</b>
-              </div>
-              <div className="welcome-preview-row">
-                <span>{t('Larger text')}</span>
-                <i className={largeText ? 'is-on' : ''} />
+              <p>
+                {name.trim()
+                  ? t('Your music, {name}', { name: name.trim() })
+                  : t('Your music, your space.')}
+              </p>
+              <strong>{t('Made for you')}</strong>
+              <div className="welcome-preview-tiles welcome-preview-library">
+                {tiles.map((track, index) => (
+                  <div className="welcome-preview-album" key={track?.id ?? index}>
+                    {track ? (
+                      <Artwork track={track} />
+                    ) : (
+                      <i
+                        className={`welcome-sleeve welcome-sleeve--${['one', 'two', 'three'][index]}`}
+                      />
+                    )}
+                    <span>{track?.title ?? t('Example')}</span>
+                  </div>
+                ))}
               </div>
             </>
           )}
@@ -158,29 +163,6 @@ export function WelcomePreview({
               </div>
             </>
           )}
-          {view === 'lyrics' && (
-            <>
-              <p>
-                <Captions size={16} /> {t('Lyrics')}
-              </p>
-              <strong>{t('Follow every word')}</strong>
-              <div
-                className={`welcome-preview-lyrics${automaticLyrics ? ' is-on' : ''}${wordSources ? ' is-expanded' : ''}`}
-              >
-                <span />
-                <span />
-                <span />
-              </div>
-              <div className="welcome-preview-row">
-                <span>{t('Find lyrics automatically')}</span>
-                <i className={automaticLyrics ? 'is-on' : ''} />
-              </div>
-              <div className="welcome-preview-row">
-                <span>{t('Try more lyrics sources')}</span>
-                <i className={wordSources ? 'is-on' : ''} />
-              </div>
-            </>
-          )}
           {view === 'review' && (
             <>
               <p>{t('Your choices')}</p>
@@ -202,18 +184,66 @@ export function WelcomePreview({
       </AnimatePresence>
       <motion.div
         layout={animation.enabled}
-        transition={{ duration: animation.enabled ? 0.48 : 0 }}
-        className={`welcome-preview-player${expanded ? ' is-expanded' : ''}`}
+        transition={animation.cinematic}
+        className={`welcome-preview-player${view === 'lyrics' ? ' welcome-demo-player' : expanded ? ' is-expanded' : ''}`}
+        aria-label={view === 'lyrics' ? t('Example player') : undefined}
       >
+        {view === 'lyrics' && <p className="welcome-demo-example">{t('Example')}</p>}
         <motion.span layout={animation.enabled} className="welcome-preview-cover">
-          {featured[0] ? <Artwork track={featured[0]} /> : <Music2 size={20} />}
+          {view !== 'lyrics' && featured[0] ? (
+            <Artwork track={featured[0]} />
+          ) : (
+            <Music2 size={view === 'lyrics' ? 35 : 20} />
+          )}
         </motion.span>
-        <span className="welcome-preview-track">
-          <b>{featured[0]?.title ?? t('Your music')}</b>
-          <small>{featured[0]?.artist ?? t('Wave')}</small>
-        </span>
-        <Heart size={18} />
-        <PlayPauseGlyph playing={false} size={19} />
+        <motion.span
+          layout={animation.enabled}
+          className="welcome-preview-track welcome-demo-title"
+        >
+          {view === 'lyrics' ? (
+            <strong
+              className="welcome-demo-rebuild"
+              key={String(detailsEnabled)}
+              aria-label={t(detailsEnabled ? 'Your music' : 'Unknown title')}
+            >
+              {Array.from(t(detailsEnabled ? 'Your music' : 'Unknown title')).map(
+                (letter, index) => (
+                  <span
+                    aria-hidden="true"
+                    style={{ '--letter-index': index } as CSSProperties}
+                    key={index}
+                  >
+                    {letter === ' ' ? '\u00a0' : letter}
+                  </span>
+                ),
+              )}
+            </strong>
+          ) : (
+            <b>{featured[0]?.title ?? t('Your music')}</b>
+          )}
+          <small>
+            {view === 'lyrics'
+              ? t(detailsEnabled ? 'Wave' : 'Unknown artist')
+              : (featured[0]?.artist ?? t('Wave'))}
+          </small>
+        </motion.span>
+        {view === 'lyrics' && (
+          <div
+            className={`welcome-demo-words${automaticLyrics ? ' is-on' : ''}`}
+            aria-hidden="true"
+          >
+            <span>{t('Your music')}</span>
+            <span>{t('Your moment')}</span>
+            <span>{t('Your Wave')}</span>
+          </div>
+        )}
+        {view === 'lyrics' && (
+          <div className="welcome-demo-progress">
+            <span />
+          </div>
+        )}
+        {view !== 'lyrics' && <Heart size={18} />}
+        <PlayPauseGlyph playing={false} size={view === 'lyrics' ? 25 : 19} />
       </motion.div>
     </div>
   );

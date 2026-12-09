@@ -123,6 +123,8 @@ export async function readTrack(file: File, id: string): Promise<Track> {
         track.title = split.title;
       }
     }
+    const albumArtist = cleanTag(metadata.common.albumartist);
+    if (!missingTag(albumArtist)) track.albumArtist = albumArtist;
     const album = cleanTag(metadata.common.album);
     if (!missingTag(album)) track.album = album;
     track.genres = [...new Set(metadata.common.genre?.map(cleanTag).filter(Boolean) ?? [])].slice(

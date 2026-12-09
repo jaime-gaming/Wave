@@ -180,7 +180,7 @@ export function AddMusicDialog({
   };
 
   const addCandidate = async (candidate: YouTubeCatalogResult) => {
-    if (addLock.current) return;
+    if (!online || addLock.current) return;
     addLock.current = true;
     setAddingId(candidate.videoId);
     setPending(true);
@@ -234,6 +234,7 @@ export function AddMusicDialog({
   };
 
   const submit = async () => {
+    if (!online) return;
     if (!trimmedInput || addLock.current) return;
     if (!looksLikeUrl) {
       // Searching never silently adds the first (possibly wrong) match.
@@ -454,7 +455,12 @@ export function AddMusicDialog({
                   type="button"
                   className="text-button"
                   onClick={() => void submit()}
-                  disabled={!trimmedInput || pending || (!looksLikeUrl && trimmedInput.length < 2)}
+                  disabled={
+                    !online ||
+                    !trimmedInput ||
+                    pending ||
+                    (!looksLikeUrl && trimmedInput.length < 2)
+                  }
                 >
                   {pending
                     ? t('Adding…')
@@ -467,7 +473,7 @@ export function AddMusicDialog({
                         : t('Search')}
                 </button>
               </div>
-              {!looksLikeUrl && (searching || results.length > 0 || searchDone) && (
+              {online && !looksLikeUrl && (searching || results.length > 0 || searchDone) && (
                 <div
                   className="yt-search-results"
                   role="region"
@@ -484,7 +490,7 @@ export function AddMusicDialog({
                           <button
                             type="button"
                             className="yt-search-row"
-                            disabled={pending}
+                            disabled={!online || pending}
                             onClick={() => void addCandidate(item)}
                           >
                             <img

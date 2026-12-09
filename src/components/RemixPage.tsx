@@ -1,7 +1,7 @@
 import { WaveSelect } from './WaveSelect';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { AudioLines, Disc3, Play, Users, Music2, ChevronDown } from './Glyphs';
+import { AudioLines, ListPlus, Play, Users, Music2, ChevronDown } from './Glyphs';
 import { ArtistPortrait } from './Artists';
 import type { ArtistGroup } from '../domain/collections';
 import { ArtistCredits } from './ArtistCredits';
@@ -188,6 +188,7 @@ export function RemixPage({
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [showSongs, setShowSongs] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<number | null>(null);
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -634,6 +635,12 @@ export function RemixPage({
             {hero.length > 0 && (
               <section className="remix-mix" aria-label={t('Your Remix')}>
                 <div className="remix-mix-head">
+                  <div className="remix-playlist-cover" aria-hidden="true">
+                    <Artwork track={hero[0]} />
+                    <span>
+                      <AudioLines size={26} />
+                    </span>
+                  </div>
                   <div>
                     <h3>{t('Your Remix')}</h3>
                     <p>
@@ -674,74 +681,87 @@ export function RemixPage({
                         }
                       }}
                     >
-                      <Disc3 size={18} /> {saving ? t('Saving…') : t('Save as playlist')}
+                      <ListPlus size={18} /> {saving ? t('Saving…') : t('Save as playlist')}
                     </button>
                   </div>
                 </div>
                 {saveError && (
                   <p role="alert">{t('Changes could not be saved. Please try again.')}</p>
                 )}
-                <ol className="remix-list">
-                  {hero.map((track, index) => {
-                    const entry = recap.topTracks.find((item) => item.track.id === track.id);
-                    const current = track.id === currentId;
-                    const offlineTrack = !online && isYouTubeTrack(track);
-                    return (
-                      <motion.li
-                        key={track.id}
-                        className={`${current ? 'current' : ''}${offlineTrack ? ' is-offline-track' : ''}`.trim()}
-                        initial={animation.enabled ? { opacity: 0, x: -8 } : { opacity: 1 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{
-                          ...animation.expressive,
-                          delay: animation.enabled ? 0.03 * index : 0,
-                        }}
-                      >
-                        <span className="remix-rank">{index + 1}</span>
-                        <button
-                          className="remix-cover"
-                          disabled={offlineTrack}
-                          aria-label={
-                            offlineTrack
-                              ? t('{title} requires an internet connection', { title: track.title })
-                              : `Play ${track.title}`
-                          }
-                          onClick={() => {
-                            if (!offlineTrack) onPlay(hero, track.id);
+                <button
+                  type="button"
+                  className="text-button remix-songs-toggle"
+                  aria-expanded={showSongs}
+                  aria-controls="remix-playlist-songs"
+                  onClick={() => setShowSongs(!showSongs)}
+                >
+                  {t(showSongs ? 'Hide songs' : 'View songs')} <ChevronDown size={16} />
+                </button>
+                {showSongs && (
+                  <ol id="remix-playlist-songs" className="remix-list">
+                    {hero.map((track, index) => {
+                      const entry = recap.topTracks.find((item) => item.track.id === track.id);
+                      const current = track.id === currentId;
+                      const offlineTrack = !online && isYouTubeTrack(track);
+                      return (
+                        <motion.li
+                          key={track.id}
+                          className={`${current ? 'current' : ''}${offlineTrack ? ' is-offline-track' : ''}`.trim()}
+                          initial={animation.enabled ? { opacity: 0, x: -8 } : { opacity: 1 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{
+                            ...animation.expressive,
+                            delay: animation.enabled ? 0.03 * index : 0,
                           }}
                         >
-                          <Artwork track={track} />
-                          {current && playing && (
-                            <span className="remix-playing" aria-label={t('Playing')}>
-                              <span />
-                              <span />
-                            </span>
-                          )}
-                        </button>
-                        <div className="remix-name">
+                          <span className="remix-rank">{index + 1}</span>
                           <button
-                            className="remix-title"
+                            className="remix-cover"
                             disabled={offlineTrack}
-                            onClick={() => onPlay(hero, track.id)}
+                            aria-label={
+                              offlineTrack
+                                ? t('{title} requires an internet connection', {
+                                    title: track.title,
+                                  })
+                                : `Play ${track.title}`
+                            }
+                            onClick={() => {
+                              if (!offlineTrack) onPlay(playableHero, track.id);
+                            }}
                           >
-                            <strong>
-                              {track.title}
-                              {offlineTrack && (
-                                <span className="offline-track-pill">{t('Offline')}</span>
-                              )}
-                            </strong>
+                            <Artwork track={track} />
+                            {current && playing && (
+                              <span className="remix-playing" aria-label={t('Playing')}>
+                                <span />
+                                <span />
+                              </span>
+                            )}
                           </button>
-                          <ArtistCredits
-                            artist={track.artist || t('Unknown artist')}
-                            onArtist={onArtist}
-                            className="remix-credits"
-                          />
-                        </div>
-                        {entry && <span className="remix-count">{entry.plays}×</span>}
-                      </motion.li>
-                    );
-                  })}
-                </ol>
+                          <div className="remix-name">
+                            <button
+                              className="remix-title"
+                              disabled={offlineTrack}
+                              onClick={() => onPlay(playableHero, track.id)}
+                            >
+                              <strong>
+                                {track.title}
+                                {offlineTrack && (
+                                  <span className="offline-track-pill">{t('Offline')}</span>
+                                )}
+                              </strong>
+                            </button>
+                            <ArtistCredits
+                              artist={track.artist || t('Unknown artist')}
+                              onArtist={onArtist}
+                              className="remix-credits"
+                            />
+                          </div>
+                          {entry && <span className="remix-count">{entry.plays}×</span>}
+                        </motion.li>
+                      );
+                    })}
+                  </ol>
+                )}
               </section>
             )}
 
@@ -804,6 +824,30 @@ export function RemixPage({
                     {t('Show more weeks')}
                   </button>
                 )}
+              </section>
+            )}
+            {recap.genres.length > 0 && (
+              <section
+                className="remix-genre"
+                aria-label={t(
+                  period === 'week'
+                    ? 'Your weekly music genre'
+                    : period === 'month'
+                      ? 'Your monthly music genre'
+                      : 'Your yearly music genre',
+                )}
+              >
+                <span>
+                  {t(
+                    period === 'week'
+                      ? 'Your weekly music genre'
+                      : period === 'month'
+                        ? 'Your monthly music genre'
+                        : 'Your yearly music genre',
+                  )}
+                </span>
+                <strong>{recap.genres[0].genre}</strong>
+                <small>{t('Based on the genres in your song details')}</small>
               </section>
             )}
           </PeriodStage>

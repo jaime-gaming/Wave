@@ -129,3 +129,15 @@ describe('combining a YouTube row with a local file', () => {
     expect(youtubeMergeTarget(local, [online, { ...online, id: 'yt-2' }])).toBeUndefined();
   });
 });
+
+it('preserves live qualifiers in video titles and does not match a studio file', async () => {
+  const { cleanVideoTitle, localTwin, youtubeTrack } = await import('./youtubeTrack');
+  expect(cleanVideoTitle('Artist - Song [Live at Wembley]')).toContain('[Live at Wembley]');
+  expect(cleanVideoTitle('Artist - Song [Official Video]')).not.toContain('Official Video');
+  const video = youtubeTrack(
+    { videoId: 'abcdefghijk', title: 'Song (Live)', artist: 'Artist' },
+    'v',
+  );
+  const studio = makeTrack({ title: 'Song', artist: 'Artist', blob: new Blob(['audio']) });
+  expect(localTwin(video, [studio])).toBeUndefined();
+});

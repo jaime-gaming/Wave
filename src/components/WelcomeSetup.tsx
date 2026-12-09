@@ -1,8 +1,10 @@
+import { useOnlineFeatures } from '../ui/network';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useI18n } from '../i18n';
 import { useWaveMotion } from '../ui/motion';
 import { ANDROID_APP_URL } from '../ui/androidApp';
+import { IOS_APP_URL } from '../ui/iosApp';
 import { ArrowUpRight, FolderOpen, YouTube } from './Glyphs';
 import { WaveSelect } from './WaveSelect';
 import { WaveWordmark } from './WaveWordmark';
@@ -35,14 +37,16 @@ function WelcomeChoice({
   question,
   value,
   onChange,
+  disabled = false,
 }: {
   question: string;
   value: boolean;
+  disabled?: boolean;
   onChange: (value: boolean) => void;
 }) {
   const { t } = useI18n();
   return (
-    <fieldset className="welcome-question">
+    <fieldset className="welcome-question" disabled={disabled}>
       <legend>{question}</legend>
       <div
         className="welcome-choice-options"
@@ -115,6 +119,7 @@ export function WelcomeSetup({
   onFinish: () => void;
 }) {
   const { t, choice, setChoice } = useI18n();
+  const onlineFeatures = useOnlineFeatures();
   const animation = useWaveMotion();
   const dialog = useRef<HTMLDialogElement>(null);
   const chapters = useRef<HTMLElement>(null);
@@ -149,9 +154,16 @@ export function WelcomeSetup({
         t('This browser cannot hand over a whole folder. Choose the files inside it.'),
       );
   };
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => {
+    try {
+      const value = Number(localStorage.getItem('wave-welcome-step'));
+      return Number.isInteger(value) && value >= 0 && value < 5 ? value : 0;
+    } catch {
+      return 0;
+    }
+  });
   const [direction, setDirection] = useState(1);
-  const [furthest, setFurthest] = useState(0);
+  const [furthest, setFurthest] = useState(step);
   const focusHeading = useCallback((node: HTMLHeadingElement | null) => {
     if (node) node.focus({ preventScroll: true });
   }, []);
@@ -178,8 +190,12 @@ export function WelcomeSetup({
       nav.scrollLeft = left + current.offsetWidth - nav.clientWidth;
   }, [step]);
   const go = (next: number) => {
+    if (dialog.current) dialog.current.scrollTop = 0;
     setDirection(next > step ? 1 : -1);
     setStep(next);
+    try {
+      localStorage.setItem('wave-welcome-step', String(next));
+    } catch {}
     setFurthest((current) => Math.max(current, next));
   };
   const titles = [
@@ -407,6 +423,7 @@ export function WelcomeSetup({
                       )}
                       <button
                         type="button"
+                        disabled={!onlineFeatures}
                         onClick={onYouTube ?? onAdd}
                         className="welcome-library-choice"
                         aria-label="YouTube"
@@ -425,7 +442,11 @@ export function WelcomeSetup({
                       </button>
                     </div>
                     {folderError && <p role="alert">{folderError}</p>}
-                    {message && <p role="status">{t(message)}</p>}
+                    {message && (
+                      <p className="welcome-import-status" role="status">
+                        {t(message)}
+                      </p>
+                    )}
                     {error && <p role="alert">{t(error)}</p>}
                   </>
                 )}
@@ -477,6 +498,7 @@ export function WelcomeSetup({
                   <>
                     <p>{t('Would you like a little help finding song details and lyrics?')}</p>
                     <div className="welcome-online">
+                      {!onlineFeatures && <p>{t('Online features are off in Privacy.')}</p>}
                       <p>
                         {t(
                           'Song and artist names are shared to find details and lyrics. Your audio stays here.',
@@ -485,14 +507,16 @@ export function WelcomeSetup({
                       {onDetailsEnabled && (
                         <WelcomeChoice
                           question={t('Would you like Wave to find missing song details?')}
-                          value={detailsEnabled}
+                          value={onlineFeatures && detailsEnabled}
+                          disabled={!onlineFeatures}
                           onChange={onDetailsEnabled}
                         />
                       )}
                       {onAutomaticLyrics && (
                         <WelcomeChoice
                           question={t('Find lyrics automatically?')}
-                          value={automaticLyrics}
+                          value={onlineFeatures && automaticLyrics}
+                          disabled={!onlineFeatures}
                           onChange={onAutomaticLyrics}
                         />
                       )}
@@ -505,6 +529,13 @@ export function WelcomeSetup({
                 {step === 4 && (
                   <>
                     <p>{t('Where would you like to listen?')}</p>
+                    <p className="welcome-ready-note">
+                      {t(
+                        hasMusic
+                          ? 'Your music is ready. Explore your library, make a playlist, or find a Daily mix when enough music is available.'
+                          : 'You can add music whenever you are ready, then explore your library and make playlists.',
+                      )}
+                    </p>
                     <p className="welcome-later">
                       {t('Keep listening in your browser, or download an available app.')}
                     </p>
@@ -516,6 +547,14 @@ export function WelcomeSetup({
                         </span>
                         <ArrowUpRight size={19} />
                       </a>
+                      {IOS_APP_URL && (
+                        <a href={IOS_APP_URL} target="_blank" rel="noopener noreferrer">
+                          <span>
+                            <strong>{t('Wave for iPhone and iPad')}</strong>
+                          </span>
+                          <ArrowUpRight size={19} />
+                        </a>
+                      )}
                       <a href="/api/download/windows" target="_blank" rel="noopener noreferrer">
                         <span>
                           <strong>{t('Wave for Windows')}</strong>
@@ -534,11 +573,13 @@ export function WelcomeSetup({
                         'Each app keeps its own library. Device linking currently uses the web player.',
                       )}
                     </p>
-                    <p className="welcome-app-note">
-                      {t(
-                        'The iPhone and iPad app is not ready to download yet. In Safari, you can add the web player to your Home Screen.',
-                      )}
-                    </p>
+                    {!IOS_APP_URL && (
+                      <p className="welcome-app-note">
+                        {t(
+                          'The iPhone and iPad app is not ready to download yet. In Safari, you can add the web player to your Home Screen.',
+                        )}
+                      </p>
+                    )}
                   </>
                 )}
               </motion.div>
@@ -596,13 +637,13 @@ export function WelcomeSetup({
               <path d="M0 90 C65 90 65 30 130 30 S195 150 260 150 S325 45 390 45 S465 130 530 95 S580 65 600 65" />
             </svg>
             <WelcomePreview
-              step={[0, 4, 1, 2, 6][step]}
+              step={[0, 4, 1, 3, 6][step]}
               name={name}
               theme={theme}
               largeText={largeText}
               volumeFix={false}
-              automaticLyrics={automaticLyrics}
-              wordSources={false}
+              automaticLyrics={onlineFeatures && automaticLyrics}
+              detailsEnabled={onlineFeatures && detailsEnabled}
               tracks={tracks}
             />
           </div>

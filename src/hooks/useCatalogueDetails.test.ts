@@ -467,3 +467,30 @@ it('takes a break instead of marking unavailable sources as checked', async () =
     vi.mocked(searchCatalogue).mockReset().mockResolvedValue([]);
   }
 });
+
+it('pauses automatic catalogue searches but still allows a manual lookup', async () => {
+  vi.useFakeTimers();
+  try {
+    const { result } = renderHook(() =>
+      useCatalogueDetails({
+        tracks: [bare('manual')],
+        onUpdate: vi.fn(async () => null),
+        enabled: true,
+        automaticEnabled: false,
+      }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(searchCatalogue).not.toHaveBeenCalled();
+    act(() => {
+      void result.current.lookUp();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(searchCatalogue).toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});

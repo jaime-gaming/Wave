@@ -1,3 +1,4 @@
+import { albumDisplay } from '../domain/albumNames';
 import { ArtistCredits } from './ArtistCredits';
 import { motion } from 'motion/react';
 import { Artwork } from './Artwork';
@@ -14,6 +15,7 @@ export function AlbumCard({
   onArtist?: (name: string) => void;
 }) {
   const animation = useWaveMotion();
+  const name = albumDisplay(album.name).name;
   return (
     <motion.div
       className="group-card album-card"
@@ -25,11 +27,11 @@ export function AlbumCard({
     >
       <button
         className="album-card-open"
-        aria-label={`${album.name} ${album.artist}`}
+        aria-label={`${name} ${album.artist}`}
         onClick={() => onOpen(album.id)}
       >
         <Artwork track={album.cover} />
-        <strong>{album.name}</strong>
+        <strong>{name}</strong>
       </button>
       <ArtistCredits artist={album.artist} onArtist={onArtist} />
     </motion.div>

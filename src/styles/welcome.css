@@ -636,3 +636,199 @@
     font-size: clamp(24px, 5vh, 36px);
   }
 }
+
+/* Each column can reach its own content without trapping the setup at short heights. */
+.welcome-visual {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.welcome-content > .welcome-step {
+  -webkit-overflow-scrolling: touch;
+  overflow-x: hidden;
+}
+.welcome-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .welcome-visual {
+    flex: 0 1 auto;
+    max-height: min(25dvh, 220px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .welcome-content {
+    flex: 1 1 0;
+  }
+}
+@media (max-height: 700px) and (max-width: 760px) {
+  .welcome-visual {
+    display: none !important;
+  }
+}
+.welcome-visual {
+  width: auto;
+  aspect-ratio: auto;
+  pointer-events: auto;
+}
+
+/* At extreme zoom or very short landscape heights, scrolling the entire
+   dialog keeps both questions and navigation reachable without clipping. */
+@media (max-height: 360px) {
+  .welcome-screen {
+    overflow: auto;
+    padding: 0;
+  }
+  .welcome-screen .welcome-setup {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+  .welcome-content {
+    display: block;
+    flex: none;
+    overflow: visible;
+    padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .welcome-content > .welcome-step {
+    overflow: visible;
+  }
+  .welcome-visual {
+    display: none !important;
+  }
+}
+@media (max-width: 300px) {
+  .welcome-masthead,
+  .welcome-chapters,
+  .welcome-content {
+    padding-inline: 12px;
+  }
+  .welcome-row {
+    flex-wrap: wrap;
+  }
+  .welcome-actions button {
+    max-width: 100%;
+  }
+}
+
+/* One scroll surface for the whole setup: questions and buttons must never be
+   trapped inside a clipped flex child, even with large text or a keyboard open. */
+.welcome-screen {
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.welcome-screen .welcome-setup {
+  height: auto;
+  min-height: min(700px, calc(100dvh - 24px));
+  grid-template-rows: auto auto auto;
+  overflow: visible;
+  margin: 0 auto;
+}
+.welcome-content {
+  display: block;
+  min-height: 0;
+  overflow: visible;
+  padding-bottom: 24px;
+}
+.welcome-content > .welcome-step {
+  min-height: 0;
+  overflow: visible;
+  padding-right: 0;
+}
+.welcome-visual {
+  max-height: none;
+  height: auto;
+  overflow: visible;
+}
+@media (max-width: 760px) {
+  .welcome-screen {
+    padding: 0;
+  }
+  .welcome-screen .welcome-setup {
+    min-height: 100dvh;
+  }
+  .welcome-content {
+    flex: none;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .welcome-visual {
+    flex: none;
+    max-height: none;
+    height: auto;
+    overflow: visible;
+  }
+}
+.welcome-screen {
+  overflow-x: hidden;
+}
+.welcome-visual {
+  overflow: hidden;
+}
+/* Stretch to the actual viewport, including browser or page zoom. */
+.welcome-screen {
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+/* The illustration is part of every step, including short and narrow screens.
+   On small layouts it follows the questions in the dialog's single scroll area. */
+.welcome-screen .welcome-visual {
+  display: flex !important;
+}
+@media (max-width: 760px) {
+  .welcome-screen .welcome-visual {
+    order: 2;
+    flex: none;
+    width: auto;
+    height: auto;
+    max-height: none;
+    margin: 0 22px max(24px, env(safe-area-inset-bottom));
+    padding: 18px;
+    overflow: hidden;
+  }
+  .welcome-screen .welcome-stage-art {
+    min-height: 270px;
+    height: auto;
+    padding: 18px 0;
+  }
+}
+@media (max-width: 300px) {
+  .welcome-screen .welcome-visual {
+    margin-inline: 12px;
+    padding: 12px;
+  }
+}
+
+.welcome-ready-note {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--container);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.welcome-import-status {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--container);
+  color: var(--text);
+  line-height: 1.5;
+}
+.welcome-step .welcome-later {
+  margin: 14px 0;
+  line-height: 1.55;
+}

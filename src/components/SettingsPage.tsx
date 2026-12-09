@@ -9,6 +9,7 @@ import {
   HardDrive,
   Info,
   Smartphone,
+  ShieldCheck,
 } from './Glyphs';
 import { motion } from 'motion/react';
 import { useWaveMotion } from '../ui/motion';
@@ -24,6 +25,7 @@ const sections = [
   { id: 'lyrics', title: 'Lyrics', note: 'Optional automatic lyric search', icon: Captions },
   { id: 'library', title: 'Library', note: 'Song information and cover editing', icon: Library },
   { id: 'devices', title: 'Devices', note: 'Link a phone, a desktop or a tab', icon: Smartphone },
+  { id: 'privacy', title: 'Privacy', note: 'Mood and feedback choices', icon: ShieldCheck },
   { id: 'storage', title: 'Storage', note: 'Your original local files', icon: HardDrive },
   { id: 'about', title: 'About', note: 'Version, source and privacy', icon: Info },
 ] as const;

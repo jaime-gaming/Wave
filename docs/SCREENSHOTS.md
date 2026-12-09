@@ -76,7 +76,7 @@ well as the smoke result; a rendered window is not an audio-quality test.
 ## iOS and iPadOS
 
 The [iOS capture job](../.github/workflows/native.yml) builds the unsigned SwiftUI app, installs it
-on an iPhone simulator, and uses a simulator-only in-memory fixture for each page. `simctl` captures
+on an iPhone simulator in dark mode, and uses a simulator-only in-memory fixture for each page. `simctl` captures
 are checked for blank launches and published as `docs/media/ios-*.png` on successful branch pushes.
 See the [iOS guide](../platforms/ios/README.md) for Xcode requirements and build/test commands.
 These iPhone screenshots do not establish how the app behaves on an iPad or a physical device.

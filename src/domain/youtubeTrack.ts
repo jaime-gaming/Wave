@@ -3,7 +3,13 @@ import type { Track } from './types';
 
 export const YOUTUBE_ALBUM = 'YouTube';
 const NOISE =
-  /\((?:official|lyrics?|audio|video|visuali[sz]er|hd|hq|4k|mv|explicit|remaster(?:ed)?|colou?r coded)[^)]*\)|\[[^\]]*\]/giu;
+  /[([](?:official|lyrics?|audio|video|visuali[sz]er|hd|hq|4k|mv|explicit|remaster(?:ed)?|colou?r coded)[^)]*[)\]]/giu;
+
+export function isLiveRecording(value: string): boolean {
+  return /(?:[([][^)\]]*\b(?:live|en vivo|en directo|unplugged)\b[^)\]]*[)\]]|\s[-–—]\s*(?:live|en vivo|en directo|unplugged)\b|\b(?:live at|live from|performed live|en vivo|en directo)\b)/iu.test(
+    value,
+  );
+}
 
 export function cleanYouTubeAuthor(author: string | undefined): string {
   if (!author) return '';
@@ -15,7 +21,7 @@ export function cleanYouTubeAuthor(author: string | undefined): string {
 
 export function cleanVideoTitle(value: string): string {
   return value
-    .replace(NOISE, ' ')
+    .replace(NOISE, (tag) => (isLiveRecording(tag) ? tag : ' '))
     .replace(/\s*[-–—]\s*(?:official\s+)?(?:music\s+)?video\s*$/iu, '')
     .replace(/\s+/gu, ' ')
     .trim();
@@ -72,6 +78,8 @@ export function localTwin(track: Track, tracks: Track[]): Track | undefined {
   return tracks.find(
     (candidate) =>
       candidate.blob &&
+      isLiveRecording(`${candidate.title} ${candidate.album}`) ===
+        isLiveRecording(`${track.title} ${track.album}`) &&
       canonicalTitle(candidate.title) === title &&
       (!artist || canonicalTitle(candidate.artist) === artist),
   );
@@ -94,6 +102,8 @@ export function youtubeMergeTarget(local: Track, tracks: Track[]): Track | undef
   const matches = tracks.filter(
     (track) =>
       track.source === 'youtube' &&
+      isLiveRecording(`${track.title} ${track.album}`) ===
+        isLiveRecording(`${local.title} ${local.album}`) &&
       canonicalTitle(track.title) === title &&
       canonicalTitle(track.artist) === artist &&
       (!track.duration || !local.duration || Math.abs(track.duration - local.duration) <= 5),

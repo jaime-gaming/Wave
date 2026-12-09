@@ -1,4 +1,6 @@
 import { artistCredits } from './collections';
+import { canonical } from './lyricsMatch';
+import { missingTag } from './metadata';
 import type { Track } from './types';
 
 export interface PlayEvent {
@@ -124,6 +126,25 @@ export interface ListeningSummary {
   recentTracks: Track[];
   uniqueTracks: number;
   uniqueArtists: number;
+}
+
+function addGenrePlay(
+  totals: Map<string, { genre: string; seconds: number; plays: number }>,
+  track: Track,
+  play: PlayEvent,
+) {
+  const seen = new Set<string>();
+  for (const raw of track.genres ?? []) {
+    const genre = raw?.trim();
+    if (!genre || missingTag(genre) || /^(daily\s*mix|other|genre)$/i.test(genre)) continue;
+    const key = canonical(genre);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const entry = totals.get(key) ?? { genre, seconds: 0, plays: 0 };
+    entry.seconds += play.seconds;
+    entry.plays++;
+    totals.set(key, entry);
+  }
 }
 
 function addArtistPlay(totals: Map<string, ArtistTotal>, track: Track, play: PlayEvent) {
@@ -370,27 +391,10 @@ export function weeklyRecap(
     const track = byId.get(play.trackId);
     if (!track) continue;
 
-    for (const raw of track.genres ?? []) {
-      const genre = raw?.trim();
-      if (!genre) continue;
-      const entry = genres.get(genre) ?? { genre, seconds: 0, plays: 0 };
-      entry.seconds += play.seconds;
-      entry.plays++;
-      genres.set(genre, entry);
-    }
+    addGenrePlay(genres, track, play);
   }
 
   const mix: Track[] = ranked.map((entry) => entry.track);
-  if (mix.length < REMIX_LENGTH && weeksAgo === 0) {
-    const seen = new Set(mix.map((track) => track.id));
-    const allTime = listeningSummary(plays, tracks, now, 0, REMIX_LENGTH).topTracks;
-    for (const entry of allTime) {
-      if (mix.length >= REMIX_LENGTH) break;
-      if (seen.has(entry.track.id)) continue;
-      seen.add(entry.track.id);
-      mix.push(entry.track);
-    }
-  }
 
   return {
     start,
@@ -494,14 +498,7 @@ function summarizeRange(
       });
     }
     addArtistPlay(artistTotals, track, play);
-    for (const raw of track.genres ?? []) {
-      const genre = raw?.trim();
-      if (!genre) continue;
-      const entry = genres.get(genre) ?? { genre, seconds: 0, plays: 0 };
-      entry.seconds += play.seconds;
-      entry.plays++;
-      genres.set(genre, entry);
-    }
+    addGenrePlay(genres, track, play);
   }
 
   const ranked = [...trackTotals.values()].sort(

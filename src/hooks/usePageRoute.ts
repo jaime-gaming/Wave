@@ -11,6 +11,7 @@ const settingsSections: SettingsSection[] = [
   'lyrics',
   'library',
   'devices',
+  'privacy',
   'storage',
   'about',
 ];

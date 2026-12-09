@@ -242,3 +242,10 @@ it('finds a meaningful phrase in saved lyrics after metadata matches, without se
     ),
   ).toBeNull();
 });
+
+it('finds a single typo in a five-letter word without losing exact matches', () => {
+  const track = makeTrack({ title: 'Ocean Light', artist: 'Example' });
+  expect(rankMatch(track, 'ocena')).toBe('near');
+  expect(rankMatch(track, 'ocean')).toBe('prefix');
+  expect(rankMatch(makeTrack({ title: 'First Light' }), 'night')).toBeNull();
+});

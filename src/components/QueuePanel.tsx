@@ -1,7 +1,8 @@
+import { formatQueueDuration } from '../domain/queueDuration';
 import { ArtistCredits } from './ArtistCredits';
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Reorder, useDragControls } from 'motion/react';
-import { ListMusic, Plus, AudioLines, Pause, GripVertical } from './Glyphs';
+import { ListMusic, Plus, AudioLines, Pause } from './Glyphs';
 import { Artwork } from './Artwork';
 import { EmptyState } from './EmptyState';
 import { formatTime, type Track } from '../domain/types';
@@ -34,6 +35,7 @@ function QueueRow({
     online = useOnline(),
     offlineTrack = !online && isYouTubeTrack(track),
     current = track.id === player.current?.id;
+  const dragging = useRef(false);
   return (
     <Reorder.Item
       value={track.id}
@@ -42,7 +44,16 @@ function QueueRow({
       onDrag={(event) => {
         if ('clientY' in event) onDragPosition(event.clientY);
       }}
-      onDragEnd={onDragEnd}
+      onDragStart={() => {
+        dragging.current = true;
+      }}
+      onDragEnd={() => {
+        onDragEnd();
+        // A pointerup click belongs to the drag, not to playback.
+        window.setTimeout(() => {
+          dragging.current = false;
+        }, 0);
+      }}
       layout={animation.enabled ? 'position' : undefined}
       transition={animation.fast}
       className={`queue-entry ${current ? 'current' : ''}${offlineTrack ? ' is-offline-track' : ''}`}
@@ -55,14 +66,18 @@ function QueueRow({
         className="queue-entry__play"
         aria-disabled={offlineTrack || undefined}
         aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-        aria-description={t('Use Alt and the arrow keys to change the order.')}
+        aria-description={t('Drag to move, or use Alt and the arrow keys.')}
         onKeyDown={(event) => {
           if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
             event.preventDefault();
             onMove(event.key === 'ArrowUp' ? -1 : 1);
           }
         }}
+        onPointerDown={(event) => {
+          if (event.button === 0) controls.start(event);
+        }}
         onClick={() => {
+          if (dragging.current) return;
           if (!offlineTrack) player.dispatch({ type: 'jump', id: track.id });
         }}
         aria-label={
@@ -93,23 +108,6 @@ function QueueRow({
         <span className="queue-entry__time">{formatTime(track.duration)}</span>
       </button>
       <ArtistCredits artist={track.artist} onArtist={onArtist} className="queue-entry__artists" />
-      <button
-        type="button"
-        className="icon-button queue-entry__drag"
-        aria-label={t('Move {title} in queue', { title: track.title })}
-        aria-description={t('Drag to move, or use Alt and the arrow keys.')}
-        onPointerDown={(event) => {
-          controls.start(event);
-        }}
-        onKeyDown={(event) => {
-          if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-            event.preventDefault();
-            onMove(event.key === 'ArrowUp' ? -1 : 1);
-          }
-        }}
-      >
-        <GripVertical size={19} aria-hidden="true" />
-      </button>
       <button
         className="icon-button queue-entry__remove"
         onClick={() => player.dispatch({ type: 'remove', id: track.id })}
@@ -169,7 +167,10 @@ export function QueuePanel({
     () => player.state.queue.flatMap((id) => byId.get(id) ?? []),
     [player.state.queue, byId],
   );
-  const total = queue.reduce((sum, t) => sum + (Number.isFinite(t.duration) ? t.duration : 0), 0);
+  const total = queue.reduce(
+    (sum, t) => sum + (Number.isFinite(t.duration) && t.duration > 0 ? t.duration : 0),
+    0,
+  );
   useEffect(() => {
     list.current
       ?.querySelector('[aria-current="true"]')
@@ -180,7 +181,7 @@ export function QueuePanel({
       <div className="listening-queue__summary">
         <span>
           {queue.length} {t(queue.length === 1 ? 'song' : 'songs')}
-          {total > 0 ? ` · ${formatTime(total)}` : ''}
+          {total > 0 ? ` · ${formatQueueDuration(total)}` : ''}
         </span>
         <button className="tonal-button" onClick={onAdd}>
           <Plus size={18} />

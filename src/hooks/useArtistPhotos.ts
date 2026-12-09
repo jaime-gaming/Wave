@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { canonical } from '../domain/lyricsMatch';
-import { downloadCover } from '../services/catalogue';
+import { artistCaseKey, artistCredits } from '../domain/collections';
+import { downloadArtistPhoto } from '../services/artistPhoto';
 import { searchDeezer } from '../services/musicBrainz';
 import { readArtwork } from '../data/artwork';
 import type { ArtistProfile, Track } from '../domain/types';
@@ -15,31 +15,37 @@ export function useArtistPhotos(
   );
   const controller = useRef<AbortController | null>(null);
   const attempted = useRef(new Set<string>());
+  const automatic = useRef(false);
   const [searching, setSearching] = useState(false);
   useEffect(() => () => controller.current?.abort(), []);
   const cancel = useCallback(() => controller.current?.abort(), []);
+  const cancelAutomatic = useCallback(() => {
+    if (automatic.current) controller.current?.abort();
+  }, []);
   const find = useCallback(
     async (onlyNew = false) => {
       if (controller.current) return;
       const known = new Set(
-        profiles.filter((item) => item.artwork).map((item) => canonical(item.name)),
+        profiles.filter((item) => item.artwork).map((item) => artistCaseKey(item.name)),
       );
       const names = new Map<string, string>();
       for (const track of tracks) {
-        const name = track.artist.trim();
-        const key = canonical(name);
-        if (
-          key &&
-          key !== 'unknown artist' &&
-          !known.has(key) &&
-          (!onlyNew || !attempted.current.has(key))
-        )
-          names.set(key, name);
+        for (const name of artistCredits(track.artist)) {
+          const key = artistCaseKey(name);
+          if (
+            key &&
+            key !== 'unknown artist' &&
+            !known.has(key) &&
+            (!onlyNew || !attempted.current.has(key))
+          )
+            names.set(key, name);
+        }
       }
       const all = [...names.values()];
       if (!all.length) return;
       const abort = new AbortController();
       controller.current = abort;
+      automatic.current = onlyNew;
       setSearching(true);
       let done = 0,
         found = 0;
@@ -47,24 +53,36 @@ export function useArtistPhotos(
       try {
         for (const name of all) {
           if (abort.signal.aborted) break;
-          const key = canonical(name);
+          const key = artistCaseKey(name);
           attempted.current.add(key);
-          const results = await searchDeezer(name, abort.signal);
-          if (abort.signal.aborted) {
-            attempted.current.delete(key);
-            break;
-          }
-          const match = results.find(
-            (item) => canonical(item.artist) === canonical(name) && item.artistArtworkUrl,
-          );
-          if (match?.artistArtworkUrl && !abort.signal.aborted) {
-            const image = await downloadCover(match.artistArtworkUrl, abort.signal);
-            if (image && !abort.signal.aborted) {
+          const tried = new Set<string>();
+          let saved = false;
+          for (const artistsOnly of [true, false]) {
+            const results = await searchDeezer(name, abort.signal, undefined, artistsOnly);
+            for (const item of results) {
+              const url = item.artistArtworkUrl;
+              if (
+                abort.signal.aborted ||
+                !url ||
+                tried.has(url) ||
+                artistCaseKey(item.artist) !== key
+              )
+                continue;
+              tried.add(url);
+              const image = await downloadArtistPhoto(url, abort.signal);
+              if (!image || abort.signal.aborted) continue;
               try {
                 const artwork = await readArtwork(image);
-                if (!abort.signal.aborted && (await save(name, artwork))) found++;
-              } catch {}
+                if (!abort.signal.aborted && (await save(name, artwork))) {
+                  found++;
+                  saved = true;
+                  break;
+                }
+              } catch {
+                /* Try another matching photo. */
+              }
             }
+            if (saved || abort.signal.aborted) break;
           }
           if (abort.signal.aborted) {
             attempted.current.delete(key);
@@ -75,11 +93,12 @@ export function useArtistPhotos(
         }
       } finally {
         controller.current = null;
+        automatic.current = false;
         if (abort.signal.aborted) setProgress(null);
         setSearching(false);
       }
     },
     [tracks, profiles, save],
   );
-  return { find, cancel, progress, searching };
+  return { find, cancel, cancelAutomatic, progress, searching };
 }

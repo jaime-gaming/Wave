@@ -54,3 +54,13 @@ it('automatically promotes tracks matching the listener current mood', () => {
   );
   expect(picks[0].id).toBe('chill-pick');
 });
+
+it('does not infer mood when mood choices are disabled', async () => {
+  const mood = await import('./mood');
+  const { vi } = await import('vitest');
+  const infer = vi.spyOn(mood, 'inferListeningMood');
+  const song = makeTrack({ id: 'privacy-home' });
+  homeRecommendations([song], undefined, 'today', song, undefined, undefined, false);
+  expect(infer).not.toHaveBeenCalled();
+  infer.mockRestore();
+});

@@ -69,7 +69,7 @@ export function DailyMixPage({
           <h2 tabIndex={-1} ref={heading}>
             {t('Daily mix {number}', { number })}
           </h2>
-          <p className="daily-mix-label">{mix.label}</p>
+          <p className="daily-mix-label">{t(mix.label)}</p>
           <p className="daily-mix-meta">
             {songs.length} {t(songs.length === 1 ? 'song' : 'songs')} ·{' '}
             {formatTime(songs.reduce((s, t) => s + t.duration, 0))}

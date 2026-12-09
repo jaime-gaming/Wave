@@ -397,3 +397,91 @@ it('reads public Deezer playlist pages using only the canonical API and reports 
     'https://api.deezer.com/playlist/123456/tracks?limit=100&index=100',
   ]);
 });
+
+it('searches the Deezer artist index with an image-host allowlist', async () => {
+  const fetcher = vi.fn().mockResolvedValue(
+    new Response(
+      JSON.stringify({
+        data: [
+          {
+            name: 'Artist',
+            picture_medium: 'https://cdns-images.dzcdn.net/images/artist/photo.jpg',
+          },
+          { name: 'Other', picture_medium: 'https://evil.example/photo.jpg' },
+        ],
+      }),
+    ),
+  );
+  vi.stubGlobal('fetch', fetcher);
+  const req = new Request('https://wave.test/api/deezer-search', {
+    method: 'POST',
+    headers: { origin: 'https://wave.test', 'content-type': 'application/json' },
+    body: JSON.stringify({ query: 'Artist', artistsOnly: true }),
+  });
+  const response = await worker.fetch(req, env);
+  expect(String(fetcher.mock.calls[0][0])).toContain('https://api.deezer.com/search/artist?');
+  expect(await response.json()).toEqual({
+    results: [
+      {
+        title: 'Artist',
+        artist: 'Artist',
+        album: '',
+        artistArtworkUrl: 'https://cdns-images.dzcdn.net/images/artist/photo.jpg',
+        provider: 'Deezer',
+      },
+      { title: 'Artist', artist: 'Other', album: '', provider: 'Deezer' },
+    ],
+  });
+});
+
+it('proxies only bounded Deezer artist images without redirects', async () => {
+  const photoRequest = (url: string, origin = 'https://wave.test') =>
+    new Request('https://wave.test/api/artist-photo', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ url }),
+    });
+  const fetch = vi.fn().mockResolvedValue(
+    new Response(new Uint8Array([0xff, 0xd8, 0xff]), {
+      headers: { 'content-type': 'image/jpeg' },
+    }),
+  );
+  vi.stubGlobal('fetch', fetch);
+  expect((await worker.fetch(photoRequest('https://127.0.0.1/images/artist/a'), env)).status).toBe(
+    400,
+  );
+  expect(
+    (await worker.fetch(photoRequest('https://cdns-images.dzcdn.net/images/cover/a'), env)).status,
+  ).toBe(400);
+  expect(
+    (
+      await worker.fetch(
+        photoRequest('https://cdns-images.dzcdn.net/images/artist/a', 'https://evil.test'),
+        env,
+      )
+    ).status,
+  ).toBe(403);
+  expect(fetch).not.toHaveBeenCalled();
+  const response = await worker.fetch(
+    photoRequest('https://cdns-images.dzcdn.net/images/artist/a'),
+    env,
+  );
+  expect(response.status).toBe(200);
+  expect([...new Uint8Array(await response.arrayBuffer())]).toEqual([0xff, 0xd8, 0xff]);
+  expect(fetch).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({ redirect: 'error' }),
+  );
+  fetch.mockResolvedValueOnce(new Response('bad', { headers: { 'content-type': 'text/html' } }));
+  expect(
+    (await worker.fetch(photoRequest('https://cdns-images.dzcdn.net/images/artist/a'), env)).status,
+  ).toBe(502);
+  fetch.mockResolvedValueOnce(
+    new Response(new Uint8Array(5 * 1024 * 1024 + 1), {
+      headers: { 'content-type': 'image/jpeg' },
+    }),
+  );
+  expect(
+    (await worker.fetch(photoRequest('https://cdns-images.dzcdn.net/images/artist/a'), env)).status,
+  ).toBe(502);
+});

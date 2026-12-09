@@ -1,3 +1,4 @@
+import { useOnline } from '../ui/network';
 import { useEffect, useState } from 'react';
 import { ExternalLink, Film, Link2, Loader2, Trash2 } from './Glyphs';
 import { searchClips, chooseClip } from '../services/clipSearch';
@@ -11,6 +12,7 @@ import { useT } from '../i18n';
 
 export function ClipSection({ track }: { track: Track }) {
   const t = useT();
+  const online = useOnline();
   const [clip, setClip] = useState(() => getClip(track.id, loadClips()));
   const [status, setStatus] = useState<'idle' | 'searching' | 'empty' | 'unavailable'>('idle');
   const [candidates, setCandidates] = useState<ClipCandidate[]>([]);
@@ -29,6 +31,7 @@ export function ClipSection({ track }: { track: Track }) {
   }, [track.id]);
 
   const search = async () => {
+    if (!online) return;
     setStatus('searching');
     setCandidates([]);
     const result = await searchClips({
@@ -72,7 +75,9 @@ export function ClipSection({ track }: { track: Track }) {
       {clip ? (
         <>
           <div className="clip-current">
-            <img src={youtubeThumbnailUrl(clip.videoId)} alt="" width={72} height={40} />
+            {online && (
+              <img src={youtubeThumbnailUrl(clip.videoId)} alt="" width={72} height={40} />
+            )}
             <span>
               <small>{t('Playing behind this song')}</small>
               <a
@@ -127,7 +132,7 @@ export function ClipSection({ track }: { track: Track }) {
         <button
           type="button"
           className="text-button"
-          disabled={status === 'searching'}
+          disabled={!online || status === 'searching'}
           onClick={() => void search()}
         >
           {status === 'searching' ? <Loader2 size={16} className="spin" /> : null}
@@ -160,7 +165,12 @@ export function ClipSection({ track }: { track: Track }) {
             }}
           />
         </label>
-        <button type="button" onClick={applyLink} className="text-button" disabled={!link.trim()}>
+        <button
+          type="button"
+          onClick={applyLink}
+          className="text-button"
+          disabled={!online || !link.trim()}
+        >
           Use this video
         </button>
       </div>
@@ -169,7 +179,7 @@ export function ClipSection({ track }: { track: Track }) {
           That is not a YouTube video link.
         </p>
       )}
-      {!!candidates.length && (
+      {online && !!candidates.length && (
         <ul className="clip-choices">
           {candidates.map((candidate) => (
             <li key={candidate.videoId}>

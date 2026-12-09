@@ -90,6 +90,7 @@ export function useCatalogueDetails({
   onUpdate,
   enabled = detailsEnabled(),
   online = true,
+  automaticEnabled = true,
   verifyRoles = false,
   contrastCatalogues = false,
 }: {
@@ -98,6 +99,7 @@ export function useCatalogueDetails({
   onUpdate: (id: string, patch: Record<string, unknown>, expected: Track) => Promise<Track | null>;
   enabled?: boolean;
   online?: boolean;
+  automaticEnabled?: boolean;
   verifyRoles?: boolean;
   contrastCatalogues?: boolean;
 }) {
@@ -107,19 +109,32 @@ export function useCatalogueDetails({
   const asked = useRef(new Set<string>());
   const running = useRef(false);
   const active = useRef<AbortController | null>(null);
+  const activeAutomatic = useRef(false);
   useEffect(() => {
     if (!enabled || !online) active.current?.abort();
     return () => active.current?.abort();
   }, [enabled, online, contrastCatalogues]);
 
+  useEffect(() => {
+    if (!automaticEnabled && activeAutomatic.current) active.current?.abort();
+  }, [automaticEnabled]);
+
   const run = useCallback(
     async (manual = false) => {
-      if (!enabled || !online || running.current || Date.now() < breakUntil) return;
+      if (
+        !enabled ||
+        !online ||
+        (!manual && !automaticEnabled) ||
+        running.current ||
+        Date.now() < breakUntil
+      )
+        return;
       const queue = detailsQueue(tracks, Date.now(), asked.current, verifyRoles, manual);
       if (!queue.length) return;
       running.current = true;
       const controller = new AbortController();
       active.current = controller;
+      activeAutomatic.current = !manual;
       const signal = controller.signal;
       setFilling(queue.length);
       const country = preferredCountry();
@@ -250,20 +265,32 @@ export function useCatalogueDetails({
         if (!signal.aborted) setBreakUntil(Date.now() + DETAILS_BREAK_MS);
       } finally {
         running.current = false;
-        if (active.current === controller) active.current = null;
+        if (active.current === controller) {
+          active.current = null;
+          activeAutomatic.current = false;
+        }
         if (signal.aborted) asked.current.clear();
         setFilling(0);
       }
     },
-    [enabled, online, onUpdate, tracks, verifyRoles, contrastCatalogues, breakUntil],
+    [
+      enabled,
+      online,
+      automaticEnabled,
+      onUpdate,
+      tracks,
+      verifyRoles,
+      contrastCatalogues,
+      breakUntil,
+    ],
   );
 
   useEffect(() => {
-    if (!enabled || !online || filling || breakUntil > Date.now()) return;
+    if (!enabled || !online || !automaticEnabled || filling || breakUntil > Date.now()) return;
 
     const timer = setTimeout(() => void run(), 1_500);
     return () => clearTimeout(timer);
-  }, [enabled, online, run, filling, breakUntil]);
+  }, [enabled, online, automaticEnabled, run, filling, breakUntil]);
 
   useEffect(() => {
     if (!breakUntil) return;

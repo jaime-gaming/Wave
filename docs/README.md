@@ -27,6 +27,7 @@ Start with the guide that matches your goal. The web documentation hub is built 
 - [Architecture](ARCHITECTURE.md) and [API reference](API_REFERENCE.md) — implementation and contracts.
 - [Backup format](BACKUP_FORMAT.md) — encryption, device fingerprints, limits and restore.
 - [Device pairing](PAIRING.md) — protocol and privacy boundaries.
+- [Android sync work](ANDROID-SYNC-WORK.md) — unfinished work and safeguards, not a shipped feature.
 - [YouTube Mix investigation](YOUTUBE_MIX.md) — current limitation and research before a safe return.
 - [Validation](VALIDATION.md) — dated evidence and limitations.
 

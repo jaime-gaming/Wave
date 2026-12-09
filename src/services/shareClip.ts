@@ -1,8 +1,27 @@
+import { artworkColor } from '../domain/palette';
+import { clipSpectrum, smoothClipLights, outroStrokeProgress } from '../domain/clipLighting';
+import { spectrumBands } from '../domain/musicSpectrum';
 import type { Track } from '../domain/types';
 import { WORD } from '../domain/waveWordmark';
 
-export const SHARE_CLIP_SECONDS = 20;
-export const SHARE_CLIP_MIN_SECONDS = 15;
+export const SHARE_CLIP_SECONDS = 25;
+export const SHARE_CLIP_MIN_SECONDS = 25;
+export const SHARE_CLIP_OUTRO_SECONDS = 5;
+// Keep essential content away from the edges where social apps often place controls.
+export const SHARE_CLIP_SAFE = { left: 112, right: 608, top: 190, bottom: 1060 } as const;
+
+export function clipOutroProgress(elapsed: number, duration: number): number {
+  return Math.max(
+    0,
+    Math.min(1, (elapsed - (duration - SHARE_CLIP_OUTRO_SECONDS)) / SHARE_CLIP_OUTRO_SECONDS),
+  );
+}
+export type ClipLook = 'glow' | 'soft';
+export interface ShareClipOptions {
+  startAt?: number;
+  look?: ClipLook;
+}
+
 const MAX_AUDIO_BYTES = 48 * 1024 * 1024;
 const MAX_AUDIO_SECONDS = 600;
 
@@ -36,6 +55,12 @@ export function energeticStart(buffer: AudioBuffer, lengthSeconds: number): numb
   return Math.max(0, Math.min(bestBin / 4, buffer.duration - lengthSeconds));
 }
 
+/** The chosen moment is bounded by the decoded song, not only its metadata. */
+export function clipStart(buffer: AudioBuffer, duration: number, startAt?: number): number {
+  if (startAt === undefined || !Number.isFinite(startAt)) return energeticStart(buffer, duration);
+  return Math.max(0, Math.min(startAt, buffer.duration - duration));
+}
+
 function text(ctx: CanvasRenderingContext2D, value: string, max: number) {
   if (ctx.measureText(value).width <= max) return value;
   const letters = Array.from(value);
@@ -52,6 +77,29 @@ async function coverImage(artwork?: string): Promise<HTMLImageElement | null> {
     image.onerror = () => resolve(null);
     image.src = artwork;
   });
+}
+
+type ClipPalette = { hue: number; saturation: number };
+const DEFAULT_PALETTE: ClipPalette = { hue: 226, saturation: 24 };
+
+/** Sample the same weighted artwork hue and saturation used by Wave's player. */
+function artworkPalette(image: HTMLImageElement | null): ClipPalette {
+  if (!image) return DEFAULT_PALETTE;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 24;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return DEFAULT_PALETTE;
+    ctx.drawImage(image, 0, 0, 24, 24);
+    return artworkColor(ctx.getImageData(0, 0, 24, 24).data);
+  } catch {
+    return DEFAULT_PALETTE;
+  }
+}
+
+/** The music remains audible through the ending, then fades over its final three seconds. */
+export function clipFadeGain(seconds: number): number {
+  return Math.max(0, Math.min(1, (SHARE_CLIP_SECONDS - seconds) / 3));
 }
 
 export function clipLightLevels(bins: Uint8Array, sampleRate: number): [number, number, number] {
@@ -78,30 +126,56 @@ function paint(
   image: HTMLImageElement | null,
   progress: number,
   levels: readonly number[] = [0.2, 0.2, 0.2],
+  palette: ClipPalette = DEFAULT_PALETTE,
+  elapsed = 1,
+  look: ClipLook = 'glow',
 ) {
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas unavailable');
   const w = canvas.width;
   const h = canvas.height;
-  const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, '#253b62');
-  bg.addColorStop(0.55, '#101722');
-  bg.addColorStop(1, '#121624');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
-  // Broad, soft lights stay behind the artwork and text.
-  const glow = (x: number, y: number, radius: number, color: string, strength: number) => {
+  const background = (color: ClipPalette) => {
+    const bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, `hsl(${color.hue} ${color.saturation}% 27%)`);
+    bg.addColorStop(0.55, `hsl(${color.hue} ${color.saturation}% 10%)`);
+    bg.addColorStop(1, `hsl(${color.hue} ${color.saturation}% 12%)`);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+  };
+  background(DEFAULT_PALETTE);
+  ctx.save();
+  ctx.beginPath();
+  const reveal = Math.max(0, Math.min(1, elapsed));
+  const eased = 1 - (1 - reveal) ** 3;
+  ctx.arc(w / 2, h, Math.hypot(w / 2, h) * eased, 0, Math.PI * 2);
+  ctx.clip();
+  background(palette);
+  ctx.restore();
+  const glow = (x: number, y: number, radius: number, hue: number, strength: number) => {
     const light = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    light.addColorStop(0, `rgba(${color}, ${strength})`);
-    light.addColorStop(1, `rgba(${color}, 0)`);
+    light.addColorStop(0, `hsla(${hue}, 75%, 68%, ${strength})`);
+    light.addColorStop(1, `hsla(${hue}, 75%, 68%, 0)`);
     ctx.fillStyle = light;
     ctx.fillRect(0, 0, w, h);
   };
-  glow(w * 0.1, h * 0.96, w * (0.75 + levels[0] * 0.25), '112, 145, 255', 0.18 + levels[0] * 0.3);
-  glow(w * 0.9, h * 0.75, w * (0.75 + levels[1] * 0.2), '163, 105, 230', 0.12 + levels[1] * 0.28);
-  glow(w * 0.5, h * 0.04, w * 0.75, '110, 187, 244', 0.08 + levels[2] * 0.2);
+  const lightStrength = look === 'soft' ? 0.35 : 1;
+  glow(
+    w * 0.1,
+    h * 0.96,
+    w * (0.75 + levels[0] * 0.2),
+    palette.hue,
+    (0.14 + levels[0] * 0.22) * lightStrength,
+  );
+  glow(
+    w * 0.9,
+    h * 0.75,
+    w * (0.75 + levels[1] * 0.2),
+    palette.hue + 32,
+    (0.1 + levels[1] * 0.2) * lightStrength,
+  );
+  glow(w * 0.5, h * 0.04, w * 0.75, palette.hue - 24, (0.07 + levels[2] * 0.14) * lightStrength);
   ctx.save();
-  ctx.translate(62, 65);
+  ctx.translate(SHARE_CLIP_SAFE.left, 208);
   ctx.scale(1.6, 1.6);
   ctx.lineWidth = 3.8;
   ctx.lineCap = 'round';
@@ -114,10 +188,23 @@ function paint(
     ctx.restore();
   });
   ctx.restore();
-  const x = 62,
-    y = 220,
-    size = w - 124;
+  const x = SHARE_CLIP_SAFE.left,
+    y = 300,
+    size = SHARE_CLIP_SAFE.right - SHARE_CLIP_SAFE.left;
   ctx.save();
+  const arrival = 1 - (1 - Math.min(1, Math.max(0, elapsed / 0.8))) ** 3;
+  const drift = look === 'glow' ? Math.sin(elapsed * 0.8) * 2 : 0;
+  ctx.translate(w / 2, y + size / 2 + drift);
+  const scaleIn = 0.94 + 0.06 * arrival;
+  ctx.scale(scaleIn, scaleIn);
+  ctx.translate(-w / 2, -(y + size / 2));
+  ctx.shadowColor = `hsla(${palette.hue}, 75%, 50%, ${0.12 + levels[0] * 0.18 * lightStrength})`;
+  ctx.shadowBlur = 34;
+  ctx.fillStyle = '#1b2334';
+  ctx.beginPath();
+  ctx.roundRect(x, y, size, size, 28);
+  ctx.fill();
+  ctx.shadowBlur = 0;
   ctx.beginPath();
   ctx.roundRect(x, y, size, size, 28);
   ctx.clip();
@@ -138,32 +225,225 @@ function paint(
   ctx.restore();
   ctx.fillStyle = '#f7f9ff';
   ctx.font = '700 46px sans-serif';
-  ctx.fillText(text(ctx, track.title, w - 124), 62, 900);
+  ctx.fillText(text(ctx, track.title, size), x, 866);
   ctx.fillStyle = '#c4d1e8';
   ctx.font = '400 31px sans-serif';
-  ctx.fillText(text(ctx, track.artist, w - 124), 62, 950);
+  ctx.fillText(text(ctx, track.artist, size), x, 914);
   ctx.fillStyle = '#6f7d96';
-  ctx.fillRect(62, 1004, w - 124, 4);
+  ctx.fillRect(x, 957, size, 4);
   ctx.fillStyle = '#b7ccff';
-  ctx.fillRect(62, 1004, (w - 124) * Math.max(0, Math.min(1, progress)), 4);
+  ctx.fillRect(x, 957, size * Math.max(0, Math.min(1, progress)), 4);
   ctx.fillStyle = '#b7ccff';
   ctx.font = '600 25px sans-serif';
-  ctx.fillText('wave.jaime-gaming.com', 62, h - 82);
+  ctx.textAlign = 'center';
+  ctx.fillText('wave.jaime-gaming.com', w / 2, 1032);
+  ctx.textAlign = 'left';
+}
+
+let wordLengths: number[] | undefined;
+function wordmarkLengths(): number[] {
+  if (wordLengths) return wordLengths;
+  wordLengths = WORD.map((path, index) => {
+    try {
+      const svgPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      svgPath.setAttribute('d', path);
+      return svgPath.getTotalLength();
+    } catch {
+      return [65, 39, 11, 23, 13, 33][index];
+    }
+  });
+  return wordLengths;
+}
+
+function paintOutro(canvas: HTMLCanvasElement, progress: number, palette: ClipPalette) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas unavailable');
+  const w = canvas.width,
+    h = canvas.height;
+  const background = ctx.createLinearGradient(0, 0, w, h);
+  background.addColorStop(0, `hsl(${palette.hue} ${palette.saturation}% 27%)`);
+  background.addColorStop(1, `hsl(${palette.hue} ${palette.saturation}% 10%)`);
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, w, h);
+  const seconds = Math.max(0, progress * SHARE_CLIP_OUTRO_SECONDS - 0.35);
+  const scale = 4.4;
+  ctx.save();
+  ctx.translate((w - 93 * scale) / 2, h * 0.43);
+  ctx.scale(scale, scale);
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#f0f4ff';
+  WORD.forEach((path, index) => {
+    ctx.save();
+    if (index > 0) ctx.translate(index < 3 ? 1.4 : index === 3 ? 3 : 8.5, 0);
+    const length = wordmarkLengths()[index];
+    ctx.setLineDash([length, length]);
+    ctx.lineDashOffset = length * (1 - outroStrokeProgress(index, seconds));
+    ctx.stroke(new Path2D(path));
+    ctx.restore();
+  });
+  ctx.restore();
+  ctx.globalAlpha = Math.min(1, Math.max(0, (seconds - 0.7) * 2));
+  ctx.fillStyle = '#dbe7ff';
+  ctx.textAlign = 'center';
+  ctx.font = '600 30px sans-serif';
+  ctx.fillText('wave.jaime-gaming.com', w / 2, h * 0.58);
+  ctx.globalAlpha = 1;
+}
+
+function paintFrame(
+  canvas: HTMLCanvasElement,
+  outroCanvas: HTMLCanvasElement,
+  track: Track,
+  image: HTMLImageElement | null,
+  elapsed: number,
+  levels: readonly number[],
+  palette: ClipPalette,
+  look: ClipLook,
+) {
+  const outro = clipOutroProgress(elapsed, SHARE_CLIP_SECONDS);
+  paint(canvas, track, image, Math.min(1, elapsed / 20), levels, palette, elapsed, look);
+  if (outro > 0) {
+    paintOutro(outroCanvas, outro, palette);
+    const ctx = canvas.getContext('2d')!;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, outro * 5);
+    ctx.drawImage(outroCanvas, 0, 0);
+    ctx.restore();
+  }
+}
+
+/** Encode frames and audio without waiting for playback when the browser supports it. */
+async function renderFast(
+  canvas: HTMLCanvasElement,
+  track: Track,
+  buffer: AudioBuffer,
+  offset: number,
+  image: HTMLImageElement | null,
+  signal: AbortSignal,
+  palette: ClipPalette,
+  onProgress: (value: number) => void,
+  look: ClipLook,
+): Promise<File | null> {
+  const {
+    Output,
+    Mp4OutputFormat,
+    WebMOutputFormat,
+    BufferTarget,
+    CanvasSource,
+    AudioBufferSource,
+    canEncodeVideo,
+    canEncodeAudio,
+    Quality,
+  } = await import('mediabunny');
+  const channels = Math.min(2, buffer.numberOfChannels);
+  const audioOptions = { numberOfChannels: channels, sampleRate: buffer.sampleRate };
+  const videoOptions = { width: canvas.width, height: canvas.height, frameRate: 15 };
+  const mp4 =
+    (await canEncodeVideo('avc', videoOptions)) && (await canEncodeAudio('aac', audioOptions));
+  const webm =
+    !mp4 &&
+    (await canEncodeVideo('vp8', videoOptions)) &&
+    (await canEncodeAudio('opus', audioOptions));
+  if (!mp4 && !webm) return null;
+  const output = new Output({
+    format: mp4 ? new Mp4OutputFormat() : new WebMOutputFormat(),
+    target: new BufferTarget(),
+  });
+  const video = new CanvasSource(canvas, {
+    codec: mp4 ? 'avc' : 'vp8',
+    quality: new Quality('medium'),
+  });
+  const audio = new AudioBufferSource({
+    codec: mp4 ? 'aac' : 'opus',
+    quality: new Quality('medium'),
+  });
+  output.addVideoTrack(video, { frameRate: 15 });
+  output.addAudioTrack(audio);
+  const outro = document.createElement('canvas');
+  outro.width = canvas.width;
+  outro.height = canvas.height;
+  const check = () => {
+    if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+  };
+  try {
+    check();
+    await output.start();
+    await Promise.all([
+      (async () => {
+        let levels: [number, number, number] = [0, 0, 0];
+        for (let frame = 0; frame < SHARE_CLIP_SECONDS * 15; frame++) {
+          check();
+          const seconds = frame / 15;
+          levels = smoothClipLights(levels, clipSpectrum(buffer, offset + seconds), 1 / 15);
+          paintFrame(canvas, outro, track, image, seconds, levels, palette, look);
+          onProgress(0.05 + (0.85 * (frame + 1)) / (SHARE_CLIP_SECONDS * 15));
+          await video.add(seconds, 1 / 15);
+        }
+        video.close();
+      })(),
+      (async () => {
+        const start = Math.floor(offset * buffer.sampleRate);
+        for (let second = 0; second < SHARE_CLIP_SECONDS; second++) {
+          check();
+          const part = new AudioBuffer({
+            length: buffer.sampleRate,
+            numberOfChannels: channels,
+            sampleRate: buffer.sampleRate,
+          });
+          for (let channel = 0; channel < channels; channel++) {
+            const samples = buffer
+              .getChannelData(channel)
+              .subarray(
+                start + second * buffer.sampleRate,
+                start + (second + 1) * buffer.sampleRate,
+              );
+            const faded = Float32Array.from(
+              samples,
+              (value, index) => value * clipFadeGain(second + index / buffer.sampleRate),
+            );
+            part.copyToChannel(faded, channel);
+          }
+          await audio.add(part);
+        }
+        audio.close();
+      })(),
+    ]);
+    check();
+    onProgress(0.94);
+    await output.finalize();
+    const bytes = output.target.buffer;
+    if (!bytes) throw new Error('recording-failed');
+    onProgress(1);
+    return new File([bytes], `wave-clip.${mp4 ? 'mp4' : 'webm'}`, {
+      type: mp4 ? 'video/mp4' : 'video/webm',
+    });
+  } catch (error) {
+    await output.cancel().catch(() => {});
+    throw error;
+  }
 }
 
 /** Paint the same design used by the recording, before spending time creating it. */
 export async function renderShareClipPreview(
   canvas: HTMLCanvasElement,
   track: Track,
+  look: ClipLook = 'glow',
 ): Promise<void> {
   canvas.width = 720;
   canvas.height = 1280;
   const image = await coverImage(track.artwork);
-  paint(canvas, track, image, 0);
+  paint(canvas, track, image, 0, undefined, artworkPalette(image), 1, look);
 }
 
-/** Records locally in real time. The caller must start this from a user gesture. */
-export async function renderShareClip(track: Track, signal: AbortSignal): Promise<File> {
+/** Creates the clip locally; falls back to recording in real time on older browsers. */
+export async function renderShareClip(
+  track: Track,
+  signal: AbortSignal,
+  onProgress: (value: number) => void = () => {},
+  options: ShareClipOptions = {},
+): Promise<File> {
   if (
     !track.blob ||
     track.blob.size > MAX_AUDIO_BYTES ||
@@ -174,16 +454,7 @@ export async function renderShareClip(track: Track, signal: AbortSignal): Promis
     throw new Error('unsupported-track');
   if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
   const canvas = document.createElement('canvas');
-  if (
-    !canvas.captureStream ||
-    typeof MediaRecorder === 'undefined' ||
-    typeof AudioContext === 'undefined'
-  )
-    throw new Error('unsupported-browser');
-  const mimeType = ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find((type) =>
-    MediaRecorder.isTypeSupported(type),
-  );
-  if (!mimeType) throw new Error('unsupported-browser');
+  if (typeof AudioContext === 'undefined') throw new Error('unsupported-browser');
   const context = new AudioContext();
   let stream: MediaStream | undefined;
   let source: AudioBufferSourceNode | undefined;
@@ -195,12 +466,42 @@ export async function renderShareClip(track: Track, signal: AbortSignal): Promis
     if (buffer.duration < SHARE_CLIP_MIN_SECONDS || buffer.duration > MAX_AUDIO_SECONDS)
       throw new Error('unsupported-track');
     const duration = Math.min(SHARE_CLIP_SECONDS, buffer.duration);
-    const offset = energeticStart(buffer, duration);
+    const offset = clipStart(buffer, duration, options.startAt);
+    const look = options.look === 'soft' ? 'soft' : 'glow';
     const image = await coverImage(track.artwork);
+    const palette = artworkPalette(image);
+    onProgress(0.05);
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
     canvas.width = 720;
     canvas.height = 1280;
-    paint(canvas, track, image, 0);
+    try {
+      const fast = await renderFast(
+        canvas,
+        track,
+        buffer,
+        offset,
+        image,
+        signal,
+        palette,
+        onProgress,
+        look,
+      );
+      if (fast) return fast;
+    } catch (error) {
+      if (signal.aborted) throw error;
+      // A supported encoder may still fail at runtime. Try recording instead.
+      onProgress(0.05);
+    }
+    if (!canvas.captureStream || typeof MediaRecorder === 'undefined')
+      throw new Error('unsupported-browser');
+    const mimeType = ['video/mp4', 'video/webm;codecs=vp8,opus', 'video/webm'].find((type) =>
+      MediaRecorder.isTypeSupported(type),
+    );
+    if (!mimeType) throw new Error('unsupported-browser');
+    const outroCanvas = document.createElement('canvas');
+    outroCanvas.width = canvas.width;
+    outroCanvas.height = canvas.height;
+    paint(canvas, track, image, 0, undefined, palette, 0, look);
     stream = canvas.captureStream(15);
     const destination = context.createMediaStreamDestination();
     for (const audioTrack of destination.stream.getAudioTracks()) stream.addTrack(audioTrack);
@@ -208,10 +509,16 @@ export async function renderShareClip(track: Track, signal: AbortSignal): Promis
     source.buffer = buffer;
     const analyser = context.createAnalyser();
     analyser.fftSize = 2048;
-    const bins = new Uint8Array(analyser.frequencyBinCount);
-    const levels = [0, 0, 0];
+    analyser.smoothingTimeConstant = 0.55;
+    const bins = new Float32Array(analyser.frequencyBinCount);
+    let levels: [number, number, number] = [0, 0, 0];
     source.connect(analyser);
-    analyser.connect(destination);
+    const fade = context.createGain();
+    fade.gain.setValueAtTime(1, context.currentTime);
+    fade.gain.setValueAtTime(1, context.currentTime + duration - 3);
+    fade.gain.linearRampToValueAtTime(0, context.currentTime + duration);
+    analyser.connect(fade);
+    fade.connect(destination);
     const recorder = new MediaRecorder(stream, {
       mimeType,
       videoBitsPerSecond: 2_000_000,
@@ -222,11 +529,15 @@ export async function renderShareClip(track: Track, signal: AbortSignal): Promis
     const recording = await new Promise<Blob>((resolve, reject) => {
       let done = false;
       const timer = setInterval(() => {
-        analyser.getByteFrequencyData(bins);
-        const next = clipLightLevels(bins, context.sampleRate);
-        for (let index = 0; index < levels.length; index++)
-          levels[index] += (next[index] - levels[index]) * 0.35;
-        paint(canvas, track, image, (context.currentTime - startedAt) / duration, levels);
+        analyser.getFloatFrequencyData(bins);
+        levels = smoothClipLights(
+          levels,
+          spectrumBands(bins, context.sampleRate, analyser.fftSize),
+          0.1,
+        );
+        const elapsed = context.currentTime - startedAt;
+        paintFrame(canvas, outroCanvas, track, image, elapsed, levels, palette, look);
+        onProgress(0.05 + 0.9 * Math.min(1, elapsed / duration));
       }, 100);
       const timeout = setTimeout(
         () => {
@@ -292,6 +603,7 @@ export async function renderShareClip(track: Track, signal: AbortSignal): Promis
       if (signal.aborted) abort();
     });
     if (!recording.size) throw new Error('recording-failed');
+    onProgress(1);
     return new File([recording], `wave-clip.${mimeType.startsWith('video/mp4') ? 'mp4' : 'webm'}`, {
       type: recording.type,
     });

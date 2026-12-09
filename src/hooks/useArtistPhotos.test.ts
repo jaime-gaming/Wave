@@ -3,11 +3,11 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { useArtistPhotos } from './useArtistPhotos';
 import { makeTrack } from '../test/fixtures';
 import { searchDeezer } from '../services/musicBrainz';
-import { downloadCover } from '../services/catalogue';
+import { downloadArtistPhoto } from '../services/artistPhoto';
 import { readArtwork } from '../data/artwork';
 
 vi.mock('../services/musicBrainz', () => ({ searchDeezer: vi.fn() }));
-vi.mock('../services/catalogue', () => ({ downloadCover: vi.fn() }));
+vi.mock('../services/artistPhoto', () => ({ downloadArtistPhoto: vi.fn() }));
 vi.mock('../data/artwork', () => ({ readArtwork: vi.fn() }));
 afterEach(() => vi.resetAllMocks());
 
@@ -28,7 +28,7 @@ it('only saves a matching artist without an existing photo', async () => {
       artistArtworkUrl: 'https://example.test/right.jpg',
     },
   ]);
-  vi.mocked(downloadCover).mockResolvedValue(new File(['image'], 'cover.jpg'));
+  vi.mocked(downloadArtistPhoto).mockResolvedValue(new File(['image'], 'cover.jpg'));
   vi.mocked(readArtwork).mockResolvedValue('data:image/jpeg;base64,aW1hZ2U=');
   const save = vi.fn().mockResolvedValue(true);
   const tracks = [makeTrack({ artist: 'Existing' }), makeTrack({ artist: 'New Artist' })];
@@ -37,7 +37,7 @@ it('only saves a matching artist without an existing photo', async () => {
   );
   await act(async () => result.current.find());
   expect(searchDeezer).toHaveBeenCalledTimes(1);
-  expect(downloadCover).toHaveBeenCalledWith(
+  expect(downloadArtistPhoto).toHaveBeenCalledWith(
     'https://example.test/right.jpg',
     expect.any(AbortSignal),
   );
@@ -75,6 +75,35 @@ it('does not save a late result after the search is cancelled on unmount', async
     ]);
     await search;
   });
-  expect(downloadCover).not.toHaveBeenCalled();
+  expect(downloadArtistPhoto).not.toHaveBeenCalled();
   expect(save).not.toHaveBeenCalled();
+});
+
+it('searches individual collaboration credits and falls back to the artist index', async () => {
+  vi.mocked(searchDeezer).mockImplementation(async (name, _signal, _unavailable, artistsOnly) =>
+    artistsOnly && name === 'Guest'
+      ? [
+          {
+            title: 'Artist',
+            artist: 'Guest',
+            album: '',
+            artistArtworkUrl: 'https://example.test/guest.jpg',
+          },
+        ]
+      : [],
+  );
+  vi.mocked(downloadArtistPhoto).mockResolvedValue(new File(['image'], 'cover.jpg'));
+  vi.mocked(readArtwork).mockResolvedValue('data:image/jpeg;base64,aW1hZ2U=');
+  const save = vi.fn().mockResolvedValue(true);
+  const { result } = renderHook(() =>
+    useArtistPhotos(
+      [makeTrack({ artist: 'Main feat. Guest' })],
+      [{ name: 'MAIN', artwork: 'existing' }],
+      save,
+    ),
+  );
+  await act(async () => result.current.find());
+  expect(searchDeezer).toHaveBeenCalledWith('Guest', expect.any(AbortSignal), undefined, true);
+  expect(save).toHaveBeenCalledWith('Guest', 'data:image/jpeg;base64,aW1hZ2U=');
+  expect(result.current.progress).toEqual({ done: 1, total: 1, found: 1 });
 });

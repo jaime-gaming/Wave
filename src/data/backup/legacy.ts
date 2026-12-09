@@ -52,7 +52,7 @@ export interface PreparedBackup {
   tracks: number;
   playlists: number;
   duplicates: number;
-  restore: (skipDuplicates?: boolean) => Promise<void>;
+  restore: (skipDuplicates?: boolean, merge?: boolean) => Promise<void>;
 }
 
 export async function prepareLibrary(
@@ -171,7 +171,7 @@ export async function prepareLibrary(
     tracks: tracks.length,
     playlists: manifest.playlists.length,
     duplicates,
-    restore: async (skipDuplicates = false) => {
+    restore: async (skipDuplicates = false, merge = false) => {
       const restoredTracks = skipDuplicates ? kept : tracks;
       const playlists = skipDuplicates
         ? manifest.playlists.map((p) => ({ ...p, trackIds: [...new Set(p.trackIds.map(remap))] }))
@@ -187,18 +187,67 @@ export async function prepareLibrary(
         const tx = db.transaction(restoreNames, 'readwrite');
         void tx.done.catch(() => undefined);
         const counts = await Promise.all(restoreNames.map((name) => tx.objectStore(name).count()));
-        if (counts.some(Boolean)) {
+        if (!merge && counts.some(Boolean)) {
           tx.abort();
           await tx.done.catch(() => undefined);
           throw new Error('Library not empty');
         }
         try {
+          const [trackKeys, playlistKeys, artistKeys, albumKeys, playKeys] = merge
+            ? await Promise.all(names.map((name) => tx.objectStore(name).getAllKeys()))
+            : [[], [], [], [], []];
+          const uniqueKey = (original: string, used: Set<string>) => {
+            let id = original;
+            while (used.has(id)) id = crypto.randomUUID();
+            used.add(id);
+            return id;
+          };
+          const trackIds = new Set(trackKeys.map(String));
+          const mapped = new Map<string, string>();
+          const insertedTracks = restoredTracks.map((track) => {
+            const id = uniqueKey(track.id, trackIds);
+            mapped.set(track.id, id);
+            return { ...track, id };
+          });
+          const mapTrack = (id: string) => {
+            const source = skipDuplicates ? remap(id) : id;
+            return mapped.get(source);
+          };
+          const mapTracks = (ids: string[]) => [
+            ...new Set(ids.map(mapTrack).filter((id): id is string => !!id)),
+          ];
+          const existingPlaylists = new Set(playlistKeys.map(String));
+          const existingArtists = new Set(artistKeys.map(String));
+          const existingAlbums = new Set(albumKeys.map(String));
+          const existingPlays = new Set(playKeys.map(String));
           await Promise.all([
-            ...restoredTracks.map((value) => tx.objectStore('tracks').add(value)),
-            ...playlists.map((value) => tx.objectStore('playlists').add(value)),
-            ...manifest.artists.map((value) => tx.objectStore('artists').add(value)),
-            ...albumOrders.map((value) => tx.objectStore('albumOrders').add(value)),
-            ...plays.map((value) => tx.objectStore('plays').add(value)),
+            ...insertedTracks.map((value) => tx.objectStore('tracks').add(value)),
+            ...playlists.map((value) =>
+              tx.objectStore('playlists').add({
+                ...value,
+                id: uniqueKey(value.id, existingPlaylists),
+                trackIds: mapTracks(value.trackIds),
+              }),
+            ),
+            ...manifest.artists
+              .filter((value) => !existingArtists.has(value.name))
+              .map((value) => tx.objectStore('artists').add(value)),
+            ...albumOrders
+              .filter((value) => !existingAlbums.has(value.id))
+              .map((value) =>
+                tx
+                  .objectStore('albumOrders')
+                  .add({ ...value, trackIds: mapTracks(value.trackIds) }),
+              ),
+            ...plays
+              .filter((value) => mapTrack(value.trackId))
+              .map((value) =>
+                tx.objectStore('plays').add({
+                  ...value,
+                  id: uniqueKey(value.id, existingPlays),
+                  trackId: mapTrack(value.trackId)!,
+                }),
+              ),
           ]);
           await tx.done;
         } catch (error) {

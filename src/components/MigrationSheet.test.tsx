@@ -160,3 +160,33 @@ it('lets the listener correct an unavailable match with a specific YouTube video
     expect.objectContaining({ videoId: 'dQw4w9WgXcQ', title: 'Says' }),
   );
 });
+
+it('rebuilds an imported list from the local library without searching online', async () => {
+  const onSave = vi.fn().mockResolvedValue(true);
+  const onAddVideo = vi.fn();
+  const user = userEvent.setup();
+  render(
+    <MigrationSheet
+      tracks={[makeTrack({ id: 'one', title: 'Says', artist: 'Nils Frahm', duration: 214 })]}
+      onSave={onSave}
+      onAddVideo={onAddVideo}
+      onClose={vi.fn()}
+    />,
+  );
+  await user.click(screen.getByRole('radio', { name: 'Use my library' }));
+  await user.type(
+    screen.getByRole('textbox', { name: /playlist, song list or link/i }),
+    'Nils Frahm - Says\nSomeone - Missing',
+  );
+  await user.click(screen.getByRole('button', { name: 'Read this list' }));
+  expect(await screen.findByText('1 songs matched in your library')).toBeInTheDocument();
+  expect(screen.getByText('Not found in your library')).toBeInTheDocument();
+  expect(searchYouTubeCatalog).not.toHaveBeenCalled();
+  const match = screen.getByRole('combobox', { name: 'Match in your library' });
+  await user.selectOptions(match, '');
+  expect(screen.getByRole('button', { name: 'Create playlist with 0' })).toBeDisabled();
+  await user.selectOptions(match, 'one');
+  await user.click(screen.getByRole('button', { name: 'Create playlist with 1' }));
+  expect(onSave).toHaveBeenCalledWith(expect.any(String), ['one']);
+  expect(onAddVideo).not.toHaveBeenCalled();
+});

@@ -1,4 +1,5 @@
 import { clearWaveData, RESET_MARKER } from '../data/reset';
+import { W } from '../domain/waveWordmark';
 
 export function startReset(root: HTMLElement) {
   let language = navigator.language;
@@ -14,8 +15,14 @@ export function startReset(root: HTMLElement) {
     if (localStorage.getItem('wave-animations-enabled') === 'false')
       main.classList.add('no-motion');
   } catch {}
-  const mark = document.createElement('span');
-  mark.className = 'reset-indicator';
+  const mark = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  mark.classList.add('reset-indicator');
+  mark.setAttribute('viewBox', '1.5 4.6 37 21');
+  mark.setAttribute('fill', 'none');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', W);
+  path.setAttribute('pathLength', '1');
+  mark.append(path);
   mark.setAttribute('aria-hidden', 'true');
   const title = document.createElement('h1');
   title.textContent = spanish ? 'Restableciendo Wave' : 'Resetting Wave';
@@ -30,7 +37,7 @@ export function startReset(root: HTMLElement) {
       window.location.replace(import.meta.env.BASE_URL);
     })
     .catch(() => {
-      mark.hidden = true;
+      mark.style.display = 'none';
       status.setAttribute('role', 'alert');
       status.textContent = spanish
         ? 'No se pudo completar el borrado. Puede que algunos datos ya se hayan eliminado. Cierra otras pestañas de Wave y vuelve a intentarlo.'

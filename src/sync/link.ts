@@ -19,7 +19,7 @@ export type LinkStatus =
   | { kind: 'idle' }
   | { kind: 'pairing'; state: PairingState }
   | { kind: 'confirm'; code: string; peerName: string }
-  | { kind: 'connected'; peerName: string }
+  | { kind: 'connected'; peerName: string; peerId: string }
   | { kind: 'failed'; reason: PairingFailure | 'transport' };
 
 export interface PeerLibrary {
@@ -49,6 +49,7 @@ export interface DeviceLinkOptions {
   onLibrary?: (library: PeerLibrary) => void;
   onProgress?: (progress: { received: number; total: number; title?: string } | null) => void;
   onLoaned: LoanReceiver;
+  onDeviceSaved?: () => void;
   onError?: (message: string) => void;
 }
 
@@ -150,8 +151,14 @@ export class DeviceLink {
             lastSeenAt: Date.now(),
             protocolVersion: SYNC_PROTOCOL_VERSION,
             publicKey: session.peerPublicKey ? keyFingerprint(session.peerPublicKey) : undefined,
+          })
+            .then(() => this.options.onDeviceSaved?.())
+            .catch(() => this.options.onError?.('The device could not be remembered.'));
+          this.status({
+            kind: 'connected',
+            peerName: session.peer.name,
+            peerId: session.peer.deviceId,
           });
-          this.status({ kind: 'connected', peerName: session.peer.name });
 
           void this.sendLibrary(session).catch(() =>
             this.options.onError?.('The library could not be sent.'),

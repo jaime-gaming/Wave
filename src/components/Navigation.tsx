@@ -1,7 +1,9 @@
 import { WaveWordmark } from './WaveWordmark';
 import { motion } from 'motion/react';
+import { useState } from 'react';
+import { W } from '../domain/waveWordmark';
 import { useWaveMotion } from '../ui/motion';
-import { Disc3, Heart, Home, Library, ListMusic, Remix, Search, Settings, Users } from './Glyphs';
+import { Albums, Heart, Home, Library, ListMusic, Remix, Search, Settings, Users } from './Glyphs';
 import type { LibraryView } from '../domain/types';
 import { useT } from '../i18n';
 export type Page = 'home' | 'search' | 'library' | 'remix' | 'settings';
@@ -26,6 +28,7 @@ export function Navigation({
 }) {
   const t = useT();
   const animation = useWaveMotion();
+  const [logoHover, setLogoHover] = useState(false);
   return (
     <aside className="navigation-shell">
       <button
@@ -34,10 +37,43 @@ export function Navigation({
         aria-pressed={wideRail}
         onClick={onToggleRail}
       />
-      <a className="brand" href="#main" aria-label={t('Wave home')} onClick={() => onPage('home')}>
+      <a
+        className="brand"
+        href="#main"
+        aria-label={t('Wave home')}
+        onPointerEnter={() => {
+          if (animation.hoverEnabled) setLogoHover(true);
+        }}
+        onPointerLeave={() => setLogoHover(false)}
+        onPointerDown={() => setLogoHover(false)}
+        onClick={() => {
+          setLogoHover(false);
+          onPage('home');
+        }}
+      >
         {}
         <WaveWordmark variant="full" className="wave-wordmark wave-wordmark-full" />
-        <WaveWordmark variant="mark" className="wave-wordmark wave-wordmark-mark" />
+        <svg
+          viewBox="1.5 4.6 37 21"
+          className="wave-wordmark wave-wordmark-mark"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={3.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <motion.path
+            initial={false}
+            animate={{
+              d:
+                animation.hoverEnabled && logoHover
+                  ? 'M4 15C7 15 7 15 12 15C17 15 17 15 20 15C23 15 23 15 28 15C33 15 33 15 36 15'
+                  : W,
+            }}
+            transition={animation.wobble}
+          />
+        </svg>
         <span className="sr-only">{t('Wave')}</span>
       </a>
       <nav className="app-navigation" aria-label={t('Main navigation')}>
@@ -77,7 +113,7 @@ export function Navigation({
         <p>{t('Collection')}</p>
         {(
           [
-            { id: 'albums', label: t('Albums'), name: t('Browse albums'), icon: Disc3 },
+            { id: 'albums', label: t('Albums'), name: t('Browse albums'), icon: Albums },
             { id: 'artists', label: t('Artists'), name: t('Browse artists'), icon: Users },
             {
               id: 'playlists',

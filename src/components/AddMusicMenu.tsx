@@ -61,14 +61,20 @@ export function AddMusicMenu({
   const openedAt = useRef(0);
   const [open, setOpen] = useState(false);
   const [toRight, setToRight] = useState(false);
-  const [opensUp, setOpensUp] = useState(false);
   useEffect(() => {
     if (!open) return;
 
-    const onScroll = () => {
+    const onScroll = (event: Event) => {
+      if (event.target instanceof Node && root.current?.contains(event.target)) return;
+      // Moving focus into a choice can scroll the page on small screens. Keep the
+      // attached menu open in that case; explicit scrolling elsewhere still closes it.
+      if (root.current?.querySelector('.add-menu-panel')?.contains(document.activeElement)) return;
       if (performance.now() - openedAt.current >= 80) setOpen(false);
     };
-    const onScrollIntent = () => setOpen(false);
+    const onScrollIntent = (event: Event) => {
+      if (event.target instanceof Node && root.current?.contains(event.target)) return;
+      setOpen(false);
+    };
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
     };
@@ -78,17 +84,21 @@ export function AddMusicMenu({
         setOpen(false);
         trigger.current?.focus();
       } else if (
-        ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(event.key)
+        ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(event.key) &&
+        !root.current?.contains(event.target as Node)
       ) {
         setOpen(false);
       }
     };
+    const onResize = () => setOpen(false);
+    window.addEventListener('resize', onResize);
     window.addEventListener('scroll', onScroll, true);
     window.addEventListener('wheel', onScrollIntent, { passive: true, capture: true });
     window.addEventListener('touchmove', onScrollIntent, { passive: true, capture: true });
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', onKey);
     return () => {
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('wheel', onScrollIntent, true);
       window.removeEventListener('touchmove', onScrollIntent, true);
@@ -98,7 +108,7 @@ export function AddMusicMenu({
   }, [open]);
   return (
     <div
-      className={`add-menu${label ? ' add-menu--labelled' : ''}${open ? ' is-open' : ''}${toRight ? ' opens-right' : ''}${opensUp ? ' opens-up' : ''}`}
+      className={`add-menu${label ? ' add-menu--labelled' : ''}${open ? ' is-open' : ''}${toRight ? ' opens-right' : ''}`}
       ref={root}
     >
       <button
@@ -112,16 +122,27 @@ export function AddMusicMenu({
         onClick={() => {
           if (!open && trigger.current) {
             openedAt.current = performance.now();
-            const box = trigger.current.getBoundingClientRect();
-            root.current?.style.setProperty('--add-trigger-width', `${box.width}px`);
-            root.current?.style.setProperty('--add-trigger-height', `${box.height}px`);
-            setToRight(box.left < 190 && window.innerWidth - box.right > 190);
-            setOpensUp(
-              label &&
-                box.top > 160 &&
-                (window.innerHeight - box.bottom < 160 ||
-                  !!root.current?.closest('.home-overview')),
+            let box = trigger.current.getBoundingClientRect();
+            if (label && window.innerHeight - box.bottom < 190) {
+              trigger.current.scrollIntoView({
+                block: 'center',
+                inline: 'nearest',
+                behavior: 'instant',
+              });
+              box = trigger.current.getBoundingClientRect();
+            }
+            // Rectangles use visual pixels while CSS lengths follow the element's zoom.
+            const scale = box.height / (trigger.current.offsetHeight || box.height) || 1;
+            root.current?.style.setProperty(
+              '--add-panel-height',
+              `${Math.max(trigger.current.offsetHeight + 48, (window.innerHeight - box.top - 8) / scale)}px`,
             );
+            root.current?.style.setProperty('--add-trigger-width', `${box.width}px`);
+            root.current?.style.setProperty(
+              '--add-trigger-height',
+              `${trigger.current.offsetHeight}px`,
+            );
+            setToRight(box.left < 190 && window.innerWidth - box.right >= 160);
           }
           setOpen((value) => !value);
         }}

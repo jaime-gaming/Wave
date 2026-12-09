@@ -1,3 +1,4 @@
+import { isLiveRecording } from './youtubeTrack';
 import { albumIsArtist } from './albumNames';
 import { metadataIssues, rolesReviewKey } from './metadata';
 import type { Track } from './types';
@@ -148,10 +149,24 @@ const COVER_NOISE =
 const EDITION_MARKER = /\b(?:live|acoustic|remix|sped up|slowed|nightcore|instrumental)\b/iu;
 
 export function scoreRelease(track: Track, release: CatalogueRelease): number {
-  const wantedTitle = tokens(cleanQueryPiece(track.title));
-  const foundTitle = tokens(release.title);
+  // A studio recording and a concert recording are different works for matching.
+  if (
+    isLiveRecording(`${track.title} ${track.album}`) !==
+    isLiveRecording(`${release.title} ${release.album}`)
+  )
+    return 0;
+  const wantedTitle = tokens(bareTitle(cleanQueryPiece(track.title)));
+  const foundTitle = tokens(bareTitle(release.title));
+  // A one-word song is not the same recording as a longer title containing it.
+  if (
+    (wantedTitle.size === 1 || foundTitle.size === 1) &&
+    bareTitle(cleanQueryPiece(track.title)) !== bareTitle(release.title)
+  )
+    return 0;
+  let common = 0;
+  for (const token of wantedTitle) if (foundTitle.has(token)) common++;
   const titleScore = Math.max(
-    shared(wantedTitle, foundTitle),
+    wantedTitle.size + foundTitle.size ? (2 * common) / (wantedTitle.size + foundTitle.size) : 0,
     titleOverlap(track.title, release.title),
   );
   if (titleScore < 0.5) return 0;

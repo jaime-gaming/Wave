@@ -1,6 +1,10 @@
+import { albumDisplay } from './domain/albumNames';
+import technicalVersions from '../platform-versions.json';
+import { captureRailParts, type RailBoxes } from './ui/railMorph';
 import { ArtistCredits } from './components/ArtistCredits';
 import { useLibraryClips } from './hooks/useLibraryClips';
 import { ShareClipDialog } from './components/ShareClipDialog';
+import { useMobileClipSharing } from './ui/clipPlatform';
 import { WaveSelect } from './components/WaveSelect';
 import { dailyMixPlaylistName } from './domain/dailyMixes';
 import { remixPlaylistName } from './domain/remixPlaylist';
@@ -13,13 +17,14 @@ import { VolumeSettings } from './components/VolumeSettings';
 import { MaterialSwitch } from './components/MaterialSwitch';
 import { useVolumeFix } from './hooks/useVolumeFix';
 import { LocalFeedback } from './components/LocalFeedback';
+import { FEEDBACK_KEY } from './ui/localFeedback';
 import { PlatformLinks } from './components/PlatformLinks';
 import { formatAppRoute, parseAppRoute, usePageRoute } from './hooks/usePageRoute';
 import { useWakeLock } from './hooks/useWakeLock';
 import { DailyMixPage, type MixSelection } from './components/DailyMixPage';
 import { SettingsPage, type SettingsSection } from './components/SettingsPage';
 import { LocalMetadataReview } from './components/LocalMetadataReview';
-import { useOnline } from './ui/network';
+import { useOnline, useOnlineFeatures, setOnlineFeatures } from './ui/network';
 import { headingAtDock } from './ui/scrollHeading';
 import {
   detailsEnabled,
@@ -50,6 +55,7 @@ import { Artists, ArtistHeader } from './components/Artists';
 import {
   albumKey,
   artistCredits,
+  artistCaseKey,
   collectAlbums,
   collectArtists,
   primaryArtist,
@@ -64,7 +70,8 @@ import { PlaylistDialog, AddSongsDialog, AddToPlaylistDialog } from './component
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Music2,
-  Disc3,
+  Albums,
+  ListPlus,
   Users,
   ArrowLeft,
   ArrowUpRight,
@@ -76,6 +83,7 @@ import {
   ArrowUp,
   ArrowDown,
   Film,
+  Scissors,
   Trash2,
   Play,
   Pause,
@@ -84,6 +92,8 @@ import {
   Settings,
   Shuffle,
   SlidersHorizontal,
+  ShieldCheck,
+  WifiOff,
   X,
 } from './components/Glyphs';
 import { useLibrary } from './hooks/useLibrary';
@@ -205,10 +215,17 @@ function WaveApp({
   }, [automaticLyrics]);
   const collections = usePlaylists();
   const customizations = useCustomizations();
-  const artistPhotos = useMemo(
-    () => new Map(customizations.artists.map((profile) => [profile.name, profile.artwork])),
-    [customizations.artists],
-  );
+  const artistPhotos = useMemo(() => {
+    const photos = new Map<string, string | undefined>();
+    for (const profile of customizations.artists) {
+      const key = artistCaseKey(profile.name);
+      if (!photos.get(key) && profile.artwork) photos.set(key, profile.artwork);
+    }
+    for (const artist of collectArtists(library.tracks)) {
+      photos.set(artist.name, photos.get(artistCaseKey(artist.name)));
+    }
+    return photos;
+  }, [customizations.artists, library.tracks]);
   const [editingArtist, setEditingArtist] = useState<ArtistProfile | null>(null);
   const [editingLyrics, setEditingLyrics] = useState<Track | null>(null);
   const [reordering, setReordering] = useState<{
@@ -232,7 +249,42 @@ function WaveApp({
     }),
     [silenceAction],
   );
-  const player = usePlayer(library.tracks, !library.loading, silenceStore, volumeFixEnabled);
+  const automaticOnline = useOnlineFeatures();
+  const changeAutomaticOnline = setOnlineFeatures;
+  const [moodEnabled, setMoodEnabled] = useState(() => readFlag('wave-mood-enabled', true));
+  const [feedbackEnabled, setFeedbackEnabled] = useState(() => {
+    try {
+      return !JSON.parse(localStorage.getItem(FEEDBACK_KEY) ?? 'null')?.disabled;
+    } catch {
+      return true;
+    }
+  });
+  const changeMood = (enabled: boolean) => {
+    setMoodEnabled(enabled);
+    try {
+      localStorage.setItem('wave-mood-enabled', String(enabled));
+    } catch {}
+  };
+  const changeFeedback = (enabled: boolean) => {
+    setFeedbackEnabled(enabled);
+    try {
+      const now = Date.now();
+      const saved = JSON.parse(localStorage.getItem(FEEDBACK_KEY) ?? 'null') ?? {
+        firstSeen: now,
+        nextAt: now + 3 * 86400000,
+        uses: 0,
+        ratings: [],
+      };
+      localStorage.setItem(FEEDBACK_KEY, JSON.stringify({ ...saved, disabled: !enabled }));
+    } catch {}
+  };
+  const player = usePlayer(
+    library.tracks,
+    !library.loading,
+    silenceStore,
+    volumeFixEnabled,
+    moodEnabled,
+  );
   const volumeStatus = useVolumeFix(
     library.tracks,
     volumeFixEnabled,
@@ -249,7 +301,7 @@ function WaveApp({
   useMusicEnergy(player);
   const lookup = useAutomaticLyrics(
     library.tracks,
-    automaticLyrics,
+    automaticLyrics && automaticOnline,
     library.loading || !!library.progress || !!editingLyrics,
     library.acceptLyrics,
     player.current?.id,
@@ -273,7 +325,9 @@ function WaveApp({
 
   useWakeLock(player.state.playing && !!player.current);
 
-  const [pairLink] = useState(() => /(?:#|&|\?)wave-pair=/u.test(location.hash + location.search));
+  const [pairLink] = useState(() =>
+    /(?:#|&|\?)wave-pair(?:-code)?=/u.test(location.hash + location.search),
+  );
   const [initialRoute] = useState(() => parseAppRoute(location.pathname, location.search));
   const [page, setPage, pageDirection] = usePageRoute(pairLink);
   const [dailySelection, setDailySelection] = useState<MixSelection | null>(null);
@@ -307,7 +361,7 @@ function WaveApp({
         greetingNow - signal.at <= 90 * 60_000,
     );
     const mood =
-      greetingPlaying && recent.some((signal) => signal.seconds >= 25)
+      moodEnabled && greetingPlaying && recent.some((signal) => signal.seconds >= 25)
         ? inferListeningMood(
             library.tracks,
             [],
@@ -320,13 +374,14 @@ function WaveApp({
     return greetingFor(
       greetingGroup({
         now: greetingNow,
-        signals: listening.moodSignals,
+        signals: moodEnabled ? listening.moodSignals : [],
         mood,
         playing: greetingPlaying,
       }),
       greetingSeed,
     );
   }, [
+    moodEnabled,
     greetingNow,
     greetingSeed,
     library.tracks,
@@ -336,8 +391,8 @@ function WaveApp({
   ]);
   const setPlayerMoodSignals = player.setMoodSignals;
   useEffect(() => {
-    setPlayerMoodSignals(listening.moodSignals);
-  }, [setPlayerMoodSignals, listening.moodSignals]);
+    setPlayerMoodSignals(moodEnabled ? listening.moodSignals : []);
+  }, [setPlayerMoodSignals, listening.moodSignals, moodEnabled]);
   const [playerOpen, setPlayerOpen] = useState(() => initialRoute.overlay === 'current');
   const playerOpener = useRef<HTMLElement | null>(null);
   const settingsPrevious = useRef<Page>('home');
@@ -345,6 +400,16 @@ function WaveApp({
     () => initialRoute.settingsSection ?? (pairLink ? 'devices' : null),
   );
   const [wideRail, setWideRail] = useState(false);
+  const railPlayerFrom = useRef<RailBoxes | null>(null);
+  const takeRailPlayerFrom = useCallback(() => {
+    const from = railPlayerFrom.current;
+    railPlayerFrom.current = null;
+    return from;
+  }, []);
+  const closeWideRail = () => {
+    if (wideRail) railPlayerFrom.current = captureRailParts();
+    setWideRail(false);
+  };
   const [compactRailViewport, setCompactRailViewport] = useState(
     () => window.matchMedia('(min-width: 701px) and (max-width: 1099px)').matches,
   );
@@ -395,6 +460,7 @@ function WaveApp({
     opener?: HTMLElement;
   } | null>(null);
   const [trackOptions, setTrackOptions] = useState<Track | null>(null);
+  const mobileClipSharing = useMobileClipSharing();
   const [shareClipTrack, setShareClipTrack] = useState<Track | null>(null);
   const clipsForOptions = useMemo(() => (trackOptions ? loadClips() : {}), [trackOptions]);
   const [editorEnabled, setEditorEnabled] = useState(() => readFlag('wave-editor-enabled'));
@@ -427,7 +493,7 @@ function WaveApp({
     setDetailsOn(next);
   }, []);
   const online = useOnline();
-  useLibraryClips(library.tracks, detailsOn && libraryClips, online);
+  useLibraryClips(library.tracks, detailsOn && libraryClips && automaticOnline, online);
   const artistPhotoSearch = useArtistPhotos(
     library.tracks,
     customizations.artists,
@@ -435,22 +501,30 @@ function WaveApp({
   );
   const {
     find: findArtistPhotos,
-    cancel: cancelArtistPhotos,
+    cancelAutomatic: cancelArtistPhotos,
     searching: searchingArtistPhotos,
   } = artistPhotoSearch;
   useEffect(() => {
-    if (!detailsOn || !online) {
+    if (!detailsOn || !online || !automaticOnline) {
       cancelArtistPhotos();
       return;
     }
     if (searchingArtistPhotos) return;
     const timer = window.setTimeout(() => void findArtistPhotos(true), 1200);
     return () => window.clearTimeout(timer);
-  }, [detailsOn, online, cancelArtistPhotos, findArtistPhotos, searchingArtistPhotos]);
+  }, [
+    detailsOn,
+    online,
+    automaticOnline,
+    cancelArtistPhotos,
+    findArtistPhotos,
+    searchingArtistPhotos,
+  ]);
   const catalogue = useCatalogueDetails({
     tracks: library.tracks,
     onUpdate: library.applyDetails,
     enabled: detailsOn,
+    automaticEnabled: automaticOnline,
     online,
     verifyRoles: verifyLibraryRoles,
     contrastCatalogues,
@@ -549,14 +623,24 @@ function WaveApp({
     if (!startupDone || library.loading || setupChecked) return;
     const timer = window.setTimeout(() => {
       setSetupChecked(true);
-      if (!library.error && !library.tracks.length && !readFlag('wave-welcome-done'))
+      if (
+        !library.error &&
+        !readFlag('wave-welcome-done') &&
+        (!library.tracks.length || readFlag('wave-welcome-started'))
+      ) {
+        try {
+          localStorage.setItem('wave-welcome-started', 'true');
+        } catch {}
         setSetupActive(true);
+      }
     }, 0);
     return () => window.clearTimeout(timer);
   }, [startupDone, library.loading, library.error, library.tracks.length, setupChecked]);
   const finishSetup = () => {
     try {
       localStorage.setItem('wave-welcome-done', 'true');
+      localStorage.removeItem('wave-welcome-started');
+      localStorage.removeItem('wave-welcome-step');
     } catch {}
     setupFocusPending.current = true;
     if (!animation.enabled) {
@@ -616,7 +700,14 @@ function WaveApp({
           .filter((heading) => !heading.closest('[inert], [aria-hidden="true"]'))
           .map((heading) => ({
             top: heading.getBoundingClientRect().top,
-            text: heading.textContent ?? '',
+            text:
+              Array.from(heading.childNodes)
+                .filter((node) => node.nodeType === Node.TEXT_NODE)
+                .map((node) => node.textContent ?? '')
+                .join('')
+                .trim() ||
+              heading.textContent ||
+              '',
           })),
         threshold,
       );
@@ -722,17 +813,18 @@ function WaveApp({
   }, [editorEnabled, animations]);
 
   const visible = useMemo(() => {
+    const byId = selectedPlaylist
+      ? new Map(library.tracks.map((track) => [track.id, track]))
+      : null;
     const ordered = selectedPlaylist
-      ? selectedPlaylist.trackIds.flatMap(
-          (id) => library.tracks.find((track) => track.id === id) ?? [],
-        )
+      ? selectedPlaylist.trackIds.flatMap((id) => byId?.get(id) ?? [])
       : library.tracks;
     let tracks = filterTracks(ordered, query);
     if (view === 'favorites') tracks = tracks.filter((track) => track.favorite);
     if (group)
       tracks = tracks.filter((track) =>
         view === 'artists'
-          ? artistCredits(track.artist).includes(group)
+          ? artistCredits(track.artist).some((name) => artistCaseKey(name) === artistCaseKey(group))
           : albumKey(track) === group,
       );
     if (selectedPlaylist && sort === 'playlist') return tracks;
@@ -753,7 +845,7 @@ function WaveApp({
   const artists = useMemo(() => collectArtists(library.tracks), [library.tracks]);
   const selectedArtist =
     group && view === 'artists'
-      ? (artists.find((artist) => artist.name === group) ?? {
+      ? (artists.find((artist) => artistCaseKey(artist.name) === artistCaseKey(group)) ?? {
           name: group,
           tracks: [],
           albums: [],
@@ -768,6 +860,7 @@ function WaveApp({
     lyrics: t('Lyrics'),
     library: t('Library'),
     devices: t('Devices'),
+    privacy: t('Privacy'),
     storage: t('Storage'),
     about: t('About'),
   };
@@ -782,7 +875,7 @@ function WaveApp({
   const dockSectionTitle =
     page === 'home'
       ? dailySelection
-        ? `Daily mix ${dailySelection.number} · ${dailySelection.mix.label}`
+        ? `${t('Daily mix {number}', { number: dailySelection.number })} · ${t(dailySelection.mix.label)}`
         : t('Home')
       : page === 'search'
         ? t('Search')
@@ -795,10 +888,21 @@ function WaveApp({
             : selectedPlaylist
               ? selectedPlaylist.name
               : activeAlbum
-                ? activeAlbum.name
+                ? albumDisplay(activeAlbum.name).name
                 : selectedArtist
                   ? selectedArtist.name
                   : libraryViewLabels[view];
+
+  const dockCount =
+    page === 'library' && !selectedPlaylist && !activeAlbum && !selectedArtist && !group
+      ? {
+          songs: library.tracks.length,
+          albums: albums.length,
+          artists: artists.length,
+          playlists: collections.playlists.length,
+          favorites: favoriteCount,
+        }[view]
+      : undefined;
 
   const pageSummary =
     page === 'search'
@@ -831,6 +935,7 @@ function WaveApp({
       link: string,
       prefilled?: { title?: string; artist?: string; duration?: number; thumbnail?: string },
     ) => {
+      if (!automaticOnline) return { ok: false, error: 'Online features are off in Privacy.' };
       setAddBusy(true);
       try {
         return await library.addYouTube(link, prefilled);
@@ -838,7 +943,7 @@ function WaveApp({
         setAddBusy(false);
       }
     },
-    [library],
+    [library, automaticOnline],
   );
   const playAdded = useCallback(
     (track: Track) => {
@@ -937,7 +1042,7 @@ function WaveApp({
       const saved = await collections.create(
         {
           name,
-          description: t('Brought over from another app with YouTube songs.'),
+          description: t('Brought over from another app.'),
         },
         trackIds,
       );
@@ -985,8 +1090,18 @@ function WaveApp({
         },
         {
           label: t('Add to playlist'),
-          icon: <ListMusic size={18} />,
+          icon: <ListPlus size={18} />,
           run: () => setAddingTrack(contextTrack),
+        },
+        {
+          label: t('Go to artist'),
+          icon: <Users size={18} />,
+          run: () => openArtist(contextTrack.artist),
+        },
+        {
+          label: t('Go to album'),
+          icon: <Albums size={18} />,
+          run: () => openAlbum(albumKey(contextTrack)),
         },
         {
           label: t('Edit lyrics'),
@@ -1025,7 +1140,7 @@ function WaveApp({
     (setupActive && !setupLeaving) ||
     (!library.loading &&
       !library.error &&
-      !library.tracks.length &&
+      (!library.tracks.length || readFlag('wave-welcome-started')) &&
       !setupChecked &&
       !readFlag('wave-welcome-done'));
   useEffect(() => {
@@ -1054,6 +1169,7 @@ function WaveApp({
   }, [player.blend, setupRequired]);
   return (
     <div
+      data-technical-version={technicalVersions.web}
       className={`app-shell ${player.current ? 'has-current-track' : 'without-track'}${wideRail ? ' has-wide-rail' : ''}`}
       onContextMenu={(event) => {
         const target = event.target;
@@ -1110,7 +1226,9 @@ function WaveApp({
         importFiles([...event.dataTransfer.files]);
       }}
     >
-      {!setupRequired && <LocalFeedback />}
+      {!setupRequired && feedbackEnabled && (
+        <LocalFeedback onDisabled={() => setFeedbackEnabled(false)} />
+      )}
       <div className="sr-only" aria-live="polite" aria-atomic="true" data-page-announcement>
         {t(
           page === 'home'
@@ -1152,25 +1270,32 @@ function WaveApp({
           onClose={() => setContext(null)}
         />
       )}
-      <StartupAnimation loading={library.loading} onFinished={() => setStartupDone(true)} />
+      <StartupAnimation
+        loading={library.loading}
+        welcoming={setupRequired}
+        onFinished={() => setStartupDone(true)}
+      />
       {!setupRequired && (
         <>
           <MusicLighting className="music-backdrop" />
           <Navigation
             wideRail={wideRail}
-            onToggleRail={() => setWideRail((wide) => !wide)}
+            onToggleRail={() => {
+              railPlayerFrom.current = captureRailParts();
+              setWideRail((wide) => !wide);
+            }}
             page={page}
             onPage={(next) => {
-              setWideRail(false);
+              closeWideRail();
               changePage(next);
             }}
             onSettings={() => {
-              setWideRail(false);
+              closeWideRail();
               openSettings();
             }}
             view={view}
             onView={(next) => {
-              setWideRail(false);
+              closeWideRail();
               browse(next);
             }}
             counts={{
@@ -1261,7 +1386,7 @@ function WaveApp({
                         icon: Music2,
                         count: library.tracks.length,
                       },
-                      { id: 'albums', label: t('Albums'), icon: Disc3, count: albums.length },
+                      { id: 'albums', label: t('Albums'), icon: Albums, count: albums.length },
                       { id: 'artists', label: t('Artists'), icon: Users, count: artists.length },
                       {
                         id: 'playlists',
@@ -1298,38 +1423,43 @@ function WaveApp({
               )}
             </header>
             <div className="section-scroll-dock">
-              <div className="section-scroll-dock__bar">
-                {bannerCovered &&
-                  (page === 'settings' ||
-                    (page === 'home' && dailySelection) ||
-                    (page === 'library' && (group || selectedPlaylist))) && (
-                    <button
-                      type="button"
-                      className="icon-button section-scroll-dock__back"
-                      aria-label={t('Back')}
-                      onClick={() => {
-                        if (page === 'settings')
-                          workspaceRef.current
-                            ?.querySelector<HTMLButtonElement>('.settings-back')
-                            ?.click();
-                        else if (page === 'home') setDailySelection(null);
-                        else {
-                          setGroup(null);
-                          setPlaylistId(null);
-                          setQuery('');
-                          if (view === 'albums') setSort('recent');
-                        }
-                      }}
-                    >
-                      <ArrowLeft size={20} aria-hidden="true" />
-                    </button>
-                  )}
+              <div
+                className="section-scroll-dock__bar"
+                aria-hidden={!bannerCovered || undefined}
+                inert={!bannerCovered || undefined}
+              >
+                {(page === 'settings' ||
+                  (page === 'home' && dailySelection) ||
+                  (page === 'library' && (group || selectedPlaylist))) && (
+                  <button
+                    type="button"
+                    className="icon-button section-scroll-dock__back"
+                    aria-label={t('Back')}
+                    onClick={() => {
+                      if (page === 'settings')
+                        workspaceRef.current
+                          ?.querySelector<HTMLButtonElement>('.settings-back')
+                          ?.click();
+                      else if (page === 'home') setDailySelection(null);
+                      else {
+                        setGroup(null);
+                        setPlaylistId(null);
+                        setQuery('');
+                        if (view === 'albums') setSort('recent');
+                      }
+                    }}
+                  >
+                    <ArrowLeft size={20} aria-hidden="true" />
+                  </button>
+                )}
                 <button
                   type="button"
                   className="section-scroll-dock__heading"
                   tabIndex={bannerCovered ? 0 : -1}
                   aria-hidden={!bannerCovered || undefined}
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  onClick={() =>
+                    window.scrollTo({ top: 0, behavior: animation.enabled ? 'smooth' : 'instant' })
+                  }
                 >
                   <span
                     key={scrolledHeading || dockSectionTitle}
@@ -1337,30 +1467,32 @@ function WaveApp({
                   >
                     {scrolledHeading || dockSectionTitle}
                   </span>
+                  {dockCount !== undefined &&
+                    (!scrolledHeading || scrolledHeading === dockSectionTitle) && (
+                      <span className="section-scroll-dock__count">{dockCount}</span>
+                    )}
                 </button>
-                {bannerCovered && (
-                  <div className="section-scroll-dock__actions">
-                    <AddMusicMenu
-                      busy={busy || addBusy}
-                      onLocal={chooseFiles}
-                      onFolderFiles={importFiles}
-                      onYouTube={addFromYouTube}
-                      onAdded={playAdded}
-                      onYouTubeChoice={() => {
-                        setAddInitialMode('youtube');
-                        setAddOpen(true);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={t('Open settings')}
-                      onClick={() => openSettings()}
-                    >
-                      <Settings size={20} />
-                    </button>
-                  </div>
-                )}
+                <div className="section-scroll-dock__actions">
+                  <AddMusicMenu
+                    busy={busy || addBusy}
+                    onLocal={chooseFiles}
+                    onFolderFiles={importFiles}
+                    onYouTube={addFromYouTube}
+                    onAdded={playAdded}
+                    onYouTubeChoice={() => {
+                      setAddInitialMode('youtube');
+                      setAddOpen(true);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={t('Open settings')}
+                    onClick={() => openSettings()}
+                  >
+                    <Settings size={20} />
+                  </button>
+                </div>
               </div>
             </div>
             <AnimatePresence mode="wait" initial={false} custom={pageDirection}>
@@ -1455,6 +1587,11 @@ function WaveApp({
                       }
                       playback={
                         <>
+                          {!automaticOnline && (
+                            <p className="settings-note">
+                              {t('Online features are off in Privacy.')}
+                            </p>
+                          )}
                           <VolumeSettings
                             enabled={volumeFixEnabled}
                             status={volumeStatus}
@@ -1496,7 +1633,8 @@ function WaveApp({
                             </div>
                             <MaterialSwitch
                               label={t('Video clip')}
-                              checked={videoClip}
+                              checked={automaticOnline && videoClip}
+                              disabled={!automaticOnline}
                               onChange={setVideoClip}
                             />
                           </div>
@@ -1527,13 +1665,19 @@ function WaveApp({
                       }
                       lyrics={
                         <>
+                          {!automaticOnline && (
+                            <p className="settings-note">
+                              {t('Online features are off in Privacy.')}
+                            </p>
+                          )}
                           <div className="settings-switch-row">
                             <div>
                               <strong>{t('Automatic lyrics')}</strong>
                             </div>
                             <MaterialSwitch
                               label={t('Automatic lyrics')}
-                              checked={automaticLyrics}
+                              checked={automaticOnline && automaticLyrics}
+                              disabled={!automaticOnline}
                               onChange={changeAutomaticLyrics}
                             />
                           </div>
@@ -1546,8 +1690,8 @@ function WaveApp({
                             </div>
                             <MaterialSwitch
                               label={t('Try more lyrics sources')}
-                              checked={automaticLyrics && wordSources}
-                              disabled={!automaticLyrics}
+                              checked={automaticOnline && automaticLyrics && wordSources}
+                              disabled={!automaticOnline || !automaticLyrics}
                               onChange={(next) => {
                                 setWordSources(next);
                                 setExtendedLyrics(next);
@@ -1558,7 +1702,11 @@ function WaveApp({
                       }
                       library={
                         <>
-                          {' '}
+                          {!automaticOnline && (
+                            <p className="settings-note">
+                              {t('Online features are off in Privacy.')}
+                            </p>
+                          )}{' '}
                           <div className="settings-switch-row">
                             <div>
                               <strong>{t('Library editing')}</strong>
@@ -1583,8 +1731,8 @@ function WaveApp({
                                   </div>
                                   <MaterialSwitch
                                     label={t('Check more music services')}
-                                    disabled={!detailsOn}
-                                    checked={contrastCatalogues}
+                                    disabled={!automaticOnline || !detailsOn}
+                                    checked={automaticOnline && contrastCatalogues}
                                     onChange={setContrastCatalogues}
                                   />
                                 </div>
@@ -1601,8 +1749,8 @@ function WaveApp({
                                   </div>
                                   <MaterialSwitch
                                     label={t('Verify artist and title across the library')}
-                                    disabled={!detailsOn}
-                                    checked={verifyLibraryRoles}
+                                    disabled={!automaticOnline || !detailsOn}
+                                    checked={automaticOnline && verifyLibraryRoles}
                                     onChange={setVerifyLibraryRoles}
                                   />
                                 </div>
@@ -1617,8 +1765,8 @@ function WaveApp({
                                   </div>
                                   <MaterialSwitch
                                     label={t('Find clips across the library')}
-                                    disabled={!detailsOn}
-                                    checked={libraryClips}
+                                    disabled={!automaticOnline || !detailsOn}
+                                    checked={automaticOnline && libraryClips}
                                     onChange={setLibraryClips}
                                   />
                                 </div>
@@ -1631,7 +1779,8 @@ function WaveApp({
                             }
                             tracks={library.tracks}
                             onResolveRoles={library.resolveRoles}
-                            enabled={detailsOn}
+                            enabled={automaticOnline && detailsOn}
+                            featuresEnabled={automaticOnline}
                             onToggle={toggleDetails}
                             onLookUp={() => void catalogue.lookUp()}
                             filling={catalogue.filling}
@@ -1656,6 +1805,100 @@ function WaveApp({
                             }
                           }}
                         />
+                      }
+                      privacy={
+                        <div className="privacy-settings">
+                          <div className="privacy-intro">
+                            <span className="privacy-intro-icon">
+                              <ShieldCheck size={22} />
+                            </span>
+                            <div>
+                              <strong>{t('Your choices, your music')}</strong>
+                              <p>
+                                {t(
+                                  'Choose what Wave can do here. You can change these choices whenever you like.',
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                          <section className="privacy-section" aria-label={t('Online')}>
+                            <div className="privacy-section-heading">
+                              <h3>{t('Online')}</h3>
+                              <span className="privacy-status">
+                                {t(automaticOnline ? 'Available' : 'Off')}
+                              </span>
+                            </div>
+                            <div className="privacy-card">
+                              <div className="settings-switch-row">
+                                <div>
+                                  <strong>{t('Online features')}</strong>
+                                  <p className="settings-note">
+                                    {t(
+                                      'Turn off online searches, YouTube, videos and device connections in Wave.',
+                                    )}
+                                  </p>
+                                </div>
+                                <MaterialSwitch
+                                  label={t('Online features')}
+                                  checked={automaticOnline}
+                                  onChange={changeAutomaticOnline}
+                                />
+                              </div>
+                              <p className="privacy-card-note">
+                                <WifiOff size={17} />
+                                {t(
+                                  'Your previous choices return when you turn this back on. Your local music stays available.',
+                                )}
+                              </p>
+                            </div>
+                            <p className="privacy-caption">
+                              {t(
+                                'This controls Wave, not other apps or your browser. Links you open can still use the internet.',
+                              )}
+                            </p>
+                          </section>
+                          <section className="privacy-section" aria-label={t('On this device')}>
+                            <div className="privacy-section-heading">
+                              <h3>{t('On this device')}</h3>
+                            </div>
+                            <div className="privacy-card privacy-card--group">
+                              <div className="settings-switch-row">
+                                <div>
+                                  <strong>{t('Mood Engine')}</strong>
+                                  <p className="settings-note">
+                                    {t(
+                                      'Adapts suggestions on this device. Your listening history stays saved.',
+                                    )}
+                                  </p>
+                                </div>
+                                <MaterialSwitch
+                                  label={t('Mood Engine')}
+                                  checked={moodEnabled}
+                                  onChange={changeMood}
+                                />
+                              </div>
+                              <div className="settings-switch-row">
+                                <div>
+                                  <strong>{t('Feedback questions')}</strong>
+                                  <p className="settings-note">
+                                    {t('Occasional questions; answers stay on this device.')}
+                                  </p>
+                                </div>
+                                <MaterialSwitch
+                                  label={t('Feedback questions')}
+                                  checked={feedbackEnabled}
+                                  onChange={changeFeedback}
+                                />
+                              </div>
+                            </div>
+                          </section>
+                          <a
+                            className="settings-source settings-documentation privacy-documentation"
+                            href={`${import.meta.env.BASE_URL}docs/`}
+                          >
+                            {t('Documentation')} <ArrowUpRight size={16} />
+                          </a>
+                        </div>
                       }
                       storage={
                         <>
@@ -1798,7 +2041,8 @@ function WaveApp({
                   <HomePage
                     tracks={library.tracks}
                     listening={listening.summary}
-                    moodSignals={listening.moodSignals}
+                    moodSignals={moodEnabled ? listening.moodSignals : undefined}
+                    moodEnabled={moodEnabled}
                     playlists={collections.playlists}
                     current={player.current}
                     playing={player.state.playing}
@@ -1851,7 +2095,6 @@ function WaveApp({
                   ) : (
                     <PlaylistCollection
                       playlists={collections.playlists}
-                      tracks={library.tracks}
                       query={query}
                       onOpen={openPlaylist}
                       onCreate={() => setPlaylistForm('new')}
@@ -1867,7 +2110,12 @@ function WaveApp({
                         photo={artistPhotos.get(selectedArtist.name)}
                         onEditPhoto={() =>
                           setEditingArtist({
-                            name: selectedArtist.name,
+                            name:
+                              customizations.artists.find(
+                                (profile) =>
+                                  artistCaseKey(profile.name) ===
+                                    artistCaseKey(selectedArtist.name) && profile.artwork,
+                              )?.name ?? selectedArtist.name,
                             artwork: artistPhotos.get(selectedArtist.name),
                           })
                         }
@@ -1886,7 +2134,6 @@ function WaveApp({
                     {selectedPlaylist && (
                       <PlaylistHeader
                         playlist={selectedPlaylist}
-                        tracks={library.tracks}
                         onBack={() => {
                           setPlaylistId(null);
                           setQuery('');
@@ -1999,6 +2246,8 @@ function WaveApp({
             </AnimatePresence>
           </main>
           <PlayerBar
+            wideRail={wideRail}
+            takeRailPlayerFrom={takeRailPlayerFrom}
             artworkColors={artworkColors}
             player={player}
             expanded={playerOpen}
@@ -2021,8 +2270,10 @@ function WaveApp({
             onRetryLyrics={lookup.retryTrack}
             queueOpen={queueOpen}
             onQueue={() => setQueueOpen(!queueOpen)}
-            videoClip={videoClip}
-            onToggleVideoClip={() => setVideoClip(!videoClip)}
+            videoClip={automaticOnline && videoClip}
+            onToggleVideoClip={() => {
+              if (automaticOnline) setVideoClip(!videoClip);
+            }}
           />
         </>
       )}
@@ -2104,7 +2355,12 @@ function WaveApp({
         )}
 
         {shareClipTrack && (
-          <ShareClipDialog track={shareClipTrack} onClose={() => setShareClipTrack(null)} />
+          <ShareClipDialog
+            track={shareClipTrack}
+            mobileSharing={mobileClipSharing}
+            onPreviewStart={player.pauseForPreview}
+            onClose={() => setShareClipTrack(null)}
+          />
         )}
 
         {trackOptions && (
@@ -2144,7 +2400,7 @@ function WaveApp({
                 setTrackOptions(null);
               }}
             >
-              <ListMusic size={22} />
+              <ListPlus size={22} />
               {t('Add to playlist')}
             </button>
             <button
@@ -2179,8 +2435,8 @@ function WaveApp({
                   setTrackOptions(null);
                 }}
               >
-                <Film size={22} />
-                {t('Share a clip')}
+                <Scissors size={22} />
+                {t(mobileClipSharing ? 'Share a clip' : 'Download a clip')}
               </button>
             )}
             {trackOptions.videoId && (
@@ -2461,7 +2717,6 @@ function WaveApp({
             key="add-to-playlist"
             track={addingTrack}
             playlists={collections.playlists}
-            tracks={library.tracks}
             onClose={() => setAddingTrack(null)}
             onAdd={(id) => collections.update(id, { type: 'add', ids: [addingTrack.id] })}
             onCreate={() => {
@@ -2516,7 +2771,7 @@ function WaveApp({
           role={error ? 'alert' : 'status'}
         >
           <span>
-            {error ||
+            {(error ? t(error) : '') ||
               (library.progress
                 ? t('Importing {done} of {total} files…', {
                     done: library.progress.done,

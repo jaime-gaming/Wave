@@ -1,3 +1,4 @@
+import { onlineFetch } from '../ui/network';
 import { lookupMetadata } from '../domain/lyricsMatch';
 import { searchableTitle } from '../domain/searchText';
 
@@ -66,7 +67,7 @@ export function setExtendedLyrics(enabled: boolean): void {
 
 async function getJson(url: string, context: Context): Promise<unknown> {
   if (context.signal?.aborted) return undefined;
-  const fetcher = context.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
+  const fetcher = context.fetcher ?? (typeof fetch === 'function' ? onlineFetch : undefined);
   if (!fetcher) return undefined;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), context.timeoutMs ?? PROVIDER_TIMEOUT_MS);
@@ -104,7 +105,7 @@ async function fromWorker(
   context: Context,
 ): Promise<WordLyrics | undefined> {
   if (!canUseWordWorker(context) || context.signal?.aborted) return undefined;
-  const fetcher = context.fetcher ?? (typeof fetch === 'function' ? fetch : undefined);
+  const fetcher = context.fetcher ?? (typeof fetch === 'function' ? onlineFetch : undefined);
   if (!fetcher) return undefined;
   const meta = lookupMetadata(track);
   const cleanTitle = searchableTitle(meta.title) || meta.title;

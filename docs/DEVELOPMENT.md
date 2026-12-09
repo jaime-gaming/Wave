@@ -2,6 +2,10 @@
 
 **Development target: 0.3.0 · Updated 19 November 2026.** This is the current workflow; the earlier narrative and dated investigations are [archived](history/DEVELOPMENT_2026.md). For platform capabilities and limitations use [Platforms](PLATFORMS.md); for actual results use [Validation](VALIDATION.md).
 
+## Technical version identifiers
+
+`platform-versions.json` records the global release and separate technical identifiers: `web`, `win`, `and`, `ios`, and `nat` for the native set. These identifiers are not a feature-parity or protocol-compatibility guarantee. The web exposes its identifier as nonvisual DOM metadata, Android includes it in `BuildConfig`, Windows in assembly metadata, and iOS in its application Info.plist; each native application also carries the native-set identifier. Platform and global identifiers may evolve separately; update the matching build metadata with the manifest and run `npm run test:release`. The OS-facing versions and release tag remain the global semantic version.
+
 ## Setup and repository
 
 Use Node 22.12+ or Node 24, npm and Git. Native work also needs the platform SDKs below. Clone the repository, then:

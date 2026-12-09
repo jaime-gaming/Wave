@@ -194,6 +194,7 @@ export function dailyMixes(
   day: string,
   features: FeatureMap = {},
   favouriteArtists: string[] = [],
+  moodEnabled = true,
 ): DailyMix[] {
   const groups = new Map<string, DailyMix>();
   const seen = new Set<string>();
@@ -209,7 +210,7 @@ export function dailyMixes(
           g &&
           canonical(g) &&
           !missingTag(g) &&
-          !/^(other|misc(?:ellaneous)?|general|genre)$/i.test(g),
+          !/^(other|misc(?:ellaneous)?|general|genre|daily\s*mix(?:\s*\d+)?)$/i.test(g),
       );
     if (genre) {
       const key = `genre:${canonical(genre)}`;
@@ -234,7 +235,7 @@ export function dailyMixes(
   });
   const untaggedArtists = new Set(validUntagged.map(artistKeyOf).filter(Boolean));
 
-  if (untaggedArtists.size >= 2 && validUntagged.length >= MIN_DAILY_MIX_TRACKS) {
+  if (moodEnabled && untaggedArtists.size >= 2 && validUntagged.length >= MIN_DAILY_MIX_TRACKS) {
     const moodBuckets = new Map<MoodLabel, Track[]>();
     for (const track of validUntagged) {
       const mood = analyzeSongMood(track, features[track.id]?.analysis);
@@ -259,7 +260,7 @@ export function dailyMixes(
     if (!hasMoodGroup && validUntagged.length >= MIN_DAILY_MIX_TRACKS) {
       groups.set('mood:discovery', {
         id: 'mood:discovery',
-        label: 'Daily Mix',
+        label: 'A little of everything',
         basis: 'mood',
         tracks: validUntagged,
         covers: [],

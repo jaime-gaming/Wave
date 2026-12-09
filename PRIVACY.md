@@ -16,20 +16,20 @@ lookups described below.
 
 ## Optional song-detail lookups
 
-On the web, Auto Fill can look up incomplete song details. It is **off by default** in Settings →
+On the web, Smart Fill can look up incomplete song details. It is **off by default** in Settings →
 Library. When enabled, the primary catalogue is Apple's iTunes Search API; the title, artist and
 browser-language storefront are sent to Apple. If Apple has no suitable match, the search can be
 forwarded by Wave's service to Deezer. Artist names may also be sent through Wave's service to
-Deezer to find artist photos. Artwork returned by a provider may be downloaded and saved locally.
+Deezer to find artist photos. Wave’s service also retrieves matching Deezer artist images for the browser; the images can then be saved locally. Other artwork returned by a provider may be downloaded and saved locally.
 No audio, existing artwork, account or listening history is sent. Providers and Wave's service
 receive connection information as described below.
 
-Auto Fill normally skips complete tracks and respects manual edits. The separate **Verify artist
+Smart Fill normally skips complete tracks and respects manual edits. The separate **Verify artist
 and title across the library** switch, also off by default, permits checking complete tracks against
 Apple and, when necessary, Deezer for swapped fields. The separate **Compare more catalogues**
-switch, off by default, additionally sends names from new Auto Fill searches to MusicBrainz and
+switch, off by default, additionally sends names from new Smart Fill searches to MusicBrainz and
 Deezer; it compares matched results and avoids automatically filling conflicting album, year or
-genre data. These switches only work with Auto Fill enabled. Turning either off stops new requests
+genre data. These switches only work with Smart Fill enabled. Turning either off stops new requests
 for its purpose; a request already sent cannot be recalled.
 
 When you explicitly choose **Find song details** in the web song editor, the entered search terms
@@ -62,7 +62,7 @@ Word-by-word timing needs providers that publish it. The optional web **Word-lev
 
 ### Sharing a local audio clip
 
-In the web app, explicitly choosing Share a clip processes an eligible local song on your device to create a 15–20 second video containing its audio, artwork, title, artist and the Wave website. Nothing is sent during creation. If you download it or choose a recipient in the system share sheet, that file leaves Wave under your control; the recipient or destination service receives the audio and image. Only share music you have the right to share. The feature does not extract YouTube audio. Native Android and iOS currently share a still listening card, not this video.
+In the web app, explicitly choosing Share a clip processes an eligible local song on your device to create a 25-second video containing its audio, artwork, title, artist and the Wave website. Nothing is sent during creation. If you download it or choose a recipient in the system share sheet, that file leaves Wave under your control; the recipient or destination service receives the audio and image. Only share music you have the right to share. The feature does not extract YouTube audio. Native Android and iOS currently share a still listening card, not this video.
 
 ### Video clips and YouTube songs
 
@@ -76,7 +76,7 @@ Provider: https://lrclib.net/docs. Its terms/privacy endpoints were not availabl
 
 Imported files are inspected on your device for title, artist, album, duration, source format, track/disc numbers, year/genre and supported embedded covers. A same-origin worker parses tags where supported. Original audio is saved unchanged; local checks do not identify recordings against an external catalogue.
 
-Local import checks do not use MusicBrainz or Cover Art Archive. Explicit editor searches may query MusicBrainz and Deezer; automatic searches can also use them under the separately described controls. Auto Fill and cover downloads are off by default. Previously saved details/covers remain local and are not automatically erased or reverted. Prior requests already received by a provider cannot be recalled. Use local editing/restoration or browser site-data controls to manage saved data. The separate optional LRCLIB lyric policy above is unchanged.
+Local import checks do not use MusicBrainz or Cover Art Archive. Explicit editor searches may query MusicBrainz and Deezer; automatic searches can also use them under the separately described controls. Smart Fill and cover downloads are off by default. Previously saved details/covers remain local and are not automatically erased or reverted. Prior requests already received by a provider cannot be recalled. Use local editing/restoration or browser site-data controls to manage saved data. The separate optional LRCLIB lyric policy above is unchanged.
 
 ## Offline copy of the interface
 
@@ -98,7 +98,7 @@ its bit depth and its bitrate are never modified, and no processed copy is kept.
 
 Clip discovery sends the song title and artist to public Piped or Invidious instances and stores
 the chosen video id locally; no audio or existing artwork leaves the device. In the web app, the
-separately enabled library-wide clip search can also search other songs when Auto Fill is on. A song added from YouTube stores the video id only: its title and length come from
+separately enabled library-wide clip search can also search other songs when Smart Fill is on. A song added from YouTube stores the video id only: its title and length come from
 YouTube's oEmbed endpoint, falling back to noembed, Piped or Invidious when the browser blocks that
 request. A YouTube song and any muted backdrop clip stream from YouTube inside the browser, so that
 traffic and the viewing record belong to YouTube's policy. Wave does not download, proxy, extract
@@ -106,15 +106,21 @@ or re-encode that audio; a song also imported as a file always plays from the lo
 
 ## Explicit device linking (web)
 
-Two web clients can exchange pairing codes and, after confirmation, transfer selected tracks over a
-WebRTC data channel. The transfer is encrypted and the receiving device verifies the file before
-saving it; there is no account or automatic library upload. A public Google STUN service helps the
-peers discover their network addresses and can see the requesting IP address and port. Depending
-on the network, a direct connection may fail. Reading a code uses the device's camera, which is
-opened only when the scan button is pressed, only while the panel is open, and is closed again as
-soon as a code is read; no camera access happens on page load, and no frame is stored or sent
-anywhere — the picture is examined in the page. Android and Windows do not implement this pairing
-flow. Provider playlist import and a signalling relay remain future work.
+Two web clients can connect with a short code or QR. The optional connection service is hosted
+by Cloudflare: it temporarily stores the WebRTC offer and answer, which can include network
+addresses and connection details. It deletes them when the answer is collected, the host cancels,
+or the room expires after two minutes. A per-IP rate-limit counter expires after one minute;
+Cloudflare also processes IP addresses and ordinary request information under its own policy, and
+operational logs may have their own retention. Music, library lists, artwork, lyrics and playback
+history are not sent through this service. If unavailable, Wave offers a manual link exchange.
+
+The short connection code is not an identity check. For a new peer, compare the separate six-digit
+confirmation on both screens and proceed only if it matches and you trust the other person. After
+confirmation, selected tracks transfer directly over an encrypted WebRTC data channel; there is
+no account or automatic library upload. Google and Cloudflare STUN services may see the requesting
+IP address and port. Some networks block direct connections; there is no TURN relay. The camera is
+used only after the scan button is pressed and closes when scanning ends; frames are examined
+locally and not sent. Android, Windows and iOS native libraries do not implement web linking.
 
 ## Contact and rights
 

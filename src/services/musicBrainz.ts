@@ -1,3 +1,4 @@
+import { onlineFetch } from '../ui/network';
 import { searchRetryDelay } from './searchRetry';
 import type { CatalogueRelease } from '../domain/catalogue';
 
@@ -98,7 +99,7 @@ export async function searchMusicBrainz(
   const timer = setTimeout(abort, 5000);
   try {
     const url = `https://musicbrainz.org/ws/2/recording/?${new URLSearchParams({ query: words.join(' AND '), fmt: 'json', limit: '20' })}`;
-    const response = await fetch(url, {
+    const response = await onlineFetch(url, {
       signal: controller.signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
@@ -120,6 +121,7 @@ export async function searchDeezer(
   raw: string,
   signal?: AbortSignal,
   onUnavailable?: (retryAfterMs?: number) => void,
+  artistsOnly = false,
 ): Promise<CatalogueRelease[]> {
   const query = raw.trim().slice(0, 200);
   if (query.length < 2 || signal?.aborted) return [];
@@ -128,11 +130,11 @@ export async function searchDeezer(
   signal?.addEventListener('abort', abort, { once: true });
   const timer = setTimeout(abort, 5500);
   try {
-    const response = await fetch('/api/deezer-search', {
+    const response = await onlineFetch('/api/deezer-search', {
       method: 'POST',
       signal: controller.signal,
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ query }),
+      body: JSON.stringify({ query, ...(artistsOnly ? { artistsOnly: true } : {}) }),
     });
     if (!response.ok) {
       onUnavailable?.(searchRetryDelay(response));

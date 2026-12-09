@@ -13,6 +13,7 @@ export interface Track {
   title: string;
   artist: string;
   album: string;
+  albumArtist?: string;
   duration: number;
   fileName: string;
   size: number;
@@ -54,7 +55,7 @@ export interface Track {
 
 export type RepeatMode = 'off' | 'all' | 'one';
 export type LibraryView = 'songs' | 'albums' | 'artists' | 'playlists' | 'favorites';
-export type TrackMetadata = Pick<Track, 'title' | 'artist' | 'album' | 'artwork'>;
+export type TrackMetadata = Pick<Track, 'title' | 'artist' | 'album' | 'albumArtist' | 'artwork'>;
 
 export interface Playlist {
   id: string;

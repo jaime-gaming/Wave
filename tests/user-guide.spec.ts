@@ -14,7 +14,7 @@ for (const [path, heading, skip, contents] of [
     await page.keyboard.press('Enter');
     await expect(page.locator('main')).toBeFocused();
     const nav = page.getByRole('navigation', { name: contents });
-    await expect(nav.getByRole('link')).toHaveCount(7);
+    await expect(nav.getByRole('link')).toHaveCount(8);
     const href = await nav.getByRole('link').first().getAttribute('href');
     await nav.getByRole('link').first().click();
     await expect(page).toHaveURL(new RegExp(`${href}$`));
@@ -102,7 +102,7 @@ test('guide topics lead directly to their sections and follow the selected theme
   await page.goto('/docs/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   const topics = page.getByRole('navigation', { name: 'In the guide' });
-  await expect(topics.getByRole('link')).toHaveCount(7);
+  await expect(topics.getByRole('link')).toHaveCount(8);
   await topics.getByRole('link', { name: /Keep and restore your music/ }).click();
   await expect(page).toHaveURL(/\/docs\/guide\/#copies$/);
   await expect(page.locator('#copies')).toBeInViewport();
@@ -142,4 +142,28 @@ test('documentation language transition staggers surfaces while the header slide
   await expect(page.locator('.docs-top')).toHaveCSS('animation-name', 'docs-header-out');
   await expect(page.locator('.docs-top')).toHaveCSS('filter', 'none');
   await expect(page).toHaveURL(/\/docs\/es\/$/);
+});
+
+test('guide and privacy have explicit ways back to Wave and documentation on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const [url, wave, docs] of [
+    ['/docs/guide/', 'Back to Wave', 'Back to documentation'],
+    ['/docs/guia/', 'Volver a Wave', 'Volver a la documentación'],
+    ['/docs/privacy/', 'Back to Wave', 'Back to documentation'],
+  ]) {
+    await page.goto(url);
+    const links = page.locator('.docs-return-links');
+    await expect(links.getByRole('link', { name: wave })).toHaveAttribute('href', '../../');
+    await expect(links.getByRole('link', { name: docs })).toHaveAttribute(
+      'href',
+      url.includes('guia') ? '../es/' : '../',
+    );
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await links.getByRole('link', { name: docs }).click();
+    await expect(page).toHaveURL(url.includes('guia') ? /\/docs\/es\/$/ : /\/docs\/$/);
+  }
 });

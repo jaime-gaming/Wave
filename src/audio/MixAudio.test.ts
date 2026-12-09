@@ -844,3 +844,20 @@ it('does not start a stale play after asynchronous routing is interrupted', asyn
   await pending;
   expect(elements[0].play).not.toHaveBeenCalled();
 });
+
+it('refuses invalid transition clocks without switching or silencing either deck', async () => {
+  engine = new MixAudio(callbacks());
+  const next = new Blob(['next']);
+  engine.load(new Blob(['first']));
+  await engine.play();
+  engine.prepare(next);
+  elements[0].currentTime = 2;
+  const started = vi.fn();
+  for (const seconds of [NaN, Infinity, 0, -1])
+    engine.transition(next, seconds, () => true, started);
+  await Promise.resolve();
+  expect(started).not.toHaveBeenCalled();
+  expect(engine.element).toBe(elements[0]);
+  expect(engine.transitioning).toBe(false);
+  expect(elements[0].volume).toBe(1);
+});

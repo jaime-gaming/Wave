@@ -6,13 +6,28 @@ The **web client** implements this protocol. Android, iOS and Windows native lib
 
 Version 2 replaces the unsafe version 1 session protocol. Both peers must run the updated client; version 1 is rejected rather than silently downgraded. Previously remembered version-1 device keys must be compared again once; only version-2-confirmed keys can skip the comparison on later connections. Every connection uses fresh nonces and proves possession of the corresponding private key before reaching `paired`. If an older browser cannot connect, update/reload both clients. This protocol has not had an independent security audit.
 
-1. Manually exchange a WebRTC offer and answer, as a QR or copyable link. The `wave1.d.`/`wave1.p.` prefix is the **signalling envelope format**, not the session protocol version. It contains JSON `{mode, description, candidates}`; the actual hello is sent over the data channel. A signal is limited to 24,000 characters and decompression is bounded. ICE gathering is limited to eight seconds; pairing expires after two minutes. STUN is used; there is no TURN relay, so some networks cannot connect.
+1. The optional same-origin pairing service temporarily exchanges the WebRTC offer and answer using a random six-digit connection code or QR. If unavailable, the manual QR/link exchange remains available. The `wave1.d.`/`wave1.p.` prefix is the **signalling envelope format**, not the session protocol version. It contains JSON `{mode, description, candidates}`; the actual hello is sent over the data channel. A signal is limited to 24,000 characters and decompression is bounded. ICE gathering is limited to eight seconds; pairing expires after two minutes. STUN is used; there is no TURN relay, so some networks cannot connect.
 2. Each device stores a stable P-256 ECDH identity. Over the data channel it sends a version-2 `hello` with the device id, name, platform, raw public key as base64url, and a fresh 16-byte base64url session nonce.
 3. ECDH derives 256 bits. HKDF-SHA-256 uses info `wave-sync-v2 aes-gcm` and a salt formed by concatenating the two `(public key || nonce)` byte strings in lexicographical order. It produces a fresh AES-256-GCM session key. The six-digit SAS is the first 24 bits of SHA-256 of UTF-8 `wave-sync-v2 sas` followed by the two raw public keys in lexicographical order, modulo one million, zero padded. People must compare these digits when first pairing.
 4. Confirmations are encrypted and authenticated, proving the sender has the session key. Other application messages are accepted only after both confirmations. The GCM additional authenticated data is UTF-8 `wave-sync-v2 aes-gcm:<sender role>:<sequence>`; roles are `host` and `guest`. Every sealed message has a random 12-byte IV and monotonically increasing integer sequence. This binds direction and sequence to the ciphertext and prevents an old session's frames from being replayed into a new one. Plain application frames and plaintext confirmations are rejected.
 5. Once paired, each side can exchange a paginated library index. A request is for selected tracks only; transfer headers must match an outstanding request. Original audio bytes are sent in 24 KiB chunks, subject to channel backpressure. The receiver checks size and SHA-256 before storing a copy. There is no account, cloud music library or automatic upload. A linked peer can request tracks advertised by the other peer while the connection is active.
 
-Implementation: `src/sync/transport.ts`, `signal.ts`, `pairing.ts`, `session.ts`, `protocol.ts`, `link.ts`. Frame limits and exact validation live in those files and their tests. Bluetooth-like discovery, a relay/TURN service and automatic reconnection are not provided.
+The six-digit connection code is a short-lived rendezvous locator, not authentication. The
+separate SAS must be compared for new peers. A six-digit namespace is guessable: per-IP rate limits,
+single-claim rooms, 192-bit host/guest tokens, and two-minute expiration limit abuse but do not
+replace user verification or independent security review. The service stores signaling plaintext,
+which may contain network addresses, in Cloudflare Durable Objects; no library or audio is sent to
+it. Rooms are deleted on collection, cancellation or expiration; rate counters expire in one
+minute. Deployments need the two bindings and migration in `wrangler.jsonc`; Vite uses an isolated
+in-memory development implementation. There is no TURN service and some networks still fail.
+
+For the manual fallback the initiating browser must remain on the original Wave page while the reply is exchanged. Opening
+a reply in a new tab cannot restore the original connection; copy the reply back to the first page.
+The transport checks the expected roles and state before applying a signal, ignores an exact repeated
+answer and reports a recoverable error rather than exposing browser-specific exceptions. These
+checks do not replace the six-digit comparison for unknown peers or guarantee network reachability.
+
+Implementation: `src/sync/transport.ts`, `signal.ts`, `pairing.ts`, `session.ts`, `protocol.ts`, `link.ts`. Frame limits and exact validation live in those files and their tests. Bluetooth-like discovery, a TURN service and automatic reconnection are not provided.
 
 ## Native work still required
 

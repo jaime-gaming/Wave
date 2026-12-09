@@ -154,3 +154,17 @@ it('spreads repeats over consecutive autoplay extensions of a small library', ()
   }
   expect(new Set(picked).size).toBe(4);
 });
+
+it('does not infer or analyze mood when mood choices are disabled', async () => {
+  const mood = await import('./mood');
+  const { vi } = await import('vitest');
+  const infer = vi.spyOn(mood, 'inferListeningMood');
+  const analyze = vi.spyOn(mood, 'analyzeSongMood');
+  const current = makeTrack({ id: 'current' });
+  const next = makeTrack({ id: 'next' });
+  continuationQueue([current, next], current, [], () => 0, 12, undefined, undefined, true, false);
+  expect(infer).not.toHaveBeenCalled();
+  expect(analyze).not.toHaveBeenCalled();
+  infer.mockRestore();
+  analyze.mockRestore();
+});

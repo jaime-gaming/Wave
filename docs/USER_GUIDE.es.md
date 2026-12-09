@@ -20,15 +20,25 @@ Las aplicaciones de Android y Windows disponibles se encuentran en las versiones
 
 Las aplicaciones tienen bibliotecas separadas y no incluyen todavía todas las funciones de la web. Instalar Wave en otro dispositivo no copia tu música automáticamente.
 
+Para empezar en una aplicación, conserva tus archivos originales, cópialos al dispositivo y añádelos desde la aplicación. Las listas, favoritos, historial y ajustes de la web no se trasladan automáticamente; conserva la biblioteca anterior y su copia.
+
 La versión pública 0.2.2 no incluye descarga de Windows. Existe una descarga más antigua para Windows que no está firmada y puede mostrar un aviso de seguridad. No desactives la protección de tu equipo. Las versiones futuras deben comprobarse por separado en sus propias notas.
 
 ## Escuchar y organizar
 
 Selecciona una canción para reproducirla. Puedes buscar en tu biblioteca, guardar favoritos, crear listas y ordenar las próximas canciones.
 
+En el mismo perfil del navegador, al reproducir música en otra pestaña de Wave se pausa la primera. Pulsa reproducir en la pestaña donde quieras escuchar.
+
 Daily Mix reúne canciones de tu colección; Remix muestra un resumen de lo que has escuchado. Mix intenta suavizar el paso entre canciones, pero el resultado depende de las canciones y del dispositivo.
 
 En la web puedes añadir vídeos públicos de YouTube. Necesitan conexión y se reproducen mediante YouTube; Wave no descarga su audio. En Android y iPhone o iPad la experiencia de YouTube es independiente de la biblioteca y la cola; Windows aún no la incluye.
+
+Para reunir canciones de distintos artistas en un álbum, edita cada canción y usa el mismo artista del álbum y el mismo nombre de álbum. Las canciones sin un artista del álbum coincidente permanecen separadas para no juntar álbumes distintos.
+
+En la web puedes crear un vídeo de una canción local desde sus opciones: 20 segundos de canción y un cierre Wave de 5 segundos con música. La canción debe durar al menos 25 segundos. En un ordenador Wave lo descarga; en un teléfono también puedes intentar compartirlo. Puede tardar más en algunos dispositivos. Comparte solo música que tengas derecho a compartir. El fondo sigue los colores de la portada y la música termina con un fundido. La barra muestra el avance de la creación.
+
+Antes de crear el clip puedes elegir el estilo y dejar que Wave elija el momento o escogerlo y escucharlo tú. Al terminar se abre una vista previa; si no empieza sola, pulsa reproducir.
 
 ## Guardar y recuperar tu música
 
@@ -36,13 +46,17 @@ Conserva siempre tus archivos originales. Si borras los datos del navegador o de
 
 En la web, abre Ajustes y después Almacenamiento para guardar una copia de canciones, listas e historial. Los ajustes, los dispositivos conectados y las carpetas elegidas no se incluyen.
 
-Guarda la contraseña y el código de seguridad por separado. Para abrir una copia, usa una biblioteca de Wave vacía en un navegador y compara el código con el que guardaste. El código por sí solo no demuestra quién creó la copia. Wave no puede recuperar tu contraseña.
+Guarda la contraseña y el código de seguridad por separado. En Ajustes → Almacenamiento, elige Abrir una copia, escribe la contraseña, compara el código y revisa el contenido antes de recuperarlo. El código por sí solo no demuestra quién creó la copia. Wave no puede recuperar tu contraseña.
+
+Puedes añadir una copia a una biblioteca web sin reemplazar su música. Si ya están las mismas canciones, pueden quedar dos copias. Se conservan los datos de artistas y el orden de álbumes que ya tenías. Cierra las demás pestañas de Wave y deja suficiente espacio libre.
 
 Las aplicaciones no pueden abrir todavía la copia de la web. No borres tu biblioteca anterior hasta comprobar que puedes recuperar lo que necesitas.
 
 ## Pasar música a otro dispositivo
 
-En la web, abre Ajustes y después Dispositivos en ambos navegadores. Sigue las indicaciones, compara los seis números y confirma solo si coinciden y confías en el otro dispositivo.
+En la web, abre Ajustes y después Dispositivos en ambos navegadores. Elige Empezar a vincular en cada uno. En uno, muestra el código; en el otro, escanéalo o escribe sus seis cifras. Mantén abiertas ambas páginas.
+
+Si aparecen otras seis cifras de seguridad, compáralas en ambas pantallas y confirma solo si coinciden y confías en el otro dispositivo. El código de conexión caduca pronto. Si el servicio no está disponible, Wave ofrece conectar mediante enlaces.
 
 Selecciona las canciones que quieras llevar. Ambos dispositivos necesitan estar disponibles y la conexión puede fallar según la red. Esta función no conecta todavía las aplicaciones instaladas y no mantiene las bibliotecas sincronizadas automáticamente.
 
@@ -61,5 +75,11 @@ Si una canción no se reproduce, comprueba que el archivo se abre en otro reprod
 Si no ves tu música, comprueba que usas el mismo navegador y dispositivo. Las bibliotecas no se trasladan solas. Revisa también el espacio disponible y los permisos de las carpetas.
 
 Si una búsqueda o un vídeo no carga, comprueba la conexión e inténtalo más tarde. Los servicios externos pueden no estar disponibles. No compartas archivos privados, contraseñas ni datos personales al pedir ayuda.
+
+## Opciones de privacidad
+
+En Ajustes → Privacidad de la web puedes desactivar el motor de ánimo. El ánimo dejará de influir en saludos, sugerencias, lo que suena después y mezclas diarias. El historial permanece en este dispositivo para tus resúmenes.
+
+También puedes desactivar las preguntas de opinión. Las respuestas anteriores permanecen en este dispositivo y no se envían a Wave. Puedes desactivar las funciones por internet de Wave: se detienen las búsquedas, YouTube, los vídeos y las conexiones entre dispositivos. Los demás ajustes se conservan y vuelven como estaban cuando las activas de nuevo. Tu música local sigue disponible. Los enlaces que abras y otras aplicaciones pueden seguir usando internet.
 
 [Privacidad y derechos](../PRIVACY.md) · [Ver el proyecto y las versiones disponibles](https://github.com/jaime-gaming/Wave/releases)

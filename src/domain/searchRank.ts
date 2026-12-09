@@ -58,10 +58,13 @@ function nearWords(haystack: string, query: string) {
 
   return parts.some(
     (part, typoIndex) =>
-      part.length >= 6 &&
+      part.length >= 5 &&
       matchDistinct(words, parts, (word, value, index) =>
         index === typoIndex
-          ? word !== value && !word.startsWith(value) && oneEditApart(word, value)
+          ? word !== value &&
+            !word.startsWith(value) &&
+            (value.length >= 6 || word[0] === value[0]) &&
+            oneEditApart(word, value)
           : word.startsWith(value),
       ),
   );

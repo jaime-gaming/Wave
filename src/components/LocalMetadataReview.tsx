@@ -11,6 +11,7 @@ export function LocalMetadataReview({
   tracks,
   onResolveRoles,
   enabled,
+  featuresEnabled = true,
   onToggle,
   onLookUp,
   filling = 0,
@@ -23,6 +24,7 @@ export function LocalMetadataReview({
   tracks: Track[];
   onResolveRoles?: (id: string, action: 'swap' | 'keep') => Promise<boolean>;
   enabled?: boolean;
+  featuresEnabled?: boolean;
   onToggle?: (enabled: boolean) => void;
   onLookUp?: () => void;
   filling?: number;
@@ -48,10 +50,10 @@ export function LocalMetadataReview({
   const pages = Math.max(1, Math.ceil(entries.length / 8)),
     current = Math.min(page, pages - 1);
   return (
-    <section className="local-metadata" aria-label={t('Auto Fill')}>
+    <section className="local-metadata" aria-label={t('Smart Fill')}>
       <div className="settings-switch-row">
         <div>
-          <strong>{t('Auto Fill')}</strong>
+          <strong>{t('Smart Fill')}</strong>
           <span>
             {t(
               'Wave can find missing details, covers and artist photos online. Song and artist names are shared with music services; your audio stays here.',
@@ -59,7 +61,12 @@ export function LocalMetadataReview({
           </span>
         </div>
         {onToggle && (
-          <MaterialSwitch label={t('Auto Fill')} checked={enabled ?? false} onChange={onToggle} />
+          <MaterialSwitch
+            label={t('Smart Fill')}
+            checked={enabled ?? false}
+            disabled={!featuresEnabled}
+            onChange={onToggle}
+          />
         )}
       </div>
       <div className="auto-fill-status">

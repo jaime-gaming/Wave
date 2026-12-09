@@ -85,7 +85,7 @@ export function VideoBackdrop({
     attempt,
   ]);
 
-  if (clip)
+  if (clip && online)
     return (
       <ClipPlayer
         key={clip.videoId}
@@ -107,7 +107,7 @@ export function VideoBackdrop({
       title={t('Video clip')}
       description={
         !online
-          ? t('Clip search needs a connection. A saved clip still plays.')
+          ? t('Video clips need an internet connection.')
           : search === 'searching'
             ? t('Looking for this song on YouTube…')
             : search === 'empty'

@@ -1,14 +1,22 @@
 import { memo } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Music2, Disc3, Play, Shuffle, ImagePlus } from './Glyphs';
-import { artistCredits, collectArtists, initials, type ArtistGroup } from '../domain/collections';
+import { ArrowLeft, Music2, Albums, Play, Shuffle, ImagePlus } from './Glyphs';
+import {
+  artistCaseKey,
+  artistCredits,
+  collectArtists,
+  initials,
+  type ArtistGroup,
+} from '../domain/collections';
 import { filterTracks, formatTime, type Track } from '../domain/types';
 import { AlbumCard } from './CollectionCard';
 import { Artwork } from './Artwork';
 import { useWaveMotion } from '../ui/motion';
+import { availableArtwork, useOnlineFeatures } from '../ui/network';
 
 import { useT } from '../i18n';
 export function ArtistPortrait({ artist, photo }: { artist: ArtistGroup; photo?: string }) {
+  photo = availableArtwork(photo, useOnlineFeatures());
   const covers = artist.albums.filter((album) => album.cover.artwork).slice(0, 3);
   return (
     <div className="artist-portrait" aria-hidden="true">
@@ -43,9 +51,11 @@ export const Artists = memo(function Artists({
   const t = useT();
   const animation = useWaveMotion();
   const matches = new Set(
-    filterTracks(tracks, query).flatMap((track) => artistCredits(track.artist)),
+    filterTracks(tracks, query).flatMap((track) => artistCredits(track.artist).map(artistCaseKey)),
   );
-  const artists = collectArtists(tracks).filter((artist) => matches.has(artist.name));
+  const artists = collectArtists(tracks).filter((artist) =>
+    matches.has(artistCaseKey(artist.name)),
+  );
   if (loading)
     return (
       <div className="empty-state">
@@ -136,7 +146,7 @@ export function ArtistHeader({
               {artist.tracks.length} {t(artist.tracks.length === 1 ? 'song' : 'songs')}
             </span>
             <span>
-              <Disc3 size={17} />
+              <Albums size={17} />
               {artist.albums.length} {t(artist.albums.length === 1 ? 'album' : 'albums')}
             </span>
             {artist.duration > 0 && (

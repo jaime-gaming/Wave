@@ -23,6 +23,7 @@ The application uses Motion for React for spatial springs and visual transitions
 | Lucide React        | ISC     |
 | idb                 | ISC     |
 | music-metadata      | MIT     |
+| mediabunny          | MPL-2.0 |
 
 The package lock records the installed dependency tree. Preserve dependency license and copyright notices when redistributing bundled code.
 
@@ -37,3 +38,5 @@ Automatic lyrics uses the public [LRCLIB](https://lrclib.net) API. Wave bundles 
 ## Independent native projects
 
 Android: see `platforms/android/THIRD_PARTY_NOTICES.md` and its bundled Apache-2.0 license text. Windows: see `platforms/windows/THIRD_PARTY_NOTICES.md`; production self-contained packages must include the resolved .NET runtime's own license and third-party notices. These are preliminary inventories, not release SBOMs. PixelPlayer is inspiration only; no proprietary code or assets are incorporated. LRCLIB API documentation does not confer a blanket license to song lyrics.
+
+Mediabunny is distributed under the Mozilla Public License 2.0. Its license is available at [public/licenses/mediabunny-MPL-2.0.txt](public/licenses/mediabunny-MPL-2.0.txt); source code is available at https://github.com/Vanilagy/mediabunny.

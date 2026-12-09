@@ -91,3 +91,48 @@ it('keeps songs but does not create an album from the artist name', () => {
   expect(collectArtists([song])[0].tracks).toEqual([song]);
   expect(song.album).toBe('Wave Tests');
 });
+
+it('keeps songs by different artists together when they share an album artist', () => {
+  const songs = [
+    makeTrack({
+      id: 'first',
+      artist: 'Singer A',
+      albumArtist: 'Various Artists',
+      album: 'Together',
+    }),
+    makeTrack({
+      id: 'second',
+      artist: 'Singer B',
+      albumArtist: 'Various Artists',
+      album: 'Together',
+    }),
+    makeTrack({ id: 'other', artist: 'Other', album: 'Together' }),
+  ];
+  const albums = collectAlbums(songs);
+  expect(albums).toHaveLength(2);
+  expect(albums[0].tracks.map((track) => track.id)).toEqual(['first', 'second']);
+  expect(albumKey(songs[0])).toBe(albumKey(songs[1]));
+  expect(albumKey(songs[0])).not.toBe(albumKey(songs[2]));
+});
+
+it('preserves album artist information in backup-style records', () => {
+  const track = makeTrack({
+    artist: 'Guest',
+    album: 'Compilation',
+    albumArtist: 'Various Artists',
+  });
+  const restored = JSON.parse(JSON.stringify(track));
+  expect(albumKey(restored)).toBe(albumKey(track));
+});
+
+it('groups case-only artist aliases without changing source metadata', () => {
+  const tracks = [
+    makeTrack({ id: 'a', artist: 'ARTIST' }),
+    makeTrack({ id: 'b', artist: 'Artist' }),
+    makeTrack({ id: 'c', artist: 'Other' }),
+  ];
+  const group = collectArtists(tracks).find((item) => item.name === 'ARTIST')!;
+  expect(group.tracks.map((item) => item.id)).toEqual(['a', 'b']);
+  expect(tracks[1].artist).toBe('Artist');
+  expect(collectArtists(tracks)).toHaveLength(2);
+});

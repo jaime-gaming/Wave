@@ -20,15 +20,25 @@ Available Android and Windows apps are listed in public releases. The iPhone and
 
 Apps have separate libraries and do not yet include all web features. Installing Wave on another device does not automatically copy your music.
 
+To start in an app, keep your original files, copy them to the device and add them from the app. Web playlists, favourites, history and settings do not move automatically; keep your old library and its backup.
+
 Public release 0.2.2 has no Windows download. An older unsigned Windows download may show a security warning. Do not turn off your computer's protection. Check the notes for future releases separately.
 
 ## Listen and organize
 
 Select a song to play it. You can search your library, save favourites, create playlists and arrange the songs coming up.
 
+In the same browser profile, starting music in another Wave tab pauses the first tab. Press play in the tab where you want to listen.
+
 Daily Mix brings together songs from your collection; Remix shows a summary of your listening. Mix tries to smooth the change between songs, but results depend on your music and device.
 
 On the web you can add public YouTube videos. They need a connection and play through YouTube; Wave does not download their audio. On Android and iPhone or iPad, YouTube is separate from the library and queue; Windows does not yet include it.
+
+For an album with different song artists, edit each song and give them the same album artist and album name. Songs without a matching album artist remain separate to avoid joining unrelated albums.
+
+On the web, a local song can be turned into a video from its options: 20 seconds of music and a 5-second Wave ending with music. The song must be at least 25 seconds long. Wave downloads it on a computer; on a phone you can also try sharing it. Some devices may take longer. Only share music you have the right to share. The background follows the cover colors and the music fades at the end. The bar shows creation progress.
+
+Before creating a clip, choose a look and let Wave pick the moment or choose and listen to it yourself. The finished clip opens in a preview; if it does not start automatically, press play.
 
 ## Keep and restore your music
 
@@ -36,13 +46,17 @@ Always keep your original files. Clearing browser data or uninstalling an app ca
 
 On the web, open Settings and then Storage to save a copy of songs, playlists and listening history. Settings, linked devices and chosen folders are not included.
 
-Keep the password and security code separately. To open a copy, use an empty Wave library in a browser and compare the code with the one you saved. The code alone does not prove who made the copy. Wave cannot recover your password.
+Keep the password and security code separately. In Settings → Storage, choose Open a copy, enter the password, compare the code and review the contents before restoring. The code alone does not prove who made the copy. Wave cannot recover your password.
+
+You can add a copy to an existing web library without replacing its music. If the same songs are already there, both copies may remain. Existing artist details and album order take priority. Close other Wave tabs and leave enough free space.
 
 The apps cannot yet open a web copy. Do not erase your old library until you have checked you can recover what you need.
 
 ## Bring music to another device
 
-On the web, open Settings and then Devices in both browsers. Follow the steps, compare the six numbers and confirm only if they match and you trust the other device.
+On the web, open Settings and then Devices in both browsers. Choose Start linking on each. On one device, show the code; on the other, scan it or enter its six digits. Keep both pages open.
+
+If a separate six-digit security check appears, compare both screens and confirm only if they match and you trust the other device. The connection code expires soon. If the service is unavailable, Wave offers a link exchange.
 
 Choose the songs you want to bring over. Both devices need to be available and the connection can fail depending on the network. This does not yet link installed apps or automatically keep libraries in sync.
 
@@ -61,5 +75,11 @@ If a song will not play, check that the file opens in another player and that yo
 If your music is missing, check that you are using the same browser and device. Libraries do not move on their own. Also check available space and folder permissions.
 
 If a search or video does not load, check your connection and try later. External services can be unavailable. Do not share private files, passwords or personal information when asking for help.
+
+## Privacy choices
+
+In web Settings → Privacy, you can turn off Mood Engine. Mood will no longer shape greetings, recommendations, what plays next or daily mixes. Listening history remains on this device for your recaps.
+
+You can also turn off feedback questions. Answers already saved remain on this device; they are not sent to Wave. You can turn off Wave’s online features: searches, YouTube, videos and device connections stop. Your other choices are kept and return when you turn online features back on. Your local music stays available. Links you open and other apps can still use the internet.
 
 [Privacy & rights](../PRIVACY.md) · [Project and available releases](https://github.com/jaime-gaming/Wave/releases)

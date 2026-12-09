@@ -167,14 +167,14 @@ describe('the weekly recap', () => {
     expect(recap.previousSeconds).toBe(300);
   });
 
-  it('builds Your Remix from the week, most played first, then tops it up', () => {
+  it('builds Your Remix from the week, most played first', () => {
     expect(recap.topTracks[0].track.id).toBe('signal');
     expect(recap.mix[0].id).toBe('signal');
     expect(recap.mix).toHaveLength(2);
     expect(recap.mix.length).toBeLessThanOrEqual(REMIX_LENGTH);
   });
 
-  it('pads a thin week from the all-time list without repeating a song', () => {
+  it('keeps other weeks out of a thin weekly remix', () => {
     const library = Array.from({ length: 6 }, (_, index) =>
       makeTrack({ id: `t${index}`, title: `Song ${index}` }),
     );
@@ -190,7 +190,7 @@ describe('the weekly recap', () => {
     );
     expect(mixed.mix[0].id).toBe('t0');
     expect(new Set(mixed.mix.map((song) => song.id)).size).toBe(mixed.mix.length);
-    expect(mixed.mix.length).toBe(4);
+    expect(mixed.mix.length).toBe(1);
   });
 
   it('draws the week as seven days, gaps and all', () => {
@@ -349,9 +349,9 @@ describe('calendar days and Remix selection', () => {
     }
   });
 
-  it('fills a thin weekly mix with more than eight previously played songs', () => {
+  it('does not fill an empty weekly mix with older songs', () => {
     const songs = Array.from({ length: 12 }, (_, index) => makeTrack({ id: `old-${index}` }));
     const plays = songs.map((song, index) => makePlay(song.id, at(20) + index * 1000, 60, false));
-    expect(weeklyRecap(plays, songs, now).mix).toHaveLength(12);
+    expect(weeklyRecap(plays, songs, now).mix).toHaveLength(0);
   });
 });

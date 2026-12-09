@@ -69,6 +69,7 @@ test('Remix shows the week, plays its list and keeps the list as a playlist', as
   await expect(page.getByRole('list', { name: /recent/i })).toHaveCount(0);
 
   const remix = page.getByRole('region', { name: 'Your Remix' });
+  await remix.getByRole('button', { name: 'View songs' }).click();
   await expect(remix.getByRole('listitem')).toHaveCount(1);
   await expect(remix).toContainText('Alpha');
 

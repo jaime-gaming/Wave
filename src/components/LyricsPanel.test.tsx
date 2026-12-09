@@ -295,3 +295,114 @@ it('suspends lyric sampling while hidden and catches up when visible', () => {
     HTMLElement.prototype.scrollTo = previous;
   }
 });
+
+it('resumes following after a short delay when pointer or touch scrolling ends', () => {
+  vi.useFakeTimers();
+  const track = makeTrack({ lyrics: parseLyrics('[00:00]First\n[00:04]Next') });
+  const { container } = render(
+    <LyricsPanel track={track} time={1} onSeek={vi.fn()} onEdit={vi.fn()} />,
+  );
+  const pane = container.querySelector('.lyrics-scroll')!;
+  fireEvent.wheel(pane);
+  expect(screen.getByRole('button', { name: 'Follow playback' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  fireEvent.mouseLeave(pane);
+  expect(screen.getByRole('button', { name: 'Follow playback' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  act(() => vi.advanceTimersByTime(2000));
+  expect(screen.getByRole('button', { name: 'Following playback' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  fireEvent.touchMove(pane);
+  expect(screen.getByRole('button', { name: 'Follow playback' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  fireEvent.touchEnd(pane);
+  act(() => vi.advanceTimersByTime(2000));
+  expect(screen.getByRole('button', { name: 'Following playback' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  vi.useRealTimers();
+});
+
+it('cancels the delayed return when the user comes back and on unmount', () => {
+  vi.useFakeTimers();
+  try {
+    const track = makeTrack({ lyrics: parseLyrics('[00:00]First\n[00:04]Next') });
+    const view = render(<LyricsPanel track={track} time={1} onSeek={vi.fn()} onEdit={vi.fn()} />);
+    const pane = view.container.querySelector('.lyrics-scroll')!;
+    fireEvent.wheel(pane);
+    fireEvent.mouseLeave(pane);
+    act(() => vi.advanceTimersByTime(1000));
+    fireEvent.mouseEnter(pane);
+    act(() => vi.advanceTimersByTime(2000));
+    expect(screen.getByRole('button', { name: 'Follow playback' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    fireEvent.mouseLeave(pane);
+    view.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('animates toward the active line with a small overshoot', () => {
+  const frames = new Map<number, FrameRequestCallback>();
+  let id = 0;
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    frames.set(++id, callback);
+    return id;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (key: number) => frames.delete(key));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const previous = HTMLElement.prototype.scrollTo;
+  HTMLElement.prototype.scrollTo = function (
+    this: HTMLElement,
+    options?: ScrollToOptions | number,
+    y?: number,
+  ) {
+    this.scrollTop = typeof options === 'number' ? (y ?? 0) : (options?.top ?? 0);
+  };
+  try {
+    const track = makeTrack({ lyrics: parseLyrics('[00:00]First\n[00:04]Next') });
+    const props = { track, time: 1, onSeek: vi.fn(), onEdit: vi.fn() };
+    const view = render(<LyricsPanel {...props} />);
+    const pane = view.container.querySelector<HTMLElement>('.lyrics-scroll')!;
+    const second = screen.getByRole('button', { name: 'Seek to lyric: Next' });
+    Object.defineProperty(pane, 'clientHeight', { value: 200 });
+    Object.defineProperty(pane, 'scrollHeight', { value: 1000 });
+    Object.defineProperty(second, 'offsetTop', { value: 500 });
+    Object.defineProperty(second, 'clientHeight', { value: 20 });
+    view.rerender(<LyricsPanel {...props} time={5} />);
+    const runFrame = (time: number) => {
+      const [key, callback] = [...frames.entries()].at(-1)!;
+      frames.delete(key);
+      act(() => callback(time));
+    };
+    runFrame(0);
+    runFrame(500);
+    expect(pane.scrollTop).toBeGreaterThan(410);
+    runFrame(650);
+    expect(pane.scrollTop).toBeCloseTo(410);
+    view.unmount();
+    expect(frames.size).toBe(0);
+  } finally {
+    HTMLElement.prototype.scrollTo = previous;
+    vi.unstubAllGlobals();
+  }
+});

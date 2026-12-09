@@ -139,3 +139,127 @@ it('can finish after a public candidate settles without waiting for a stalled ST
   expect(settled).toBe(true);
   transport.close();
 });
+
+it('closes an existing device connection and refuses new ones when online features are off', async () => {
+  const { setOnlineFeatures } = await import('../ui/network');
+  vi.stubGlobal('RTCPeerConnection', Peer);
+  const transport = createTransport({ polite: false }, { onMessage: vi.fn(), onState: vi.fn() });
+  try {
+    setOnlineFeatures(false);
+    expect(transport.state).toBe('closed');
+    expect(Peer.last.close).toHaveBeenCalled();
+    expect(() =>
+      createTransport({ polite: false }, { onMessage: vi.fn(), onState: vi.fn() }),
+    ).toThrow('Online features are off');
+  } finally {
+    transport.close();
+    setOnlineFeatures(true);
+    localStorage.removeItem('wave-automatic-online');
+  }
+});
+
+it('cancels ICE gathering immediately when the transport closes', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('RTCPeerConnection', Peer);
+  const transport = createTransport({ polite: false }, { onMessage: vi.fn(), onState: vi.fn() });
+  const code = transport.localCode();
+  await vi.advanceTimersByTimeAsync(1);
+  transport.close();
+  await expect(code).rejects.toThrow('closed');
+  expect(vi.getTimerCount()).toBe(0);
+  await expect(transport.localCode()).rejects.toThrow('closed');
+});
+
+it('cleans up the peer when the channel closes unexpectedly', async () => {
+  class ClosingPeer extends Peer {
+    static channel: ReturnType<Peer['createDataChannel']> & { onclose?: () => void };
+    override createDataChannel() {
+      ClosingPeer.channel = { readyState: 'connecting', close: vi.fn() };
+      return ClosingPeer.channel;
+    }
+  }
+  vi.stubGlobal('RTCPeerConnection', ClosingPeer);
+  const transport = createTransport({ polite: false }, { onMessage: vi.fn(), onState: vi.fn() });
+  const code = transport.localCode();
+  await Promise.resolve();
+  const peer = Peer.last;
+  peer.iceGatheringState = 'complete';
+  peer.onicegatheringstatechange?.();
+  await code;
+  ClosingPeer.channel.onclose?.();
+  expect(transport.state).toBe('closed');
+  expect(peer.close).toHaveBeenCalledTimes(1);
+  transport.close();
+  expect(peer.close).toHaveBeenCalledTimes(1);
+});
+
+it('accepts an answer only on the original connection and ignores an exact repeat', async () => {
+  vi.stubGlobal('RTCPeerConnection', Peer);
+  const host = createTransport({ polite: false }, { onMessage: vi.fn(), onState: vi.fn() });
+  Peer.last.iceGatheringState = 'complete';
+  const offer = await host.localCode();
+  const remote = Peer.last.setRemoteDescription;
+  const answer = await encodeSignal({
+    mode: 'answer',
+    description: { type: 'answer', sdp: 'reply' },
+    candidates: [],
+  });
+  await expect(host.acceptCode(offer)).rejects.toThrow('Use the reply');
+  expect(remote).not.toHaveBeenCalled();
+  await host.acceptCode(answer);
+  await host.acceptCode(answer);
+  expect(remote).toHaveBeenCalledTimes(1);
+  const different = await encodeSignal({
+    mode: 'answer',
+    description: { type: 'answer', sdp: 'another' },
+    candidates: [],
+  });
+  await expect(host.acceptCode(different)).rejects.toThrow('first device');
+  expect(remote).toHaveBeenCalledTimes(1);
+  host.close();
+  const guest = createTransport({ polite: true }, { onMessage: vi.fn(), onState: vi.fn() });
+  await expect(guest.acceptCode(answer)).rejects.toThrow('first device');
+  expect(Peer.last.setRemoteDescription).not.toHaveBeenCalled();
+  guest.close();
+});
+
+it('does not apply two replies concurrently', async () => {
+  vi.stubGlobal('RTCPeerConnection', Peer);
+  const host = createTransport({ polite: false }, { onMessage: vi.fn(), onState: vi.fn() });
+  Peer.last.iceGatheringState = 'complete';
+  await host.localCode();
+  let finish!: () => void;
+  Peer.last.setRemoteDescription.mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const answer = await encodeSignal({
+    mode: 'answer',
+    description: { type: 'answer', sdp: 'reply' },
+    candidates: [],
+  });
+  const first = host.acceptCode(answer);
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+  await expect(host.acceptCode(answer)).rejects.toThrow('Please wait');
+  finish();
+  await first;
+  expect(Peer.last.setRemoteDescription).toHaveBeenCalledTimes(1);
+  host.close();
+});
+
+it('replaces browser connection errors with a safe instruction to restart', async () => {
+  vi.stubGlobal('RTCPeerConnection', Peer);
+  const host = createTransport({ polite: false }, { onMessage: vi.fn(), onState: vi.fn() });
+  Peer.last.iceGatheringState = 'complete';
+  await host.localCode();
+  Peer.last.setRemoteDescription.mockRejectedValue(new Error('Called in wrong state: stable'));
+  const answer = await encodeSignal({
+    mode: 'answer',
+    description: { type: 'answer', sdp: 'reply' },
+    candidates: [],
+  });
+  await expect(host.acceptCode(answer)).rejects.toThrow('Start again on both devices');
+  expect(host.state).toBe('closed');
+});

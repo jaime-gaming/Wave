@@ -232,3 +232,36 @@ it('does not infer enjoyment from seeking to the end of a long song', () => {
   expect(dwellEngagement(3, 240, true)).toBeLessThan(0);
   expect(dwellEngagement(200, 240, true)).toBeGreaterThan(1);
 });
+
+it.each([
+  ['Lo-fi', 'calm'],
+  ['Trip-Hop', 'calm'],
+  ['R&B', 'romance'],
+  ['Drum & Bass', 'energy'],
+  ['Hip-Hop', 'energy'],
+  ['Afrobeats', 'dance'],
+  ['Amapiano', 'dance'],
+  ['Vallenato', 'dance'],
+  ['Norteño', 'romance'],
+  ['Cantautor', 'reflection'],
+  ['Fado', 'reflection'],
+  ['Baile Funk', 'energy'],
+  ['Gabber', 'energy'],
+  ['Deathcore', 'intense'],
+])('recognises the tagged genre %s', (genre, theme) => {
+  const result = analyzeSongMood(
+    makeTrack({ title: 'Untitled', artist: 'Artist', genres: [genre], duration: 200 }),
+  );
+  expect(result.themes).toContain(theme);
+  expect(result.confidence).toBeGreaterThan(0.4);
+});
+
+it.each([
+  ['Afro house', 'dance'],
+  ['Breakcore', 'energy'],
+  ['Sertanejo', 'reflection'],
+  ['Zouk', 'dance'],
+])('uses the %s genre as a mood clue', (genre, theme) => {
+  const mood = analyzeSongMood(makeTrack({ title: 'Untitled', genres: [genre] }));
+  expect(mood.themes).toContain(theme);
+});

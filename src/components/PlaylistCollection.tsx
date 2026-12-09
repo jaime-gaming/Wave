@@ -1,7 +1,7 @@
 import { matchesSearch } from '../domain/musicIdentity';
 import { ArrowLeft, FolderInput, ListMusic, Pencil, Plus, Trash2 } from './Glyphs';
 import { motion } from 'motion/react';
-import type { Playlist, Track } from '../domain/types';
+import type { Playlist } from '../domain/types';
 import { usePlaylistVisual } from '../hooks/usePlaylistVisual';
 import { useArtworkColor } from '../hooks/useArtworkColor';
 import { Artwork } from './Artwork';
@@ -10,14 +10,12 @@ import { useWaveMotion } from '../ui/motion';
 import { useT } from '../i18n';
 export function PlaylistCollection({
   playlists,
-  tracks,
   query,
   onOpen,
   onCreate,
   onImport,
 }: {
   playlists: Playlist[];
-  tracks: Track[];
   query: string;
   onOpen: (id: string) => void;
   onCreate: () => void;
@@ -50,7 +48,7 @@ export function PlaylistCollection({
       {visible.length ? (
         <div className="group-grid playlist-grid">
           {visible.map((playlist) => (
-            <PlaylistCard key={playlist.id} playlist={playlist} tracks={tracks} onOpen={onOpen} />
+            <PlaylistCard key={playlist.id} playlist={playlist} onOpen={onOpen} />
           ))}
         </div>
       ) : (
@@ -72,21 +70,19 @@ export function PlaylistCollection({
 
 export function PlaylistHeader({
   playlist,
-  tracks,
   onBack,
   onEdit,
   onAdd,
   onDelete,
 }: {
   playlist: Playlist;
-  tracks: Track[];
   onBack: () => void;
   onEdit: () => void;
   onAdd: () => void;
   onDelete: () => void;
 }) {
   const t = useT();
-  const visual = usePlaylistVisual(playlist, tracks),
+  const visual = usePlaylistVisual(playlist),
     palette = useArtworkColor(visual.artwork);
   return (
     <section style={palette} className="playlist-detail" aria-label={t('Playlist details')}>
@@ -100,7 +96,7 @@ export function PlaylistHeader({
       <Artwork track={{ title: playlist.name, album: '', artwork: visual.artwork }} />
       <div className="playlist-detail-copy">
         <p className="playlist-kicker">
-          {playlist.trackIds.length} {playlist.trackIds.length === 1 ? 'song' : 'songs'}
+          {playlist.trackIds.length} {t(playlist.trackIds.length === 1 ? 'song' : 'songs')}
         </p>
         <h2>{playlist.name}</h2>
         {playlist.description && <p className="playlist-description">{playlist.description}</p>}
@@ -121,21 +117,14 @@ export function PlaylistHeader({
   );
 }
 
-function PlaylistCard({
-  playlist,
-  tracks,
-  onOpen,
-}: {
-  playlist: Playlist;
-  tracks: Track[];
-  onOpen: (id: string) => void;
-}) {
-  const visual = usePlaylistVisual(playlist, tracks),
+function PlaylistCard({ playlist, onOpen }: { playlist: Playlist; onOpen: (id: string) => void }) {
+  const t = useT();
+  const visual = usePlaylistVisual(playlist),
     animation = useWaveMotion(),
     palette = useArtworkColor(visual.artwork);
   return (
     <motion.button
-      layout
+      layout={animation.enabled}
       style={palette}
       className="group-card playlist-card"
       onClick={() => onOpen(playlist.id)}
@@ -146,7 +135,7 @@ function PlaylistCard({
       <Artwork track={{ title: playlist.name, album: '', artwork: visual.artwork }} />
       <strong>{playlist.name}</strong>
       <span>
-        {playlist.trackIds.length} {playlist.trackIds.length === 1 ? 'song' : 'songs'}
+        {playlist.trackIds.length} {t(playlist.trackIds.length === 1 ? 'song' : 'songs')}
       </span>
     </motion.button>
   );

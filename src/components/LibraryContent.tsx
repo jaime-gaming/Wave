@@ -1,3 +1,4 @@
+import { albumDisplay } from '../domain/albumNames';
 import { ArtistCredits } from './ArtistCredits';
 import { PlayerActionButton } from './PlayerActionButton';
 import { memo } from 'react';
@@ -10,7 +11,7 @@ import { PlayingIndicator } from './PlayingIndicator';
 import {
   AudioLines,
   ArrowLeft,
-  Disc3,
+  Albums,
   FolderOpen,
   Heart,
   MoreVertical,
@@ -154,8 +155,11 @@ export const LibraryContent = memo(function LibraryContent({
             <ArrowLeft size={22} />
           </button>
           <div>
-            <h2>{view === 'albums' ? (tracks[0]?.album ?? t('Album')) : group}</h2>
+            <h2>{view === 'albums' ? albumDisplay(tracks[0]?.album ?? t('Album')).name : group}</h2>
             <p>
+              {view === 'albums' && albumDisplay(tracks[0]?.album ?? '').single && (
+                <>{t('Single')} · </>
+              )}
               {tracks.length} {t(tracks.length === 1 ? 'song' : 'songs')}
             </p>
           </div>
@@ -289,8 +293,8 @@ export const LibraryContent = memo(function LibraryContent({
                       aria-label={t('Open album {album}', { album: track.album })}
                       title={track.album}
                     >
-                      <Disc3 size={15} />
-                      <span>{track.album}</span>
+                      <Albums size={15} />
+                      <span>{albumDisplay(track.album).name}</span>
                     </button>
                     <span className="song-duration">
                       {track.duration ? formatTime(track.duration) : '-'}

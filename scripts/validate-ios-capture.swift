@@ -12,6 +12,8 @@ func hasContent(white: Int, sampled: Int) -> Bool {
 func isRendered(_ image: NSBitmapImageRep) -> Bool {
     guard image.pixelsWide > 0, image.pixelsHigh > 0 else { return false }
     var white = 0
+    var black = 0
+    var dark = 0
     var sampled = 0
     for y in 0..<70 {
         for x in 0..<50 {
@@ -24,9 +26,18 @@ func isRendered(_ image: NSBitmapImageRep) -> Bool {
             if isNearWhite(color.redComponent, color.greenComponent, color.blueComponent) {
                 white += 1
             }
+            if color.redComponent < 0.015 && color.greenComponent < 0.015 && color.blueComponent < 0.015 {
+                black += 1
+            }
+            if max(color.redComponent, color.greenComponent, color.blueComponent) < 0.5 {
+                dark += 1
+            }
         }
     }
+    // Capture only the intended dark UI, not a white or black launch screen.
     return hasContent(white: white, sampled: sampled)
+        && Double(black) / Double(max(sampled, 1)) < 0.95
+        && Double(dark) / Double(max(sampled, 1)) > 0.5
 }
 
 if CommandLine.arguments == [CommandLine.arguments[0], "--self-test"] {

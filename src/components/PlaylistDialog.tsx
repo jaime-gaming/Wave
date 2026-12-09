@@ -157,6 +157,7 @@ export function AddSongsDialog({
             <label className="picker-row-select">
               <input
                 type="checkbox"
+                aria-label={`${track.title} ${track.artist}`}
                 disabled={saving}
                 checked={selected.has(track.id)}
                 onChange={(event) =>
@@ -230,14 +231,12 @@ export function AddSongsDialog({
 export function AddToPlaylistDialog({
   track,
   playlists,
-  tracks = [],
   onAdd,
   onCreate,
   onClose,
 }: {
   track: Track;
   playlists: Playlist[];
-  tracks?: Track[];
   onAdd: (id: string) => Promise<boolean>;
   onCreate: () => void;
   onClose: () => void;
@@ -269,7 +268,7 @@ export function AddToPlaylistDialog({
               setBusy(false);
             }}
           >
-            <PlaylistPreview playlist={playlist} tracks={tracks} />
+            <PlaylistPreview playlist={playlist} />
             <span>
               {playlist.name}
               <small>
@@ -294,7 +293,7 @@ export function AddToPlaylistDialog({
   );
 }
 
-function PlaylistPreview({ playlist, tracks }: { playlist: Playlist; tracks: Track[] }) {
-  const visual = usePlaylistVisual(playlist, tracks);
+function PlaylistPreview({ playlist }: { playlist: Playlist }) {
+  const visual = usePlaylistVisual(playlist);
   return <Artwork track={{ title: playlist.name, album: '', artwork: visual.artwork }} />;
 }

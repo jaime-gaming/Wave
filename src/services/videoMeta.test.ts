@@ -188,3 +188,24 @@ describe('YouTube catalog search', () => {
     ).toHaveLength(1);
   });
 });
+
+it('ranks studio and live results according to the query without removing either', async () => {
+  const { searchYouTubeCatalog } = await import('./videoMeta');
+  const fetcher = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      items: [
+        { videoId: 'abcdefghijk', title: 'Artist - Test [Live at Wembley]', author: 'Artist' },
+        { videoId: 'lmnopqrstuv', title: 'Artist - Test (Official Audio)', author: 'Artist' },
+      ],
+    }),
+  });
+  const studio = await searchYouTubeCatalog('Artist Test studio unique', {
+    fetcher,
+    useWorker: true,
+  });
+  expect(studio.map((item) => item.videoId)).toEqual(['lmnopqrstuv', 'abcdefghijk']);
+  expect(studio[1].title).toContain('Live');
+  const live = await searchYouTubeCatalog('Artist Test live unique', { fetcher, useWorker: true });
+  expect(live.map((item) => item.videoId)).toEqual(['abcdefghijk', 'lmnopqrstuv']);
+});

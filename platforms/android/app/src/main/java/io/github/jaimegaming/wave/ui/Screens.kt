@@ -1,5 +1,7 @@
 package io.github.jaimegaming.wave.ui
 
+import io.github.jaimegaming.wave.BuildConfig
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -811,9 +813,10 @@ private fun PlaylistRow(playlist: Playlist, songs: List<Song>, onOpen: () -> Uni
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(onClick = onOpen)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
+            .padding(vertical = 10.dp, horizontal = 10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         if (songs.isNotEmpty()) {
@@ -848,7 +851,9 @@ private fun PlaylistRow(playlist: Playlist, songs: List<Song>, onOpen: () -> Uni
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .clip(RoundedCornerShape(10.dp))
-                .clickable(onClick = onMore)
+                .semantics { contentDescription = Loc.t("Playlist options") }
+                .clickable(role = Role.Button, onClick = onMore)
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
@@ -1484,6 +1489,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                 Triple("Playback", "Mix and local Autoplay", "sliders"),
                 Triple("Lyrics", "Optional automatic lyric search", "lyrics"),
                 Triple("Library", "Song information and cover editing", "library"),
+                Triple("Privacy", "Online lyrics and documentation", "info"),
                 Triple("Storage", "Your original local files", "storage"),
                 Triple("About", "Version, source and privacy", "info"),
             )
@@ -1575,6 +1581,11 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                         "Look up missing lyrics for the song you play. Its title and artist are sent to LRCLIB; your audio stays here.",
                         state.onlineLyrics,
                     ) { state.setLyricsOnline(it) }
+                    "Privacy" -> {
+                        SettingSwitch("Look up lyrics online", "Shares song names to find lyrics; never audio.", state.onlineLyrics) { state.setLyricsOnline(it) }
+                        Body("Manual searches and YouTube still connect when you choose them.")
+                        Text(Loc.t("Documentation"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/docs/") }.padding(vertical = 14.dp))
+                    }
                     "Library" -> {
                         StatRow(state.songs.size.toString() to "songs", state.albums().size.toString() to "albums", state.favorites().size.toString() to "favorites")
                         Text(Loc.t("Add music"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable(onClick = onAddMusic).padding(vertical = 14.dp))
@@ -1585,12 +1596,13 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                     }
                     "About" -> {
                         Body("Wave $version")
+                        Body("${BuildConfig.WAVE_TECHNICAL_VERSION} · ${BuildConfig.WAVE_NATIVE_VERSION}")
                         Body("Your files stay on this phone. Mix changes only how playback is joined.")
                         Text(Loc.t("Wave on the web"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/") }.padding(vertical = 14.dp))
                         Text(Loc.t("Link devices in the web player"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/Settings") }.padding(vertical = 14.dp))
                         Body("Each app keeps its own library. Device linking currently uses the web player.")
                         Text(Loc.t("Wave for Windows"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://github.com/jaime-gaming/Wave/releases/latest") }.padding(vertical = 14.dp))
-                        Text(Loc.t("Privacy & rights"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/privacy.html") }.padding(vertical = 14.dp))
+                        Text(Loc.t("Documentation"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/docs/") }.padding(vertical = 14.dp))
                     }
                 }
             }

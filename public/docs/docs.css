@@ -407,6 +407,7 @@
     --language-delay: 295ms;
   }
   .docs-topic:nth-child(7),
+  .docs-topic:nth-child(8),
   .docs-footer {
     --language-delay: 330ms;
   }
@@ -446,14 +447,14 @@
   }
   @keyframes docs-language-out {
     to {
-      filter: blur(7px);
+      filter: blur(2px);
       opacity: 0;
       transform: translateY(-4px);
     }
   }
   @keyframes docs-language-in {
     from {
-      filter: blur(7px);
+      filter: blur(2px);
       opacity: 0;
       transform: translateY(6px);
     }

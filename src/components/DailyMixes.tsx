@@ -18,7 +18,7 @@ import { useT } from '../i18n';
 
 const completedMixCache = new Map<string, DailyMix[]>();
 const MAX_CACHED_SETS = 4;
-const STORAGE_KEY = 'wave-daily-mixes-v3';
+const STORAGE_KEY = 'wave-daily-mixes-v4';
 
 const ANALYSIS_DEADLINE_MS = 6_000;
 
@@ -117,9 +117,14 @@ function readPersistedMixes(signature: string, day: string, tracks: Track[]): Da
   }
 }
 
-function pendingAnalysisTracks(tracks: Track[], day: string, favouriteArtists: string[]): Track[] {
+function pendingAnalysisTracks(
+  tracks: Track[],
+  day: string,
+  favouriteArtists: string[],
+  moodEnabled: boolean,
+): Track[] {
   if (typeof OfflineAudioContext === 'undefined') return [];
-  const preview = dailyMixes(tracks, day, collectFeatures(tracks), favouriteArtists);
+  const preview = dailyMixes(tracks, day, collectFeatures(tracks), favouriteArtists, moodEnabled);
   const needed: Track[] = [];
   const seen = new Set<string>();
   for (const mix of preview) {
@@ -138,12 +143,14 @@ export const DailyMixes = memo(function DailyMixes({
   listening,
   loading = false,
   busy = false,
+  moodEnabled = true,
   onOpen,
 }: {
   tracks: Track[];
   listening?: ListeningSummary;
   loading?: boolean;
   busy?: boolean;
+  moodEnabled?: boolean;
   onOpen: (mix: DailyMix, number: number) => void;
 }) {
   const t = useT();
@@ -170,7 +177,10 @@ export const DailyMixes = memo(function DailyMixes({
     };
   }, [day]);
 
-  const signature = useMemo(() => catalogSignature(tracks, day), [tracks, day]);
+  const signature = useMemo(
+    () => `${catalogSignature(tracks, day)}:mood-${moodEnabled}`,
+    [tracks, day, moodEnabled],
+  );
   const tracksRef = useRef(tracks);
   const favRef = useRef<string[]>([]);
   useEffect(() => {
@@ -187,8 +197,12 @@ export const DailyMixes = memo(function DailyMixes({
     if (loading || busy || tracks.length < MIN_DAILY_MIX_TRACKS) return false;
     if (persisted) return false;
     return (
-      pendingAnalysisTracks(tracks, day, listening?.topArtists.map((artist) => artist.artist) ?? [])
-        .length > 0
+      pendingAnalysisTracks(
+        tracks,
+        day,
+        listening?.topArtists.map((artist) => artist.artist) ?? [],
+        moodEnabled,
+      ).length > 0
     );
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -204,7 +218,7 @@ export const DailyMixes = memo(function DailyMixes({
     const snapshotFavs = favRef.current;
 
     void (async () => {
-      const pending = pendingAnalysisTracks(snapshotTracks, day, snapshotFavs);
+      const pending = pendingAnalysisTracks(snapshotTracks, day, snapshotFavs, moodEnabled);
       const deadline = Date.now() + ANALYSIS_DEADLINE_MS;
       for (const track of pending) {
         if (cancelled || Date.now() >= deadline) break;
@@ -215,7 +229,13 @@ export const DailyMixes = memo(function DailyMixes({
         }
       }
       if (cancelled) return;
-      const built = dailyMixes(snapshotTracks, day, collectFeatures(snapshotTracks), snapshotFavs);
+      const built = dailyMixes(
+        snapshotTracks,
+        day,
+        collectFeatures(snapshotTracks),
+        snapshotFavs,
+        moodEnabled,
+      );
       cacheCompleted(signature, day, built);
       setReadyKey(signature);
     })();
@@ -223,7 +243,7 @@ export const DailyMixes = memo(function DailyMixes({
     return () => {
       cancelled = true;
     };
-  }, [signature, day, loading, busy, needsAsyncBuild]);
+  }, [signature, day, loading, busy, needsAsyncBuild, moodEnabled]);
 
   const mixes = useMemo(() => {
     if (loading || tracks.length < MIN_DAILY_MIX_TRACKS) return [];
@@ -236,6 +256,7 @@ export const DailyMixes = memo(function DailyMixes({
         day,
         collectFeatures(tracks),
         listening?.topArtists.map((artist) => artist.artist) ?? [],
+        moodEnabled,
       );
       cacheCompleted(signature, day, resolved);
     }
@@ -315,7 +336,7 @@ export const DailyMixes = memo(function DailyMixes({
             whileTap={animation.enabled ? { scale: 0.99 } : undefined}
             aria-label={t('Open Daily mix {number}: {label}', {
               number: index + 1,
-              label: mix.label,
+              label: t(mix.label),
             })}
             onClick={() => onOpen(mix, index + 1)}
           >
@@ -326,7 +347,7 @@ export const DailyMixes = memo(function DailyMixes({
             </span>
             <span className="daily-mix-copy">
               <strong>{t('Daily mix {number}', { number: index + 1 })}</strong>
-              <span title={mix.label}>{mix.label}</span>
+              <span title={t(mix.label)}>{t(mix.label)}</span>
               <small>
                 {mix.tracks.length} {t(mix.tracks.length === 1 ? 'song' : 'songs')} ·{' '}
                 {t('Made for today')}

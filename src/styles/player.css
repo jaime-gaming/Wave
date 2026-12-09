@@ -238,11 +238,13 @@
 }
 .stage-metadata {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
   margin-top: 10px;
   min-width: 0;
+  color: var(--muted);
+  font-size: 15px;
 }
 .stage-metadata .metadata-link {
   padding: 3px 0;
@@ -255,7 +257,18 @@
   text-align: inherit;
 }
 .stage-metadata .stage-album {
-  font-size: 13px;
+  font-size: inherit;
+}
+.stage-metadata__separator {
+  flex: none;
+  color: var(--muted);
+}
+.stage-metadata .artist-credits,
+.stage-metadata .stage-album {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .stage-controls {
   grid-area: 2/1/3/-1;
@@ -591,14 +604,15 @@
   }
   .stage-metadata {
     margin-top: 4px;
-    gap: 0;
+    gap: 6px;
+    font-size: 13px;
   }
   .stage-metadata .metadata-link {
     font-size: 13px;
     padding: 2px 0;
   }
   .stage-metadata .stage-album {
-    font-size: 11px;
+    font-size: 13px;
   }
   .stage-lyrics {
     grid-area: 2/1;
@@ -724,6 +738,7 @@
     flex-direction: row;
     gap: 8px;
     margin-top: 2px;
+    font-size: 11px;
   }
   .stage-metadata .metadata-link {
     font-size: 11px;
@@ -1736,6 +1751,7 @@
   gap: 0 9px;
   max-width: 100%;
   margin-top: 4px;
+  font-size: 14px;
   text-shadow: 0 1px 16px rgb(0 0 0 / 62%);
 }
 .player-normal-view.clip-live .stage-layout .stage-metadata .metadata-link {
@@ -1744,16 +1760,10 @@
   color: color-mix(in srgb, var(--text) 90%, transparent);
 }
 .player-normal-view.clip-live .stage-layout .stage-metadata .stage-album {
-  font-size: 13px;
+  font-size: 14px;
   opacity: 0.82;
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
-}
-.player-normal-view.clip-live .stage-layout .stage-metadata .stage-album::before {
-  content: '·';
-  font-size: 14px;
-  opacity: 0.55;
 }
 .player-normal-view.clip-live .stage-layout .stage-cue .mix-cue-label {
   margin-top: 4px;
@@ -2757,4 +2767,40 @@
       opacity: 1;
     }
   }
+}
+
+.player-morph-control--title .player-morph-album {
+  display: inline;
+  color: inherit;
+}
+
+.migration-source {
+  border: 1px solid var(--outline-variant);
+  border-radius: 18px;
+  padding: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.migration-source legend {
+  font-weight: 700;
+  padding: 0 5px;
+}
+.migration-source label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+}
+.migration-source input {
+  accent-color: var(--primary);
+}
+.migration-review select {
+  max-width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 12px;
+  padding: 8px;
+  background: var(--surface);
+  color: var(--text);
 }

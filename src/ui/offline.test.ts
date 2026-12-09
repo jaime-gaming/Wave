@@ -1,3 +1,4 @@
+import { setOnlineFeatures } from './network';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerServiceWorker, shouldReloadOnControllerChange } from './offline';
 
@@ -105,4 +106,30 @@ describe('shouldReloadOnControllerChange', () => {
     expect(shouldReloadOnControllerChange(true, true)).toBe(false);
     expect(shouldReloadOnControllerChange(true, false)).toBe(true);
   });
+});
+
+it('does not register or check for updates while online features are off', async () => {
+  setOnlineFeatures(false);
+  const container = fakeContainer(false);
+  const doc = fakeDocument();
+  try {
+    registerServiceWorker({
+      prod: true,
+      base: '/',
+      container: asContainer(container),
+      doc: asDocument(doc),
+      reload: vi.fn(),
+    });
+    expect(container.register).not.toHaveBeenCalled();
+    setOnlineFeatures(true);
+    await Promise.resolve();
+    expect(container.register).toHaveBeenCalledTimes(1);
+    expect(container.registration.update).toHaveBeenCalledTimes(1);
+    setOnlineFeatures(false);
+    doc.fire('visibilitychange');
+    expect(container.registration.update).toHaveBeenCalledTimes(1);
+  } finally {
+    setOnlineFeatures(true);
+    localStorage.removeItem('wave-automatic-online');
+  }
 });

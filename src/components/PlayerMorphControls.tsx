@@ -1,3 +1,4 @@
+import { albumDisplay } from '../domain/albumNames';
 import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
 import { motion, useIsPresent } from 'motion/react';
 import { WaveSeek } from './WaveSeek';
@@ -390,6 +391,17 @@ export function PlayerMorphControls({
                   transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
                 >
                   {track?.artist}
+                  {track?.album && (
+                    <motion.span
+                      className="player-morph-album"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: present ? 1 : 0 }}
+                      transition={{ duration: 0.35, ease: 'easeInOut' }}
+                    >
+                      {' · '}
+                      {albumDisplay(track.album).name}
+                    </motion.span>
+                  )}
                 </motion.span>
               </>
             ) : kind === 'seek' ? (

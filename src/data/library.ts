@@ -1,3 +1,4 @@
+import { artistCaseKey } from '../domain/collections';
 import { mergeYouTubeWithFile, youtubeMergeTarget } from '../domain/youtubeTrack';
 import { rolesReviewKey } from '../domain/metadata';
 import { contentIdentity } from './import';
@@ -188,7 +189,8 @@ export function editTrackMetadata(id: string, metadata: TrackMetadata): Promise<
     !metadata.title.trim() ||
     metadata.title.length > 200 ||
     metadata.artist.length > 200 ||
-    metadata.album.length > 200
+    metadata.album.length > 200 ||
+    (metadata.albumArtist?.length ?? 0) > 200
   )
     return Promise.reject(new Error('Enter a title and use at most 200 characters per field.'));
   return mutateTrack(id, (track) =>
@@ -198,12 +200,14 @@ export function editTrackMetadata(id: string, metadata: TrackMetadata): Promise<
         title: track.title,
         artist: track.artist,
         album: track.album,
+        albumArtist: track.albumArtist,
         artwork: track.artwork,
       },
       ...metadata,
       title: metadata.title.trim(),
       artist: metadata.artist.trim() || 'Unknown artist',
       album: metadata.album.trim() || 'Unknown album',
+      albumArtist: metadata.albumArtist?.trim() || undefined,
       rolesReviewed: rolesReviewKey({ ...track, ...metadata }),
       editedAt: Date.now(),
     }),
@@ -267,6 +271,7 @@ export function applyOnlineDetails(
         title: track.title,
         artist: track.artist,
         album: track.album,
+        albumArtist: track.albumArtist,
         artwork: track.artwork,
       };
       next.rolesReviewed = rolesReviewKey(next);
@@ -310,7 +315,11 @@ export function markDetailsChecked(id: string): Promise<Track | null> {
 export function restoreTrackMetadata(id: string): Promise<Track> {
   return mutateTrack(id, (track) => {
     if (!track.originalMetadata) return track;
-    const restored = { ...track, ...track.originalMetadata };
+    const restored = {
+      ...track,
+      ...track.originalMetadata,
+      albumArtist: track.originalMetadata.albumArtist,
+    };
     delete restored.originalMetadata;
     delete restored.editedAt;
     restored.rolesReviewed = rolesReviewKey(restored);
@@ -434,7 +443,10 @@ export async function saveMissingArtistPhoto(
   const db = await openLibrary();
   try {
     const tx = db.transaction('artists', 'readwrite');
-    const current = await tx.store.get(name);
+    const profiles = await tx.store.getAll();
+    const current = profiles.find(
+      (profile) => artistCaseKey(profile.name) === artistCaseKey(name) && profile.artwork,
+    );
     if (current?.artwork) {
       await tx.done;
       return null;

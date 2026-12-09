@@ -110,3 +110,37 @@ for (const width of [390, 1440]) {
     await expect(page.locator('dialog.player-modal')).toHaveCount(0);
   });
 }
+
+test('on mobile the lighting travels between the compact player and the full stage', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => localStorage.setItem('wave-welcome-done', 'true'));
+  await page.goto('/');
+  await page
+    .getByLabel('Import audio files')
+    .setInputFiles({ name: 'Glow.wav', mimeType: 'audio/wav', buffer: wav('Glow', 30) });
+  await expect(page.getByRole('status')).toContainText('1 track added');
+  await page.getByRole('button', { name: 'Play Glow by Wave Tests', exact: true }).click();
+  const bar = page.locator('.player-bar');
+  await expect(bar.locator('.compact-aura')).toBeAttached();
+  await bar.getByRole('button', { name: 'Open now playing' }).click();
+  const light = page.locator('.stage-lighting-morph');
+  await expect(light).toBeAttached();
+  const values = await light.evaluate((node) => {
+    const animation = node.getAnimations().find((item) => item.id === 'player-lighting-morph');
+    return (animation?.effect as KeyframeEffect | undefined)
+      ?.getKeyframes()
+      .map((frame) => ({ opacity: frame.opacity, transform: frame.transform }));
+  });
+  expect(values?.[0].opacity).toBe('0.35');
+  expect(values?.[1].opacity).toBe('1');
+  expect(values?.[0].transform).toContain('scale(');
+  await expect(page.getByRole('dialog', { name: 'Now playing' })).toBeVisible();
+  await page
+    .getByRole('dialog', { name: 'Now playing' })
+    .getByRole('button', { name: 'Close dialog' })
+    .click();
+  await expect(page.getByRole('button', { name: 'Open now playing' })).toBeVisible();
+});

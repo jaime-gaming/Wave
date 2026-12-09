@@ -10,6 +10,8 @@ private struct PlayerBarInset: ViewModifier {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
             if state.current != nil {
                 PlayerBar()
+                    .frame(maxWidth: 720)
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
                     .background(WaveTheme.background)
@@ -99,7 +101,9 @@ struct RootView: View {
                     tabButton("Settings", icon: "gearshape", tag: 4)
                 }
                 .padding(6)
+                .frame(maxWidth: 720)
                 .background(WaveTheme.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, 12)
                 .padding(.bottom, 6)
                 .background(WaveTheme.background)

@@ -158,8 +158,23 @@ struct LibraryView: View {
     @ViewBuilder
     private var playlistRows: some View {
         ForEach(state.snapshot.playlists) { playlist in
-            NavigationLink(playlist.name) {
+            NavigationLink {
                 PlaylistDetailView(playlistID: playlist.id)
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "music.note.list")
+                        .font(.title3)
+                        .foregroundStyle(WaveTheme.accent)
+                        .frame(width: 52, height: 52)
+                        .background(WaveTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(playlist.name).font(.headline).lineLimit(2)
+                        Text("\(WaveLibrary.songs(in: playlist, from: state.songs).count) \(WaveTheme.loc("songs"))")
+                            .font(.caption).foregroundStyle(WaveTheme.muted)
+                    }
+                }
+                .padding(.vertical, 5)
             }
             .foregroundStyle(WaveTheme.text)
             .listRowBackground(WaveTheme.background)
