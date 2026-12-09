@@ -4,8 +4,7 @@
 
 Please **do not open a public issue or pull request with an exploitable security problem**.
 Contact the maintainer at [jaimegamingpro@gmail.com](mailto:jaimegamingpro@gmail.com), the public
-contact listed on the [maintainer's GitHub profile](https://github.com/jaime-gaming). This public
-address has not been independently verified as a monitored security-specific channel. If GitHub's
+contact listed on the [maintainer's GitHub profile](https://github.com/jaime-gaming). If GitHub's
 private vulnerability reporting is available for this repository in the future, it may also be
 used. Do not assume that the private reporting button is currently enabled.
 
