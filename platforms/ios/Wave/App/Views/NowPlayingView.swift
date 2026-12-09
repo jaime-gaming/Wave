@@ -6,6 +6,7 @@ import WaveCore
 
 struct NowPlayingView: View {
     @EnvironmentObject private var state: WaveState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var volume: Double = 1
     @State private var importingLyrics = false
     @State private var editingMetadata = false
@@ -102,6 +103,7 @@ struct NowPlayingView: View {
                 idle = false
             }
             .animation(state.ambientMotion ? .easeInOut(duration: 0.35) : nil, value: idle)
+            .animation(state.ambientMotion && !reduceMotion ? .easeInOut(duration: 0.3) : nil, value: state.currentID)
             .alert(WaveTheme.loc("Find lyrics"), isPresented: $confirmLyricsLookup) {
                 Button(WaveTheme.loc("Cancel"), role: .cancel) {}
                 Button(WaveTheme.loc("Find lyrics")) {
@@ -197,7 +199,10 @@ struct NowPlayingView: View {
                         Text(song.album).font(.caption).foregroundStyle(WaveTheme.muted).lineLimit(1)
                     }
                 }
+                .id(song.id)
+                .transition(.opacity.combined(with: .offset(y: 6)))
                 .frame(maxWidth: .infinity)
+                .animation(state.ambientMotion && !reduceMotion ? .easeInOut(duration: 0.3) : nil, value: song.id)
 
                 Button { lyricsOpen.toggle() } label: {
                     HStack {

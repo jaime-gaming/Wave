@@ -200,57 +200,60 @@ function PlayerDetails({
               </AnimatePresence>
             )}
           </button>
-          <motion.div
-            className="stage-track"
-            key={current?.id}
-            initial={
-              current?.id === openingTrack
-                ? false
-                : animation.enabled
-                  ? { opacity: 0, y: 12, filter: 'blur(4px)' }
-                  : { opacity: 1 }
-            }
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ ...animation.reveal, delay: animation.enabled ? 0.06 : 0 }}
-          >
-            <h3 title={current?.title}>{current?.title ?? t('Nothing playing')}</h3>
-            {current ? (
-              <div className="stage-metadata">
-                <ArtistCredits
-                  artist={current.artist}
-                  onArtist={onArtist}
-                  className="stage-artist"
-                />
-                <span className="stage-metadata__separator" aria-hidden="true">
-                  ·
-                </span>
-                <button
-                  className="metadata-link stage-album"
-                  onClick={() => onAlbum?.(current)}
-                  aria-label={t('Open album {album}', { album: current.album })}
-                >
-                  {albumDisplay(current.album).name}
-                </button>
-              </div>
-            ) : (
-              <p>{t('Choose a song from your library.')}</p>
-            )}
-            {}
-            <AnimatePresence initial={false}>
-              {cue && (
-                <motion.div
-                  className="stage-cue"
-                  key="stage-cue"
-                  initial={animation.enabled ? { opacity: 0, height: 0, y: 4 } : false}
-                  animate={{ opacity: 1, height: 'auto', y: 0 }}
-                  exit={animation.enabled ? { opacity: 0, height: 0, y: -2 } : undefined}
-                  transition={animation.effects}
-                >
-                  <MixCueLabel cue={cue} />
-                </motion.div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              className="stage-track"
+              key={current?.id}
+              initial={
+                current?.id === openingTrack
+                  ? false
+                  : animation.enabled
+                    ? { opacity: 0, y: 12, filter: 'blur(4px)' }
+                    : { opacity: 1 }
+              }
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={animation.enabled ? { opacity: 0, y: -8, filter: 'blur(3px)' } : { opacity: 0 }}
+              transition={{ ...animation.reveal, delay: animation.enabled ? 0.04 : 0 }}
+            >
+              <h3 title={current?.title}>{current?.title ?? t('Nothing playing')}</h3>
+              {current ? (
+                <div className="stage-metadata">
+                  <ArtistCredits
+                    artist={current.artist}
+                    onArtist={onArtist}
+                    className="stage-artist"
+                  />
+                  <span className="stage-metadata__separator" aria-hidden="true">
+                    ·
+                  </span>
+                  <button
+                    className="metadata-link stage-album"
+                    onClick={() => onAlbum?.(current)}
+                    aria-label={t('Open album {album}', { album: current.album })}
+                  >
+                    {albumDisplay(current.album).name}
+                  </button>
+                </div>
+              ) : (
+                <p>{t('Choose a song from your library.')}</p>
               )}
-            </AnimatePresence>
-          </motion.div>
+              {}
+              <AnimatePresence initial={false}>
+                {cue && (
+                  <motion.div
+                    className="stage-cue"
+                    key="stage-cue"
+                    initial={animation.enabled ? { opacity: 0, height: 0, y: 4 } : false}
+                    animate={{ opacity: 1, height: 'auto', y: 0 }}
+                    exit={animation.enabled ? { opacity: 0, height: 0, y: -2 } : undefined}
+                    transition={animation.effects}
+                  >
+                    <MixCueLabel cue={cue} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          </AnimatePresence>
         </motion.div>
         <div className="stage-controls">
           <div className="stage-transport" data-playing={state.playing && !player.buffering}>
@@ -788,10 +791,21 @@ export function PlayerBar(props: PlayerProps) {
               <button
                 className="compact-title-button"
                 aria-label={t('Open now playing')}
+                title={player.current?.title}
                 disabled={!player.current}
                 onClick={(event) => onOpen(event.currentTarget)}
               >
-                <strong>{player.current?.title ?? t('Nothing playing')}</strong>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.strong
+                    key={player.current?.id ?? 'empty'}
+                    initial={animation.enabled ? { opacity: 0, y: 7 } : false}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={animation.enabled ? { opacity: 0, y: -7 } : { opacity: 0 }}
+                    transition={animation.reveal}
+                  >
+                    {player.current?.title ?? t('Nothing playing')}
+                  </motion.strong>
+                </AnimatePresence>
               </button>
               {}
               <span className="compact-subline">

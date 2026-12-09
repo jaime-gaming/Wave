@@ -76,7 +76,7 @@ test('the playing cover tones the entire UI and privacy follows the selected lig
     );
   }
 });
-test('generated playlist artwork stays independent of songs and consistent across detail and Home', async ({
+test('personal playlist artwork uses song covers consistently across detail and Home', async ({
   page,
 }) => {
   await page
@@ -95,15 +95,25 @@ test('generated playlist artwork stays independent of songs and consistent acros
   await picker.getByRole('checkbox', { name: 'Alpha Wave Tests', exact: true }).check();
   await picker.getByRole('checkbox', { name: 'Beta Wave Tests', exact: true }).check();
   await picker.getByRole('button', { name: 'Add 2 songs', exact: true }).click();
-  await expect(page.locator('.playlist-detail .artwork img')).toHaveAttribute('src', empty!);
+  const mosaic = page.locator('.playlist-detail .playlist-mosaic img');
+  await expect(mosaic).toHaveCount(4);
+  const covers = await mosaic.evaluateAll((images) =>
+    images.map((image) => image.getAttribute('src')),
+  );
+  expect(new Set(covers).size).toBe(2);
   expect(decodeURIComponent(empty!)).toContain('WAVE');
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name: 'Home', exact: true })
     .click();
-  await expect(page.locator('.home-playlist .artwork img')).toHaveAttribute('src', empty!);
+  await expect(page.locator('.home-playlist .playlist-mosaic img')).toHaveCount(4);
+  expect(
+    await page
+      .locator('.home-playlist .playlist-mosaic img')
+      .evaluateAll((images) => images.map((image) => image.getAttribute('src'))),
+  ).toEqual(covers);
   await page.reload();
-  await expect(page.locator('.home-playlist .artwork img')).toHaveAttribute('src', empty!);
+  await expect(page.locator('.home-playlist .playlist-mosaic img')).toHaveCount(4);
 });
 test('palette changes use the native bottom-circle reveal when motion is enabled', async ({
   page,

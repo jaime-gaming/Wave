@@ -28,6 +28,8 @@ La versión pública 0.2.2 no incluye descarga de Windows. Existe una descarga m
 
 Selecciona una canción para reproducirla. Puedes buscar en tu biblioteca, guardar favoritos, crear listas y ordenar las próximas canciones.
 
+En la web, abre una playlist y pulsa el lápiz para cambiar su nombre o descripción directamente. Pulsa su portada para elegir una imagen, o arrastra una imagen sobre ella; guarda para conservar los cambios. Sin imagen propia, las playlists personales muestran las portadas de sus canciones cuando están disponibles. Al añadir canciones, busca por título, artista o álbum y pulsa cualquier parte de una fila para seleccionarla.
+
 En el mismo perfil del navegador, al reproducir música en otra pestaña de Wave se pausa la primera. Pulsa reproducir en la pestaña donde quieras escuchar.
 
 Daily Mix reúne canciones de tu colección; Remix muestra un resumen de lo que has escuchado. Mix intenta suavizar el paso entre canciones, pero el resultado depende de las canciones y del dispositivo.

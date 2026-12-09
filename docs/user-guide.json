@@ -34,6 +34,7 @@
         "title": "Escuchar y organizar",
         "paragraphs": [
           "Selecciona una canción para reproducirla. Puedes buscar en tu biblioteca, guardar favoritos, crear listas y ordenar las próximas canciones.",
+          "En la web, abre una playlist y pulsa el lápiz para cambiar su nombre o descripción directamente. Pulsa su portada para elegir una imagen, o arrastra una imagen sobre ella; guarda para conservar los cambios. Sin imagen propia, las playlists personales muestran las portadas de sus canciones cuando están disponibles. Al añadir canciones, busca por título, artista o álbum y pulsa cualquier parte de una fila para seleccionarla.",
           "En el mismo perfil del navegador, al reproducir música en otra pestaña de Wave se pausa la primera. Pulsa reproducir en la pestaña donde quieras escuchar.",
           "Daily Mix reúne canciones de tu colección; Remix muestra un resumen de lo que has escuchado. Mix intenta suavizar el paso entre canciones, pero el resultado depende de las canciones y del dispositivo.",
           "En la web puedes añadir vídeos públicos de YouTube. Necesitan conexión y se reproducen mediante YouTube; Wave no descarga su audio. En Android y iPhone o iPad la experiencia de YouTube es independiente de la biblioteca y la cola; Windows aún no la incluye.",
@@ -125,6 +126,7 @@
         "title": "Listen and organize",
         "paragraphs": [
           "Select a song to play it. You can search your library, save favourites, create playlists and arrange the songs coming up.",
+          "On the web, open a playlist and select the pencil to edit its name or description in place. Select its cover to choose an image, or drop an image onto it; save to keep the changes. Without a custom image, personal playlists show their songs’ covers when available. When adding songs, search by title, artist or album and select anywhere on a row.",
           "In the same browser profile, starting music in another Wave tab pauses the first tab. Press play in the tab where you want to listen.",
           "Daily Mix brings together songs from your collection; Remix shows a summary of your listening. Mix tries to smooth the change between songs, but results depend on your music and device.",
           "On the web you can add public YouTube videos. They need a connection and play through YouTube; Wave does not download their audio. On Android and iPhone or iPad, YouTube is separate from the library and queue; Windows does not yet include it.",

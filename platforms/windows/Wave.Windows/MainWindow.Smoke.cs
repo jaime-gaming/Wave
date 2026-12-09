@@ -66,7 +66,7 @@ public partial class MainWindow
         Check(!remixText.Contains("More about this week"), "Remix should not carry the old card stack.");
         await Capture("remix");
         ShowPage("Settings");
-        Check(SettingsBody.Children.OfType<Button>().Count() == 7, "Expected Back and six Settings sections."); await Capture("settings");
+        Check(SettingsBody.Children.OfType<Button>().Count() == 8, "Expected Back and seven Settings sections."); await Capture("settings");
 
 
 

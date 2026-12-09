@@ -1420,6 +1420,8 @@ public static partial class Localization {
             ["Play album"] = "Reproducir álbum",
             ["Play artist"] = "Reproducir artista",
             ["Shuffle artist"] = "Mezclar artista",
+            ["Choose playlist image"] = "Elegir imagen de la playlist",
+            ["Add image"] = "Añadir imagen",
         };
 
     public static string Choice { get; private set; } = "system";

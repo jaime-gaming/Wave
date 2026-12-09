@@ -25,7 +25,7 @@ function fixture(run) {
   put('platforms/windows/Wave.Windows/MainWindow.xaml', '<TextBlock Text="0.1.0"/>');
   put(
     'platforms/windows/Wave.Windows/MainWindow.Settings.cs',
-    'Label("Wave 0.1.0 · 1 October 2026", 23);',
+    'var assembly = System.Reflection.Assembly.GetExecutingAssembly(); var release = assembly.GetName().Version; Label($"Wave {release?.Major}.{release?.Minor}.{release?.Build}");',
   );
   put(
     'platforms/windows/Wave.Windows/LyricsClient.cs',
@@ -85,7 +85,7 @@ test('rejects a stale version shown in a platform interface', () =>
       'platforms/windows/Wave.Windows/MainWindow.Settings.cs',
       'SettingsBody.Children.Add(Label("Wave 0.0.9 · 27 October 2026", 23));',
     );
-    assert.throws(() => checkRelease(root), /Windows settings version differs/);
+    assert.throws(() => checkRelease(root), /Windows settings must read assembly metadata/);
   }));
 test('rejects mismatched release notes', () =>
   fixture((root, put) => {
