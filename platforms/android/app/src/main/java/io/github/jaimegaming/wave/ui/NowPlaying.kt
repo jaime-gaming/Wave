@@ -1,5 +1,6 @@
 package io.github.jaimegaming.wave.ui
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -152,7 +153,7 @@ fun NowPlayingScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        RecordBlock(song, coverSize)
+                        Crossfade(targetState = song, animationSpec = tween(if (motionEnabled) 300 else 0), label = "song details") { current -> RecordBlock(current, coverSize) }
                         SongActions(song, state, onEdit, Modifier.fillMaxWidth().padding(top = 14.dp))
                     }
                     Column(modifier = Modifier.weight(1.15f).fillMaxHeight()) {
@@ -161,7 +162,7 @@ fun NowPlayingScreen(
                     }
                 }
             } else {
-                RecordBlock(song, coverSize)
+                Crossfade(targetState = song, animationSpec = tween(if (motionEnabled) 300 else 0), label = "song details") { current -> RecordBlock(current, coverSize) }
                 LyricsHeading(state, Modifier.padding(top = 2.dp))
                 LyricsBody(song, state, lines, active, listState, player, Modifier.weight(1f).fillMaxWidth())
                 SongActions(song, state, onEdit, Modifier.fillMaxWidth())

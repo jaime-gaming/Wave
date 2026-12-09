@@ -71,6 +71,9 @@ export function Modal({
         !previous.closest('[inert], [aria-hidden="true"]') &&
         (!remaining.length || remaining.some((other) => other.contains(previous)))
       ) {
+        // The player morph's passive cleanup can happen after focus restoration.
+        // Its dialog is closed now, so reveal the source before focusing it.
+        previous.closest('.player-bar')?.classList.remove('player-controls-morph-source');
         previous.focus();
         if (document.activeElement === previous) return;
       }

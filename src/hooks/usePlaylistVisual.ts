@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { Playlist } from '../domain/types';
 import { playlistIcon, playlistSource } from '../domain/playlistVisual';
 
-/** Covers are independent of track artwork and never change as songs are edited. */
+/** The fallback sleeve is stable; personal playlists can display song covers instead. */
 export function usePlaylistVisual(playlist: Playlist) {
   const source = playlistSource(playlist);
   const artwork = useMemo(

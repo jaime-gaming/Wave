@@ -44,12 +44,23 @@ export function checkRelease(root, tag) {
     'Android version code is missing',
   );
 
+  const settings = read('platforms/windows/Wave.Windows/MainWindow.Settings.cs');
+  assert.match(
+    settings,
+    /Assembly\.GetExecutingAssembly\(\)/,
+    'Windows settings must read assembly metadata',
+  );
+  assert.match(
+    settings,
+    /release\?\.Major.*release\?\.Minor.*release\?\.Build/,
+    'Windows settings must display the assembly version',
+  );
+  assert.doesNotMatch(
+    settings,
+    /Wave \d+\.\d+\.\d+/,
+    'Windows settings must not hard-code a release version',
+  );
   const labels = [
-    [
-      'platforms/windows/Wave.Windows/MainWindow.Settings.cs',
-      /Wave (\d+\.\d+\.\d+)/,
-      'Windows settings version',
-    ],
     [
       'platforms/windows/Wave.Windows/LyricsClient.cs',
       /Wave\/(\d+\.\d+\.\d+)/,

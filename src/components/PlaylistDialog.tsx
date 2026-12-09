@@ -1,11 +1,11 @@
-import { ArtistCredits } from './ArtistCredits';
 import { useState } from 'react';
-import { Check, Plus, Search } from './Glyphs';
+import { Check, Plus, Search, X } from './Glyphs';
 import { Modal } from './Modal';
 import { ArtworkPicker } from './ArtworkPicker';
-import { usePlaylistVisual } from '../hooks/usePlaylistVisual';
+import { PlaylistArtwork } from './PlaylistArtwork';
+import { rankTracks } from '../domain/searchRank';
 import { Artwork } from './Artwork';
-import { filterTracks, type Playlist, type Track } from '../domain/types';
+import { type Playlist, type Track } from '../domain/types';
 import type { PlaylistDetails } from '../domain/playlists';
 
 import { useT } from '../i18n';
@@ -102,9 +102,7 @@ export function AddSongsDialog({
   tracks,
   onAdd,
   onClose,
-  onArtist,
 }: {
-  onArtist?: (name: string) => void;
   playlist?: Playlist;
   existingIds?: string[];
   destination?: string;
@@ -121,7 +119,7 @@ export function AddSongsDialog({
   const available = tracks.filter(
     (track) => !(playlist?.trackIds ?? existingIds ?? []).includes(track.id),
   );
-  const visible = filterTracks(available, query);
+  const visible = rankTracks(available, query);
   return (
     <Modal
       title={t(title)}
@@ -144,6 +142,16 @@ export function AddSongsDialog({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
+        {query && (
+          <button
+            type="button"
+            className="icon-button picker-clear"
+            aria-label={t('Clear search')}
+            onClick={() => setQuery('')}
+          >
+            <X size={18} />
+          </button>
+        )}
       </div>
       <div className="picker-summary">
         <span>{t('Your library')}</span>
@@ -151,41 +159,33 @@ export function AddSongsDialog({
       </div>
       <div className="song-picker">
         {visible.map((track) => (
-          <div key={track.id} className={`picker-row ${selected.has(track.id) ? 'selected' : ''}`}>
-            <label className="picker-row-select">
-              <input
-                type="checkbox"
-                aria-label={`${track.title} ${track.artist}`}
-                disabled={saving}
-                checked={selected.has(track.id)}
-                onChange={(event) =>
-                  setSelected((current) => {
-                    const next = new Set(current);
-                    if (event.target.checked) next.add(track.id);
-                    else next.delete(track.id);
-                    return next;
-                  })
-                }
-              />
-              <Artwork track={track} />
-              <span className="track-info">
-                <strong>{track.title}</strong>
-                <span aria-hidden="true">&nbsp;</span>
-              </span>
-            </label>
-            <ArtistCredits
-              artist={track.artist}
-              onArtist={
-                !saving && onArtist
-                  ? (name) => {
-                      if (!selected.size || window.confirm(t('Leave without saving your changes?')))
-                        onArtist(name);
-                    }
-                  : undefined
+          <label
+            key={track.id}
+            className={`picker-row picker-row-select ${selected.has(track.id) ? 'selected' : ''}`}
+          >
+            <input
+              type="checkbox"
+              aria-label={`${track.title} ${track.artist}`}
+              disabled={saving}
+              checked={selected.has(track.id)}
+              onChange={(event) =>
+                setSelected((current) => {
+                  const next = new Set(current);
+                  if (event.target.checked) next.add(track.id);
+                  else next.delete(track.id);
+                  return next;
+                })
               }
-              className="picker-row-artists"
             />
-          </div>
+            <Artwork track={track} />
+            <span className="track-info">
+              <strong>{track.title}</strong>
+              <span>
+                {track.artist}
+                {track.album ? ` · ${track.album}` : ''}
+              </span>
+            </span>
+          </label>
         ))}
         {!visible.length && (
           <p className="picker-empty">
@@ -233,12 +233,14 @@ export function AddSongsDialog({
 export function AddToPlaylistDialog({
   track,
   playlists,
+  tracks,
   onAdd,
   onCreate,
   onClose,
 }: {
   track: Track;
   playlists: Playlist[];
+  tracks: Track[];
   onAdd: (id: string) => Promise<boolean>;
   onCreate: () => void;
   onClose: () => void;
@@ -270,7 +272,7 @@ export function AddToPlaylistDialog({
               setBusy(false);
             }}
           >
-            <PlaylistPreview playlist={playlist} />
+            <PlaylistArtwork playlist={playlist} tracks={tracks} />
             <span>
               {playlist.name}
               <small>
@@ -293,9 +295,4 @@ export function AddToPlaylistDialog({
       </button>
     </Modal>
   );
-}
-
-function PlaylistPreview({ playlist }: { playlist: Playlist }) {
-  const visual = usePlaylistVisual(playlist);
-  return <Artwork track={{ title: playlist.name, album: '', artwork: visual.artwork }} />;
 }

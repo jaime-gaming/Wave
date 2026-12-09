@@ -745,7 +745,15 @@ public partial class MainWindow : Window
     private void UpdateCurrent()
     {
         if (Current == null) return;
+        var trackChanged = !Equals(MiniTitle.Tag, Current.Id);
+        MiniTitle.Tag = Current.Id;
         MiniTitle.Text = NowTitle.Text = Current.Title; MiniArtist.Text = Current.Artist; NowArtist.Content = Current.Artist; NowHint.Visibility = Visibility.Collapsed;
+        MiniTitle.ToolTip = NowTitle.ToolTip = Current.Title; MiniArtist.ToolTip = Current.Artist;
+        if (trackChanged) {
+            var motion = Motion.Enabled(preferences.Animations);
+            Motion.Rise(MiniTitle, motion, 5, 260); Motion.Rise(MiniArtist, motion, 5, 260);
+            Motion.Rise(NowTitle, motion, 7, 300); Motion.Fade(NowArtist, motion, 0.35, 300);
+        }
         NowArt.Background = ArtworkBrush(Current.Artwork); ArtPlaceholder.Visibility = Current.Artwork == null ? Visibility.Visible : Visibility.Collapsed;
         MiniArt.Background = ArtworkBrush(Current.Artwork);
 

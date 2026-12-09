@@ -637,12 +637,12 @@ test('playlist covers and descriptions remain saved when library editing is turn
   await expect(
     page.getByRole('region', { name: 'Playlist details' }).getByText('A few songs for Saturday.'),
   ).toBeVisible();
-  await expect(page.locator('.playlist-detail > .artwork img')).toBeVisible();
+  await expect(page.locator('.playlist-detail .playlist-cover-editor .artwork img')).toBeVisible();
   await enableEditor(page);
   await page.getByRole('button', { name: 'Edit playlist', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Edit playlist' })).toHaveCount(0);
   const editor = page.locator('.playlist-inline-editor');
-  await expect(editor.getByLabel('Artwork file')).toHaveCount(1);
+  await expect(page.getByLabel('Artwork file')).toHaveCount(1);
   await editor.getByLabel('Description', { exact: true }).fill('A new description.');
   await editor.getByLabel('Playlist name').fill('Weekend renamed');
   await editor.getByRole('button', { name: 'Save playlist', exact: true }).click();
@@ -657,7 +657,7 @@ test('playlist covers and descriptions remain saved when library editing is turn
   await expect(
     page.getByRole('region', { name: 'Playlist details' }).getByText('A new description.'),
   ).toBeVisible();
-  await expect(page.locator('.playlist-detail > .artwork img')).toBeVisible();
+  await expect(page.locator('.playlist-detail .playlist-cover-editor .artwork img')).toBeVisible();
 });
 
 test('invalid artwork gives a recoverable error and does not replace the cover', async ({
@@ -1795,4 +1795,97 @@ test('playlist playback follows its source, with a persistent wave on hover and 
   await expect(page.getByRole('button', { name: 'Play all songs' })).toBeVisible();
   await page.getByRole('button', { name: 'Play all songs' }).click();
   await expect(page.getByRole('button', { name: 'Pause playlist' })).toBeVisible();
+});
+
+test('playlist cover accepts a drop and song selection works across the whole row', async ({
+  page,
+}, info) => {
+  await page.goto('/');
+  await expect(page.getByText('No songs yet')).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Library', exact: true })
+    .click();
+  await page
+    .getByLabel('Import audio files')
+    .setInputFiles([
+      await createFixture(info.outputPath('alpha.wav'), 'Alpha', 30),
+      await createFixture(info.outputPath('beta.wav'), 'Beta', 30),
+    ]);
+  await page.getByRole('button', { name: 'Playlists', exact: true }).click();
+  await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
+  const form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
+  await form.getByLabel('Playlist name').fill('A playlist');
+  await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
+  const cover = page.locator('.playlist-cover-editor');
+  const original = await cover.locator('img').getAttribute('src');
+  const dataTransfer = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 40;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#ca4382';
+    ctx.fillRect(0, 0, 40, 40);
+    const raw = atob(canvas.toDataURL('image/png').split(',')[1]);
+    transfer.items.add(
+      new File([Uint8Array.from(raw, (c) => c.charCodeAt(0))], 'cover.png', { type: 'image/png' }),
+    );
+    return transfer;
+  });
+  await cover.dispatchEvent('drop', { dataTransfer });
+  await expect(cover.locator('img')).toHaveAttribute('src', /^data:image\/jpeg/);
+  await page.getByRole('button', { name: 'Save playlist' }).click();
+  await expect(cover.locator('img')).not.toHaveAttribute('src', original!);
+  await page.getByRole('button', { name: 'Add songs', exact: true }).click();
+  const picker = page.getByRole('dialog', { name: 'Add songs' });
+  await picker.getByLabel('Search songs to add').fill('wave alph');
+  await expect(picker.getByRole('checkbox', { name: 'Alpha Wave Tests' })).toBeVisible();
+  await expect(picker.getByRole('checkbox', { name: 'Beta Wave Tests' })).toHaveCount(0);
+  await picker.locator('.picker-row .track-info span').click();
+  await expect(picker.getByRole('checkbox', { name: 'Alpha Wave Tests' })).toBeChecked();
+  await picker.getByRole('button', { name: 'Clear search' }).click();
+  await picker
+    .locator('.picker-row')
+    .filter({ hasText: 'Beta' })
+    .click({ position: { x: 10, y: 10 } });
+  await expect(picker.getByRole('checkbox', { name: 'Beta Wave Tests' })).toBeChecked();
+  await picker.getByRole('button', { name: 'Add 2 songs' }).click();
+  await page.reload();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Library', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Playlists', exact: true }).click();
+  await page.getByRole('button', { name: 'A playlist 2 songs' }).click();
+  await expect(page.locator('.playlist-cover-editor img')).toHaveAttribute(
+    'src',
+    /^data:image\/jpeg/,
+  );
+});
+
+test('long song names stay inside the mini-player without covering its controls', async ({
+  page,
+}, info) => {
+  await page.goto('/');
+  await expect(page.getByText('No songs yet')).toBeVisible();
+  const title = 'A very long title with words that should never cover any controls '.repeat(5);
+  await page
+    .getByLabel('Import audio files')
+    .setInputFiles(await createFixture(info.outputPath('long.wav'), title, 30));
+  await page.getByRole('button', { name: `Play ${title} by Wave Tests` }).click();
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const box = await page.locator('.compact-title-button').boundingBox();
+    const control = await page.locator('.mini-play').boundingBox();
+    expect(box && control).toBeTruthy();
+    if (box && control && Math.abs(box.y - control.y) < box.height)
+      expect(box.x + box.width).toBeLessThanOrEqual(control.x + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await expect(page.locator('.compact-title-button strong')).toHaveCSS(
+      'text-overflow',
+      'ellipsis',
+    );
+  }
 });

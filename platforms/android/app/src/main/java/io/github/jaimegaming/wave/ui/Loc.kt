@@ -1422,6 +1422,8 @@ object Loc {
             "Play album" to "Reproducir álbum",
             "Play artist" to "Reproducir artista",
             "Shuffle artist" to "Mezclar artista",
+            "Choose playlist image" to "Elegir imagen de la playlist",
+            "Add image" to "Añadir imagen",
         )
 
         var choice: String by mutableStateOf("system")

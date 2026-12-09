@@ -22,8 +22,8 @@ import type { LibraryView, Playlist, Track } from '../domain/types';
 import { useWaveMotion } from '../ui/motion';
 import { AlbumCard } from './CollectionCard';
 import { usePlaylistVisual } from '../hooks/usePlaylistVisual';
+import { PlaylistArtwork } from './PlaylistArtwork';
 import { useArtworkColor } from '../hooks/useArtworkColor';
-import { Artwork } from './Artwork';
 import { ArtistPortrait } from './Artists';
 import { LibraryContent } from './LibraryContent';
 
@@ -297,6 +297,7 @@ export const HomePage = memo(function HomePage({
                       <PlaylistShortcut
                         key={playlist.id}
                         playlist={playlist}
+                        tracks={tracks}
                         active={playing && activePlaylistId === playlist.id}
                         onPlaylist={onPlaylist}
                       />
@@ -337,10 +338,12 @@ export const HomePage = memo(function HomePage({
 
 function PlaylistShortcut({
   playlist,
+  tracks,
   active,
   onPlaylist,
 }: {
   playlist: import('../domain/types').Playlist;
+  tracks: Track[];
   active: boolean;
   onPlaylist: (id: string) => void;
 }) {
@@ -355,7 +358,7 @@ function PlaylistShortcut({
       onClick={() => onPlaylist(playlist.id)}
       aria-label={`${playlist.name}${active ? ` · ${t('Playing')}` : ''}`}
     >
-      <Artwork track={{ title: playlist.name, album: '', artwork: visual.artwork }} />
+      <PlaylistArtwork playlist={playlist} tracks={tracks} />
       <span>
         <strong>
           {playlist.name}{' '}

@@ -2285,6 +2285,7 @@ function WaveApp({
                   ) : (
                     <PlaylistCollection
                       playlists={collections.playlists}
+                      tracks={library.tracks}
                       activePlaylistId={playingPlaylistId ?? undefined}
                       playing={player.state.playing}
                       query={query}
@@ -2326,6 +2327,7 @@ function WaveApp({
                     {selectedPlaylist && (
                       <PlaylistHeader
                         playlist={selectedPlaylist}
+                        tracks={library.tracks}
                         onBack={() => {
                           setPlaylistId(null);
                           setQuery('');
@@ -2894,12 +2896,6 @@ function WaveApp({
         {addingQueue && (
           <AddSongsDialog
             key="add-queue"
-            onArtist={(name) => {
-              setAddingQueue(false);
-              setQueueOpen(false);
-              setPlayerOpen(false);
-              openArtist(name);
-            }}
             title="Add songs to queue"
             destination="the queue"
             existingIds={player.state.queue}
@@ -2962,10 +2958,6 @@ function WaveApp({
         {addingSongs && selectedPlaylist && (
           <AddSongsDialog
             key="add-songs"
-            onArtist={(name) => {
-              setAddingSongs(false);
-              openArtist(name);
-            }}
             playlist={selectedPlaylist}
             tracks={library.tracks}
             onClose={() => setAddingSongs(false)}
@@ -2977,6 +2969,7 @@ function WaveApp({
             key="add-to-playlist"
             track={addingTrack}
             playlists={collections.playlists}
+            tracks={library.tracks}
             onClose={() => setAddingTrack(null)}
             onAdd={(id) => collections.update(id, { type: 'add', ids: [addingTrack.id] })}
             onCreate={() => {

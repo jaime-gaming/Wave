@@ -1,20 +1,21 @@
 import { matchesSearch } from '../domain/musicIdentity';
-import { ArrowLeft, FolderInput, ListMusic, Pencil, Plus, Trash2 } from './Glyphs';
+import { ArrowLeft, FolderInput, ImagePlus, ListMusic, Pencil, Plus, Trash2 } from './Glyphs';
 import { motion } from 'motion/react';
-import { useState } from 'react';
-import { ArtworkPicker } from './ArtworkPicker';
+import { useRef, useState } from 'react';
+import { ARTWORK_ACCEPT, readArtwork } from '../data/artwork';
+import { PlaylistArtwork } from './PlaylistArtwork';
 import type { PlaylistDetails } from '../domain/playlists';
 import { playlistSource } from '../domain/playlistVisual';
 import { PlayingIndicator } from './PlayingIndicator';
-import type { Playlist } from '../domain/types';
+import type { Playlist, Track } from '../domain/types';
 import { usePlaylistVisual } from '../hooks/usePlaylistVisual';
 import { useArtworkColor } from '../hooks/useArtworkColor';
-import { Artwork } from './Artwork';
 import { useWaveMotion } from '../ui/motion';
 
 import { useT } from '../i18n';
 export function PlaylistCollection({
   playlists,
+  tracks,
   query,
   onOpen,
   onCreate,
@@ -25,6 +26,7 @@ export function PlaylistCollection({
   activePlaylistId?: string;
   playing?: boolean;
   playlists: Playlist[];
+  tracks: Track[];
   query: string;
   onOpen: (id: string) => void;
   onCreate: () => void;
@@ -60,6 +62,7 @@ export function PlaylistCollection({
             <PlaylistCard
               key={playlist.id}
               playlist={playlist}
+              tracks={tracks}
               onOpen={onOpen}
               active={playing && activePlaylistId === playlist.id}
             />
@@ -84,18 +87,22 @@ export function PlaylistCollection({
 
 export function PlaylistHeader({
   playlist,
+  tracks,
   onBack,
   onSave,
   onAdd,
   onDelete,
 }: {
   playlist: Playlist;
+  tracks: Track[];
   onBack: () => void;
   onSave: (details: PlaylistDetails) => Promise<boolean>;
   onAdd: () => void;
   onDelete: () => void;
 }) {
   const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(playlist.name);
   const [description, setDescription] = useState(playlist.description);
@@ -112,6 +119,19 @@ export function PlaylistHeader({
   };
   const visual = usePlaylistVisual(playlist),
     palette = useArtworkColor(visual.artwork);
+  const chooseImage = async (file?: File) => {
+    if (!file || saving || imageBusy) return;
+    if (!editing) startEditing();
+    setImageBusy(true);
+    setError('');
+    try {
+      setArtwork(await readArtwork(file));
+    } catch (reason) {
+      setError(reason instanceof Error ? t(reason.message) : t('This image could not be read.'));
+    } finally {
+      setImageBusy(false);
+    }
+  };
   return (
     <section
       style={palette}
@@ -126,7 +146,50 @@ export function PlaylistHeader({
       >
         <ArrowLeft size={23} />
       </button>
-      <Artwork track={{ title: playlist.name, album: '', artwork: visual.artwork }} />
+      <div
+        className={`playlist-cover-editor${dragging ? ' is-dragging' : ''}`}
+        onDragOver={(event) => {
+          if (event.dataTransfer.types.includes('Files')) {
+            event.preventDefault();
+            setDragging(true);
+          }
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          void chooseImage(event.dataTransfer.files[0]);
+        }}
+      >
+        <PlaylistArtwork playlist={editing ? { ...playlist, artwork } : playlist} tracks={tracks} />
+        <button
+          type="button"
+          className="playlist-cover-trigger"
+          disabled={saving || imageBusy}
+          aria-label={t('Choose playlist image')}
+          onClick={() => {
+            if (!editing) startEditing();
+            input.current?.click();
+          }}
+        >
+          <ImagePlus size={25} /> <span>{t(imageBusy ? 'Reading image…' : 'Add image')}</span>
+        </button>
+        <input
+          ref={input}
+          className="file-input"
+          type="file"
+          accept={ARTWORK_ACCEPT}
+          aria-label={t('Artwork file')}
+          disabled={saving || imageBusy}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            void chooseImage(file);
+          }}
+        />
+      </div>
       <div className="playlist-detail-copy">
         <p className="playlist-kicker">
           {playlist.trackIds.length} {t(playlist.trackIds.length === 1 ? 'song' : 'songs')}
@@ -174,12 +237,16 @@ export function PlaylistHeader({
               disabled={saving}
               onChange={(e) => setDescription(e.target.value)}
             />
-            <ArtworkPicker
-              value={artwork}
-              onChange={setArtwork}
-              onBusy={setImageBusy}
-              disabled={saving}
-            />
+            {artwork && (
+              <button
+                type="button"
+                className="text-button playlist-remove-cover"
+                disabled={saving || imageBusy}
+                onClick={() => setArtwork(undefined)}
+              >
+                {t('Remove cover')}
+              </button>
+            )}
             {error && (
               <p className="form-error" role="alert">
                 {error}
@@ -232,10 +299,12 @@ export function PlaylistHeader({
 
 function PlaylistCard({
   playlist,
+  tracks,
   onOpen,
   active,
 }: {
   playlist: Playlist;
+  tracks: Track[];
   onOpen: (id: string) => void;
   active: boolean;
 }) {
@@ -255,7 +324,7 @@ function PlaylistCard({
       whileTap={animation.enabled ? { scale: 0.97 } : undefined}
       transition={animation.spatial}
     >
-      <Artwork track={{ title: playlist.name, album: '', artwork: visual.artwork }} />
+      <PlaylistArtwork playlist={playlist} tracks={tracks} />
       <strong>
         {playlist.name}{' '}
         {active && (

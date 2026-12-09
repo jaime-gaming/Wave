@@ -5,25 +5,12 @@ import { AddSongsDialog } from './PlaylistDialog';
 import { ReorderSongs } from './ReorderSongs';
 import { makeTrack } from '../test/fixtures';
 
-it('asks before leaving a song selection and opens the chosen artist', async () => {
-  const onArtist = vi.fn();
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+it('selects a song when clicking its artist text', async () => {
   render(
-    <AddSongsDialog
-      tracks={[makeTrack({ artist: 'A, B' })]}
-      onAdd={vi.fn()}
-      onClose={vi.fn()}
-      onArtist={onArtist}
-    />,
+    <AddSongsDialog tracks={[makeTrack({ artist: 'A, B' })]} onAdd={vi.fn()} onClose={vi.fn()} />,
   );
-  await userEvent.click(screen.getByRole('checkbox'));
-  await userEvent.click(screen.getByRole('button', { name: 'Open artist B' }));
-  expect(confirm).toHaveBeenCalled();
-  expect(onArtist).not.toHaveBeenCalled();
-  confirm.mockReturnValue(true);
-  await userEvent.click(screen.getByRole('button', { name: 'Open artist B' }));
-  expect(onArtist).toHaveBeenCalledWith('B');
-  confirm.mockRestore();
+  await userEvent.click(screen.getByText(/A, B/));
+  expect(screen.getByRole('checkbox')).toBeChecked();
 });
 
 it('opens an artist from the order dialog without changing the order', async () => {

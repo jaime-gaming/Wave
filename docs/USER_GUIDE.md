@@ -28,6 +28,8 @@ Public release 0.2.2 has no Windows download. An older unsigned Windows download
 
 Select a song to play it. You can search your library, save favourites, create playlists and arrange the songs coming up.
 
+On the web, open a playlist and select the pencil to edit its name or description in place. Select its cover to choose an image, or drop an image onto it; save to keep the changes. Without a custom image, personal playlists show their songs’ covers when available. When adding songs, search by title, artist or album and select anywhere on a row.
+
 In the same browser profile, starting music in another Wave tab pauses the first tab. Press play in the tab where you want to listen.
 
 Daily Mix brings together songs from your collection; Remix shows a summary of your listening. Mix tries to smooth the change between songs, but results depend on your music and device.

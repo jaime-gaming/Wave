@@ -346,6 +346,7 @@ export const SearchPage = memo(function SearchPage({
           {(kind === 'All' || kind === 'Playlists') && playlists.length > 0 && (
             <PlaylistCollection
               playlists={playlists}
+              tracks={tracks}
               activePlaylistId={activePlaylistId}
               playing={playing}
               query=""

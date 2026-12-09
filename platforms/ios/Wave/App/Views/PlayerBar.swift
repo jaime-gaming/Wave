@@ -3,6 +3,7 @@ import WaveCore
 
 struct PlayerBar: View {
     @EnvironmentObject private var state: WaveState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 12) {
@@ -21,11 +22,16 @@ struct PlayerBar: View {
                             .foregroundStyle(WaveTheme.muted)
                             .lineLimit(1)
                     }
-                    Spacer(minLength: 4)
+                    .id(state.currentID)
+                    .transition(.opacity.combined(with: .offset(y: 5)))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .animation(state.ambientMotion && !reduceMotion ? .easeInOut(duration: 0.3) : nil, value: state.currentID)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .frame(maxWidth: .infinity)
             .accessibilityLabel(WaveTheme.loc("Now playing"))
             Button {
                 state.togglePlayPause()
