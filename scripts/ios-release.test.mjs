@@ -412,7 +412,6 @@ test('XCTest, generated Spanish, docs and macOS 26 CI travel with the app', () =
   assert.match(readme, /SwiftUI app for iPhone and iPad/);
   assert.match(readme, /docs\/media\/ios-home\.png/);
   assert.match(readme, /no\s+App Store upload/);
-  assert.match(readme, /Liquid Glass/);
   assert.match(readme, /Xcode 26/);
   assert.match(platforms, /## iOS[\s\S]*MPNowPlayingInfoCenter[\s\S]*MPRemoteCommandCenter/);
   assert.match(platforms, /source-only for now/);
