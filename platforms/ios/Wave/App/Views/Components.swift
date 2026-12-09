@@ -55,6 +55,11 @@ struct SongRow: View {
     var body: some View {
         let metrics = waveScreenMetrics(windowSize)
         HStack(spacing: metrics.gap * 0.6) {
+            if state.currentID == song.id && state.isPlaying {
+                Image(systemName: "waveform")
+                    .foregroundStyle(WaveTheme.accent)
+                    .accessibilityHidden(true)
+            }
             ArtworkView(
                 image: state.artwork(for: song),
                 size: min(64, max(40, metrics.coverSize * 0.28)),

@@ -356,7 +356,7 @@ public partial class MainWindow
         if (plays > 0) row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         int column = 0;
         if (rank > 0) {
-            var number = new TextBlock { Text = rank.ToString(), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 12, 0) };
+            var number = new TextBlock { Text = playing && Current?.Id == song.Id ? "▂▆█▃" : rank.ToString(), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 12, 0) };
             number.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
             row.Children.Add(number);
             column = 1;
@@ -438,10 +438,12 @@ public partial class MainWindow
         var actions = new WrapPanel { Margin = new Thickness(0, 2, 0, 10) };
         var play = new Button { Style = (Style)FindResource("AccentButton"), Padding = new Thickness(18, 9, 22, 9), ToolTip = Localization.T("Play") };
         play.Content = Iconography.With("play", Localization.T("Play"), 16, 8);
+        if (playlist != null) { play.MinWidth = 150; play.MinHeight = 48; }
         play.Click += (_, _) => Safe(() => { if (songs.Count > 0) PlayCollection(songs, songs[0].Id); });
         actions.Children.Add(play);
         var shuffle = new Button { Padding = new Thickness(16, 9, 20, 9), ToolTip = Localization.T("Shuffle") };
-        shuffle.Content = Iconography.With("shuffle", Localization.T("Shuffle"), 16, 8);
+        if (playlist != null) { shuffle.Content = Iconography.Draw("shuffle", 20); shuffle.MinWidth = 48; shuffle.MinHeight = 48; System.Windows.Automation.AutomationProperties.SetName(shuffle, Localization.T("Shuffle")); }
+        else shuffle.Content = Iconography.With("shuffle", Localization.T("Shuffle"), 16, 8);
         shuffle.Click += (_, _) => Safe(() => { var shuffled = songs.OrderBy(_ => Random.Shared.Next()).ToList(); if (shuffled.Count > 0) PlayCollection(shuffled, shuffled[0].Id); });
         actions.Children.Add(shuffle);
         if (page == "Daily mix") actions.Children.Add(ActionButton(Localization.T("Save as playlist"), () => { var day = DateTime.Now.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture); string MixName(int n) { if (n == 1) return $"{day}'s Daily Mix"; var suffix = n % 100 is >= 11 and <= 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" }; return $"{day}'s {n}{suffix} Daily Mix"; } var names = playlists.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase); var index = 1; while (names.Contains(MixName(index))) index++; var saved = new NativePlaylist(Guid.NewGuid().ToString(), MixName(index), "Saved from your local daily selection.", songs.Select(s => s.Id).ToList()); SavePlaylists(playlists.Append(saved).ToList()); ShowPage("Playlists", saved.Id); }));

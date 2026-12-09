@@ -1,15 +1,23 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, CSSProperties } from 'react';
 import { motion, useIsPresent } from 'motion/react';
 import { useWaveMotion } from '../ui/motion';
 
 import { useT } from '../i18n';
-export function LibrarySurface({ children }: { children: ReactNode; home?: boolean }) {
+export function LibrarySurface({
+  children,
+  playlistStyle,
+}: {
+  children: ReactNode;
+  home?: boolean;
+  playlistStyle?: CSSProperties;
+}) {
   const t = useT();
   const animation = useWaveMotion();
   const present = useIsPresent();
   return (
     <motion.section
-      className="library-surface"
+      className={`library-surface${playlistStyle ? ' playlist-page' : ''}`}
+      style={playlistStyle}
       aria-label={t('Music library')}
       inert={!present}
       aria-hidden={!present}

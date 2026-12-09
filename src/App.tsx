@@ -98,6 +98,10 @@ import {
 } from './components/Glyphs';
 import { useLibrary } from './hooks/useLibrary';
 import { useAppPalette } from './hooks/useAppPalette';
+import { useArtworkColor } from './hooks/useArtworkColor';
+import { playlistIcon, playlistSource } from './domain/playlistVisual';
+import { isYouTubeTrack } from './domain/youtubeTrack';
+import { PlaylistSongs } from './components/PlaylistSongs';
 import { usePlayer } from './hooks/usePlayer';
 
 const DevicesPage = lazy(() =>
@@ -457,6 +461,11 @@ function WaveApp({
     x: number;
     y: number;
     trackId?: string;
+    playlistId?: string;
+    albumId?: string;
+    artistName?: string;
+    inQueue?: boolean;
+    inPlaylist?: boolean;
     opener?: HTMLElement;
   } | null>(null);
   const [trackOptions, setTrackOptions] = useState<Track | null>(null);
@@ -594,6 +603,50 @@ function WaveApp({
   const [deletingPlaylist, setDeletingPlaylist] = useState(false);
   const [migrationOpen, setMigrationOpen] = useState(false);
   const selectedPlaylist = collections.playlists.find((playlist) => playlist.id === playlistId);
+  const [activePlaylistId, setActivePlaylistId] = useState<string | null>(() => {
+    try {
+      return sessionStorage.getItem('wave-playing-playlist');
+    } catch {
+      return null;
+    }
+  });
+  const setPlaybackSource = useCallback((id: string | null) => {
+    setActivePlaylistId(id);
+    try {
+      if (id) sessionStorage.setItem('wave-playing-playlist', id);
+      else sessionStorage.removeItem('wave-playing-playlist');
+    } catch {}
+  }, []);
+  const playTrack = player.play;
+  const playFrom = useCallback(
+    (tracks: Track[], id: string, playlist?: string) => {
+      const track = tracks.find((item) => item.id === id);
+      if (track && (online || !isYouTubeTrack(track))) setPlaybackSource(playlist ?? null);
+      playTrack(tracks, id);
+    },
+    [online, playTrack, setPlaybackSource],
+  );
+  const playGeneral = useCallback(
+    (tracks: Track[], id: string) => playFrom(tracks, id),
+    [playFrom],
+  );
+  const playingPlaylistId =
+    player.current &&
+    collections.playlists
+      .find((list) => list.id === activePlaylistId)
+      ?.trackIds.includes(player.current.id)
+      ? activePlaylistId
+      : null;
+  const playlistPalette = useArtworkColor(
+    selectedPlaylist
+      ? (selectedPlaylist.artwork ??
+          playlistIcon(
+            selectedPlaylist.id,
+            selectedPlaylist.name,
+            playlistSource(selectedPlaylist),
+          ))
+      : undefined,
+  );
   const [largeText, setLargeText] = useState(() => readFlag('wave-large-text'));
   useEffect(() => {
     document.documentElement.dataset.textSize = largeText ? 'large' : 'standard';
@@ -947,9 +1000,9 @@ function WaveApp({
   );
   const playAdded = useCallback(
     (track: Track) => {
-      player.play([...library.tracks.filter((item) => item.id !== track.id), track], track.id);
+      playGeneral([...library.tracks.filter((item) => item.id !== track.id), track], track.id);
     },
-    [library.tracks, player],
+    [library.tracks, playGeneral],
   );
   const clearSearch = useCallback(() => setQuery(''), []);
   const toggleFavorite = library.toggleFavorite;
@@ -1025,16 +1078,23 @@ function WaveApp({
     playerOpener.current = opener;
     setPlayerOpen(true);
   }, []);
-  const shuffleCollection = (tracks: Track[]) => {
-    if (!tracks.length) return;
-    const first = tracks[Math.floor(Math.random() * tracks.length)].id;
-    const queue = shuffleQueue(
-      tracks.map((track) => track.id),
-      first,
-    );
-    player.play(tracks, first);
-    dispatch({ type: 'shuffle', queue });
-  };
+  const shuffleCollection = useCallback(
+    (tracks: Track[], playlist?: string) => {
+      if (!tracks.length) return;
+      const first = tracks[Math.floor(Math.random() * tracks.length)].id;
+      if (!online && isYouTubeTrack(tracks.find((track) => track.id === first))) {
+        playFrom(tracks, first, playlist);
+        return;
+      }
+      const queue = shuffleQueue(
+        tracks.map((track) => track.id),
+        first,
+      );
+      playFrom(tracks, first, playlist);
+      dispatch({ type: 'shuffle', queue });
+    },
+    [dispatch, online, playFrom],
+  );
   const playAlbumTrack = useCallback((track: Track) => openAlbum(albumKey(track)), [openAlbum]);
   const createPlaylist = useCallback(() => setPlaylistForm('new'), []);
   const saveMigrated = useCallback(
@@ -1053,18 +1113,31 @@ function WaveApp({
     },
     [collections, t],
   );
-  const playShuffle = () => shuffleCollection(visible);
+  const playShuffle = () => shuffleCollection(visible, selectedPlaylist?.id);
 
   const contextTrack = context?.trackId
     ? library.tracks.find((track) => track.id === context.trackId)
     : undefined;
+  const contextPlaylist = context?.playlistId
+    ? collections.playlists.find((list) => list.id === context.playlistId)
+    : undefined;
+  const contextAlbum = context?.albumId
+    ? albums.find((album) => album.id === context.albumId)
+    : undefined;
+  const contextArtist = context?.artistName
+    ? artists.find((artist) => artistCaseKey(artist.name) === artistCaseKey(context.artistName!))
+    : undefined;
+  const contextPlaylistTracks =
+    contextPlaylist?.trackIds.flatMap(
+      (id) => library.tracks.find((track) => track.id === id) ?? [],
+    ) ?? [];
   const contextActions: ContextAction[] = contextTrack
     ? [
         {
           label: t('Play song'),
           icon: <Play size={18} />,
           run: () =>
-            player.play(
+            playFrom(
               player.state.queue.includes(contextTrack.id)
                 ? player.state.queue
                     .map((id) => library.tracks.find((t) => t.id === id))
@@ -1073,6 +1146,9 @@ function WaveApp({
                   ? visible
                   : [contextTrack],
               contextTrack.id,
+              context?.inPlaylist && selectedPlaylist?.trackIds.includes(contextTrack.id)
+                ? selectedPlaylist.id
+                : undefined,
             ),
         },
         {
@@ -1108,33 +1184,128 @@ function WaveApp({
           icon: <Pencil size={18} />,
           run: () => setEditingLyrics(contextTrack),
         },
+        ...(context?.inQueue
+          ? [
+              {
+                label: t('Remove from queue'),
+                icon: <Trash2 size={18} />,
+                run: () => dispatch({ type: 'remove' as const, id: contextTrack.id }),
+              },
+            ]
+          : []),
+        ...(context?.inPlaylist && selectedPlaylist
+          ? [
+              {
+                label: t('Remove from playlist'),
+                icon: <Trash2 size={18} />,
+                run: () =>
+                  void collections.update(selectedPlaylist.id, {
+                    type: 'remove',
+                    id: contextTrack.id,
+                  }),
+              },
+            ]
+          : []),
         {
           label: t('Song options'),
           icon: <SlidersHorizontal size={18} />,
           run: () => setTrackOptions(contextTrack),
         },
       ]
-    : [
-        {
-          label: player.state.playing ? t('Pause') : t('Play'),
-          icon: player.state.playing ? <Pause size={18} /> : <Play size={18} />,
-          disabled: !player.current,
-          run: () => dispatch({ type: 'toggle' }),
-        },
-        {
-          label: t('Next song'),
-          icon: <SkipForward size={18} />,
-          disabled: !player.current,
-          run: () => dispatch({ type: 'next' }),
-        },
-        {
-          label: t('Playback queue'),
-          icon: <ListMusic size={18} />,
-          run: () => setQueueOpen(true),
-        },
-        { label: t('Import music'), icon: <Plus size={18} />, disabled: busy, run: chooseFiles },
-        { label: t('Settings'), icon: <Settings size={18} />, run: () => openSettings() },
-      ];
+    : contextPlaylist
+      ? [
+          {
+            label: t('Open playlist'),
+            icon: <ListMusic size={18} />,
+            run: () => openPlaylist(contextPlaylist.id),
+          },
+          {
+            label: t('Play playlist'),
+            icon: <Play size={18} />,
+            disabled: !contextPlaylistTracks.length,
+            run: () =>
+              playFrom(contextPlaylistTracks, contextPlaylistTracks[0].id, contextPlaylist.id),
+          },
+          {
+            label: t('Shuffle playlist'),
+            icon: <Shuffle size={18} />,
+            disabled: !contextPlaylistTracks.length,
+            run: () => shuffleCollection(contextPlaylistTracks, contextPlaylist.id),
+          },
+          {
+            label: t('Add to queue'),
+            icon: <Plus size={18} />,
+            disabled: !contextPlaylistTracks.some(
+              (track) => !player.state.queue.includes(track.id),
+            ),
+            run: () => player.enqueue(contextPlaylistTracks.map((track) => track.id)),
+          },
+        ]
+      : contextAlbum
+        ? [
+            {
+              label: t('Open album'),
+              icon: <Albums size={18} />,
+              run: () => openAlbum(contextAlbum.id),
+            },
+            {
+              label: t('Play album'),
+              icon: <Play size={18} />,
+              disabled: !contextAlbum.tracks.length,
+              run: () => playGeneral(contextAlbum.tracks, contextAlbum.tracks[0].id),
+            },
+            {
+              label: t('Go to artist'),
+              icon: <Users size={18} />,
+              run: () => openArtist(contextAlbum.artist),
+            },
+          ]
+        : contextArtist
+          ? [
+              {
+                label: t('Go to artist'),
+                icon: <Users size={18} />,
+                run: () => openArtist(contextArtist.name),
+              },
+              {
+                label: t('Play artist'),
+                icon: <Play size={18} />,
+                disabled: !contextArtist.tracks.length,
+                run: () => playGeneral(contextArtist.tracks, contextArtist.tracks[0].id),
+              },
+              {
+                label: t('Shuffle artist'),
+                icon: <Shuffle size={18} />,
+                disabled: !contextArtist.tracks.length,
+                run: () => shuffleCollection(contextArtist.tracks),
+              },
+            ]
+          : [
+              {
+                label: player.state.playing ? t('Pause') : t('Play'),
+                icon: player.state.playing ? <Pause size={18} /> : <Play size={18} />,
+                disabled: !player.current,
+                run: () => dispatch({ type: 'toggle' }),
+              },
+              {
+                label: t('Next song'),
+                icon: <SkipForward size={18} />,
+                disabled: !player.current,
+                run: () => dispatch({ type: 'next' }),
+              },
+              {
+                label: t('Playback queue'),
+                icon: <ListMusic size={18} />,
+                run: () => setQueueOpen(true),
+              },
+              {
+                label: t('Import music'),
+                icon: <Plus size={18} />,
+                disabled: busy,
+                run: chooseFiles,
+              },
+              { label: t('Settings'), icon: <Settings size={18} />, run: () => openSettings() },
+            ];
 
   const setupRequired =
     (setupActive && !setupLeaving) ||
@@ -1192,10 +1363,18 @@ function WaveApp({
           x = box.left + box.width / 2;
           y = box.bottom;
         }
+        const item = target.closest<HTMLElement>(
+          '[data-track-id], [data-playlist-id], [data-album-id], [data-artist-name]',
+        );
         setContext({
           x,
           y,
-          trackId: target.closest<HTMLElement>('[data-track-id]')?.dataset.trackId,
+          trackId: item?.dataset.trackId,
+          playlistId: item?.dataset.playlistId,
+          albumId: item?.dataset.albumId,
+          artistName: item?.dataset.artistName,
+          inQueue: !!target.closest('.queue-sheet, .listening-queue'),
+          inPlaylist: !!target.closest('.playlist-song-list'),
           opener:
             target.closest<HTMLElement>('button,[tabindex]') ??
             target.closest('[data-track-id]')?.querySelector<HTMLButtonElement>('button') ??
@@ -1264,7 +1443,13 @@ function WaveApp({
         <ContextMenu
           x={context.x}
           y={context.y}
-          title={contextTrack?.title ?? 'Wave'}
+          title={
+            contextTrack?.title ??
+            contextPlaylist?.name ??
+            contextAlbum?.name ??
+            contextArtist?.name ??
+            'Wave'
+          }
           actions={contextActions}
           returnFocus={context.opener}
           onClose={() => setContext(null)}
@@ -1498,6 +1683,7 @@ function WaveApp({
             <AnimatePresence mode="wait" initial={false} custom={pageDirection}>
               <LibrarySurface
                 home={page === 'home'}
+                playlistStyle={page === 'library' && selectedPlaylist ? playlistPalette : undefined}
                 key={`${page}:${dailySelection?.mix.id ?? ''}:${view}:${group ?? ''}:${playlistId ?? ''}`}
               >
                 {page === 'settings' ? (
@@ -1941,6 +2127,7 @@ function WaveApp({
                   <SearchPage
                     tracks={library.tracks}
                     playlists={collections.playlists}
+                    activePlaylistId={playingPlaylistId ?? undefined}
                     query={query}
                     onQuery={(value) => {
                       setQuery(value);
@@ -1952,7 +2139,7 @@ function WaveApp({
                     busy={busy}
                     currentId={player.current?.id}
                     playing={player.state.playing}
-                    onPlay={player.play}
+                    onPlay={playGeneral}
                     onFavorite={favoriteTrack}
                     onMore={setTrackOptions}
                     onArtist={openArtist}
@@ -1975,7 +2162,7 @@ function WaveApp({
                       loaded={listening.loaded}
                       currentId={player.current?.id}
                       playing={player.state.playing}
-                      onPlay={player.play}
+                      onPlay={playGeneral}
                       onArtist={openArtist}
                       onAdd={openAddMusic}
                       onManageHistory={() => openSettings('storage')}
@@ -1993,6 +2180,7 @@ function WaveApp({
                               label,
                               collections.playlists.map((playlist) => playlist.name),
                             ),
+                            source: 'remix',
                             description: t('Saved from Remix for {date}.', {
                               date: label,
                             }),
@@ -2014,7 +2202,7 @@ function WaveApp({
                       currentId={player.current?.id}
                       playing={player.state.playing}
                       onBack={() => setDailySelection(null)}
-                      onPlay={player.play}
+                      onPlay={playGeneral}
                       onShuffle={shuffleCollection}
                       onFavorite={favoriteTrack}
                       onMore={setTrackOptions}
@@ -2027,6 +2215,7 @@ function WaveApp({
                               new Date(),
                               collections.playlists.map((playlist) => playlist.name),
                             ),
+                            source: 'daily',
                             description: `Saved from your local ${dailySelection.mix.basis}-based daily mix.`,
                           },
                           songs.map((t) => t.id),
@@ -2044,6 +2233,7 @@ function WaveApp({
                     moodSignals={moodEnabled ? listening.moodSignals : undefined}
                     moodEnabled={moodEnabled}
                     playlists={collections.playlists}
+                    activePlaylistId={playingPlaylistId ?? undefined}
                     current={player.current}
                     playing={player.state.playing}
                     loading={library.loading}
@@ -2067,7 +2257,7 @@ function WaveApp({
                     onAlbum={openAlbum}
                     onArtist={openArtist}
                     onPlaylist={openPlaylist}
-                    onPlay={player.play}
+                    onPlay={playGeneral}
                     onFavorite={favoriteTrack}
                     onMore={setTrackOptions}
                     artistPhotos={artistPhotos}
@@ -2095,6 +2285,8 @@ function WaveApp({
                   ) : (
                     <PlaylistCollection
                       playlists={collections.playlists}
+                      activePlaylistId={playingPlaylistId ?? undefined}
+                      playing={player.state.playing}
                       query={query}
                       onOpen={openPlaylist}
                       onCreate={() => setPlaylistForm('new')}
@@ -2121,7 +2313,7 @@ function WaveApp({
                         }
                         onPlay={() => {
                           if (selectedArtist.tracks.length)
-                            player.play(selectedArtist.tracks, selectedArtist.tracks[0].id);
+                            playGeneral(selectedArtist.tracks, selectedArtist.tracks[0].id);
                         }}
                         onShuffle={() => shuffleCollection(selectedArtist.tracks)}
                         onBack={() => {
@@ -2138,7 +2330,10 @@ function WaveApp({
                           setPlaylistId(null);
                           setQuery('');
                         }}
-                        onEdit={() => setPlaylistForm('edit')}
+                        key={`header:${selectedPlaylist.id}`}
+                        onSave={(details) =>
+                          collections.update(selectedPlaylist.id, { type: 'details', details })
+                        }
                         onAdd={() => setAddingSongs(true)}
                         onDelete={() => setDeletingPlaylist(true)}
                       />
@@ -2150,23 +2345,64 @@ function WaveApp({
                     )}
                     <div className="library-toolbar">
                       <div className="library-play-actions">
-                        <button
-                          className="tonal-button shuffle-all"
-                          aria-label={t('Shuffle all songs')}
-                          disabled={!visible.length}
-                          onClick={playShuffle}
-                        >
-                          <Shuffle size={20} />
-                          {t('Shuffle')}
-                        </button>
-                        <button
-                          className="icon-button play-all"
-                          aria-label={t('Play all songs')}
-                          disabled={!visible.length}
-                          onClick={() => player.play(visible, visible[0].id)}
-                        >
-                          <Play size={21} />
-                        </button>
+                        {selectedPlaylist ? (
+                          <>
+                            <button
+                              className="filled-button playlist-play-all"
+                              aria-label={t(
+                                playingPlaylistId === selectedPlaylist.id && player.state.playing
+                                  ? 'Pause playlist'
+                                  : 'Play all songs',
+                              )}
+                              disabled={!visible.length}
+                              onClick={() =>
+                                playingPlaylistId === selectedPlaylist.id
+                                  ? dispatch({ type: 'toggle' })
+                                  : playFrom(visible, visible[0].id, selectedPlaylist.id)
+                              }
+                            >
+                              {playingPlaylistId === selectedPlaylist.id && player.state.playing ? (
+                                <Pause size={21} />
+                              ) : (
+                                <Play size={21} />
+                              )}
+                              {t(
+                                playingPlaylistId === selectedPlaylist.id && player.state.playing
+                                  ? 'Pause'
+                                  : 'Play',
+                              )}
+                            </button>
+                            <button
+                              className="icon-button playlist-shuffle"
+                              aria-label={t('Shuffle all songs')}
+                              title={t('Shuffle')}
+                              disabled={!visible.length}
+                              onClick={playShuffle}
+                            >
+                              <Shuffle size={20} />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              className="tonal-button shuffle-all"
+                              aria-label={t('Shuffle all songs')}
+                              disabled={!visible.length}
+                              onClick={playShuffle}
+                            >
+                              <Shuffle size={20} />
+                              {t('Shuffle')}
+                            </button>
+                            <button
+                              className="icon-button play-all"
+                              aria-label={t('Play all songs')}
+                              disabled={!visible.length}
+                              onClick={() => playGeneral(visible, visible[0].id)}
+                            >
+                              <Play size={21} />
+                            </button>
+                          </>
+                        )}
                         <span className="result-count">
                           {query
                             ? `${visible.length} results`
@@ -2175,24 +2411,19 @@ function WaveApp({
                               : `${visible.length} ${visible.length === 1 ? 'song' : 'songs'}`}
                         </span>
                       </div>
-                      {(selectedPlaylist || (view === 'albums' && group)) && (
+                      {view === 'albums' && group && !selectedPlaylist && (
                         <button
                           className="tonal-button reorder-collection"
                           onClick={() => {
                             const album = albums.find((item) => item.id === group);
-                            const tracks = selectedPlaylist
-                              ? selectedPlaylist.trackIds.flatMap(
-                                  (id) => library.tracks.find((track) => track.id === id) ?? [],
-                                )
-                              : orderedTracks(
-                                  album?.tracks ?? [],
-                                  customizations.albums.find((order) => order.id === group)
-                                    ?.trackIds,
-                                );
+                            const tracks = orderedTracks(
+                              album?.tracks ?? [],
+                              customizations.albums.find((order) => order.id === group)?.trackIds,
+                            );
                             setReordering({
-                              kind: selectedPlaylist ? 'playlist' : 'album',
-                              id: selectedPlaylist?.id ?? group!,
-                              name: selectedPlaylist?.name ?? album?.name ?? t('Album'),
+                              kind: 'album',
+                              id: group,
+                              name: album?.name ?? t('Album'),
                               tracks,
                             });
                           }}
@@ -2220,26 +2451,56 @@ function WaveApp({
                         />
                       </div>
                     </div>
-                    <LibraryContent
-                      loading={library.loading}
-                      tracks={visible}
-                      total={library.tracks.length}
-                      view={view}
-                      query={query}
-                      group={group}
-                      hideGroupHeader={view === 'artists'}
-                      onGroup={chooseGroup}
-                      onClearSearch={clearSearch}
-                      onAdd={openAddMusic}
-                      busy={busy}
-                      currentId={player.current?.id}
-                      playing={player.state.playing}
-                      onPlay={player.play}
-                      onFavorite={favoriteTrack}
-                      onMore={setTrackOptions}
-                      onArtist={openArtist}
-                      onAlbum={playAlbumTrack}
-                    />
+                    {selectedPlaylist && visible.length > 0 && (sort !== 'playlist' || query) && (
+                      <p className="playlist-order-hint">
+                        {t('To move songs, choose Playlist order and clear the search.')}
+                      </p>
+                    )}
+                    {selectedPlaylist && sort === 'playlist' && !query && visible.length ? (
+                      <PlaylistSongs
+                        key={`songs:${selectedPlaylist.id}`}
+                        tracks={visible}
+                        currentId={player.current?.id}
+                        playing={player.state.playing}
+                        onPlay={(tracks, id) => playFrom(tracks, id, selectedPlaylist.id)}
+                        onFavorite={favoriteTrack}
+                        onMore={setTrackOptions}
+                        onArtist={openArtist}
+                        onAlbum={playAlbumTrack}
+                        onSave={(ids) => {
+                          const present = new Set(ids);
+                          let index = 0;
+                          const completeOrder = selectedPlaylist.trackIds.map((id) =>
+                            present.has(id) ? ids[index++] : id,
+                          );
+                          return collections.update(selectedPlaylist.id, {
+                            type: 'reorder',
+                            ids: completeOrder,
+                          });
+                        }}
+                      />
+                    ) : (
+                      <LibraryContent
+                        loading={library.loading}
+                        tracks={visible}
+                        total={library.tracks.length}
+                        view={view}
+                        query={query}
+                        group={group}
+                        hideGroupHeader={view === 'artists'}
+                        onGroup={chooseGroup}
+                        onClearSearch={clearSearch}
+                        onAdd={openAddMusic}
+                        busy={busy}
+                        currentId={player.current?.id}
+                        playing={player.state.playing}
+                        onPlay={(tracks, id) => playFrom(tracks, id, selectedPlaylist?.id)}
+                        onFavorite={favoriteTrack}
+                        onMore={setTrackOptions}
+                        onArtist={openArtist}
+                        onAlbum={playAlbumTrack}
+                      />
+                    )}
                   </>
                 )}
               </LibrarySurface>
@@ -2674,7 +2935,6 @@ function WaveApp({
           <PlaylistDialog
             key="playlist-form"
             playlist={playlistForm === 'edit' ? selectedPlaylist : undefined}
-            editorEnabled={editorEnabled}
             onClose={() => {
               setPlaylistForm(null);
               setPendingPlaylistTrack(null);

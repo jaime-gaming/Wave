@@ -15,9 +15,9 @@ reproduce it.
 
 See [GitHub Releases](https://github.com/jaime-gaming/Wave/releases) for available Windows assets
 and their instructions. The latest public 0.2.2 release has no Windows asset; an older release
-contains an unsigned ZIP. The current build is configured to produce an unsigned standalone
+contains an unsigned ZIP. The current build is configured to produce a standalone
 `Wave.exe` for a future release, but that does not mean it has been published. Windows may show a
-security warning for unsigned files; do not disable your security protections to install it.
+security warning for unsigned or unfamiliar files; do not disable your security protections to install it.
 
 ## Build from source
 

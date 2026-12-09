@@ -57,11 +57,14 @@ export type RepeatMode = 'off' | 'all' | 'one';
 export type LibraryView = 'songs' | 'albums' | 'artists' | 'playlists' | 'favorites';
 export type TrackMetadata = Pick<Track, 'title' | 'artist' | 'album' | 'albumArtist' | 'artwork'>;
 
+export type PlaylistSource = 'personal' | 'daily' | 'remix';
+
 export interface Playlist {
   id: string;
   name: string;
   description: string;
   artwork?: string;
+  source?: PlaylistSource;
   trackIds: string[];
   createdAt: number;
   updatedAt: number;

@@ -495,19 +495,37 @@ test('creates persistent ordered playlists and deletes them without deleting mus
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
-  await expect(form.getByLabel('Artwork file')).toHaveCount(0);
+  await expect(form.getByLabel('Artwork file')).toHaveCount(1);
+  await form.getByLabel('Artwork file').setInputFiles(await coverImage(page));
+  await expect(form.locator('.artwork-picker img')).toBeVisible();
   await form.getByLabel('Playlist name').fill('Night drive');
   await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Night drive', exact: true })).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .locator('.library-surface.playlist-page')
+        .evaluate((el) => el.style.getPropertyValue('--art-hue')),
+    )
+    .not.toBe('');
+  const hue = Number(
+    await page
+      .locator('.library-surface.playlist-page')
+      .evaluate((el) => el.style.getPropertyValue('--art-hue')),
+  );
+  expect(hue).toBeGreaterThan(250);
+  expect(hue).toBeLessThan(310);
+  await expect(page.getByRole('button', { name: 'Play all songs' })).toHaveText('Play');
+
   await page.getByRole('button', { name: 'Add songs', exact: true }).click();
   const picker = page.getByRole('dialog', { name: 'Add songs', exact: true });
   await picker.getByRole('checkbox', { name: 'A Wave Tests', exact: true }).check();
   await picker.getByRole('checkbox', { name: 'B Wave Tests', exact: true }).check();
   await picker.getByRole('button', { name: 'Add 2 songs', exact: true }).click();
-  await expect(page.locator('.song-row .track-info strong')).toHaveText(['A', 'B']);
+  await expect(page.locator('.playlist-song-info strong')).toHaveText(['A', 'B']);
   await page.getByRole('button', { name: 'Options for B', exact: true }).click();
   await page.getByRole('button', { name: 'Move up in playlist', exact: true }).click();
-  await expect(page.locator('.song-row .track-info strong')).toHaveText(['B', 'A']);
+  await expect(page.locator('.playlist-song-info strong')).toHaveText(['B', 'A']);
   await page.reload();
   await page
     .getByRole('navigation', { name: 'Main navigation' })
@@ -515,10 +533,10 @@ test('creates persistent ordered playlists and deletes them without deleting mus
     .click();
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: 'Night drive 2 songs', exact: true }).click();
-  await expect(page.locator('.song-row .track-info strong')).toHaveText(['B', 'A']);
+  await expect(page.locator('.playlist-song-info strong')).toHaveText(['B', 'A']);
   await page.getByRole('button', { name: 'Options for B', exact: true }).click();
   await page.getByRole('button', { name: 'Remove from playlist', exact: true }).click();
-  await expect(page.locator('.song-row .track-info strong')).toHaveText(['A']);
+  await expect(page.locator('.playlist-song-info strong')).toHaveText(['A']);
   await page.getByRole('button', { name: 'Delete playlist', exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Delete playlist?' })
@@ -610,7 +628,7 @@ test('playlist covers and descriptions remain saved when library editing is turn
   await enableEditor(page);
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
-  let form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
+  const form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await form.getByLabel('Playlist name').fill('Weekend');
   await form.getByLabel('Description', { exact: true }).fill('A few songs for Saturday.');
   await form.getByLabel('Artwork file').setInputFiles(await coverImage(page));
@@ -622,11 +640,12 @@ test('playlist covers and descriptions remain saved when library editing is turn
   await expect(page.locator('.playlist-detail > .artwork img')).toBeVisible();
   await enableEditor(page);
   await page.getByRole('button', { name: 'Edit playlist', exact: true }).click();
-  form = page.getByRole('dialog', { name: 'Edit playlist', exact: true });
-  await expect(form.getByLabel('Artwork file')).toHaveCount(0);
-  await expect(form.getByLabel('Description', { exact: true })).toHaveCount(0);
-  await form.getByLabel('Playlist name').fill('Weekend renamed');
-  await form.getByRole('button', { name: 'Save playlist', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Edit playlist' })).toHaveCount(0);
+  const editor = page.locator('.playlist-inline-editor');
+  await expect(editor.getByLabel('Artwork file')).toHaveCount(1);
+  await editor.getByLabel('Description', { exact: true }).fill('A new description.');
+  await editor.getByLabel('Playlist name').fill('Weekend renamed');
+  await editor.getByRole('button', { name: 'Save playlist', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Weekend renamed', exact: true })).toBeVisible();
   await page.reload();
   await page
@@ -636,7 +655,7 @@ test('playlist covers and descriptions remain saved when library editing is turn
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: 'Weekend renamed 0 songs', exact: true }).click();
   await expect(
-    page.getByRole('region', { name: 'Playlist details' }).getByText('A few songs for Saturday.'),
+    page.getByRole('region', { name: 'Playlist details' }).getByText('A new description.'),
   ).toBeVisible();
   await expect(page.locator('.playlist-detail > .artwork img')).toBeVisible();
 });
@@ -1010,6 +1029,11 @@ test('volume persists, mute restores its previous level, and shuffled playlists 
     page.getByRole('dialog', { name: 'Queue' }).locator('.queue-list strong'),
   ).toHaveText(['A', 'B', 'C']);
   await page.reload();
+  await page
+    .getByRole('dialog', { name: 'Queue' })
+    .getByRole('button', { name: 'Close dialog' })
+    .click();
+  await expect(page.locator('dialog.queue-sheet[open]')).toHaveCount(0);
   await expect(page.getByRole('slider', { name: 'Volume' })).toHaveValue('0.37');
   await page.getByRole('button', { name: 'Mute', exact: true }).click();
   await expect(page.getByRole('slider', { name: 'Volume' })).toHaveValue('0');
@@ -1175,7 +1199,6 @@ test('adds songs to an active or empty queue without interrupting or replacing i
   await picker.getByRole('button', { name: 'Add 1 song', exact: true }).click();
   await expect(queue.locator('.queue-list strong')).toHaveText(['Alpha', 'Beta', 'Gamma']);
   await page.reload();
-  await page.getByRole('button', { name: 'Show queue', exact: true }).click();
   const restoredQueue = page.getByRole('dialog', { name: 'Queue' });
   await expect(restoredQueue.locator('.queue-list strong')).toHaveText(['Alpha', 'Beta', 'Gamma']);
   for (const title of ['Alpha', 'Beta', 'Gamma'])
@@ -1215,7 +1238,7 @@ test('reorders complete playlists and albums with accessible controls and persis
   await page.getByRole('button', { name: 'Albums', exact: true }).click();
   await page.getByRole('button', { name: 'First light Wave Tests', exact: true }).click();
   await page.getByRole('button', { name: 'Reorder songs', exact: true }).click();
-  let order = page.getByRole('dialog', { name: 'Reorder songs' });
+  const order = page.getByRole('dialog', { name: 'Reorder songs' });
   await order.getByRole('button', { name: 'Move C up', exact: true }).click();
   await order.getByRole('button', { name: 'Move C up', exact: true }).click();
   await order.getByRole('button', { name: 'Save order' }).click();
@@ -1231,25 +1254,20 @@ test('reorders complete playlists and albums with accessible controls and persis
   for (const title of ['A', 'B', 'C'])
     await page.getByRole('checkbox', { name: title + ' Wave Tests', exact: true }).check();
   await page.getByRole('button', { name: 'Add 3 songs', exact: true }).click();
-  await page.getByRole('button', { name: 'Reorder songs', exact: true }).click();
-  order = page.getByRole('dialog', { name: 'Reorder songs' });
-  await order.getByRole('button', { name: 'Move A down', exact: true }).click();
-  await expect(order.getByRole('listitem', { name: 'A', exact: true })).toHaveCSS(
-    'transform',
-    'none',
-  );
-  const handle = order.getByRole('button', { name: 'Drag A to reorder' });
-  const from = await handle.boundingBox(),
-    to = await order.getByRole('listitem', { name: 'C', exact: true }).boundingBox();
-  if (!from || !to) throw Error('Drag handles must be visible');
+  await expect(page.locator('dialog.picker-modal[open]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Reorder songs', exact: true })).toHaveCount(0);
+  const aSong = page.getByRole('button', { name: 'Play A by Wave Tests' });
+  await aSong.focus();
+  await aSong.press('Alt+ArrowDown');
+  await expect(page.locator('.playlist-song-info strong')).toHaveText(['B', 'A', 'C']);
+  const from = await aSong.boundingBox();
+  const to = await page.getByRole('button', { name: 'Play C by Wave Tests' }).boundingBox();
+  if (!from || !to) throw Error('Playlist songs must be visible');
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2 + 16, { steps: 15 });
   await page.mouse.up();
-  await expect(order.locator('.reorder-row strong')).toHaveText(['B', 'C', 'A']);
-
-  await order.getByRole('button', { name: 'Save order' }).click();
-  await expect(page.locator('.song-title-button strong')).toHaveText(['B', 'C', 'A']);
+  await expect(page.locator('.playlist-song-info strong')).toHaveText(['B', 'C', 'A']);
   await page.reload();
   await page
     .getByRole('navigation', { name: 'Main navigation' })
@@ -1260,19 +1278,13 @@ test('reorders complete playlists and albums with accessible controls and persis
   await expect(page.locator('.song-title-button strong')).toHaveText(['C', 'A', 'B']);
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: /^Roadtrip 3 songs/ }).click();
-  await expect(page.locator('.song-title-button strong')).toHaveText(['B', 'C', 'A']);
+  await expect(page.locator('.playlist-song-info strong')).toHaveText(['B', 'C', 'A']);
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.getByRole('button', { name: 'Reorder songs', exact: true }).click();
-    expect(
-      await page
-        .getByRole('dialog', { name: 'Reorder songs' })
-        .evaluate((el) => el.scrollWidth <= el.clientWidth),
-    ).toBe(true);
-    await page
-      .getByRole('dialog', { name: 'Reorder songs' })
-      .getByRole('button', { name: 'Cancel', exact: true })
-      .click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await expect(page.locator('.playlist-song-list')).toBeVisible();
   }
 });
 
@@ -1727,4 +1739,60 @@ test('lyric text fills with native time, not bars, and resets on seek with reduc
   const fill = await first.locator('.lyric-text').getAttribute('data-fill');
   await page.waitForTimeout(150);
   expect(await first.locator('.lyric-text').getAttribute('data-fill')).toBe(fill);
+});
+
+test('playlist playback follows its source, with a persistent wave on hover and contextual actions', async ({
+  page,
+}, info) => {
+  await page.goto('/');
+  await expect(page.getByText('No songs yet')).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Library', exact: true })
+    .click();
+  await page
+    .getByLabel('Import audio files')
+    .setInputFiles(await createFixture(info.outputPath('shared.wav'), 'Shared', 90));
+  await page.getByRole('button', { name: 'Playlists', exact: true }).click();
+  for (const name of ['First', 'Second']) {
+    await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
+    const form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
+    await form.getByLabel('Playlist name').fill(name);
+    await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
+    await page.getByRole('button', { name: 'Add songs', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Shared Wave Tests', exact: true }).check();
+    await page.getByRole('button', { name: 'Add 1 song', exact: true }).click();
+    await expect(page.locator('dialog.picker-modal[open]')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Back to playlists' }).click();
+  }
+  await page.getByRole('button', { name: 'First 1 song', exact: true }).click();
+  await page.getByRole('button', { name: 'Play all songs' }).click();
+  await expect(page.getByRole('button', { name: 'Pause playlist' })).toBeVisible();
+  const wave = page.locator('.playlist-song-number .equalizer');
+  await expect(wave).toBeVisible();
+  await page.getByRole('button', { name: 'Play Shared by Wave Tests' }).hover();
+  await expect(wave).toBeVisible();
+  await page.getByRole('button', { name: 'Back to playlists' }).click();
+  await expect(
+    page.getByRole('button', { name: 'First 1 song · Playing' }).locator('.equalizer'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Second 1 song' }).locator('.equalizer'),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Second 1 song' }).click({ button: 'right' });
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem', { name: 'Play playlist' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Song options' })).toHaveCount(0);
+  await menu.getByRole('menuitem', { name: 'Play playlist' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Second 1 song · Playing' }).locator('.equalizer'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'First 1 song' }).locator('.equalizer'),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Second 1 song · Playing' }).click();
+  await page.getByRole('button', { name: 'Pause playlist' }).click();
+  await expect(page.getByRole('button', { name: 'Play all songs' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play all songs' }).click();
+  await expect(page.getByRole('button', { name: 'Pause playlist' })).toBeVisible();
 });

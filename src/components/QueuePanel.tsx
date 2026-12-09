@@ -2,7 +2,8 @@ import { formatQueueDuration } from '../domain/queueDuration';
 import { ArtistCredits } from './ArtistCredits';
 import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import { Reorder, useDragControls } from 'motion/react';
-import { ListMusic, Plus, AudioLines, Pause } from './Glyphs';
+import { ListMusic, Plus } from './Glyphs';
+import { PlayingIndicator } from './PlayingIndicator';
 import { Artwork } from './Artwork';
 import { EmptyState } from './EmptyState';
 import { formatTime, type Track } from '../domain/types';
@@ -87,15 +88,7 @@ function QueueRow({
         }
       >
         <span className="queue-entry__number" aria-hidden="true">
-          {current ? (
-            player.state.playing ? (
-              <AudioLines size={18} />
-            ) : (
-              <Pause size={18} />
-            )
-          ) : (
-            index + 1
-          )}
+          {current && player.state.playing ? <PlayingIndicator /> : index + 1}
         </span>
         <Artwork track={track} />
         <span className="queue-entry__info">

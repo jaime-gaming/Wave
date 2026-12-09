@@ -20,6 +20,7 @@ import { useT } from '../i18n';
 type Props = {
   tracks: Track[];
   playlists: Playlist[];
+  activePlaylistId?: string;
   query: string;
   onQuery: (q: string) => void;
   inputRef: RefObject<HTMLInputElement | null>;
@@ -43,6 +44,7 @@ export const SearchPage = memo(function SearchPage({
   tracks,
   query,
   playlists: allPlaylists,
+  activePlaylistId,
   onQuery,
   onBrowse,
   loading,
@@ -309,6 +311,7 @@ export const SearchPage = memo(function SearchPage({
                 {artists.map((a) => (
                   <motion.button
                     key={a.name}
+                    data-artist-name={a.name}
                     onClick={() => onArtist(a.name)}
                     whileHover={animation.hoverEnabled ? { y: -2 } : undefined}
                     whileTap={animation.enabled ? { scale: 0.975 } : undefined}
@@ -343,6 +346,8 @@ export const SearchPage = memo(function SearchPage({
           {(kind === 'All' || kind === 'Playlists') && playlists.length > 0 && (
             <PlaylistCollection
               playlists={playlists}
+              activePlaylistId={activePlaylistId}
+              playing={playing}
               query=""
               onOpen={onPlaylist}
               onCreate={onCreatePlaylist}

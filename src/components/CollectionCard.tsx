@@ -19,6 +19,7 @@ export function AlbumCard({
   return (
     <motion.div
       className="group-card album-card"
+      data-album-id={album.id}
       initial={animation.enabled ? { opacity: 0, y: 8, scale: 0.99 } : { opacity: 1 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       whileHover={animation.hoverEnabled ? { y: -2 } : undefined}

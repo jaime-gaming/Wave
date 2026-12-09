@@ -62,7 +62,7 @@ export function DailyMixPage({
             artwork:
               mix.covers?.map((c) => byId.get(c.id) ?? c).find((t) => t.artwork)?.artwork ??
               songs.find((t) => t.artwork)?.artwork ??
-              playlistIcon(mix.id, mix.label),
+              playlistIcon(mix.id, mix.label, 'daily'),
           }}
         />
         <div className="daily-mix-heading">

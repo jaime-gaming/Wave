@@ -1410,6 +1410,18 @@ object Loc {
             "Not found in your library" to "No se ha encontrado en tu biblioteca",
             "Brought over from another app." to "Traída desde otra aplicación.",
             "Leave out" to "No añadir",
+            "{count} selected" to "{count} seleccionadas",
+            "Add {count} song" to "Añadir {count} canción",
+            "Add {count} songs" to "Añadir {count} canciones",
+            "To move songs, choose Playlist order and clear the search." to "Para mover canciones, elige el orden de la playlist y borra la búsqueda.",
+            "Pause playlist" to "Pausar playlist",
+            "Open playlist" to "Abrir playlist",
+            "Play playlist" to "Reproducir playlist",
+            "Shuffle playlist" to "Mezclar playlist",
+            "Open album" to "Abrir álbum",
+            "Play album" to "Reproducir álbum",
+            "Play artist" to "Reproducir artista",
+            "Shuffle artist" to "Mezclar artista",
         )
 
         var choice: String by mutableStateOf("system")

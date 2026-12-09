@@ -238,6 +238,7 @@ fun SectionTitle(text: String, action: String? = null, onAction: (() -> Unit)? =
 fun SongRow(
     song: Song,
     playing: Boolean,
+    sounding: Boolean = false,
     onPlay: () -> Unit,
     onFavorite: () -> Unit,
     onMore: () -> Unit,
@@ -260,6 +261,17 @@ fun SongRow(
             .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (sounding) {
+            Canvas(Modifier.size(20.dp)) {
+                val accent = androidx.compose.ui.graphics.Color(0xFFAE93FF)
+                val heights = listOf(.35f, .7f, 1f, .55f)
+                heights.forEachIndexed { index, height ->
+                    val x = size.width * (index + 1) / 5f
+                    drawLine(accent, Offset(x, size.height * (1f - height) / 2), Offset(x, size.height * (1f + height) / 2), strokeWidth = size.width / 10, cap = StrokeCap.Round)
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+        }
         Cover(song, size = 48.dp, radius = 10.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
