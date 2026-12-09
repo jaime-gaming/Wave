@@ -63,9 +63,10 @@ test('presentation distinguishes development source, releases and independent na
     }
     assert.match(text, /0\.3\.0/);
     assert.match(text, /0\.2\.2/);
-    assert.match(text, /npm ci/);
-    assert.match(text, /npm run dev/);
   }
+  assert.match(read('README.md'), /docs\/DEVELOPMENT\.md/);
+  assert.match(read('docs/DEVELOPMENT.md'), /npm ci/);
+  assert.match(read('docs/DEVELOPMENT.md'), /npm run dev/);
   assert.match(read('LICENSE'), /^MIT License\n/);
   assert.match(read('CHANGELOG.md'), /^## Unreleased$/m);
   assert.match(read('SECURITY.md'), /mailto:jaimegamingpro@gmail\.com/);
