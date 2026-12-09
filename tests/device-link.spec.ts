@@ -56,17 +56,34 @@ test('two browsers pair with pasted links and transfer a verified local song', a
     await host.getByRole('button', { name: 'Share link' }).click();
     const shared = await host.evaluate(() => (window as unknown as { shared: string }).shared);
     const invite = await copiedLink(host);
-    const qr = await host.getByAltText('Wave pairing code').evaluate((image: HTMLImageElement) => {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 340;
-      const ctx = canvas.getContext('2d')!;
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, 340, 340);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(image, 10, 10, 320, 320);
-      return Array.from(ctx.getImageData(0, 0, 340, 340).data);
-    });
-    expect(jsQR(new Uint8ClampedArray(qr), 340, 340)?.data).toBe(invite);
+    const qr = await host
+      .getByAltText('Wave pairing code')
+      .evaluate(async (image: HTMLImageElement) => {
+        if (!image.complete || image.naturalWidth === 0) {
+          await new Promise<void>((resolve, reject) => {
+            image.addEventListener('load', () => resolve(), { once: true });
+            image.addEventListener('error', () => reject(new Error('Pairing QR failed to load')), {
+              once: true,
+            });
+          });
+        }
+        const width = image.naturalWidth;
+        const height = image.naturalHeight;
+        const canvas = document.createElement('canvas');
+        canvas.width = width + 20;
+        canvas.height = height + 20;
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(image, 10, 10, width, height);
+        return {
+          data: Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data),
+          width: canvas.width,
+          height: canvas.height,
+        };
+      });
+    expect(jsQR(new Uint8ClampedArray(qr.data), qr.width, qr.height)?.data).toBe(invite);
     expect(shared).toBe(invite);
     await expect(host.getByLabel('Pairing link')).toHaveValue(invite);
     await guest.goto(invite);
