@@ -76,7 +76,7 @@ test('the playing cover tones the entire UI and privacy follows the selected lig
     );
   }
 });
-test('generated playlist artwork blends member colors and remains consistent across detail and Home', async ({
+test('generated playlist artwork stays independent of songs and consistent across detail and Home', async ({
   page,
 }) => {
   await page
@@ -95,23 +95,15 @@ test('generated playlist artwork blends member colors and remains consistent acr
   await picker.getByRole('checkbox', { name: 'Alpha Wave Tests', exact: true }).check();
   await picker.getByRole('checkbox', { name: 'Beta Wave Tests', exact: true }).check();
   await picker.getByRole('button', { name: 'Add 2 songs', exact: true }).click();
-  await expect
-    .poll(async () =>
-      decodeURIComponent(
-        (await page.locator('.playlist-detail .artwork img').getAttribute('src')) ?? '',
-      ),
-    )
-    .toContain('rgb(186,66,124)');
-  const mixed = await page.locator('.playlist-detail .artwork img').getAttribute('src');
-  expect(decodeURIComponent(mixed!)).toContain('rgb(36,92,221)');
-  expect(mixed).not.toBe(empty);
+  await expect(page.locator('.playlist-detail .artwork img')).toHaveAttribute('src', empty!);
+  expect(decodeURIComponent(empty!)).toContain('WAVE');
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name: 'Home', exact: true })
     .click();
-  await expect(page.locator('.home-playlist .artwork img')).toHaveAttribute('src', mixed!);
+  await expect(page.locator('.home-playlist .artwork img')).toHaveAttribute('src', empty!);
   await page.reload();
-  await expect(page.locator('.home-playlist .artwork img')).toHaveAttribute('src', mixed!);
+  await expect(page.locator('.home-playlist .artwork img')).toHaveAttribute('src', empty!);
 });
 test('palette changes use the native bottom-circle reveal when motion is enabled', async ({
   page,

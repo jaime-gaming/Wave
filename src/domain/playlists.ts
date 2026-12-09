@@ -1,7 +1,7 @@
 import { isPermutation } from './order';
 import type { Playlist } from './types';
 
-export type PlaylistDetails = Pick<Playlist, 'name' | 'description' | 'artwork'>;
+export type PlaylistDetails = Pick<Playlist, 'name' | 'description' | 'artwork' | 'source'>;
 export type PlaylistChange =
   | { type: 'details'; details: PlaylistDetails }
   | { type: 'add'; ids: string[] }

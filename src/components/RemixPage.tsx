@@ -1,3 +1,4 @@
+import { PlayingIndicator } from './PlayingIndicator';
 import { WaveSelect } from './WaveSelect';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
@@ -714,7 +715,9 @@ export function RemixPage({
                             delay: animation.enabled ? 0.03 * index : 0,
                           }}
                         >
-                          <span className="remix-rank">{index + 1}</span>
+                          <span className="remix-rank">
+                            {current && playing ? <PlayingIndicator /> : index + 1}
+                          </span>
                           <button
                             className="remix-cover"
                             disabled={offlineTrack}
@@ -730,12 +733,6 @@ export function RemixPage({
                             }}
                           >
                             <Artwork track={track} />
-                            {current && playing && (
-                              <span className="remix-playing" aria-label={t('Playing')}>
-                                <span />
-                                <span />
-                              </span>
-                            )}
                           </button>
                           <div className="remix-name">
                             <button

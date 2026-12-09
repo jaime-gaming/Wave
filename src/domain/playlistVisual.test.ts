@@ -15,3 +15,12 @@ it('escapes names rather than injecting markup', () => {
   expect(svg).not.toContain('<text><');
   expect(svg).not.toContain('<image');
 });
+
+it('gives personal, Daily Mix and Remix their own stable artwork', () => {
+  const personal = playlistIcon('one', 'Morning', 'personal');
+  const daily = playlistIcon('one', 'Morning', 'daily');
+  const remix = playlistIcon('one', 'Morning', 'remix');
+  expect(new Set([personal, daily, remix]).size).toBe(3);
+  expect(decodeURIComponent(daily)).toContain('DAILY MIX');
+  expect(decodeURIComponent(remix)).toContain('REMIX');
+});

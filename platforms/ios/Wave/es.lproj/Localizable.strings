@@ -1399,3 +1399,15 @@
 "Not found in your library" = "No se ha encontrado en tu biblioteca";
 "Brought over from another app." = "Traída desde otra aplicación.";
 "Leave out" = "No añadir";
+"{count} selected" = "{count} seleccionadas";
+"Add {count} song" = "Añadir {count} canción";
+"Add {count} songs" = "Añadir {count} canciones";
+"To move songs, choose Playlist order and clear the search." = "Para mover canciones, elige el orden de la playlist y borra la búsqueda.";
+"Pause playlist" = "Pausar playlist";
+"Open playlist" = "Abrir playlist";
+"Play playlist" = "Reproducir playlist";
+"Shuffle playlist" = "Mezclar playlist";
+"Open album" = "Abrir álbum";
+"Play album" = "Reproducir álbum";
+"Play artist" = "Reproducir artista";
+"Shuffle artist" = "Mezclar artista";

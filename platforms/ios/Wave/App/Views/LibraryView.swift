@@ -4,6 +4,7 @@ import WaveCore
 struct LibraryView: View {
     @EnvironmentObject private var state: WaveState
     @Binding var importing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var creatingPlaylist = false
     @State private var playlistName = ""
     @State private var playlistToDelete: Playlist?
@@ -21,7 +22,7 @@ struct LibraryView: View {
                     HStack(spacing: 8) {
                         ForEach(sections, id: \.0) { section, title in
                             Button {
-                                state.librarySection = section
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { state.librarySection = section }
                             } label: {
                                 Text(WaveTheme.loc(title))
                                     .font(.subheadline.weight(.semibold))
@@ -213,6 +214,32 @@ struct PlaylistDetailView: View {
         let playlist = state.snapshot.playlists.first { $0.id == playlistID }
         let songs = playlist.map { WaveLibrary.songs(in: $0, from: state.songs) } ?? []
         List {
+            if !songs.isEmpty {
+                HStack(spacing: 10) {
+                    Button {
+                        state.playSelection(songs, shuffled: false)
+                    } label: {
+                        Label(WaveTheme.loc("Play"), systemImage: "play.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(WaveTheme.background)
+                    .background(WaveTheme.accent, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                    Button {
+                        state.playSelection(songs.shuffled(), shuffled: false)
+                    } label: {
+                        Image(systemName: "shuffle")
+                            .frame(width: 48, height: 50)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(WaveTheme.accent)
+                    .background(WaveTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                    .accessibilityLabel(WaveTheme.loc("Shuffle"))
+                }
+                .listRowSeparator(.hidden)
+                .listRowBackground(WaveTheme.background)
+            }
             if songs.isEmpty {
                 Text(WaveTheme.loc("No songs yet"))
                     .foregroundStyle(WaveTheme.muted)

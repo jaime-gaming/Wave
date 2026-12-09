@@ -1,6 +1,6 @@
 # Windows release preparation · 0.2.2
 
-Prepared **16 November 2026**. This document describes the release pipeline for an unsigned single-file build; it is not proof that a new build has been published. As of 19 November 2026, the latest public Windows asset is an older unsigned ZIP from v0.2.1. The v0.2.2 release has an Android APK but no Windows asset.
+Prepared **16 November 2026**. This document describes the release pipeline for a single-file build; it is not proof that a new build has been published. As of 19 November 2026, the latest public Windows asset is an older unsigned ZIP from v0.2.1. The v0.2.2 release has an Android APK but no Windows asset.
 
 ## What's verified in 0.2.2
 
@@ -16,14 +16,12 @@ Prepared **16 November 2026**. This document describes the release pipeline for 
 
 ## Windows signing and publication
 
-The workflow does **not** sign `Wave.exe` and does not require a Windows certificate or Windows signing secrets. It records the SHA-256 hash and uploads the executable as a CI artifact. When called for a release tag, it attaches the same executable to that release after the checks pass. Android signing remains unchanged.
+For a tagged release, the workflow requires the repository signing certificate and password. It imports the PFX on the runner, signs and timestamps the executable with the Windows SDK SignTool, verifies its signature and trust chain, then removes the temporary certificate and PFX. A branch-only build without a certificate remains unsigned; it is not published as a release. Android signing remains separate.
 
-The executable is unsigned, so Windows SmartScreen or antivirus software may show a warning. A Defender scan is only a snapshot and does not establish publisher identity or guarantee that other security software will accept the file. Do not disable security protections to use Wave.
-
-Updating this workflow alone does not publish or replace an existing release. The release workflow validates the tagged source and requires the tag to be on `main`; then it runs the native build and uploads its assets. Review the checks and the release before publication.
+A signature does not guarantee SmartScreen reputation or eliminate security warnings. Do not disable security protections to use Wave. Updating this workflow alone does not publish or replace an existing release: the release workflow builds the tagged source and requires it to be on `main`.
 
 ## Release Assets troubleshooting
 
-Historical context: the `Release assets` run 45074936015 completed validation and Android, then failed in Windows at the old **Sign single-file Wave.exe** step. The updated workflow on this branch removes that signing step; it does not require a Windows certificate. The existing v0.2.2 release still has only `Wave.apk`, so nothing has yet fixed its public Windows download.
+The latest inspected release run reached the native jobs: Android failed while fetching the Robolectric Android runtime for two tests; Windows failed in its old signing step, but the accessible annotations do not say why. The newer source configures Robolectric's Maven Central endpoint and the signing step reports distinct import, signing, timestamp and verification failures. Neither change proves that the configured certificate is valid or that a release will succeed until CI runs on the updated tagged source.
 
-To publish these changes, merge the reviewed branch into `main`, create a new version tag and corresponding GitHub release from that merged commit, and let **Release assets** run (or dispatch it for that existing release tag). The workflow validates that the tagged source is on `main` before building. Check both Android and Windows jobs and the release assets afterwards. A rerun for an older tag builds the **old tagged source**, not this branch; do not present it as a build containing these changes. Android needs the same persistent signing key as earlier installs; the latest inspected Android release job succeeded, but this does not verify future secret availability. Windows is unsigned and may trigger SmartScreen. iOS does not currently produce a signed IPA.
+Merge the reviewed changes, create a new version tag and release from the merged commit, and inspect both jobs and the assets. Rerunning an older tag builds the older tagged source. Android updates require the original persistent signing key. iOS does not currently produce a signed IPA.

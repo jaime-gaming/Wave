@@ -14,22 +14,23 @@ test('releases validate built source and required smoke checks but publish no we
   assert.match(release, /secrets: inherit/);
   assert.doesNotMatch(release, /package_release.py --output|gh release upload|wave-web-release/);
 });
-test('native release builds attach the unsigned Windows executable and signed Android package', () => {
+test('native release builds require signed Windows and Android packages for release tags', () => {
   assert.match(native, /workflow_call:/);
   assert.equal((native.match(/ref: \$\{\{ inputs.tag \|\| github.sha \}\}/g) ?? []).length, 3);
   assert.match(native, /apksigner" verify/);
   assert.match(native, /persistent Android release keystore is required/);
   const windows = native.split('  windows:\n')[1].split('  ios-captures:\n')[0];
-  assert.doesNotMatch(
-    windows,
-    /Sign-Release\.ps1|Set-AuthenticodeSignature|New-SelfSignedCertificate|Import-PfxCertificate|WINDOWS_SIGNING_CERT|WINDOWS_TIMESTAMP_URL/,
-  );
+  assert.match(windows, /WINDOWS_SIGNING_CERT_BASE64/);
+  assert.match(windows, /WINDOWS_SIGNING_CERT_PASSWORD/);
+  assert.match(windows, /Windows release signing certificate is required/);
+  assert.match(windows, /Sign-Release\.ps1/);
+  assert.match(nativeRead('platforms/windows/scripts/Sign-Release.ps1'), /verify \/pa/);
   assert.match(windows, /dotnet publish [^\n]+-p:PublishSingleFile=true/);
   assert.match(
     windows,
     /Copy-Item artifacts\/windows-raw\/Wave\.exe artifacts\/windows\/Wave\.exe/,
   );
-  assert.match(windows, /unsigned single-file executable/);
+  assert.match(windows, /signed and verified/);
   assert.match(windows, /Get-FileHash/);
   assert.match(windows, /Scan Wave\.exe when Defender is available/);
   assert.match(windows, /path: artifacts\/windows\/Wave\.exe/);

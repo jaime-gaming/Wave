@@ -381,10 +381,10 @@ final class WaveState: ObservableObject {
         updateNowPlaying()
     }
 
-    func playSelection(_ songs: [Song], startingAt selected: Song? = nil) {
+    func playSelection(_ songs: [Song], startingAt selected: Song? = nil, shuffled: Bool? = nil) {
         guard let first = selected ?? songs.first, songs.contains(where: { $0.id == first.id }) else { return }
         let oldQueue = queue
-        queue = WaveLibrary.selectionQueue(songs.map(\.id), startingAt: first.id, shuffle: shuffle)
+        queue = WaveLibrary.selectionQueue(songs.map(\.id), startingAt: first.id, shuffle: shuffled ?? shuffle)
         play(first)
         if playbackError != nil { queue = oldQueue; armMix() }
     }

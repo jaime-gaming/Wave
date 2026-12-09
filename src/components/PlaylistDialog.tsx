@@ -11,12 +11,10 @@ import type { PlaylistDetails } from '../domain/playlists';
 import { useT } from '../i18n';
 export function PlaylistDialog({
   playlist,
-  editorEnabled,
   onSave,
   onClose,
 }: {
   playlist?: Playlist;
-  editorEnabled: boolean;
   onSave: (details: PlaylistDetails) => Promise<boolean>;
   onClose: () => void;
 }) {
@@ -48,14 +46,12 @@ export function PlaylistDialog({
           setSaving(false);
         }}
       >
-        {editorEnabled && (
-          <ArtworkPicker
-            value={artwork}
-            onChange={setArtwork}
-            onBusy={setImageBusy}
-            disabled={saving}
-          />
-        )}
+        <ArtworkPicker
+          value={artwork}
+          onChange={setArtwork}
+          onBusy={setImageBusy}
+          disabled={saving}
+        />
         <label className="form-field">
           {t('Playlist name')}
           <input
@@ -68,19 +64,17 @@ export function PlaylistDialog({
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        {editorEnabled && (
-          <label className="form-field">
-            {t('Description')}
-            <textarea
-              value={description}
-              maxLength={1000}
-              rows={3}
-              disabled={saving}
-              placeholder={t('Optional')}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </label>
-        )}
+        <label className="form-field">
+          {t('Description')}
+          <textarea
+            value={description}
+            maxLength={1000}
+            rows={3}
+            disabled={saving}
+            placeholder={t('Optional')}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </label>
         {error && (
           <p className="form-error" role="alert">
             {error}
@@ -137,7 +131,7 @@ export function AddSongsDialog({
         if (!saving) onClose();
       }}
     >
-      <p className="modal-description">
+      <p className="modal-description picker-intro">
         {t('Add songs to {destination}.', {
           destination: playlist?.name ?? (destination ? t(destination) : t('your collection')),
         })}
@@ -150,6 +144,10 @@ export function AddSongsDialog({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
+      </div>
+      <div className="picker-summary">
+        <span>{t('Your library')}</span>
+        <span aria-live="polite">{t('{count} selected', { count: selected.size })}</span>
       </div>
       <div className="song-picker">
         {visible.map((track) => (
@@ -221,7 +219,11 @@ export function AddSongsDialog({
           }}
         >
           <Plus size={18} />
-          {saving ? t('Adding…') : `Add ${selected.size} ${selected.size === 1 ? 'song' : 'songs'}`}
+          {saving
+            ? t('Adding…')
+            : t(selected.size === 1 ? 'Add {count} song' : 'Add {count} songs', {
+                count: selected.size,
+              })}
         </button>
       </div>
     </Modal>

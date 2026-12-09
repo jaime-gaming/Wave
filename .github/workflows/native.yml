@@ -219,13 +219,45 @@ jobs:
           if ($files.Count -ne 1 -or $files[0].Name -ne 'Wave.exe') {
             throw "Expected a single Wave.exe deliverable; found: $($files.Name -join ', ')"
           }
-      - name: Record Windows package details
+      - name: Sign or record Windows package
         shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERT_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_BASE64 }}
+          WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+          WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = (Resolve-Path artifacts/windows/Wave.exe).Path
+          $signed = $false
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_BASE64)) {
+            if (-not [string]::IsNullOrWhiteSpace($env:RELEASE_TAG)) {
+              throw 'Windows release signing certificate is required. Check repository secret access for this workflow.'
+            }
+            Write-Output '::notice::No Windows certificate provided; this branch-only build is unsigned.'
+          } else {
+            if ([string]::IsNullOrEmpty($env:WINDOWS_SIGNING_CERT_PASSWORD)) { throw 'Windows signing certificate password is missing.' }
+            $pfxPath = Join-Path $env:RUNNER_TEMP 'wave-codesign.pfx'
+            $imported = @()
+            try {
+              try { [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64)) }
+              catch { throw 'Windows certificate is not valid base64.' }
+              $password = ConvertTo-SecureString -String $env:WINDOWS_SIGNING_CERT_PASSWORD -Force -AsPlainText
+              try { $imported = @(Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $password) }
+              catch { throw 'Could not import Windows signing certificate. Check the PFX format, password and private key.' }
+              $candidates = @($imported | Where-Object { $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) -and $_.NotBefore -le (Get-Date) })
+              if ($candidates.Count -ne 1) { throw 'The PFX must contain exactly one current certificate with a private key.' }
+              $timestamp = if ([string]::IsNullOrWhiteSpace($env:WINDOWS_TIMESTAMP_URL)) { 'https://timestamp.digicert.com' } else { $env:WINDOWS_TIMESTAMP_URL }
+              & platforms/windows/scripts/Sign-Release.ps1 -ExecutablePath $exe -CertificateThumbprint $candidates[0].Thumbprint -TimestampServer $timestamp
+              $signed = $true
+            } finally {
+              Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
+              foreach ($cert in $imported) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
+            }
+          }
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
-          "### Windows package`n- File: ``Wave.exe`` (unsigned single-file executable)`n- SHA-256: ``$hash``" | Add-Content $env:GITHUB_STEP_SUMMARY
+          $status = if ($signed) { 'signed and verified' } else { 'unsigned branch build' }
+          "### Windows package`n- File: ``Wave.exe`` ($status single-file executable)`n- SHA-256: ``$hash``" | Add-Content $env:GITHUB_STEP_SUMMARY
       - name: Scan Wave.exe when Defender is available
         shell: pwsh
         run: |

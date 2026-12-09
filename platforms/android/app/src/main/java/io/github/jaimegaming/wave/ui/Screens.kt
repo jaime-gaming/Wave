@@ -278,6 +278,7 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                 SongRow(
                     song = song,
                     playing = state.player.current?.id == song.id,
+                sounding = state.player.current?.id == song.id && state.player.playing,
                     onPlay = { onOpenSong(song) },
                     onFavorite = { state.toggleFavorite(song) },
                     onMore = { state.options = song },
@@ -580,6 +581,7 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
                     SongRow(
                         song = song,
                         playing = state.player.current?.id == song.id,
+                        sounding = state.player.current?.id == song.id && state.player.playing,
                         onPlay = { onOpenSong(song) },
                         onFavorite = { state.toggleFavorite(song) },
                         onMore = { state.options = song },
@@ -766,6 +768,7 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
                     SongRow(
                         song = song,
                         playing = state.player.current?.id == song.id,
+                        sounding = state.player.current?.id == song.id && state.player.playing,
                         onPlay = { onOpenSong(song) },
                         onFavorite = { state.toggleFavorite(song) },
                         onMore = { state.options = song },
@@ -913,16 +916,27 @@ private fun CollectionScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primary)
-                            .clickable { state.playAll(songs) }.padding(horizontal = 8.dp, vertical = 12.dp),
+                            .clickable(role = Role.Button) { state.playAll(songs) }.padding(horizontal = 8.dp, vertical = 12.dp),
                     )
-                    Text(
-                        text = Loc.t("Shuffle"),
-                        style = MaterialTheme.typography.labelLarge,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer)
-                            .clickable { state.shuffleAll(songs) }.padding(horizontal = 8.dp, vertical = 12.dp),
-                    )
+                    if (playlist != null) {
+                        Box(
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable(role = Role.Button) { state.shuffleAll(songs) }
+                                .semantics { contentDescription = Loc.t("Shuffle") },
+                            contentAlignment = Alignment.Center,
+                        ) { WaveIcon("shuffle", 20.dp, MaterialTheme.colorScheme.primary) }
+                    } else {
+                        Text(
+                            text = Loc.t("Shuffle"),
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer)
+                                .clickable(role = Role.Button) { state.shuffleAll(songs) }.padding(horizontal = 8.dp, vertical = 12.dp),
+                        )
+                    }
                     if (mix != null) {
                         Text(
                             text = Loc.t("Save as playlist"),
@@ -940,6 +954,7 @@ private fun CollectionScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
             SongRow(
                 song = song,
                 playing = state.player.current?.id == song.id,
+                sounding = state.player.current?.id == song.id && state.player.playing,
                 onPlay = { onOpenSong(song) },
                 onFavorite = { state.toggleFavorite(song) },
                 onMore = { state.options = song; state.optionsPlaylist = playlist },

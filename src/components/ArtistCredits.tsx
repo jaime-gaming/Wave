@@ -22,6 +22,7 @@ export function ArtistCredits({
             <button
               type="button"
               className="artist-credit"
+              data-artist-name={name}
               aria-label={t('Open artist {artist}', { artist: name })}
               onClick={(event) => {
                 if ((event.target as HTMLElement).closest('[data-artist-comma]')) return;

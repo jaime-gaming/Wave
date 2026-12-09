@@ -76,6 +76,7 @@ export const Artists = memo(function Artists({
             <motion.button
               key={artist.name}
               className="artist-card"
+              data-artist-name={artist.name}
               onClick={() => onOpen(artist.name)}
               whileHover={animation.hoverEnabled ? { y: -2 } : undefined}
               whileTap={animation.enabled ? { scale: 0.97 } : undefined}

@@ -28,6 +28,7 @@ import { ArtistPortrait } from './Artists';
 import { LibraryContent } from './LibraryContent';
 
 import { useT } from '../i18n';
+import { PlayingIndicator } from './PlayingIndicator';
 function Notice({ children, label }: { children: ReactNode; label: string }) {
   const animation = useWaveMotion();
   const present = useIsPresent();
@@ -52,6 +53,7 @@ export const HomePage = memo(function HomePage({
   moodSignals,
   moodEnabled = true,
   playlists,
+  activePlaylistId,
   current,
   playing,
   loading,
@@ -77,6 +79,7 @@ export const HomePage = memo(function HomePage({
 
   onDevices?: () => void;
   playlists: Playlist[];
+  activePlaylistId?: string;
   current?: Track;
   playing: boolean;
   loading: boolean;
@@ -294,6 +297,7 @@ export const HomePage = memo(function HomePage({
                       <PlaylistShortcut
                         key={playlist.id}
                         playlist={playlist}
+                        active={playing && activePlaylistId === playlist.id}
                         onPlaylist={onPlaylist}
                       />
                     ))}
@@ -313,6 +317,7 @@ export const HomePage = memo(function HomePage({
                   {artists.slice(0, 6).map((artist) => (
                     <button
                       className="home-artist"
+                      data-artist-name={artist.name}
                       key={artist.name}
                       onClick={() => onArtist(artist.name)}
                     >
@@ -332,19 +337,37 @@ export const HomePage = memo(function HomePage({
 
 function PlaylistShortcut({
   playlist,
+  active,
   onPlaylist,
 }: {
   playlist: import('../domain/types').Playlist;
+  active: boolean;
   onPlaylist: (id: string) => void;
 }) {
+  const t = useT();
   const visual = usePlaylistVisual(playlist),
     palette = useArtworkColor(visual.artwork);
   return (
-    <button className="home-playlist" style={palette} onClick={() => onPlaylist(playlist.id)}>
+    <button
+      className="home-playlist"
+      data-playlist-id={playlist.id}
+      style={palette}
+      onClick={() => onPlaylist(playlist.id)}
+      aria-label={`${playlist.name}${active ? ` · ${t('Playing')}` : ''}`}
+    >
       <Artwork track={{ title: playlist.name, album: '', artwork: visual.artwork }} />
       <span>
-        <strong>{playlist.name}</strong>
-        <small>{playlist.trackIds.length} songs</small>
+        <strong>
+          {playlist.name}{' '}
+          {active && (
+            <span className="playlist-card-playing">
+              <PlayingIndicator />
+            </span>
+          )}
+        </strong>
+        <small>
+          {playlist.trackIds.length} {t(playlist.trackIds.length === 1 ? 'song' : 'songs')}
+        </small>
       </span>
       <ArrowUpRight size={20} />
     </button>

@@ -83,7 +83,7 @@ The Worker entry is `src/worker/index.ts`. Static assets use the `ASSETS` bindin
 
 ## Windows
 
-For development you need Windows and the .NET 10 SDK. To _use_ it you need neither: the intended new release deliverable is a single unsigned self-contained **`Wave.exe`**. Once published, download it and open it directly — no ZIP, no loose DLLs, no installer, no elevation.
+For development you need Windows and the .NET 10 SDK. To _use_ it you need neither: the intended new release deliverable is a single self-contained **`Wave.exe`**. Once published, download it and open it directly — no ZIP, no loose DLLs, no installer, no elevation.
 
 ```powershell
 dotnet run --project platforms/windows/Wave.Contracts.Tests -c Release
@@ -102,7 +102,7 @@ Metadata reading remains limited to ID3/WAV. New MP3 imports can extract bounded
 exchange is specified in [`PAIRING.md`](PAIRING.md) so that a native client can implement the same
 one instead of a second, incompatible one. OS codecs govern playback. Do not call this complete web parity.
 
-See [WINDOWS_RELEASE](WINDOWS_RELEASE.md) for unsigned single-file packaging and Defender scanning. Windows may show a security warning for an unsigned executable. Upstream notices live in the repository (`THIRD_PARTY_NOTICES.md` and `platforms/windows/`) rather than cluttering the user's download folder beside `Wave.exe`.
+See [WINDOWS_RELEASE](WINDOWS_RELEASE.md) for signing, single-file packaging and Defender scanning. Windows may still show a security warning. Upstream notices live in the repository (`THIRD_PARTY_NOTICES.md` and `platforms/windows/`) rather than cluttering the user's download folder beside `Wave.exe`.
 
 ## iOS
 
@@ -195,7 +195,7 @@ The phone screens in `docs/media/android-*.png` are rendered by `ScreenshotTest`
 
 ## Publication gates
 
-Run checks at the latest revision, perform real target-device playback/accessibility/DPI checks, state the reduced native scope, review exact runtime notices, sign Android with the appropriate release key and clearly disclose that the current Windows workflow produces an unsigned executable. Keep signing credentials outside the repository. At the approved merge, tag its actual merged commit with the approved release version and create the GitHub Release. Never include signing keys or personal music. [Privacy](../PRIVACY.md) and existing rights restrictions remain applicable.
+Run checks at the latest revision, perform real target-device playback/accessibility/DPI checks, state the reduced native scope, review exact runtime notices, sign Android with the appropriate release key and verify the Windows certificate and clearly disclose its actual signing status. Keep signing credentials outside the repository. At the approved merge, tag its actual merged commit with the approved release version and create the GitHub Release. Never include signing keys or personal music. [Privacy](../PRIVACY.md) and existing rights restrictions remain applicable.
 
 ### Lyric-service traffic
 
