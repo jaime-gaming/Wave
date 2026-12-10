@@ -99,7 +99,7 @@ import {
 import { useLibrary } from './hooks/useLibrary';
 import { useAppPalette } from './hooks/useAppPalette';
 import { useArtworkColor } from './hooks/useArtworkColor';
-import { playlistIcon, playlistSource } from './domain/playlistVisual';
+import { usePlaylistVisual } from './hooks/usePlaylistVisual';
 import { isYouTubeTrack } from './domain/youtubeTrack';
 import { PlaylistSongs } from './components/PlaylistSongs';
 import { usePlayer } from './hooks/usePlayer';
@@ -637,16 +637,11 @@ function WaveApp({
       ?.trackIds.includes(player.current.id)
       ? activePlaylistId
       : null;
-  const playlistPalette = useArtworkColor(
-    selectedPlaylist
-      ? (selectedPlaylist.artwork ??
-          playlistIcon(
-            selectedPlaylist.id,
-            selectedPlaylist.name,
-            playlistSource(selectedPlaylist),
-          ))
-      : undefined,
-  );
+  const selectedPlaylistVisual = usePlaylistVisual(selectedPlaylist, library.tracks);
+  const selectedCustomPalette = useArtworkColor(selectedPlaylist?.artwork);
+  const playlistPalette = selectedPlaylist?.artwork
+    ? selectedCustomPalette
+    : selectedPlaylistVisual.palette ?? {};
   const [largeText, setLargeText] = useState(() => readFlag('wave-large-text'));
   useEffect(() => {
     document.documentElement.dataset.textSize = largeText ? 'large' : 'standard';

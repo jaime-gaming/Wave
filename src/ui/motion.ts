@@ -7,6 +7,7 @@ export const spatial: Transition = { type: 'spring', stiffness: 380, damping: 36
 
 export const wobble: Transition = { type: 'spring', stiffness: 460, damping: 34, mass: 0.8 };
 export const fastSpatial: Transition = { type: 'spring', stiffness: 650, damping: 38, mass: 0.7 };
+export const reorder: Transition = { type: 'spring', stiffness: 760, damping: 43, mass: 0.58 };
 export const expressive: Transition = { type: 'spring', stiffness: 280, damping: 32, mass: 1 };
 
 export const cinematic: Transition = { type: 'spring', stiffness: 150, damping: 27, mass: 1.1 };
@@ -72,6 +73,7 @@ export function useWaveMotion() {
     spatial: enabled ? spatial : { duration: 0 },
     wobble: enabled ? wobble : { duration: 0 },
     fast: enabled ? fastSpatial : { duration: 0 },
+    reorder: enabled ? reorder : { duration: 0 },
     expressive: enabled ? expressive : { duration: 0 },
     cinematic: enabled ? cinematic : { duration: 0 },
     effects: enabled ? effects : { duration: 0 },

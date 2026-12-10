@@ -1424,6 +1424,23 @@ object Loc {
             "Shuffle artist" to "Mezclar artista",
             "Choose playlist image" to "Elegir imagen de la playlist",
             "Add image" to "Añadir imagen",
+            "Adjust cover" to "Ajustar portada",
+            "Drag the image or use the controls to choose the part shown on the playlist." to "Arrastra la imagen o usa los controles para elegir la parte que verá la playlist.",
+            "Cover crop preview. Drag to reposition the image." to "Vista previa del encuadre. Arrastra para colocar la imagen.",
+            "Zoom {zoom} times, horizontal {x}, vertical {y}" to "Zoom {zoom}, horizontal {x}, vertical {y}",
+            "Zoom" to "Zoom",
+            "Cover zoom" to "Zoom de la portada",
+            "Horizontal position" to "Posición horizontal",
+            "Horizontal cover position" to "Posición horizontal de la portada",
+            "Vertical position" to "Posición vertical",
+            "Vertical cover position" to "Posición vertical de la portada",
+            "Reset framing" to "Restablecer encuadre",
+            "Applying…" to "Aplicando…",
+            "Apply framing" to "Aplicar encuadre",
+            "This cover is not an adjustable image." to "Esta portada no es una imagen ajustable.",
+            "This cover is too large to adjust. Choose a smaller image." to "La portada es demasiado grande para ajustarla. Elige una imagen más pequeña.",
+            "This cover is not available for local editing. Choose another image." to "La portada no se puede editar localmente. Elige otra imagen.",
+            "The automatic lyrics switch lives in the Lyrics section and controls the same setting." to "El interruptor de Letras automáticas está en la sección Letras y controla el mismo ajuste.",
         )
 
         var choice: String by mutableStateOf("system")

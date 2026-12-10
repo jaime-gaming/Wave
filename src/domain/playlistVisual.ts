@@ -1,3 +1,4 @@
+import { hashHue } from './palette';
 import type { Playlist, PlaylistSource } from './types';
 
 const escape = (s: string) =>
@@ -16,32 +17,55 @@ export function playlistSource(playlist: Playlist): PlaylistSource {
   return 'personal';
 }
 
-/** Stable Wave sleeves use distinct visual languages for personal lists, Daily Mix and Remix. */
+/** The hue and strength a generated playlist sleeve imposes on Wave's surfaces. */
+export function playlistIconTone(id: string, hue?: number): { hue: number; saturation: number } {
+  const tone = hue ?? hashHue(id);
+  return { hue: ((tone % 360) + 360) % 360, saturation: 46 };
+}
+
+/** hsl for the sleeve's palette, offset from the base hue. */
+const tone = (hue: number) => (delta: number, s: number, l: number, alpha?: number) =>
+  `hsl(${(((hue + delta) % 360) + 360) % 360} ${s}% ${l}%${alpha === undefined ? '' : ` / ${alpha}`})`;
+
+/** Stable Wave sleeves, drawn from the same hue family the surfaces consume. */
 export function playlistIcon(
   id: string,
   name: string,
   source: PlaylistSource = 'personal',
+  hue?: number,
 ): string {
   let hash = 2166136261;
   for (const c of id) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619) >>> 0;
-  const tones = [
-    ['#273b60', '#a8c2f2'],
-    ['#493954', '#e0bedb'],
-    ['#284c48', '#a9d8ca'],
-    ['#5a4037', '#e8c1a8'],
-    ['#383c64', '#c4c9fa'],
-    ['#533b4b', '#e2bbcd'],
-  ];
-  const [background, ink] = tones[hash % tones.length];
-  const letters = Array.from(name.trim()).slice(0, 2).join('').toLocaleUpperCase();
-  const amplitude = 22 + ((hash >>> 8) % 18);
+  const { hue: base, saturation } = playlistIconTone(id, hue);
+  const paint = tone(base);
+  const background = paint(-14, saturation, 22);
+  const backgroundDeep = paint(-22, Math.max(30, saturation - 12), 8);
+  const accent = paint(8, 82, 78);
+  const accentSoft = paint(-24, 55, 62);
+  const highlight = paint(14, 90, 88);
+  const ink = paint(0, 26, 93);
+  const letters =
+    Array.from(name.trim())
+      .filter((c) => /[\p{L}\p{N}]/u.test(c))
+      .slice(0, 2)
+      .join('')
+      .toLocaleUpperCase() || 'W';
+  const barHeights = [0.36, 0.62, 0.92, 0.54, 0.78].map(
+    (h, i) => Math.round(h * (46 + ((hash >>> (i * 4 + 3)) % 26))) + 'px',
+  );
+  const bars = barHeights
+    .map(
+      (h, i) =>
+        `<rect x="${76 + i * 34}" y="${196 - Number.parseFloat(h)}" width="14" height="${h}" rx="7" fill="url(#barGrad)" opacity="${0.72 + i * 0.07}"/>`,
+    )
+    .join('');
   const motif =
     source === 'daily'
-      ? `<circle cx="160" cy="140" r="78" fill="${ink}" opacity=".16"/><circle cx="160" cy="140" r="52" fill="${ink}" opacity=".86"/><path d="M42 220 Q90 188 138 220 T234 220 T330 220" fill="none" stroke="${ink}" stroke-width="8" opacity=".9"/><path d="M-10 245 Q38 213 86 245 T182 245 T278 245 T374 245" fill="none" stroke="${ink}" stroke-width="3" opacity=".45"/>`
+      ? `<path d="M70 176 A90 90 0 0 1 250 176" fill="none" stroke="${accent}" stroke-width="10" stroke-linecap="round" opacity=".92"/><path d="M88 176 A72 72 0 0 1 232 176" fill="none" stroke="${accentSoft}" stroke-width="4" stroke-linecap="round" opacity=".6"/><circle cx="160" cy="176" r="13" fill="${highlight}"/><path d="M60 208 H260" stroke="${ink}" stroke-width="2" opacity=".22"/>`
       : source === 'remix'
-        ? `<circle cx="160" cy="148" r="104" fill="none" stroke="${ink}" stroke-width="2" opacity=".35"/><circle cx="160" cy="148" r="75" fill="none" stroke="${ink}" stroke-width="20" stroke-dasharray="100 22 40 20" transform="rotate(-36 160 148)" opacity=".8"/><circle cx="160" cy="148" r="38" fill="${ink}" opacity=".18"/><path d="M121 148 C139 148 140 125 158 125 S178 171 199 171" fill="none" stroke="${ink}" stroke-width="6" stroke-linecap="round"/>`
-        : `<circle cx="160" cy="145" r="105" fill="${ink}" opacity=".09"/><circle cx="160" cy="145" r="78" fill="none" stroke="${ink}" stroke-width="1.5" opacity=".24"/><path d="M52 145 C78 145 78 ${145 - amplitude} 105 ${145 - amplitude} S132 ${145 + amplitude} 160 ${145 + amplitude} S188 ${145 - amplitude} 215 ${145 - amplitude} S242 145 268 145" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`;
+        ? `<path d="M92 132 A74 74 0 0 1 236 118" fill="none" stroke="${accent}" stroke-width="9" stroke-linecap="round"/><path d="M238 92 L236 120 L208 117 Z" fill="${accent}"/><path d="M228 208 A74 74 0 0 1 84 222" fill="none" stroke="${accentSoft}" stroke-width="9" stroke-linecap="round"/><path d="M82 262 L84 234 L112 237 Z" fill="${accentSoft}"/>`
+        : bars;
   const label = source === 'daily' ? 'DAILY MIX' : source === 'remix' ? 'REMIX' : 'WAVE';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><title>${escape(name)}</title><defs><linearGradient id="base" x2="1" y2="1"><stop stop-color="${background}"/><stop offset="1" stop-color="#101523"/></linearGradient><radialGradient id="glow"><stop stop-color="${ink}" stop-opacity=".28"/><stop offset="1" stop-color="${ink}" stop-opacity="0"/></radialGradient></defs><rect width="320" height="320" rx="32" fill="url(#base)"/><circle cx="250" cy="55" r="165" fill="url(#glow)"/><path d="M0 260 Q90 215 180 260 T360 260 M0 274 Q90 229 180 274 T360 274" fill="none" stroke="${ink}" stroke-width="1" opacity=".14"/>${motif}<text x="32" y="290" font-family="system-ui,sans-serif" font-size="17" font-weight="700" letter-spacing="2" fill="${ink}">${escape(letters)}</text><text x="288" y="290" text-anchor="end" font-family="system-ui,sans-serif" font-size="11" font-weight="700" letter-spacing="2" fill="${ink}" opacity=".8">${label}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><title>${escape(name)}</title><defs><linearGradient id="bg" x2=".9" y2="1"><stop stop-color="${background}"/><stop offset="1" stop-color="${backgroundDeep}"/></linearGradient><radialGradient id="spot" cx=".78" cy=".18" r=".75"><stop stop-color="${accent}" stop-opacity=".5"/><stop offset=".55" stop-color="${accent}" stop-opacity=".08"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient><linearGradient id="sheen" x1="0" y1="0" x2=".62" y2=".58"><stop stop-color="#ffffff" stop-opacity=".3"/><stop offset=".38" stop-color="#ffffff" stop-opacity=".06"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient><linearGradient id="barGrad" x1="0" y1="1" x2="0" y2="0"><stop stop-color="${accentSoft}"/><stop offset="1" stop-color="${highlight}"/></linearGradient></defs><rect width="320" height="320" rx="34" fill="url(#bg)"/><rect width="320" height="320" rx="34" fill="url(#spot)"/><rect width="320" height="320" rx="34" fill="url(#sheen)"/><circle cx="160" cy="148" r="118" fill="none" stroke="${ink}" stroke-width="1.2" opacity=".1"/><circle cx="160" cy="148" r="88" fill="none" stroke="${ink}" stroke-width="1" opacity=".08"/>${motif}<text x="34" y="291" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="19" font-weight="800" letter-spacing="3" fill="${ink}" opacity=".94">${escape(letters)}</text><text x="286" y="291" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="10.5" font-weight="700" letter-spacing="2.4" fill="${accent}" opacity=".95">${label}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

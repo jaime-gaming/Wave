@@ -420,7 +420,7 @@ public partial class MainWindow
     {
         CollectionHeader.Children.Add(ActionButton("+ " + Localization.T("Create playlist"), () => EditPlaylist(null)));
         var cards = new WrapPanel();
-        foreach (var playlist in playlists) cards.Children.Add(Card(playlist.Name, NativeCollections.Count(playlist.TrackIds.Count, "song"), NativeCollections.Resolve(playlist.TrackIds, tracks).FirstOrDefault()?.Artwork, () => ShowPage("Playlists", playlist.Id)));
+        foreach (var playlist in playlists) cards.Children.Add(PlaylistCard(playlist, () => ShowPage("Playlists", playlist.Id)));
         CollectionHeader.Children.Add(cards);
     }
     private void RenderCollection()
@@ -430,6 +430,12 @@ public partial class MainWindow
         if (page == "Daily mix") title = DailyGroups().Find(g => g.Id == collection)?.Label ?? "Daily mix";
         Heading.Text = title;
 
+        if (playlist != null)
+        {
+            var heroPanel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 4, 0, 14) };
+            heroPanel.Children.Add(PlaylistCoverArtwork(playlist, 200, 24));
+            CollectionHeader.Children.Add(heroPanel);
+        }
 
         var counts = Label($"{NativeCollections.Count(songs.Count, "song")} · {Clock(songs.Sum(s => s.Duration))}", 14);
         counts.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");

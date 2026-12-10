@@ -73,15 +73,9 @@ struct SettingsView: View {
                     .tint(WaveTheme.accent)
                 }
                 Section(WaveTheme.loc("Privacy")) {
-                    Toggle(isOn: Binding(get: { state.automaticLyricsEnabled }, set: { state.automaticLyricsEnabled = $0 })) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(WaveTheme.loc("Automatic lyrics"))
-                            Text(WaveTheme.loc("Shares song names to find lyrics; never audio."))
-                                .font(.footnote)
-                                .foregroundStyle(WaveTheme.muted)
-                        }
-                    }
-                    .tint(WaveTheme.accent)
+                    Text(WaveTheme.loc("The automatic lyrics switch lives in the Lyrics section and controls the same setting."))
+                        .font(.footnote)
+                        .foregroundStyle(WaveTheme.muted)
                     Text(WaveTheme.loc("Manual searches and YouTube still connect when you choose them."))
                         .font(.footnote)
                         .foregroundStyle(WaveTheme.muted)

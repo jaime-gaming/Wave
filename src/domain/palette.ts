@@ -49,3 +49,10 @@ export function artworkColor(pixels: Uint8ClampedArray): { hue: number; saturati
     saturation: Math.min(48, Math.max(24, Math.round(sat * 48))),
   };
 }
+
+/** Deterministic 0–359 hue for a stable string; Wave icons and tints share it. */
+export function hashHue(id: string): number {
+  let hash = 2166136261;
+  for (const c of id) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619) >>> 0;
+  return (hash >>> 8) % 360;
+}
