@@ -1422,6 +1422,23 @@ public static partial class Localization {
             ["Shuffle artist"] = "Mezclar artista",
             ["Choose playlist image"] = "Elegir imagen de la playlist",
             ["Add image"] = "Añadir imagen",
+            ["Adjust cover"] = "Ajustar portada",
+            ["Drag the image or use the controls to choose the part shown on the playlist."] = "Arrastra la imagen o usa los controles para elegir la parte que verá la playlist.",
+            ["Cover crop preview. Drag to reposition the image."] = "Vista previa del encuadre. Arrastra para colocar la imagen.",
+            ["Zoom {zoom} times, horizontal {x}, vertical {y}"] = "Zoom {zoom}, horizontal {x}, vertical {y}",
+            ["Zoom"] = "Zoom",
+            ["Cover zoom"] = "Zoom de la portada",
+            ["Horizontal position"] = "Posición horizontal",
+            ["Horizontal cover position"] = "Posición horizontal de la portada",
+            ["Vertical position"] = "Posición vertical",
+            ["Vertical cover position"] = "Posición vertical de la portada",
+            ["Reset framing"] = "Restablecer encuadre",
+            ["Applying…"] = "Aplicando…",
+            ["Apply framing"] = "Aplicar encuadre",
+            ["This cover is not an adjustable image."] = "Esta portada no es una imagen ajustable.",
+            ["This cover is too large to adjust. Choose a smaller image."] = "La portada es demasiado grande para ajustarla. Elige una imagen más pequeña.",
+            ["This cover is not available for local editing. Choose another image."] = "La portada no se puede editar localmente. Elige otra imagen.",
+            ["The automatic lyrics switch lives in the Lyrics section and controls the same setting."] = "El interruptor de Letras automáticas está en la sección Letras y controla el mismo ajuste.",
         };
 
     public static string Choice { get; private set; } = "system";

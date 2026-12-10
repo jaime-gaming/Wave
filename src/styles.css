@@ -14315,6 +14315,107 @@ select option {
   margin-left: 4px;
 }
 
+
+/* Framing a playlist cover keeps the listener in control of every preview. */
+.playlist-cover-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.playlist-adjust-cover {
+  min-height: 38px;
+  padding: 8px 13px;
+  gap: 8px;
+  font-size: 13px;
+}
+.artwork-adjuster-modal {
+  width: min(520px, calc(100vw - 32px));
+}
+.artwork-adjuster-frame {
+  position: relative;
+  display: block;
+  width: min(100%, 380px);
+  aspect-ratio: 1;
+  margin: 18px auto 16px;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  background: #121522;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 28%), inset 0 0 0 1px rgb(255 255 255 / 8%);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.artwork-adjuster-frame:active {
+  cursor: grabbing;
+}
+.artwork-adjuster-frame:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 4px;
+}
+.artwork-adjuster-frame img {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  user-select: none;
+  pointer-events: none;
+}
+.artwork-adjuster-grid {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, transparent 33.2%, rgb(255 255 255 / 48%) 33.3%, transparent 33.5%, transparent 66.5%, rgb(255 255 255 / 48%) 66.7%, transparent 66.8%),
+    linear-gradient(to bottom, transparent 33.2%, rgb(255 255 255 / 48%) 33.3%, transparent 33.5%, transparent 66.5%, rgb(255 255 255 / 48%) 66.7%, transparent 66.8%);
+  opacity: 0.65;
+  pointer-events: none;
+}
+.artwork-adjuster-controls {
+  display: grid;
+  gap: 12px;
+}
+.artwork-adjuster-controls label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.artwork-adjuster-controls label > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.artwork-adjuster-controls output {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.artwork-adjuster-controls input[type='range'] {
+  width: 100%;
+  accent-color: var(--primary);
+}
+.artwork-adjuster-modal .modal-actions {
+  align-items: center;
+}
+.modal-actions-spacer {
+  flex: 1 1 auto;
+}
+@media (max-width: 560px) {
+  .artwork-adjuster-modal {
+    width: min(100vw - 20px, 100%);
+  }
+  .artwork-adjuster-frame {
+    width: min(100%, 320px);
+    border-radius: 22px;
+  }
+  .artwork-adjuster-modal .modal-actions {
+    flex-wrap: wrap;
+  }
+  .modal-actions-spacer {
+    display: none;
+  }
+}
+
 /* A playlist is edited in place, with the artwork as the image target. */
 .playlist-cover-editor {
   position: relative;
@@ -14362,6 +14463,18 @@ select option {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.playlist-mosaic[data-count='1'] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.playlist-mosaic[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+}
+.playlist-mosaic[data-count='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
 }
 .playlist-mosaic img {
   border-radius: 0;

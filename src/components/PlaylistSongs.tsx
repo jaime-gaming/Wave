@@ -56,7 +56,7 @@ function PlaylistSong({
       dragListener={false}
       dragControls={controls}
       layout={animation.enabled ? 'position' : undefined}
-      transition={animation.fast}
+      transition={animation.reorder}
       onDrag={(event) => {
         if ('clientY' in event) onDragPosition(event.clientY);
       }}

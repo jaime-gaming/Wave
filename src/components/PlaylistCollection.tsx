@@ -1,8 +1,18 @@
 import { matchesSearch } from '../domain/musicIdentity';
-import { ArrowLeft, FolderInput, ImagePlus, ListMusic, Pencil, Plus, Trash2 } from './Glyphs';
+import {
+  ArrowLeft,
+  FolderInput,
+  ImagePlus,
+  ListMusic,
+  Pencil,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+} from './Glyphs';
 import { motion } from 'motion/react';
 import { useRef, useState } from 'react';
-import { ARTWORK_ACCEPT, readArtwork } from '../data/artwork';
+import { ARTWORK_ACCEPT, readArtwork, validateArtworkFile } from '../data/artwork';
+import { ArtworkAdjuster } from './ArtworkAdjuster';
 import { PlaylistArtwork } from './PlaylistArtwork';
 import type { PlaylistDetails } from '../domain/playlists';
 import { playlistSource } from '../domain/playlistVisual';
@@ -109,6 +119,7 @@ export function PlaylistHeader({
   const [artwork, setArtwork] = useState(playlist.artwork);
   const [saving, setSaving] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
+  const [adjustSource, setAdjustSource] = useState<File | string | null>(null);
   const [error, setError] = useState('');
   const startEditing = () => {
     setName(playlist.name);
@@ -117,14 +128,16 @@ export function PlaylistHeader({
     setError('');
     setEditing(true);
   };
-  const visual = usePlaylistVisual(playlist),
-    palette = useArtworkColor(visual.artwork);
+  const visual = usePlaylistVisual(playlist, tracks);
+  const customPalette = useArtworkColor(artwork);
+  const palette = artwork ? customPalette : visual.palette;
   const chooseImage = async (file?: File) => {
     if (!file || saving || imageBusy) return;
-    if (!editing) startEditing();
     setImageBusy(true);
     setError('');
     try {
+      validateArtworkFile(file);
+      if (!editing) startEditing();
       setArtwork(await readArtwork(file));
     } catch (reason) {
       setError(reason instanceof Error ? t(reason.message) : t('This image could not be read.'));
@@ -190,6 +203,17 @@ export function PlaylistHeader({
           }}
         />
       </div>
+      {adjustSource && (
+        <ArtworkAdjuster
+          source={adjustSource}
+          onClose={() => setAdjustSource(null)}
+          onApply={(adjusted) => {
+            setArtwork(adjusted);
+            setAdjustSource(null);
+            if (!editing) setEditing(true);
+          }}
+        />
+      )}
       <div className="playlist-detail-copy">
         <p className="playlist-kicker">
           {playlist.trackIds.length} {t(playlist.trackIds.length === 1 ? 'song' : 'songs')}
@@ -238,14 +262,25 @@ export function PlaylistHeader({
               onChange={(e) => setDescription(e.target.value)}
             />
             {artwork && (
-              <button
-                type="button"
-                className="text-button playlist-remove-cover"
-                disabled={saving || imageBusy}
-                onClick={() => setArtwork(undefined)}
-              >
-                {t('Remove cover')}
-              </button>
+              <div className="playlist-cover-actions">
+                <button
+                  type="button"
+                  className="tonal-button playlist-adjust-cover"
+                  disabled={saving || imageBusy}
+                  onClick={() => setAdjustSource(artwork)}
+                >
+                  <SlidersHorizontal size={17} />
+                  {t('Adjust cover')}
+                </button>
+                <button
+                  type="button"
+                  className="text-button playlist-remove-cover"
+                  disabled={saving || imageBusy}
+                  onClick={() => setArtwork(undefined)}
+                >
+                  {t('Remove cover')}
+                </button>
+              </div>
             )}
             {error && (
               <p className="form-error" role="alert">
@@ -309,9 +344,10 @@ function PlaylistCard({
   active: boolean;
 }) {
   const t = useT();
-  const visual = usePlaylistVisual(playlist),
-    animation = useWaveMotion(),
-    palette = useArtworkColor(visual.artwork);
+  const visual = usePlaylistVisual(playlist, tracks);
+  const animation = useWaveMotion();
+  const customPalette = useArtworkColor(playlist.artwork);
+  const palette = playlist.artwork ? customPalette : visual.palette;
   return (
     <motion.button
       layout={animation.enabled}

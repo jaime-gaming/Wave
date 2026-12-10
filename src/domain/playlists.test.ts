@@ -18,6 +18,12 @@ describe('playlist domain', () => {
     expect(() => validatePlaylist({ ...playlist(), name: ' ' })).toThrow();
     expect(() => validatePlaylist({ ...playlist(), description: 'x'.repeat(1001) })).toThrow();
   });
+  it('adds songs without discarding the listener’s cover', () => {
+    const original = { ...playlist(), artwork: 'data:image/jpeg;base64,listener' };
+    const updated = applyPlaylistChange(original, { type: 'add', ids: ['d'] });
+    expect(updated.trackIds).toEqual(['a', 'b', 'c', 'd']);
+    expect(updated.artwork).toBe(original.artwork);
+  });
   it('adds and removes songs without mutating input', () => {
     const original = playlist();
     expect(applyPlaylistChange(original, { type: 'add', ids: ['c', 'd'] }).trackIds).toEqual([

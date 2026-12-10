@@ -348,8 +348,9 @@ function PlaylistShortcut({
   onPlaylist: (id: string) => void;
 }) {
   const t = useT();
-  const visual = usePlaylistVisual(playlist),
-    palette = useArtworkColor(visual.artwork);
+  const visual = usePlaylistVisual(playlist, tracks);
+  const customPalette = useArtworkColor(playlist.artwork);
+  const palette = playlist.artwork ? customPalette : visual.palette;
   return (
     <button
       className="home-playlist"

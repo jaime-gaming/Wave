@@ -1,26 +1,23 @@
-import { expect, it } from 'vitest';
-import { playlistIcon } from './playlistVisual';
+import { describe, expect, it } from 'vitest';
+import { playlistIcon, playlistIconTone } from './playlistVisual';
 
-it('makes stable Wave sleeves for each playlist', () => {
-  expect(playlistIcon('one', 'Morning')).toBe(playlistIcon('one', 'Morning'));
-  expect(playlistIcon('one', 'Morning')).not.toBe(playlistIcon('two', 'Morning'));
-  const svg = decodeURIComponent(playlistIcon('one', 'Morning'));
-  expect(svg).toContain('MO');
-  expect(svg).toContain('WAVE');
-  expect(svg).toContain('<path');
-});
-it('escapes names rather than injecting markup', () => {
-  const svg = decodeURIComponent(playlistIcon('mix', '<&'));
-  expect(svg).toContain('&lt;&amp;');
-  expect(svg).not.toContain('<text><');
-  expect(svg).not.toContain('<image');
-});
-
-it('gives personal, Daily Mix and Remix their own stable artwork', () => {
-  const personal = playlistIcon('one', 'Morning', 'personal');
-  const daily = playlistIcon('one', 'Morning', 'daily');
-  const remix = playlistIcon('one', 'Morning', 'remix');
-  expect(new Set([personal, daily, remix]).size).toBe(3);
-  expect(decodeURIComponent(daily)).toContain('DAILY MIX');
-  expect(decodeURIComponent(remix)).toContain('REMIX');
+describe('Wave playlist sleeves', () => {
+  it('normalizes custom and hashed hues', () => {
+    expect(playlistIconTone('any', 372)).toEqual({ hue: 12, saturation: 46 });
+    expect(playlistIconTone('any', -20)).toEqual({ hue: 340, saturation: 46 });
+    expect(playlistIconTone('any').hue).toBeGreaterThanOrEqual(0);
+    expect(playlistIconTone('any').hue).toBeLessThan(360);
+  });
+  it('draws the generated sleeve from the supplied hue family', () => {
+    const icon = decodeURIComponent(playlistIcon('mix', 'Night drive', 'remix', 210));
+    expect(icon).toContain('hsl(196 46% 22%');
+    expect(icon).toContain('hsl(218 82% 78%');
+    expect(icon).toContain('hsl(210 26% 93%');
+    expect(icon).toContain('>NI</text>');
+    expect(icon).toContain('>REMIX</text>');
+  });
+  it('uses image-independent initials and a safe fallback', () => {
+    expect(decodeURIComponent(playlistIcon('mix', '  42 Bloom  ', 'daily', 20))).toContain('>42<');
+    expect(decodeURIComponent(playlistIcon('mix', '…', 'personal', 20))).toContain('>W<');
+  });
 });

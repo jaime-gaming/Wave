@@ -31,7 +31,7 @@ function OrderRow({
       value={track.id}
       dragListener={false}
       dragControls={controls}
-      transition={animation.fast}
+      transition={animation.reorder}
       className="reorder-row"
       aria-label={track.title}
     >

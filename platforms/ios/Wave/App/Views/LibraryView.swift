@@ -163,11 +163,7 @@ struct LibraryView: View {
                 PlaylistDetailView(playlistID: playlist.id)
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "music.note.list")
-                        .font(.title3)
-                        .foregroundStyle(WaveTheme.accent)
-                        .frame(width: 52, height: 52)
-                        .background(WaveTheme.surfaceRaised, in: RoundedRectangle(cornerRadius: 14))
+                    PlaylistCoverView(playlist: playlist, size: 52, corner: 14)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(playlist.name).font(.headline).lineLimit(2)
@@ -208,12 +204,36 @@ struct LibraryView: View {
 
 struct PlaylistDetailView: View {
     @EnvironmentObject private var state: WaveState
+    @Environment(\.colorScheme) private var colorScheme
     let playlistID: String
 
     var body: some View {
         let playlist = state.snapshot.playlists.first { $0.id == playlistID }
         let songs = playlist.map { WaveLibrary.songs(in: $0, from: state.songs) } ?? []
+        let accent = waveColor(
+            hue: waveHashHue(playlist?.id ?? "wave") + 8,
+            saturation: 0.7,
+            brightness: colorScheme == .dark ? 0.78 : 0.42
+        )
         List {
+            if let playlist {
+                HStack(spacing: 14) {
+                    PlaylistCoverView(playlist: playlist, size: 96, corner: 20)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(playlist.name)
+                            .font(.title3.bold())
+                            .foregroundStyle(WaveTheme.text)
+                            .lineLimit(2)
+                        Text("\(songs.count) \(WaveTheme.loc("songs"))")
+                            .font(.subheadline)
+                            .foregroundStyle(accent)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .listRowSeparator(.hidden)
+                .listRowBackground(WaveTheme.background)
+            }
             if !songs.isEmpty {
                 HStack(spacing: 10) {
                     Button {
@@ -225,7 +245,7 @@ struct PlaylistDetailView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(WaveTheme.background)
-                    .background(WaveTheme.accent, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                    .background(accent, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
                     Button {
                         state.playSelection(songs.shuffled(), shuffled: false)
                     } label: {

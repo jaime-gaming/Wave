@@ -822,17 +822,7 @@ private fun PlaylistRow(playlist: Playlist, songs: List<Song>, onOpen: () -> Uni
             .padding(vertical = 10.dp, horizontal = 10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        if (songs.isNotEmpty()) {
-            Cover(songs.first(), size = 52.dp, radius = 12.dp)
-        } else {
-            Box(
-                Modifier
-                    .width(52.dp)
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            )
-        }
+        PlaylistCover(playlist.id, playlist.name, songs, size = 52.dp, radius = 12.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -895,6 +885,15 @@ private fun CollectionScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
                         Text(Loc.t("Daily mix {number}", mapOf("number" to mixNumber.toString())), style = MaterialTheme.typography.headlineMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
                         Body(count(songs.size, "song"))
+                    }
+                }
+            } else if (playlist != null) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PlaylistCover(playlist.id, playlist.name, songs, size = 120.dp, radius = 18.dp)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(Loc.t("Playlist"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Body(if (songs.isEmpty()) "Empty" else count(songs.size, "song"))
                     }
                 }
             } else {
