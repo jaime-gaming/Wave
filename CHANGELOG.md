@@ -21,6 +21,21 @@
   native idle motion and avoid repeatedly parsing idle-view lyrics on iOS.
 - Refresh the English and Spanish presentation, contribution guidance and security reporting
   information. Platform parity, live provider availability and real-device testing remain limited.
+- Cancel a running import on the web with a Cancel import button in the progress toast. Wave stops
+  reading new files, keeps every song already saved, and opens an import report.
+- List in the web import report the songs added, the files that were already in the library, the
+  files that failed with the reason, and the audio bytes added. Storage usage from Settings →
+  Storage is shown alongside. A Try the failed files again button retries only the failed files;
+  saved songs are recognised, so retrying never duplicates the library. Unit and Playwright coverage
+  included.
+- Align the Windows 11 app with the web import flow in this release: the import now reports
+  progress per file, can be cancelled from an overlay, keeps the songs already imported, rolls back
+  the copied file for the interrupted song, opens an import report listing added songs, duplicates
+  and failed files, and can retry only the failed files without duplicating anything. Written but
+  not yet compiled in CI here; treat it as unverified until the Windows build runs.
+- Add recent searches to the Windows 11 app search page, persisted on the device, capped at five,
+  with a Clear action; fills the box when a search is chosen.
+- Show storage byte totals in the Windows 11 app Storage settings (linked versus copied audio).
 
 ## 0.3.0 — 19 November 2026
 

@@ -12,6 +12,12 @@ Wave does not include a catalogue of songs. Add music you already have, or liste
 
 Open Wave, choose Add music and select your songs. You can also select a folder if your browser or app offers that choice. Large folders can take time; keep Wave open until it finishes.
 
+While music is being added you can select Cancel import. Wave keeps the songs it already saved, stops reading new files and opens an import report.
+
+The import report lists the songs added, the files that were already in your library, the files that could not be imported and why, and the audio bytes the new songs take. If any file failed, select Try the failed files again to retry only those files; songs already saved are recognised, so retrying never duplicates your library.
+
+Open Settings and choose Storage to see how much space Wave is using on this device. The same total appears in the import report.
+
 ## Where you can use Wave
 
 You can use Wave in a browser without installing it. Some features depend on the browser and your connection.
@@ -23,6 +29,8 @@ Apps have separate libraries and do not yet include all web features. Installing
 To start in an app, keep your original files, copy them to the device and add them from the app. Web playlists, favourites, history and settings do not move automatically; keep your old library and its backup.
 
 Public release 0.2.2 has no Windows download. An older unsigned Windows download may show a security warning. Do not turn off your computer's protection. Check the notes for future releases separately.
+
+You can cancel an import and read a report of what was added and what failed. On the web this works today; the Windows app is being brought in line in this release, and the Android and iPhone or iPad apps do not offer it yet.
 
 ## Listen and organize
 

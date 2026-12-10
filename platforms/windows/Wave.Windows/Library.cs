@@ -4,6 +4,25 @@ using System.Text;
 using System.Text.Json;
 namespace Wave.Windows;
 
+public sealed record ImportSong(string Title, string Artist, string Album, long Bytes);
+
+public sealed record ImportFailure(string FullPath, string FileName, string Reason);
+
+public sealed record ImportItem(int Done, int Total, string FileName);
+
+public sealed class ImportReport
+{
+    public List<ImportSong> Added { get; } = [];
+    public List<ImportFailure> Failed { get; } = [];
+    public int Duplicates { get; set; }
+    public bool Cancelled { get; set; }
+    public long AddedBytes => Added.Sum(song => song.Bytes);
+    public List<string> RetryablePaths => Failed
+        .Where(failure => failure.Reason == "unreadable")
+        .Select(failure => failure.FullPath)
+        .ToList();
+}
+
 public record Song(
     string Id,
     string Title,
@@ -191,14 +210,22 @@ public sealed class Library
 
 
 
-    public async Task<int> Import(IEnumerable<string> paths, bool copyFiles = false, string? customAudioFolder = null)
+    public async Task<ImportReport> Import(
+        IEnumerable<string> paths,
+        bool copyFiles = false,
+        string? customAudioFolder = null,
+        IProgress<ImportItem>? progress = null,
+        CancellationToken cancellation = default)
     {
+        var report = new ImportReport();
+        var list = paths as IList<string> ?? paths.ToList();
+        var total = list.Count;
         var songs = Load();
         var knownIds = new HashSet<string>(songs.Select(song => song.Id), StringComparer.OrdinalIgnoreCase);
         var knownPaths = new HashSet<string>(
-            songs.Where(s => !string.IsNullOrWhiteSpace(s.Path)).Select(s =>
+            songs.Where(song => !string.IsNullOrWhiteSpace(song.Path)).Select(song =>
             {
-                try { return System.IO.Path.GetFullPath(s.Path); } catch { return s.Path; }
+                try { return System.IO.Path.GetFullPath(song.Path); } catch { return song.Path; }
             }),
             StringComparer.OrdinalIgnoreCase);
 
@@ -211,57 +238,117 @@ public sealed class Library
             Directory.CreateDirectory(copyRoot);
         }
 
-        int count = 0;
+        int processed = 0;
         var addedSongs = new List<Song>();
         var copiedPaths = new List<string>();
-        foreach (var rawPath in paths)
+        foreach (var rawPath in list)
         {
-            if (string.IsNullOrWhiteSpace(rawPath) || !File.Exists(rawPath)) continue;
-            var fullPath = System.IO.Path.GetFullPath(rawPath);
-            if (knownPaths.Contains(fullPath)) continue;
-            var info = new FileInfo(fullPath);
-            if (info.Length is <= 0 or > 209715200)
-                throw new IOException("Choose a nonempty file up to 200 MB.");
-
-            await using var stream = File.OpenRead(fullPath);
-            var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream)).ToLowerInvariant();
-            if (knownIds.Contains(hash)) continue;
-
-            string storedPath = fullPath;
-            bool linked = true;
-            if (copyFiles && copyRoot != null)
+            if (cancellation.IsCancellationRequested)
             {
-                storedPath = System.IO.Path.Combine(copyRoot, hash + info.Extension.ToLowerInvariant());
-                File.Copy(fullPath, storedPath, true);
-                linked = false;
-                copiedPaths.Add(storedPath);
+                report.Cancelled = true;
+                break;
+            }
+            processed++;
+            void Step(string name) => progress?.Report(new ImportItem(processed, total, name));
+            string name = rawPath ?? string.Empty;
+            try { name = System.IO.Path.GetFileName(rawPath) ?? rawPath ?? string.Empty; } catch { }
+
+            if (string.IsNullOrWhiteSpace(rawPath) || !File.Exists(rawPath))
+            {
+                report.Failed.Add(new ImportFailure(rawPath ?? string.Empty, name, "unreadable"));
+                Step(name);
+                continue;
             }
 
-            var metadata = await Task.Run(() => Metadata.Read(fullPath));
-            var (folderArtist, folderAlbum) = InferFolderTags(fullPath);
-            var rawTitle = metadata.Title ?? StripTrackPrefix(System.IO.Path.GetFileNameWithoutExtension(fullPath));
-            var artist = !string.IsNullOrWhiteSpace(metadata.Artist)
-                ? metadata.Artist
-                : folderArtist ?? "Unknown artist";
-            var album = !string.IsNullOrWhiteSpace(metadata.Album)
-                ? metadata.Album
-                : folderAlbum ?? "Unknown album";
+            string fullPath;
+            try { fullPath = System.IO.Path.GetFullPath(rawPath); } catch
+            {
+                report.Failed.Add(new ImportFailure(rawPath, name, "unreadable"));
+                Step(name);
+                continue;
+            }
+            if (knownPaths.Contains(fullPath))
+            {
+                report.Duplicates++;
+                Step(name);
+                continue;
+            }
 
-            var song = new Song(
-                hash,
-                rawTitle,
-                artist,
-                album,
-                info.Name,
-                storedPath,
-                metadata.Duration,
-                Artwork: SaveEmbeddedArtwork(hash, metadata.Artwork) ?? FindFolderArtwork(fullPath),
-                Genre: metadata.Genre,
-                Linked: linked);
-            addedSongs.Add(song);
-            knownIds.Add(hash);
-            knownPaths.Add(fullPath);
-            count++;
+            FileInfo info;
+            try { info = new FileInfo(fullPath); }
+            catch { report.Failed.Add(new ImportFailure(fullPath, name, "unreadable")); Step(name); continue; }
+            if (info.Length <= 0) { report.Failed.Add(new ImportFailure(fullPath, info.Name, "empty")); Step(info.Name); continue; }
+            if (info.Length > 209715200) { report.Failed.Add(new ImportFailure(fullPath, info.Name, "too-large")); Step(info.Name); continue; }
+
+            int copiesBefore = copiedPaths.Count;
+            string? storedPath = null;
+            try
+            {
+                await using var stream = File.OpenRead(fullPath);
+                var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellation)).ToLowerInvariant();
+                if (knownIds.Contains(hash))
+                {
+                    report.Duplicates++;
+                    Step(info.Name);
+                    continue;
+                }
+
+                storedPath = fullPath;
+                bool linked = true;
+                if (copyFiles && copyRoot != null)
+                {
+                    storedPath = System.IO.Path.Combine(copyRoot, hash + info.Extension.ToLowerInvariant());
+                    File.Copy(fullPath, storedPath, true);
+                    linked = false;
+                    copiedPaths.Add(storedPath);
+                }
+
+                var metadata = await Task.Run(() => Metadata.Read(fullPath), cancellation);
+                var (folderArtist, folderAlbum) = InferFolderTags(fullPath);
+                var rawTitle = metadata.Title ?? StripTrackPrefix(System.IO.Path.GetFileNameWithoutExtension(fullPath));
+                var artist = !string.IsNullOrWhiteSpace(metadata.Artist)
+                    ? metadata.Artist
+                    : folderArtist ?? "Unknown artist";
+                var album = !string.IsNullOrWhiteSpace(metadata.Album)
+                    ? metadata.Album
+                    : folderAlbum ?? "Unknown album";
+
+                var song = new Song(
+                    hash,
+                    rawTitle,
+                    artist,
+                    album,
+                    info.Name,
+                    storedPath,
+                    metadata.Duration,
+                    Artwork: SaveEmbeddedArtwork(hash, metadata.Artwork) ?? FindFolderArtwork(fullPath),
+                    Genre: metadata.Genre,
+                    Linked: linked);
+                addedSongs.Add(song);
+                report.Added.Add(new ImportSong(rawTitle, artist, album, info.Length));
+                knownIds.Add(hash);
+                knownPaths.Add(fullPath);
+            }
+            catch (OperationCanceledException)
+            {
+                if (copiedPaths.Count > copiesBefore)
+                {
+                    try { if (File.Exists(copiedPaths[^1])) File.Delete(copiedPaths[^1]); } catch { }
+                    copiedPaths.RemoveAt(copiedPaths.Count - 1);
+                }
+                report.Cancelled = true;
+                break;
+            }
+            catch
+            {
+                if (copiedPaths.Count > copiesBefore)
+                {
+                    try { if (File.Exists(copiedPaths[^1])) File.Delete(copiedPaths[^1]); } catch { }
+                    copiedPaths.RemoveAt(copiedPaths.Count - 1);
+                }
+                report.Failed.Add(new ImportFailure(fullPath, info.Name, "unreadable"));
+            }
+            Step(info.Name);
         }
 
         if (addedSongs.Count > 0)
@@ -285,11 +372,8 @@ public sealed class Library
                 throw;
             }
         }
-        return count;
+        return report;
     }
-
-
-
 
 
 

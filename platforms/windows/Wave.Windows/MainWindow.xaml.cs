@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Documents;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
@@ -537,17 +538,50 @@ public partial class MainWindow : Window
     }
 
     private bool importingFiles;
+    private CancellationTokenSource? importCts;
+    private List<string>? importRetryPaths;
     private async Task ImportPaths(IEnumerable<string> paths)
     {
         if (importingFiles) return;
         importingFiles = true;
+        importCts = new CancellationTokenSource();
         var list = paths.ToArray();
+        var total = list.Length;
+        ShowImportOverlay(total);
         try {
-            Notify(Localization.T("Adding {count}…", new Dictionary<string, string> { ["count"] = $"{list.Length} {(list.Length == 1 ? Localization.T("file") : Localization.T("files"))}" }));
-            int added = await repository.Import(list, preferences.CopyFilesToLibrary, preferences.CustomAudioFolder);
-            tracks = repository.Load(); Notify(Localization.T("{count} tracks added; identical files skipped.", new Dictionary<string, string> { ["count"] = added.ToString() })); Refresh();
+            var progress = new Progress<ImportItem>(item =>
+            {
+                if (ImportOverlayBar.Maximum != item.Total) ImportOverlayBar.Maximum = item.Total;
+                ImportOverlayBar.Value = item.Done;
+                ImportOverlayFile.Text = item.FileName;
+                ImportOverlayCount.Text = $"{item.Done} / {item.Total}";
+            });
+            var report = await repository.Import(list, preferences.CopyFilesToLibrary, preferences.CustomAudioFolder, progress, importCts.Token);
+            tracks = repository.Load(); Refresh();
+            if (report.Cancelled) Notify(Localization.T("Import stopped. Songs already added are kept."));
+            ShowImportReport(report);
         } catch (Exception error) { tracks = repository.Load(); Refresh(); Notify(error.Message); }
-        finally { importingFiles = false; }
+        finally { HideImportOverlay(); importingFiles = false; importCts?.Dispose(); importCts = null; }
+    }
+
+    private void ShowImportOverlay(int total)
+    {
+        ImportOverlayTitle.Text = Localization.T("Importing");
+        ImportOverlayFile.Text = "";
+        ImportOverlayBar.Maximum = Math.Max(1, total);
+        ImportOverlayBar.Value = 0;
+        ImportOverlayCount.Text = $"0 / {total}";
+        ImportOverlayCancel.Content = Localization.T("Cancel import");
+        ImportOverlayCancel.IsEnabled = true;
+        ImportOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void HideImportOverlay() => ImportOverlay.Visibility = Visibility.Collapsed;
+
+    private void ImportOverlayCancelClick(object sender, RoutedEventArgs e)
+    {
+        importCts?.Cancel();
+        ImportOverlayCancel.IsEnabled = false;
     }
 
     private void RemoveFromLibrary(Song song)
@@ -927,5 +961,104 @@ public partial class MainWindow : Window
         if (preferencesDirty) { repository.SavePreferences(preferences); preferencesDirty = false; }
     });
     private void WindowKey(object sender, KeyEventArgs e) { NoteInteraction(); if (e.OriginalSource is TextBox) return; if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None) { ToggleClick(this, e); e.Handled = true; } else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { ShowPage("Search"); searchBox?.Focus(); e.Handled = true; } }
+    private void ShowImportReport(ImportReport report)
+    {
+        var window = Dialog(Localization.T(report.Cancelled ? "Import stopped" : "Import finished"), height: 560);
+        var panel = new StackPanel { Margin = new Thickness(22) };
+        var scroll = new ScrollViewer { Content = panel, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        window.Content = scroll;
+
+        string headline = report.Cancelled
+            ? Localization.T("You stopped the import. The songs already added are kept.")
+            : report.Added.Count > 0
+                ? Localization.T("These songs are in your library now.")
+                : Localization.T("Nothing was imported.");
+        panel.Children.Add(Label(headline, 16));
+
+        var statsLabel = Label(
+            $"{Localization.T("Songs added")}: {report.Added.Count}   •   " +
+            $"{Localization.T("Already in your library")}: {report.Duplicates}   •   " +
+            $"{Localization.T("Not imported")}: {report.Failed.Count}",
+            15);
+        statsLabel.Margin = new Thickness(0, 12, 0, 0);
+        panel.Children.Add(statsLabel);
+
+        var sizeLabel = Label($"{Localization.T("Added audio")}: {FormatBytes(report.AddedBytes)}", 13);
+        sizeLabel.Margin = new Thickness(0, 6, 0, 0);
+        sizeLabel.Opacity = 0.75;
+        panel.Children.Add(sizeLabel);
+
+        long audioFootprint = 0;
+        foreach (var song in tracks)
+        {
+            if (string.IsNullOrWhiteSpace(song.Path) || !File.Exists(song.Path)) continue;
+            try { audioFootprint += new FileInfo(song.Path).Length; } catch { }
+        }
+        var libraryLabel = Label($"{Localization.T("Your library audio: {size}", new Dictionary<string, string> { ["size"] = FormatBytes(audioFootprint) })}", 13);
+        libraryLabel.Margin = new Thickness(0, 4, 0, 0);
+        libraryLabel.Opacity = 0.75;
+        panel.Children.Add(libraryLabel);
+
+        if (report.Added.Count > 0)
+        {
+            var heading = Label(Localization.T("Songs added"), 13);
+            heading.FontWeight = FontWeights.SemiBold;
+            heading.Margin = new Thickness(0, 18, 0, 6);
+            panel.Children.Add(heading);
+            foreach (var song in report.Added)
+            {
+                var line = Label($"{song.Title} — {song.Artist}", 13);
+                line.TextTrimming = TextTrimming.CharacterEllipsis;
+                panel.Children.Add(line);
+            }
+        }
+
+        if (report.Failed.Count > 0)
+        {
+            var heading = Label(Localization.T("Not imported"), 13);
+            heading.FontWeight = FontWeights.SemiBold;
+            heading.Margin = new Thickness(0, 18, 0, 6);
+            panel.Children.Add(heading);
+            foreach (var failure in report.Failed)
+            {
+                string reason = failure.Reason switch
+                {
+                    "too-large" => Localization.T("Files larger than 200 MB cannot be imported"),
+                    "empty" => Localization.T("The file is empty"),
+                    "legacy" => Localization.T("In a format Wave no longer imports"),
+                    _ => Localization.T("The file could not be read"),
+                };
+                var line = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) };
+                line.Inlines.Add(new Bold(new Run(failure.FileName)));
+                line.Inlines.Add(new Run($" — {reason}"));
+                panel.Children.Add(line);
+            }
+        }
+
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, 0, 0) };
+        importRetryPaths = report.RetryablePaths;
+        if (importRetryPaths.Count > 0)
+        {
+            var retry = new Button { Content = Localization.T("Try the failed files again"), Margin = new Thickness(0, 0, 10, 0), MinHeight = 40, Padding = new Thickness(14, 0, 14, 0) };
+            retry.Click += (_, _) => { window.Close(); if (importRetryPaths is { Count: > 0 } paths) _ = ImportPaths(paths); };
+            actions.Children.Add(retry);
+        }
+        var close = new Button { Content = Localization.T("Done"), MinWidth = 120, MinHeight = 40, Padding = new Thickness(14, 0, 14, 0), IsDefault = true };
+        close.Click += (_, _) => window.Close();
+        actions.Children.Add(close);
+        panel.Children.Add(actions);
+        window.ShowDialog();
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes <= 0) return "0 MB";
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        double size = bytes;
+        int unit = 0;
+        while (size >= 1024 && unit < units.Length - 1) { size /= 1024; unit++; }
+        return unit <= 1 ? $"{size:0} {units[unit]}" : $"{size:0.0} {units[unit]}";
+    }
+
     private void ClosingWindow(object? sender, System.ComponentModel.CancelEventArgs e) { UpdateScreenWakeLock(false); SaveSession(); timer.Stop(); sleepTick.Stop(); active.Close(); spare?.Close(); outgoing?.Close(); client.Dispose(); }
 }

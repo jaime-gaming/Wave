@@ -38,6 +38,29 @@ import { youtubeTrack, youtubeMergeTarget } from '../domain/youtubeTrack';
 import { fetchVideoMeta, fetchYouTubePlaylist } from '../services/videoMeta';
 import type { Track, TrackMetadata } from '../domain/types';
 
+export type ImportFailureReason = 'format' | 'legacy' | 'too-large' | 'empty' | 'unreadable';
+
+export interface ImportFailure {
+  name: string;
+  reason: ImportFailureReason;
+}
+
+export interface ImportReport {
+  cancelled: boolean;
+  total: number;
+  processed: number;
+  added: { id: string; title: string; artist: string }[];
+  duplicates: number;
+  merged: number;
+  rejected: number;
+  wrongFormat: number;
+  failed: ImportFailure[];
+  outOfSpace: boolean;
+  addedBytes: number;
+  /** How many failed files can be handed to another import attempt. */
+  retryable: number;
+}
+
 export function useLibrary() {
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,7 +72,10 @@ export function useLibrary() {
   } | null>(null);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [importReport, setImportReport] = useState<ImportReport | null>(null);
   const importing = useRef(false);
+  const cancelImport = useRef(false);
+  const retryFiles = useRef<File[]>([]);
   const known = useRef(new Set<string>());
   const existing = useRef<Track[]>([]);
   useEffect(() => {
@@ -80,9 +106,12 @@ export function useLibrary() {
     async (files: File[]) => {
       if (importing.current || loading || !files.length) return;
       importing.current = true;
+      cancelImport.current = false;
+      retryFiles.current = [];
       void requestPersistentStorage();
       setError('');
       setMessage('');
+      setImportReport(null);
       let added = 0,
         merged = 0,
         duplicates = 0,
@@ -91,6 +120,10 @@ export function useLibrary() {
         failed = 0,
         outOfSpace = false;
 
+      const importedTracks: Track[] = [];
+      const failures: ImportFailure[] = [];
+      let cancelled = false,
+        processed = 0;
       const legacyBySize = new Map<number, Track[]>();
       for (const track of existing.current) {
         if (!track.contentHash && track.blob) {
@@ -117,9 +150,22 @@ export function useLibrary() {
       setProgress({ done: 0, total: files.length });
       try {
         for (const [index, file] of files.entries()) {
+          if (cancelImport.current) {
+            cancelled = true;
+            break;
+          }
           if (!isAudioFile(file) || file.size > MAX_FILE_SIZE || file.size === 0) {
+            const reason: ImportFailureReason = !isAudioFile(file)
+              ? isLegacyAudioFile(file)
+                ? 'legacy'
+                : 'format'
+              : file.size > MAX_FILE_SIZE
+                ? 'too-large'
+                : 'empty';
             if (isLegacyAudioFile(file)) wrongFormat++;
             rejected++;
+            failures.push({ name: file.name, reason });
+            processed = index + 1;
           } else {
             let prepared: { id: string; track?: Track } | undefined;
             try {
@@ -139,6 +185,8 @@ export function useLibrary() {
                 : { id, track: { ...(await readTrack(file, id)), contentHash: id } };
             } catch {
               failed++;
+              failures.push({ name: file.name, reason: 'unreadable' });
+              retryFiles.current.push(file);
             }
             if (prepared?.track) {
               try {
@@ -158,6 +206,7 @@ export function useLibrary() {
                 pending.push(saved);
                 if (pending.length >= 8 || performance.now() - lastPublish >= 250) publish();
                 added++;
+                importedTracks.push(saved);
               } catch {
                 outOfSpace = true;
                 break;
@@ -165,6 +214,7 @@ export function useLibrary() {
             } else if (prepared) {
               duplicates++;
             }
+            processed = index + 1;
           }
           setProgress({ done: index + 1, total: files.length, fileName: file.name, added });
           await new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -177,16 +227,44 @@ export function useLibrary() {
           setError(
             'Import stopped: browser storage is unavailable or full. Files already added are safe.',
           );
-        setMessage(
-          `${added} ${added === 1 ? 'track' : 'tracks'} added${merged ? ` · ${merged} linked to a YouTube song` : ''}${duplicates ? ` · ${duplicates} already in your library` : ''}${rejected ? ` · ${rejected} skipped (${IMPORT_FORMAT_HINT}, up to 200 MB)` : ''}${failed ? ` · ${failed} could not be read` : ''}${wrongFormat ? ` · ${wrongFormat} in a format Wave no longer imports` : ''}.`,
-        );
+        const summary = `${added} ${added === 1 ? 'track' : 'tracks'} added${merged ? ` · ${merged} linked to a YouTube song` : ''}${duplicates ? ` · ${duplicates} already in your library` : ''}${rejected ? ` · ${rejected} skipped (${IMPORT_FORMAT_HINT}, up to 200 MB)` : ''}${failed ? ` · ${failed} could not be read` : ''}${wrongFormat ? ` · ${wrongFormat} in a format Wave no longer imports` : ''}.`;
+        setMessage(cancelled ? `${summary} Stopped by you.` : summary);
         setProgress(null);
         importing.current = false;
+        setImportReport({
+          cancelled,
+          total: files.length,
+          processed,
+          added: importedTracks.map((track) => ({
+            id: track.id,
+            title: track.title || track.fileName || 'Unknown song',
+            artist: track.artist || 'Unknown artist',
+          })),
+          duplicates,
+          merged,
+          rejected,
+          wrongFormat,
+          failed: failures,
+          outOfSpace,
+          addedBytes: importedTracks.reduce((total, track) => total + (track.size ?? 0), 0),
+          retryable: retryFiles.current.length,
+        });
       }
       return { added, duplicates };
     },
     [loading],
   );
+
+  const cancelImportOperation = useCallback(() => {
+    cancelImport.current = true;
+  }, []);
+  const dismissImportReport = useCallback(() => setImportReport(null), []);
+  const retryFailedImport = useCallback(() => {
+    const pending = [...retryFiles.current];
+    if (!pending.length) return;
+    setImportReport(null);
+    void importFiles(pending);
+  }, [importFiles]);
 
   const addYouTube = useCallback(
     async (
@@ -489,6 +567,10 @@ export function useLibrary() {
     error,
     setError,
     importFiles,
+    importReport,
+    cancelImport: cancelImportOperation,
+    dismissImportReport,
+    retryFailedImport,
     addYouTube,
     addPlaylistVideo,
     toggleFavorite,
