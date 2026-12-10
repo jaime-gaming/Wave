@@ -31,6 +31,7 @@ npm run release:check
 python3 -m unittest discover -s scripts -p test_package_release.py
 npx playwright install chromium
 npm run test:smoke
+npx playwright test tests/import-report.spec.ts --workers=1
 npx playwright test tests/backup-v2.spec.ts --workers=1
 # Offline help: build and serve dist, then run:
 # WAVE_PREVIEW_URL=http://localhost:4174 npx playwright test tests/user-guide.spec.ts

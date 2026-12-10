@@ -33,7 +33,9 @@ home on every screen. Features should be understandable without technical knowle
       Closing other Wave tabs may be necessary; a failed reset can be partial and retried.
 - [ ] Validate backup and reset with large libraries, interrupted writes, blocked tabs,
       limited storage and offline restarts. Design compatible native backups before claiming parity.
-- [ ] Add import cancellation, richer organization and more accessible error recovery.
+- [x] Web import cancellation with an import report (added songs, duplicates, failed files and
+      reasons, added bytes) and safe retry of failed files without duplicating the library.
+      Windows alignment is written in this release, pending build and device verification.
 - [ ] Complete provider rights, privacy and distribution review before production release.
 
 ## One coherent interface
@@ -136,13 +138,15 @@ High priority after the initial player:
 - [x] Drag-and-drop queue reordering on web.
 - [x] Web library backup and restore into an empty library, including original local audio, playlists and history; settings, device links and folder permissions are excluded. Native backup compatibility remains open.
 - [x] Web storage usage, quota information, and persistence requests (subject to browser support).
-- [ ] Import cancellation and metadata work in a worker.
+- [x] Import cancellation on the web; metadata work still runs on the main thread. A worker
+      remains optional. Windows cancellation is written, unverified until its build runs.
 - [x] Folder import with explicit permission and browser fallbacks: directory picker first,
       directory input next, remembered handles stored locally and re-requested only from a click.
 - [ ] Additional filters and sorting options.
 - [x] Remember volume and last audible level, including mute/reload/unmute.
 - [x] Optionally restore the web queue and position.
-- [ ] Better codec diagnostics and import failure details.
+- [x] Import failure details: the web report names each failed file with a reason (format,
+      legacy, too large, empty, unreadable). Codec diagnostics beyond that remain open.
 - [x] Installable web app: manifest, maskable and Apple icons, standalone display, and an offline cache of the interface (never audio).
 - [ ] Verify installation and the offline shell on real Android and iOS devices.
 

@@ -23,6 +23,7 @@ import { formatAppRoute, parseAppRoute, usePageRoute } from './hooks/usePageRout
 import { useWakeLock } from './hooks/useWakeLock';
 import { DailyMixPage, type MixSelection } from './components/DailyMixPage';
 import { SettingsPage, type SettingsSection } from './components/SettingsPage';
+import { ImportReportDialog } from './components/ImportReportDialog';
 import { LocalMetadataReview } from './components/LocalMetadataReview';
 import { useOnline, useOnlineFeatures, setOnlineFeatures } from './ui/network';
 import { headingAtDock } from './ui/scrollHeading';
@@ -3028,6 +3029,11 @@ function WaveApp({
                 : library.message)}
           </span>
           {library.progress && (
+            <button type="button" className="text-button" onClick={library.cancelImport}>
+              {t('Cancel import')}
+            </button>
+          )}
+          {library.progress && (
             <div className="library-update-status">
               <div
                 className="library-update-track"
@@ -3064,6 +3070,18 @@ function WaveApp({
             </button>
           )}
         </div>
+      )}
+      {library.importReport && (
+        <ImportReportDialog
+          report={library.importReport}
+          tracks={library.tracks}
+          onClose={library.dismissImportReport}
+          onRetryFailed={library.retryFailedImport}
+          onOpenStorage={() => {
+            library.dismissImportReport();
+            openSettings('storage');
+          }}
+        />
       )}
       {dragging && (
         <div className="drop-overlay">

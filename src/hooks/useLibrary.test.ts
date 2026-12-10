@@ -67,6 +67,67 @@ describe('library workflow', () => {
     );
     expect(result.current.progress).toBeNull();
   });
+  it('reports failed files, keeps the songs that imported and counts storage', async () => {
+    const { result } = renderHook(useLibrary);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(readTrack).mockRejectedValueOnce(new Error('cannot parse'));
+    await act(async () => {
+      await result.current.importFiles([
+        new File(['a'], 'broken.wav'),
+        new File(['b'], 'Signal.wav'),
+        new File(['c'], 'notes.txt'),
+      ]);
+    });
+    const report = result.current.importReport;
+    expect(report).toMatchObject({ cancelled: false, total: 3, processed: 3, retryable: 1 });
+    expect(report?.added).toEqual([{ id: expect.any(String), title: 'Signal', artist: 'Wave Tests' }]);
+    expect(report?.failed).toEqual([
+      { name: 'broken.wav', reason: 'unreadable' },
+      { name: 'notes.txt', reason: 'format' },
+    ]);
+    expect(report?.addedBytes).toBeGreaterThan(0);
+    expect(result.current.message).toContain('1 track added');
+    expect(result.current.message).toContain('1 skipped');
+  });
+
+  it('stops starting new files when the import is cancelled and keeps what is saved', async () => {
+    const { result } = renderHook(useLibrary);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(readTrack).mockImplementation(async (file, id) => {
+      if (file.name === 'b.wav') result.current.cancelImport();
+      return makeTrack({ id, blob: file, fileName: file.name });
+    });
+    await act(async () => {
+      await result.current.importFiles([
+        new File(['a'], 'a.wav'),
+        new File(['b'], 'b.wav'),
+        new File(['c'], 'c.wav'),
+      ]);
+    });
+    const report = result.current.importReport;
+    expect(report).toMatchObject({ cancelled: true, total: 3, processed: 2 });
+    expect(report?.added).toHaveLength(2);
+    expect(saveTrack).toHaveBeenCalledTimes(2);
+    expect(result.current.message).toContain('Stopped by you');
+  });
+
+  it('retries only the failed files without duplicating the songs already saved', async () => {
+    const { result } = renderHook(useLibrary);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(readTrack).mockRejectedValueOnce(new Error('cannot parse'));
+    await act(async () => {
+      await result.current.importFiles([new File(['a'], 'broken.wav')]);
+    });
+    expect(result.current.importReport?.retryable).toBe(1);
+    await act(async () => {
+      result.current.retryFailedImport();
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(result.current.tracks).toHaveLength(1));
+    expect(saveTrack).toHaveBeenCalledTimes(1);
+    expect(result.current.importReport?.added.map((song) => song.title)).toEqual(['Signal']);
+  });
+
   it('adds a YouTube song as a reference, without downloading anything', async () => {
     const { result } = renderHook(useLibrary);
     await waitFor(() => expect(result.current.loading).toBe(false));

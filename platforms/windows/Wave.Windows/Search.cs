@@ -128,4 +128,39 @@ internal static class Search
             .Select(entry => entry.item)
             .ToList();
     }
+
+    internal static List<string> LoadRecentSearches(string folder)
+    {
+        try
+        {
+            var path = System.IO.Path.Combine(folder, "recent-searches.json");
+            if (!File.Exists(path)) return [];
+            var parsed = System.Text.Json.JsonSerializer.Deserialize<List<string>>(File.ReadAllText(path));
+            return parsed?.Where(value => !string.IsNullOrWhiteSpace(value)).Select(value => value.Trim()).Take(5).ToList() ?? [];
+        }
+        catch { return []; }
+    }
+
+    internal static List<string> RememberSearch(string folder, string query)
+    {
+        var value = (query ?? string.Empty).Trim();
+        if (value.Length < 2 || Canonical(value).Length < 2) return LoadRecentSearches(folder);
+        value = value.Length > 80 ? value[..80] : value;
+        var next = new List<string> { value };
+        foreach (var item in LoadRecentSearches(folder))
+            if (!item.Equals(value, StringComparison.OrdinalIgnoreCase) && next.Count < 5) next.Add(item);
+        try
+        {
+            Directory.CreateDirectory(folder);
+            File.WriteAllText(System.IO.Path.Combine(folder, "recent-searches.json"), System.Text.Json.JsonSerializer.Serialize(next));
+        }
+        catch { }
+        return next;
+    }
+
+    internal static void ClearRecentSearches(string folder)
+    {
+        try { var path = System.IO.Path.Combine(folder, "recent-searches.json"); if (File.Exists(path)) File.Delete(path); }
+        catch { }
+    }
 }

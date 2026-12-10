@@ -181,7 +181,19 @@ public partial class MainWindow
             case "Storage":
                 int linkedCount = tracks.Count(s => s.Linked || !repository.IsManagedCopy(s, preferences));
                 int copiedCount = tracks.Count - linkedCount;
+                long linkedBytes = 0, copiedBytes = 0;
+                foreach (var song in tracks)
+                {
+                    if (string.IsNullOrWhiteSpace(song.Path) || !File.Exists(song.Path)) continue;
+                    try
+                    {
+                        long length = new FileInfo(song.Path).Length;
+                        if (song.Linked || !repository.IsManagedCopy(song, preferences)) linkedBytes += length; else copiedBytes += length;
+                    }
+                    catch { }
+                }
                 SettingsBody.Children.Add(Label(Localization.T("{linked} linked in place · {copied} copied in Wave storage.", new Dictionary<string, string> { ["linked"] = linkedCount.ToString(), ["copied"] = copiedCount.ToString() })));
+                SettingsBody.Children.Add(Label(Localization.T("Wave keeps {copiedSize} inside its storage folder; {linkedSize} stays where your files live.", new Dictionary<string, string> { ["copiedSize"] = FormatBytes(copiedBytes), ["linkedSize"] = FormatBytes(linkedBytes) })));
                 Toggle(Localization.T("Copy imported files to storage folder"), preferences.CopyFilesToLibrary, value => { preferences = preferences with { CopyFilesToLibrary = value }; RenderSettings("Storage"); });
                 SettingsBody.Children.Add(Label(Localization.T("Off by default: Wave links files and folders where they live without duplicating them into AppData. Removing a linked song from Wave never deletes your original file.")));
                 string activeStorage = repository.ResolveAudioFolder(preferences);

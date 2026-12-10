@@ -4,6 +4,8 @@ Prepared **16 November 2026**. This document describes the release pipeline for 
 
 ## What's verified in 0.2.2
 
+**Status note — 19 November 2026:** the current branch adds import cancellation and an import report, storage byte totals in **Settings → Storage** and persisted recent searches for the Windows app. That code was written without a Windows toolchain in the development environment and is **not verified** there. The WPF smoke and the contract runner in CI, plus a real Windows machine, must pass before any release claims these features. Do not publish this build as if it were tested.
+
 - Links imported files and folders in-place by default without duplicating audio into `%LOCALAPPDATA%\Wave\audio` (Issue #14), with opt-in copy mode, custom storage folders and watched-folder rescanning in **Settings → Storage**.
 - Uses lock-protected atomic JSON writes with rolling `.bak` backups and automatic `.corrupt` quarantine recovery, URI-safe `SafeFileUri` path encoding, missing-file `PrepareNext` guards, persisted complete-only Daily Mixes (`7–20`, max 3, day-locked covers + skeleton loader while building), Weekly/Monthly/Yearly Remix, strict non-duplicating `StickySectionDock`, draggable pill switches in Settings, click-only Shuffle/Repeat arrow animations, compressed expanded-player collapse and 100% local `NativeMood` AutoPlay.
 

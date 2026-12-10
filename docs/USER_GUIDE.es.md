@@ -12,6 +12,12 @@ Wave no incluye un catálogo de canciones. Añade música que ya tengas o escuch
 
 Abre Wave, elige Añadir música y selecciona tus canciones. También puedes elegir una carpeta si tu navegador o aplicación ofrece esa opción. Las carpetas grandes pueden tardar; mantén Wave abierto mientras termina.
 
+Mientras se añade música puedes pulsar Cancelar importación. Wave conserva las canciones que ya guardó, deja de leer archivos nuevos y abre el resultado de la importación.
+
+El resultado de la importación lista las canciones añadidas, los archivos que ya estaban en tu biblioteca, los archivos que no se pudieron importar y el motivo, y los bytes de audio que ocupan las canciones nuevas. Si algún archivo falló, pulsa Reintentar los archivos con error para repetir solo esos; las canciones ya guardadas se reconocen, así que reintentarlo nunca duplica tu biblioteca.
+
+Abre Ajustes y elige Almacenamiento para ver cuánto espacio usa Wave en este dispositivo. El mismo total aparece en el resultado de la importación.
+
 ## Dónde puedes usar Wave
 
 En el navegador puedes usar Wave sin instalarlo. La disponibilidad de algunas funciones depende del navegador y de la conexión.
@@ -23,6 +29,8 @@ Las aplicaciones tienen bibliotecas separadas y no incluyen todavía todas las f
 Para empezar en una aplicación, conserva tus archivos originales, cópialos al dispositivo y añádelos desde la aplicación. Las listas, favoritos, historial y ajustes de la web no se trasladan automáticamente; conserva la biblioteca anterior y su copia.
 
 La versión pública 0.2.2 no incluye descarga de Windows. Existe una descarga más antigua para Windows que no está firmada y puede mostrar un aviso de seguridad. No desactives la protección de tu equipo. Las versiones futuras deben comprobarse por separado en sus propias notas.
+
+Puedes cancelar una importación y leer qué se añadió y qué falló. En la web funciona hoy; la aplicación de Windows se está alineando en esta versión, y las aplicaciones de Android e iPhone o iPad todavía no lo ofrecen.
 
 ## Escuchar y organizar
 

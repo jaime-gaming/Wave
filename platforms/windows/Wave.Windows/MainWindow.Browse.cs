@@ -1,11 +1,14 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 namespace Wave.Windows;
 
 public partial class MainWindow
 {
+    private DispatcherTimer? searchCommitTimer;
     private static string AlbumKey(Song song) => song.Artist + "\u001f" + song.Album;
     private static TextBlock Label(string text, double size = 15) => new() { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 6, 2, 6) };
     private static string SongCount(int count) => Localization.T(count == 1 ? "{count} song" : "{count} songs", new Dictionary<string, string> { ["count"] = count.ToString() });
@@ -23,9 +26,19 @@ public partial class MainWindow
         else if (page == "Remix") RenderRemix();
         else if (page == "Search") {
             searchBox = new TextBox { Text = searchQuery, Margin = new Thickness(0, 0, 0, 20), ToolTip = Localization.T("Search songs, artists and albums"), MinHeight = 48 };
-            searchBox.TextChanged += (_, _) => { searchQuery = searchBox.Text; UpdateSongs(); };
+            searchCommitTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
+            searchCommitTimer.Tick -= CommitRecentSearch;
+            searchCommitTimer.Tick += CommitRecentSearch;
+            searchBox.TextChanged += (_, _) => {
+                searchQuery = searchBox.Text;
+                searchCommitTimer.Stop();
+                if (!string.IsNullOrWhiteSpace(searchQuery)) searchCommitTimer.Start();
+                UpdateSongs();
+            };
+            searchBox.KeyDown += (_, args) => { if (args.Key == Key.Enter) { searchCommitTimer.Stop(); Search.RememberSearch(repository.Folder, searchQuery); } };
             CollectionHeader.Children.Add(searchBox);
             CollectionHeader.Children.Add(Label(Localization.T("Search your music"), 22));
+            RenderRecentSearches();
         } else {
 
 
@@ -72,6 +85,9 @@ public partial class MainWindow
         visible = selected;
         Songs.ItemsSource = visible;
         SearchMatches();
+        foreach (var stale in CollectionHeader.Children.OfType<StackPanel>().Where(panel => Equals(panel.Tag, "recent-searches")).ToList())
+            CollectionHeader.Children.Remove(stale);
+        RenderRecentSearches();
         Songs.Visibility = !WholePage && visible.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         var old = CollectionHeader.Children.OfType<TextBlock>().FirstOrDefault(t => Equals(t.Tag, "empty"));
         if (old != null) CollectionHeader.Children.Remove(old);
@@ -87,6 +103,41 @@ public partial class MainWindow
 
 
 
+
+    private void CommitRecentSearch(object? sender, EventArgs e)
+    {
+        searchCommitTimer?.Stop();
+        Search.RememberSearch(repository.Folder, searchQuery);
+    }
+
+    private void RenderRecentSearches()
+    {
+        if (!string.IsNullOrWhiteSpace(searchQuery)) return;
+        var recent = Search.LoadRecentSearches(repository.Folder);
+        if (recent.Count == 0) return;
+        foreach (var stale in CollectionHeader.Children.OfType<StackPanel>().Where(panel => Equals(panel.Tag, "recent-searches")).ToList())
+            CollectionHeader.Children.Remove(stale);
+        var panel = new StackPanel { Tag = "recent-searches", Margin = new Thickness(0, 0, 0, 8) };
+        var header = new Grid { Margin = new Thickness(4, 4, 4, 8) };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var title = new TextBlock { Text = Localization.T("Recent searches"), FontSize = 13, FontWeight = FontWeights.Bold, Foreground = (Brush)Application.Current.Resources["MutedBrush"] };
+        header.Children.Add(title);
+        var clear = new Button { Content = Localization.T("Clear"), HorizontalAlignment = HorizontalAlignment.Right, MinHeight = 32, Padding = new Thickness(12, 0, 12, 0), FontSize = 13 };
+        Grid.SetColumn(clear, 1);
+        clear.Click += (_, _) => { Search.ClearRecentSearches(repository.Folder); UpdateSongs(); };
+        header.Children.Add(clear);
+        panel.Children.Add(header);
+        var wrap = new WrapPanel();
+        foreach (var item in recent)
+        {
+            var chip = new Button { Content = item, Margin = new Thickness(0, 0, 8, 8), MinHeight = 40, Padding = new Thickness(16, 0, 16, 0) };
+            chip.Click += (_, _) => { if (searchBox != null) searchBox.Text = item; Search.RememberSearch(repository.Folder, item); UpdateSongs(); };
+            wrap.Children.Add(chip);
+        }
+        panel.Children.Add(wrap);
+        CollectionHeader.Children.Add(panel);
+    }
 
     private void SearchMatches()
     {

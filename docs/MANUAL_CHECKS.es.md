@@ -50,6 +50,11 @@ Esta guía está preparada para que puedas revisar Wave a tu ritmo y contar qué
 ## 4. Música y reproducción
 
 - [ ] Añade archivos y carpetas pequeñas y grandes. Comprueba títulos, artistas, álbumes, carátulas, duración y búsqueda; prueba también archivos dañados o que hayan dejado de estar disponibles.
+- [ ] Durante una importación grande, pulsa «Cancelar importación». Comprueba que Wave conserva las canciones ya añadidas y que se abre el resultado de la importación.
+- [ ] En el resultado de la importación revisa: canciones añadidas, archivos que ya estaban en tu biblioteca, archivos no importados con el motivo y bytes de audio añadidos. Comprueba también el total de espacio usado (Ajustes → Almacenamiento).
+- [ ] Si hay archivos fallidos, pulsa «Reintentar los archivos con error»: solo deben volver a intentarse esos archivos y las canciones ya guardadas no deben duplicarse.
+- [ ] Importa la misma carpeta dos veces y confirma que la segunda vez no duplica nada y avisa de que todo ya estaba en tu biblioteca.
+- [ ] Si la aplicación de Windows de esta versión se compila y se publica, repite estas pruebas allí: cancelar, resultado, reintento y totales de almacenamiento. Señala si no funciona.
 - [ ] Reproduce, pausa, avanza y retrocede. Prueba la cola, repetir, aleatorio, favoritos y listas. Cambia el orden de la cola y de una lista, recarga y comprueba qué se conserva.
 - [ ] Escucha Mix con auriculares y altavoces reales: canciones cortas y largas, principios y finales suaves, canciones en directo y formatos distintos. Comprueba también qué sucede si la siguiente canción falla.
 - [ ] Prueba llamadas, interrupciones, bloqueo de pantalla, Bluetooth, cambio de salida de audio y reproducción en segundo plano en los dispositivos que vayas a ofrecer.

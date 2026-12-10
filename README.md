@@ -53,7 +53,11 @@ not automatically move your music. See [platform support and build steps](docs/P
 
 - **Build your collection:** import supported local files, browse songs, albums and artists,
   make playlists and mark favourites. Web imports support MP3, WAV, M4A, OGG and FLAC up to
-  200 MB per file; actual playback depends on your browser and codecs.
+  200 MB per file; actual playback depends on your browser and codecs. While an import is
+  running you can cancel it; when Wave stops, an import report lists the songs added, files
+  already in your library, files that could not be imported and why, and the added audio bytes.
+  Failed files can be retried without duplicating your library. The Windows 11 app is being
+  aligned with the same flow; Android and iPhone/iPad do not offer it yet.
 - **Search your collection:** on the web, find names, genres, years or a phrase in saved lyrics
   locally. Results from lyrics appear after closer metadata matches.
 - **Enjoy your music:** use the queue, local Daily Mixes, listening recaps and Mix transitions.
