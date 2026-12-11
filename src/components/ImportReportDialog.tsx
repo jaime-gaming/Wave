@@ -143,7 +143,9 @@ export function ImportReportDialog({
 
         {report.outOfSpace && (
           <p className="form-error" role="alert">
-            {t('Import stopped: browser storage is unavailable or full. Files already added are safe.')}
+            {t(
+              'Import stopped: browser storage is unavailable or full. Files already added are safe.',
+            )}
           </p>
         )}
 

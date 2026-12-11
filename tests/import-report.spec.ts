@@ -9,7 +9,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const file = (title: string) => ({ name: `${title}.wav`, mimeType: 'audio/wav', buffer: wav(title, 4) });
+const file = (title: string) => ({
+  name: `${title}.wav`,
+  mimeType: 'audio/wav',
+  buffer: wav(title, 4),
+});
 
 async function openLibrary(page: import('@playwright/test').Page) {
   await page.goto('/');
@@ -21,10 +25,12 @@ async function openLibrary(page: import('@playwright/test').Page) {
 
 test('an import lists what was added, what failed and how much space it took', async ({ page }) => {
   await openLibrary(page);
-  await page.getByLabel('Import audio files').setInputFiles([
-    file('Signal'),
-    { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('definitely not audio') },
-  ]);
+  await page
+    .getByLabel('Import audio files')
+    .setInputFiles([
+      file('Signal'),
+      { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('definitely not audio') },
+    ]);
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading', { name: 'Import finished' })).toBeVisible();
   await expect(dialog.getByText('Songs added', { exact: true }).first()).toBeVisible();

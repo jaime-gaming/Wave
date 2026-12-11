@@ -1,12 +1,13 @@
 # Validation record
 
 Development target: 0.3 in progress. Entries below are dated historical snapshots, not a current certification.
+
 ## Import cancellation and report — 19 November 2026
 
 - The web import can now be cancelled mid-run: a Cancel import button in the progress toast stops reading new files (songs already saved are kept), and an import report opens listing added songs, files already in the library, failed files with reasons (format, legacy, too large, empty, unreadable), added audio bytes and device storage usage. A retry action re-feeds only the failed files; content-identity dedup means songs already imported are never duplicated. Unit coverage and a focused Playwright spec (added/failed/duplicate/retry) were added.
 - Windows 11 source brings the same flow (overlay with per-file progress and cancel, report, safe retry, storage byte totals in Settings, persisted recent searches). It has not been compiled in this environment; hosted CI must build contracts, the WPF app and the UI smoke before claiming it works. No native binary was produced or tested.
 - Web verification in this workspace: 1087 unit/component tests (including three new import tests), lint, production build and three new Playwright import cases passed; the pre-existing daily-mix Chromium failures are unrelated and unchanged. Native builds were not run.
- In particular, historical claims about Windows signing, releases, unavailable browsers and CI status describe earlier revisions only. For the current unsigned Windows packaging and public-release distinction see [Windows release](WINDOWS_RELEASE.md). For a current device checklist see [manual checks](MANUAL_CHECKS.es.md). Check the latest CI and release assets independently before publication.
+  In particular, historical claims about Windows signing, releases, unavailable browsers and CI status describe earlier revisions only. For the current unsigned Windows packaging and public-release distinction see [Windows release](WINDOWS_RELEASE.md). For a current device checklist see [manual checks](MANUAL_CHECKS.es.md). Check the latest CI and release assets independently before publication.
 
 ## GitHub iOS build, setup and Daily Mix follow-up — 19 November 2026
 
