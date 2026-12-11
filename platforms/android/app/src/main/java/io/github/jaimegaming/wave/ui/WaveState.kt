@@ -116,6 +116,21 @@ class WaveState(
     var remixPeriod by mutableStateOf("weekly")
     var autoplayEnabled by mutableStateOf(context.wave.preferences().getBoolean(KEY_AUTOPLAY, true))
         private set
+
+    /** Device linking engine (experimental). Created on first use. */
+    val sync: io.github.jaimegaming.wave.sync.WaveSyncEngine by lazy {
+        io.github.jaimegaming.wave.sync.WaveSyncEngine(
+            context = context,
+            repository = repository,
+            deviceName = "Wave on " + (android.os.Build.MODEL ?: "this device"),
+            scope = scope,
+            onLibraryChanged = {
+                songs = repository.load()
+                playlists = repository.loadPlaylists()
+                refreshAnalytics()
+            },
+        )
+    }
     private val moodSignals = mutableListOf<MoodSignal>()
     private val recentPlayedIds = mutableListOf<String>()
 

@@ -75,6 +75,34 @@ final class WaveState: ObservableObject {
     private let nowPlaying = NowPlayingCenter()
     private let system = WaveSystemCenter()
     let player = AudioPlayer()
+    private var waveLink: WaveLinkController?
+
+    /// Device linking (experimental). Created on first use; owned by the app.
+    var link: WaveLinkController {
+        if let waveLink { return waveLink }
+        let environment = WaveLinkEnvironment(
+            deviceName: "Wave on \(UIDevice.current.name)",
+            musicDirectory: persistence.musicDirectory(),
+            library: { [weak self] in self?.snapshot.songs ?? [] },
+            fileURL: { [weak self] song in self?.persistence.url(for: song) ?? URL(fileURLWithPath: "/dev/null") },
+            importReceived: { [weak self] tempURL, sha256, title, artist, album, ext in
+                guard let self else { return nil }
+                return self.persistence.importReceivedAudio(tempURL, sha256: sha256, title: title, artist: artist, album: album, ext: ext)
+            },
+            didImport: { [weak self] song in self?.registerReceived(song) }
+        )
+        let controller = WaveLinkController(environment: environment)
+        waveLink = controller
+        return controller
+    }
+
+    func registerReceived(_ song: Song) {
+        var next = snapshot
+        next.songs = WaveLibrary.deduplicated(next.songs + [song])
+        snapshot = next
+        persist()
+        rebuildQueueAroundCurrent()
+    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

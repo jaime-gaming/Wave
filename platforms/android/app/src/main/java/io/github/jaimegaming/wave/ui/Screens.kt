@@ -1505,6 +1505,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                 Triple("Library", "Song information and cover editing", "library"),
                 Triple("Privacy", "Online lyrics and documentation", "info"),
                 Triple("Storage", "Your original local files", "storage"),
+                Triple("Link devices", "Pair with another Wave device", "link"),
                 Triple("About", "Version, source and privacy", "info"),
             )
             items(sections, key = { it.first }) { (title, note, icon) ->
@@ -1604,6 +1605,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                         StatRow(state.songs.size.toString() to "songs", state.albums().size.toString() to "albums", state.favorites().size.toString() to "favorites")
                         Text(Loc.t("Add music"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable(onClick = onAddMusic).padding(vertical = 14.dp))
                     }
+                    "Link devices" -> LinkDevicesSection(state)
                     "Storage" -> {
                         Body("Your music and listening history stay on this device.")
                         Text(Loc.t("Manage listening history"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { state.destination = Destination.Remix }.padding(vertical = 14.dp))
@@ -1613,8 +1615,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                         Body("${BuildConfig.WAVE_TECHNICAL_VERSION} · ${BuildConfig.WAVE_NATIVE_VERSION}")
                         Body("Your files stay on this phone. Mix changes only how playback is joined.")
                         Text(Loc.t("Wave on the web"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/") }.padding(vertical = 14.dp))
-                        Text(Loc.t("Link devices in the web player"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/Settings") }.padding(vertical = 14.dp))
-                        Body("Each app keeps its own library. Device linking currently uses the web player.")
+                        Body("Link devices in Settings to lend songs to another device on request.")
                         Text(Loc.t("Wave for Windows"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://github.com/jaime-gaming/Wave/releases/latest") }.padding(vertical = 14.dp))
                         Text(Loc.t("Documentation"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/docs/") }.padding(vertical = 14.dp))
                     }

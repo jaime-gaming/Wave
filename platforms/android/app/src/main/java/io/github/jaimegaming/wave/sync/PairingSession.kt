@@ -163,6 +163,9 @@ private val NONCE_PATTERN = Regex("^[A-Za-z0-9_-]{22}$")
 private val PLATFORMS = setOf("web", "android", "ios", "windows")
 
 private fun base64UrlEncode(bytes: ByteArray): String = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
+
+/** Base64url of the raw key: the fingerprint used to recognise a remembered device. */
+internal fun waveFingerprint(publicKey: ByteArray): String = base64UrlEncode(publicKey)
 private fun base64UrlDecode(value: String): ByteArray? = try {
     Base64.getUrlDecoder().decode(value)
 } catch (_: IllegalArgumentException) { null }
@@ -193,6 +196,8 @@ internal class PairingSession(
     var failure: PairingFailure? = null; private set
     var sas: String? = null; private set
     var peer: WaveDeviceInfo? = null; private set
+    /** Raw 65-byte peer key after a hello was verified; cleared on failure/close. */
+    var peerPublicKey: ByteArray? = null; private set
 
     private val random = SecureRandom()
     private val nonce = ByteArray(16).also(random::nextBytes)
@@ -246,6 +251,7 @@ internal class PairingSession(
     fun close() {
         if (state == PairingState.CLOSED) return
         sessionKey = null
+        peerPublicKey = null
         setState(PairingState.CLOSED, null)
     }
 
@@ -295,6 +301,7 @@ internal class PairingSession(
         if (state != PairingState.INVITING) return
         sessionKey = key
         peer = WaveDeviceInfo(deviceId, name.trim().ifEmpty { "Wave device" }, platformValue, versionNumber.toInt())
+        peerPublicKey = publicKey.copyOf()
         sas = pairingSafetyCode(PairingCrypto.publicBytes(identity.keyPair), publicKey)
         setState(PairingState.AWAITING_CONFIRMATION, null)
         onSas(sas!!)
@@ -370,6 +377,7 @@ internal class PairingSession(
         if (state == PairingState.FAILED || state == PairingState.CLOSED) return
         failure = reason
         sessionKey = null
+        peerPublicKey = null
         setState(PairingState.FAILED, reason)
     }
 

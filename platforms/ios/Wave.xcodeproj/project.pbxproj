@@ -44,6 +44,10 @@
 		AA000000000000000000005D /* Localizable.strings in Resources */ = { isa = PBXBuildFile; fileRef = AA000000000000000000000C /* Localizable.strings */; };
 		AA000000000000000000005E /* WaveWidgetsExtension.appex in Embed Foundation Extensions */ = { isa = PBXBuildFile; fileRef = AA000000000000000000006C /* WaveWidgetsExtension.appex */; };
 		AA000000000000000000005F /* WaveCore in Frameworks */ = { isa = PBXBuildFile; productRef = AA000000000000000000006D /* WaveCore */; };
+		AA000000000000000000007F /* WaveSyncIdentityStore.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000080 /* WaveSyncIdentityStore.swift */; };
+		AA0000000000000000000081 /* WaveSyncTransport.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000082 /* WaveSyncTransport.swift */; };
+		AA0000000000000000000083 /* WaveSyncEngine.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000084 /* WaveSyncEngine.swift */; };
+		AA0000000000000000000085 /* LinkDevicesSettings.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000086 /* LinkDevicesSettings.swift */; };
 /* End PBXBuildFile section */
 /* Begin PBXContainerItemProxy section */
 		AA0000000000000000000022 /* PBXContainerItemProxy */ = {
@@ -90,6 +94,10 @@
 		AA000000000000000000003E /* RootView.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000040 /* SearchView.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000042 /* SettingsView.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		AA0000000000000000000080 /* WaveSyncIdentityStore.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveSyncIdentityStore.swift; sourceTree = "<group>"; };
+		AA0000000000000000000082 /* WaveSyncTransport.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveSyncTransport.swift; sourceTree = "<group>"; };
+		AA0000000000000000000084 /* WaveSyncEngine.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveSyncEngine.swift; sourceTree = "<group>"; };
+		AA0000000000000000000086 /* LinkDevicesSettings.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkDevicesSettings.swift; sourceTree = "<group>"; };
 		AA0000000000000000000044 /* WaveApp.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveApp.swift; sourceTree = "<group>"; };
 		AA0000000000000000000046 /* WaveState.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveState.swift; sourceTree = "<group>"; };
 		AA000000000000000000000D /* WaveCoreTests.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveCoreTests.swift; sourceTree = "<group>"; };
@@ -175,6 +183,9 @@
 				AA0000000000000000000032 /* Theme.swift */,
 				AA0000000000000000000044 /* WaveApp.swift */,
 				AA0000000000000000000046 /* WaveState.swift */,
+				AA0000000000000000000080 /* WaveSyncIdentityStore.swift */,
+				AA0000000000000000000082 /* WaveSyncTransport.swift */,
+				AA0000000000000000000084 /* WaveSyncEngine.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -193,6 +204,7 @@
 				AA0000000000000000000064 /* LiquidGlass.swift */,
 				AA0000000000000000000065 /* RemixView.swift */,
 				AA0000000000000000000066 /* ImmersiveIdleView.swift */,
+				AA0000000000000000000086 /* LinkDevicesSettings.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -258,6 +270,7 @@
 			name = Wave;
 			packageProductDependencies = (
 				AA0000000000000000000024 /* WaveCore */,
+				AA000000000000000000007E /* WebRTC */,
 			);
 			productName = Wave;
 			productReference = AA000000000000000000000E /* Wave.app */;
@@ -336,6 +349,7 @@
 			mainGroup = AA0000000000000000000002;
 			packageReferences = (
 				AA0000000000000000000023 /* XCLocalSwiftPackageReference "WaveCore" */,
+				AA000000000000000000007D /* XCRemoteSwiftPackageReference "WebRTC" */,
 			);
 			productRefGroup = AA0000000000000000000007 /* Products */;
 			projectDirPath = "";
@@ -401,6 +415,10 @@
 				AA0000000000000000000054 /* LiquidGlass.swift in Sources */,
 				AA0000000000000000000055 /* RemixView.swift in Sources */,
 				AA0000000000000000000056 /* ImmersiveIdleView.swift in Sources */,
+				AA000000000000000000007F /* WaveSyncIdentityStore.swift in Sources */,
+				AA0000000000000000000081 /* WaveSyncTransport.swift in Sources */,
+				AA0000000000000000000083 /* WaveSyncEngine.swift in Sources */,
+				AA0000000000000000000085 /* LinkDevicesSettings.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -691,6 +709,16 @@ buildSettings = {
 			relativePath = ".";
 		};
 /* End XCLocalSwiftPackageReference section */
+/* Begin XCRemoteSwiftPackageReference section */
+		AA000000000000000000007D /* XCRemoteSwiftPackageReference "WebRTC" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/stasel/WebRTC.git";
+			requirement = {
+				kind = exactVersion;
+				version = 150.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
 /* Begin XCSwiftPackageProductDependency section */
 		AA0000000000000000000024 /* WaveCore */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -706,6 +734,11 @@ buildSettings = {
 			isa = XCSwiftPackageProductDependency;
 			package = AA0000000000000000000023 /* XCLocalSwiftPackageReference "WaveCore" */;
 			productName = WaveCore;
+		};
+		AA000000000000000000007E /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA000000000000000000007D /* XCRemoteSwiftPackageReference "WebRTC" */;
+			productName = WebRTC;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

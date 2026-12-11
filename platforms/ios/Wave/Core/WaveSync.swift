@@ -140,6 +140,7 @@ public enum WaveSync {
         case invalidNonce
         case malformedFrame(String)
         case notPaired
+        case tooLarge
     }
 }
 
@@ -177,6 +178,8 @@ public final class WavePairingSession {
     public private(set) var failure: WavePairingFailure?
     public private(set) var sas: String?
     public private(set) var peer: WaveDeviceInfo?
+    /// Raw 65-byte peer key after a verified hello; cleared on failure or close. Needed to remember a device.
+    public private(set) var peerPublicKey: Data?
 
     private let nonce: Data
     private var sessionKey: SymmetricKey?
@@ -258,6 +261,7 @@ public final class WavePairingSession {
     public func close() {
         guard state != .closed else { return }
         sessionKey = nil
+        peerPublicKey = nil
         setState(.closed, nil)
     }
 
@@ -329,6 +333,7 @@ public final class WavePairingSession {
         guard state == .inviting else { return }
         sessionKey = key
         peer = WaveDeviceInfo(deviceId: deviceId, name: name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Wave device" : name, platform: platform, protocolVersion: version)
+        peerPublicKey = publicKey
         sas = WaveSync.safetyCode(localPublicKey: identity.publicKeyBytes, peerPublicKey: publicKey)
         setState(.awaitingConfirmation, nil)
         if let sas { onSas(sas) }
@@ -407,6 +412,7 @@ public final class WavePairingSession {
         guard state != .failed, state != .closed else { return }
         failure = reason
         sessionKey = nil
+        peerPublicKey = nil
         setState(.failed, reason)
     }
 
