@@ -80,8 +80,10 @@ class WaveProtocolTest {
 
     @Test
     fun `paginate splits into bounded pages and marks the last complete`() {
+        // A 4 KiB page budget forces the split; the default 96 KiB budget would fit
+        // these small entries in a single page.
         val many = (1..120).map { entry("t$it", 150L * 1024 * 1024) }
-        val pages = paginateLibraryIndex(many)
+        val pages = paginateLibraryIndex(many, budgetBytes = 4 * 1024)
         assertTrue(pages.size > 1)
         pages.forEachIndexed { index, (items, complete) ->
             assertEquals(index == pages.lastIndex, complete)
