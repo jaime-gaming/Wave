@@ -6835,11 +6835,8 @@ h1 {
     gap: 6px;
   }
   .remix-list li {
-    grid-template-columns: 20px 44px minmax(0, 1fr);
-    gap: 11px;
-  }
-  .remix-list li {
     grid-template-columns: 20px 44px minmax(0, 1fr) auto;
+    gap: 11px;
   }
   .remix-mix-actions {
     width: 100%;
@@ -9174,7 +9171,7 @@ button:hover .wave-glyph--volume .glyph-wave-outer {
   padding-inline: clamp(10px, 1vw, 20px);
 }
 .remix-history li {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  grid-template-columns: minmax(120px, 1fr) auto minmax(0, 1.4fr) auto auto;
   gap: clamp(8px, 1vw, 18px);
 }
 @media (max-width: 700px) {
@@ -12764,10 +12761,9 @@ select option {
   white-space: nowrap;
 }
 .remix-credits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
+  display: block;
   max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .remix-credits button {
   color: var(--muted);
@@ -12897,7 +12893,7 @@ select option {
 
 /* Keep long content clear of the fixed player and leave room for the bottom bar. */
 .app-shell:not(.without-track) {
-  padding-bottom: calc(var(--mini-player-height) + 44px);
+  padding-bottom: calc(var(--mini-player-height) + 56px);
 }
 @media (max-width: 700px) {
   .app-shell:not(.without-track) {
