@@ -424,7 +424,7 @@ public final class WavePairingSession {
 
     static func parseJSONObject(_ raw: String) -> [String: Any]? {
         guard let data = raw.data(using: .utf8), data.count <= WaveSync.maxSealedBytes + 512 else { return nil }
-        guard let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]) else { return nil }
+        guard let object = try? JSONSerialization.jsonObject(with: data) else { return nil }
         return object as? [String: Any]
     }
 
