@@ -318,10 +318,10 @@ public final class WavePairingSession {
               let publicKey = Data(base64URLEncoded: publicKeyString),
               publicKey.count == 65, publicKey.first == 4 else { fail(.protocolError); return }
         // Importing the point validates that it lies on the P-256 curve.
-        guard let peerPublicKey = try? P256.KeyAgreement.PublicKey(x963Representation: publicKey) else {
+        guard let validatedKey = try? P256.KeyAgreement.PublicKey(x963Representation: publicKey) else {
             fail(.protocolError); return
         }
-        _ = peerPublicKey
+        _ = validatedKey
         guard let nonceString = frame["nonce"] as? String,
               Self.matches(nonceString, pattern: "^[A-Za-z0-9_-]{22}$"),
               let peerNonce = Data(base64URLEncoded: nonceString), peerNonce.count == 16 else {
