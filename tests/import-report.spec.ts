@@ -1,6 +1,9 @@
 import { test, expect } from './helpers/returning-user';
 import { wav } from './helpers/audio';
 
+// These tests interact with the Import finished dialog itself.
+test.use({ autoDismissImportReport: false });
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('wave-mix-v2') === null) localStorage.setItem('wave-mix-v2', 'false');
