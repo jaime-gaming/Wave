@@ -143,7 +143,7 @@ final class WaveSyncProtocolTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("wave-tests-\(UUID().uuidString)", isDirectory: true)
         let assembler = try WaveTransferAssembler(meta: meta, directory: directory)
         defer { assembler.abort() }
-        let chunk = { (index: Int) in payload.subdata(in: (index * 4)..<min(payload.count, (index + 1) * 4)) }
+        let chunk = { (index: Int) in self.payload.subdata(in: (index * 4)..<min(self.payload.count, (index + 1) * 4)) }
         try assembler.push(index: 2, data: chunk(2))
         try assembler.push(index: 0, data: chunk(0))
         try assembler.push(index: 1, data: chunk(1))
