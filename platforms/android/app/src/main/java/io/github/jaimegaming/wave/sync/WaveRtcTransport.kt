@@ -69,7 +69,7 @@ internal class WaveRtcTransport(
                 when (connectionState) {
                     PeerConnection.IceConnectionState.FAILED,
                     PeerConnection.IceConnectionState.CLOSED -> shutdown()
-                    PeerConnection.IceConnectionState.CONNECTING -> setState(LinkTransportState.Connecting)
+                    PeerConnection.IceConnectionState.CHECKING -> setState(LinkTransportState.Connecting)
                     else -> Unit
                 }
             }
@@ -80,7 +80,7 @@ internal class WaveRtcTransport(
                 }
             }
             override fun onIceCandidate(candidate: IceCandidate) {}
-            override fun onIceCandidateError(error: PeerConnection.IceCandidateErrorEvent) {}
+            override fun onIceCandidatesRemoved(candidates: Array<IceCandidate>) {}
             override fun onAddStream(stream: org.webrtc.MediaStream) {}
             override fun onRemoveStream(stream: org.webrtc.MediaStream) {}
             override fun onDataChannel(next: DataChannel) = attach(next)

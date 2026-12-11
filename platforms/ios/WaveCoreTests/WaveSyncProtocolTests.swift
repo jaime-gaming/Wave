@@ -67,7 +67,7 @@ final class WaveSyncProtocolTests: XCTestCase {
     }
 
     func testTransferChunkFrameParsesBack() throws {
-        let chunk = payload.prefix(4)
+        let chunk = Data(payload.prefix(4))
         let frame = WaveSyncProtocol.transferChunkFrame(loanId: "loan-1", index: 0, data: chunk)
         guard case let .transferChunk(loanId, index, data) = WaveSyncProtocol.parseApplicationFrame(frame) else {
             return XCTFail("transfer-chunk frame did not parse")

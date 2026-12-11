@@ -116,6 +116,7 @@ final class WaveSyncTransport: NSObject {
         phase = "preparing"
         do {
             let created = try createPeer()
+            let mediaConstraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
             let initConfig = RTCDataChannelConfiguration()
             initConfig.isOrdered = true
             guard let createdChannel = created.dataChannel(forLabel: "wave-sync", configuration: initConfig) else {
@@ -123,7 +124,7 @@ final class WaveSyncTransport: NSObject {
             }
             attach(createdChannel)
             setState(.gathering)
-            let offer = try await created.offer(for: nil)
+            let offer = try await created.offer(forConstraints: mediaConstraints)
             try await created.setLocalDescription(offer)
             await waitForGathering()
             let code = try WaveSyncProtocol.encodeSignal(wire(mode: "offer")) ?? { throw WaveSync.SyncError.tooLarge }()
@@ -149,8 +150,9 @@ final class WaveSyncTransport: NSObject {
             setState(.connecting)
             do {
                 let created = try createPeer()
+                let mediaConstraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
                 try await created.setRemoteDescription(remote)
-                let answer = try await created.answer(for: nil)
+                let answer = try await created.answer(forConstraints: mediaConstraints)
                 try await created.setLocalDescription(answer)
                 await waitForGathering()
                 guard let reply = try WaveSyncProtocol.encodeSignal(wire(mode: "answer")) else {
@@ -258,7 +260,7 @@ extension WaveSyncTransport: RTCPeerConnectionDelegate {
         switch state {
         case .failed, .closed:
             close()
-        case .connecting:
+        case .checking:
             setState(.connecting)
         default:
             break
