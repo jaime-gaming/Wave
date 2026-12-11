@@ -1,6 +1,6 @@
 # Device linking protocol
 
-The **web client** implements this protocol. Android, iOS and Windows native libraries do **not** yet implement it; opening the web client on those devices links browser libraries, not the installed apps' private libraries. Do not describe this as native synchronization. Native interoperability requires a WebRTC transport, an equivalent cryptographic state machine, explicit consent and a bounded file import/export adapter for each native library, plus interoperability and real-device testing.
+The **web client** implements this protocol. The unreleased Android and iOS sources also contain an experimental port (Link Devices), unverified on real devices; the Windows native library does **not** implement it. Opening the web client on an Android, iOS or Windows device links browser libraries, not the installed apps' private libraries. Native interoperability requires a WebRTC transport, an equivalent cryptographic state machine, explicit consent and a bounded file import/export adapter for each native library, plus interoperability and real-device testing. Do not describe any native platform as linked until web ↔ Android, web ↔ iOS and native ↔ native pairs have been tested on real hardware.
 
 ## Version 2
 
