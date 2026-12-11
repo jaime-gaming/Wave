@@ -73,7 +73,7 @@ class PairingSessionTest {
         val loop = Loopback()
         loop.pairBoth()
         loop.guest.sendFrame("{\"type\":\"ping\",\"at\":1}")
-        val envelope = loop.queueH.removeFirst()
+        val envelope = loop.queueG.removeFirst()
         loop.host.receive(envelope)
         loop.host.receive(envelope)
         assertEquals(PairingState.FAILED, loop.host.state)
@@ -84,8 +84,14 @@ class PairingSessionTest {
         val loop = Loopback()
         loop.pairBoth()
         loop.guest.sendFrame("{\"type\":\"ping\",\"at\":7}")
-        val envelope = loop.queueH.removeFirst()
-        val tampered = envelope.replace("\"n\":1", "\"n\":2")
+        val envelope = loop.queueG.removeFirst()
+        // Flip the first ciphertext character so the AES-GCM tag no longer verifies.
+        // (The ping envelope carries n=2, not n=1, so a fixed-string replace is unsafe.)
+        val marker = "\"data\":\""
+        val i = envelope.indexOf(marker) + marker.length
+        val flipped = if (envelope[i] == 'A') 'B' else 'A'
+        val tampered = envelope.substring(0, i) + flipped + envelope.substring(i + 1)
+        assertNotEquals(envelope, tampered)
         loop.host.receive(tampered)
         assertEquals(PairingState.FAILED, loop.host.state)
         assertEquals(PairingFailure.AUTHENTICATION, loop.host.failure)
@@ -150,8 +156,12 @@ class PairingSessionTest {
 
     @Test fun confirmBeforeHelloIsRemembered() {
         val loop = Loopback()
+        // Confirm while INVITING (hello sent, peer's hello not yet processed): the
+        // confirmation is remembered and applied once both sides reach SAS. A confirm
+        // issued before start() arrives at IDLE and is deliberately dropped.
+        loop.host.start()
         loop.host.confirm()
-        loop.host.start(); loop.guest.start(); loop.flush()
+        loop.guest.start(); loop.flush()
         loop.guest.confirm(); loop.flush()
         assertEquals(PairingState.PAIRED, loop.host.state)
         assertEquals(PairingState.PAIRED, loop.guest.state)
