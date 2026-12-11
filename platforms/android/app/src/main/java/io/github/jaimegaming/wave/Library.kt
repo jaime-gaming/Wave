@@ -415,6 +415,61 @@ class Library(private val context: Context) {
             ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Audio"
 
 
+    fun audioDirectory(): File = audio
+
+    /** Promote a verified received file into the library. Returns 1 if stored, 0 if it was already here. */
+    @Synchronized
+    fun importReceivedAudio(
+        source: File,
+        sha256: String,
+        title: String?,
+        artist: String?,
+        album: String?,
+        extension: String,
+    ): Int {
+        val extensionSafe = extension.lowercase().takeIf { it.matches(Regex("[a-z0-9]{1,8}")) } ?: "audio"
+        val songs = load().toMutableList()
+        if (songs.any { it.id == sha256 }) {
+            source.delete()
+            return 0
+        }
+        val target = File(audio, "$sha256.$extensionSafe")
+        val moved = source.renameTo(target) || run {
+            source.copyTo(target, overwrite = true)
+            source.delete()
+            true
+        }
+        check(moved) { "Cannot store the song." }
+        val name = "$sha256.$extensionSafe"
+        var song = read(target, sha256, name, target.path)
+        if (!title.isNullOrBlank() && song.title == name.substringBeforeLast('.')) {
+            song = song.copy(title = title.take(200))
+        }
+        if (!artist.isNullOrBlank() && song.artist == "Unknown artist") {
+            song = song.copy(artist = artist.take(200))
+        }
+        if (!album.isNullOrBlank() && song.album == "Unknown album") {
+            song = song.copy(album = album.take(200))
+        }
+        songs.add(song)
+        save(songs)
+        return 1
+    }
+
+    /** Streaming SHA-256 hex digest of a local file. */
+    fun sha256Of(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     private fun read(file: File, id: String, name: String, path: String): Song {
         var title = name.substringBeforeLast('.')
         var artist = "Unknown artist"

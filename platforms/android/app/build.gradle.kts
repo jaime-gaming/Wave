@@ -52,6 +52,9 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.core:core-ktx:1.16.0")
+    // WebRTC for the device-linking data channel. Same upstream build as the
+    // web client's browser stack; STUN-only, no media.
+    implementation("io.github.webrtc-sdk:android:150.7871.10")
     testImplementation("junit:junit:4.13.2")
     // Real Compose rendering on the JVM, for the documentation captures. The
     // manifest dependency brings the host activity the test rule launches.

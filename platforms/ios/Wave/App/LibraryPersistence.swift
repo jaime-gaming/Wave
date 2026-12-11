@@ -54,6 +54,10 @@ final class LibraryPersistence {
         write(snapshot.history, to: historyURL)
     }
 
+    func musicDirectory() -> URL {
+        music
+    }
+
     func url(for song: Song) -> URL {
         music.appendingPathComponent(song.fileName)
     }
@@ -98,6 +102,49 @@ final class LibraryPersistence {
             imported.append(song)
         }
         return imported
+    }
+
+    /// Promote a verified received file into the library. Returns the new song,
+    /// or nil when this exact audio is already here (or the move failed).
+    func importReceivedAudio(
+        _ tempURL: URL,
+        sha256: String,
+        title: String?,
+        artist: String?,
+        album: String?,
+        ext: String
+    ) -> Song? {
+        let extensionSafe = ext.lowercased().range(of: "^[a-z0-9]{1,8}$", options: .regularExpression) != nil ? ext.lowercased() : "audio"
+        let fileName = "\(sha256).\(extensionSafe)"
+        let target = music.appendingPathComponent(fileName)
+        if manager.fileExists(atPath: target.path) {
+            try? manager.removeItem(at: tempURL)
+            return nil
+        }
+        do {
+            try manager.moveItem(at: tempURL, to: target)
+        } catch {
+            return nil
+        }
+        let tags = MetadataReader.read(target)
+        var song = Song(
+            id: sha256,
+            title: tags.title ?? title ?? MetadataReader.fallbackTitle(fileName),
+            artist: tags.artist ?? artist ?? WaveTheme.loc("Unknown artist"),
+            album: tags.album ?? album ?? "",
+            duration: tags.duration,
+            fileName: fileName,
+            bpm: tags.bpm
+        )
+        if let data = tags.artwork {
+            let name = "\(UUID().uuidString).jpg"
+            do {
+                try data.write(to: artworkURL(named: name), options: .atomic)
+                song.artworkName = name
+            } catch {
+            }
+        }
+        return song
     }
 
     private func read<T: Decodable>(_ type: T.Type, _ url: URL) -> T? {
