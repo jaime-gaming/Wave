@@ -4,6 +4,9 @@ The introduction film is [`wave-promo.mp4`](wave-promo.mp4): a 60-second, horizo
 at 30 fps for **Wave 0.2.0**, with English captions, a light and minimal presentation, real interface
 recordings and an instrumental acoustic-piano score.
 
+> Historical production note. The film is kept for reference and for the release packager; the
+> README no longer promotes it. What changed in each release lives in [`CHANGELOG.md`](../../CHANGELOG.md).
+
 It is rendered by the `Promo film` workflow: a runner serves the built site, records the scenes with a
 disposable demo library, writes the score from the same recorded piano samples and renders the film
 from those recordings. Every frame is therefore of the code that produced it, and a reviewer can

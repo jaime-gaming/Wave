@@ -5,7 +5,7 @@
   <a href="https://github.com/jaime-gaming/Wave/releases">Downloads</a> ·
   <a href="docs/README.es.md">Español</a> ·
   <a href="docs/WHY_WAVE.md">Why Wave</a> ·
-  <a href="docs/media/wave-promo.mp4">Introduction film</a> ·
+  <a href="CHANGELOG.md">What&rsquo;s new</a> ·
   <a href="docs/USER_GUIDE.md">User guide</a> ·
   <a href="docs/README.md">Documentation</a>
 </p>

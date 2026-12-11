@@ -1,6 +1,6 @@
 # Wave: tu música, en tu espacio
 
-[**Abrir Wave**](https://wave.jaime-gaming.com) · [Descargas](https://github.com/jaime-gaming/Wave/releases) · [English](../README.md) · [Por qué Wave](WHY_WAVE.md) · [Vídeo de presentación](media/wave-promo.mp4) · [Documentación](README.md)
+[**Abrir Wave**](https://wave.jaime-gaming.com) · [Descargas](https://github.com/jaime-gaming/Wave/releases) · [English](../README.md) · [Por qué Wave](WHY_WAVE.md) · [Novedades](../CHANGELOG.md) · [Documentación](README.md)
 
 ![Inicio de Wave en la web con una colección de música](media/home-desktop.png)
 
