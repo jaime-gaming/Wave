@@ -118,7 +118,7 @@ class WaveState(
         private set
 
     /** Device linking engine (experimental). Created on first use. */
-    val sync: io.github.jaimegaming.wave.sync.WaveSyncEngine by lazy {
+    internal val sync: io.github.jaimegaming.wave.sync.WaveSyncEngine by lazy {
         io.github.jaimegaming.wave.sync.WaveSyncEngine(
             context = context,
             repository = repository,
