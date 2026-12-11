@@ -8,99 +8,9 @@ internal object SyncJson {
     const val MAX_INPUT_CHARS = 140_512
     const val MAX_DEPTH = 16
 
-    private fun error(message: String): Nothing = throw IllegalArgumentException(message)
-
     fun parse(input: String): Any? {
-        if (input.length > MAX_INPUT_CHARS) error("JSON input exceeds the frame limit")
-        var index = 0
-        fun peek(): Char = if (index < input.length) input[index] else '\u0000'
-        fun skipWs() { while (index < input.length && input[index] in " \t\r\n") index++ }
-        fun expect(match: Char) { skipWs(); if (peek() != match) error("Expected '$match' at $index"); index++ }
-        fun parseValue(depth: Int): Any? {
-            if (depth > MAX_DEPTH) error("JSON nesting too deep")
-            skipWs()
-            return when (peek()) {
-                '{' -> parseObject(depth)
-                '[' -> parseArray(depth)
-                '"' -> parseString()
-                't' -> { literal("true"); true }
-                'f' -> { literal("false"); false }
-                'n' -> { literal("null"); null }
-                '-', in '0'..'9' -> parseNumber()
-                else -> error("Unexpected character '${peek()}' at $index")
-            }
-        }
-        fun literal(word: String) { if (!input.startsWith(word, index)) error("Invalid literal at $index"); index += word.length }
-        fun parseString(): String {
-            if (input[index] != '"') error("Expected string at $index")
-            index++
-            val out = StringBuilder()
-            while (true) {
-                if (index >= input.length) error("Unterminated string")
-                val ch = input[index++]
-                when (ch) {
-                    '"' -> return out.toString()
-                    '\\' -> {
-                        if (index >= input.length) error("Unterminated escape")
-                        when (val esc = input[index++]) {
-                            '"' -> out.append('"'); '\\' -> out.append('\\'); '/' -> out.append('/')
-                            'b' -> out.append('\b'); 'f' -> out.append('\u000C'); 'n' -> out.append('\n')
-                            'r' -> out.append('\r'); 't' -> out.append('\t')
-                            'u' -> {
-                                if (index + 4 > input.length) error("Bad \\u escape")
-                                val hex = input.substring(index, index + 4); index += 4
-                                val code = hex.toIntOrNull(16) ?: error("Bad \\u escape")
-                                if (code in 0xD800..0xDBFF && index + 6 <= input.length && input[index] == '\\' && input[index + 1] == 'u') {
-                                    val low = input.substring(index + 2, index + 6).toIntOrNull(16) ?: error("Bad low surrogate")
-                                    if (low !in 0xDC00..0xDFFF) error("Lone surrogate")
-                                    out.append(Character.toChars(((code - 0xD800) shl 10) + (low - 0xDC00) + 0x10000))
-                                    index += 6
-                                } else out.append(Character.toChars(code))
-                            }
-                            else -> error("Unknown escape '\\$esc'")
-                        }
-                    }
-                    else -> { if (ch.code < 0x20) error("Unescaped control character in string"); out.append(ch) }
-                }
-            }
-        }
-        fun parseObject(depth: Int): Map<String, Any?> {
-            expect('{')
-            val map = LinkedHashMap<String, Any?>()
-            skipWs(); if (peek() == '}') { index++; return map }
-            while (true) {
-                skipWs(); if (peek() != '"') error("Expected object key at $index")
-                val key = parseString()
-                expect(':')
-                map[key] = parseValue(depth + 1)
-                skipWs()
-                when (peek()) { ',' -> { index++; continue }; '}' -> { index++; return map }; else -> error("Expected ',' or '}' at $index") }
-            }
-        }
-        fun parseArray(depth: Int): List<Any?> {
-            expect('[')
-            val list = ArrayList<Any?>()
-            skipWs(); if (peek() == ']') { index++; return list }
-            while (true) {
-                list.add(parseValue(depth + 1))
-                skipWs()
-                when (peek()) { ',' -> { index++; continue }; ']' -> { index++; return list }; else -> error("Expected ',' or ']' at $index") }
-            }
-        }
-        fun parseNumber(): Double {
-            val start = index
-            if (peek() == '-') index++
-            while (index < input.length && input[index] in "0123456789") index++
-            var isFloat = false
-            if (peek() == '.') { isFloat = true; index++; while (index < input.length && input[index] in "0123456789") index++ }
-            if (peek() == 'e' || peek() == 'E') { isFloat = true; index++; if (peek() == '-' || peek() == '+') index++; while (index < input.length && input[index] in "0123456789") index++ }
-            val raw = input.substring(start, index)
-            return raw.toDoubleOrNull() ?: throw IllegalArgumentException("Invalid number at $start")
-        }
-        val result = parseValue(0)
-        skipWs()
-        if (index != input.length) error("Trailing data at $index")
-        return result
+        if (input.length > MAX_INPUT_CHARS) jsonError("JSON input exceeds the frame limit")
+        return JsonReader(input).parse()
     }
 
     private fun escape(value: String): String = buildString(value.length + 16) {
@@ -122,7 +32,112 @@ internal object SyncJson {
         is Int, is Long, is Double -> value.toString()
         is Map<*, *> -> value.entries.joinToString(",", "{", "}") { (k, v) -> escape(k.toString()) + ":" + write(v) }
         is List<*> -> value.joinToString(",", "[", "]") { write(it) }
-        else -> error("Cannot encode ${value::class}")
+        else -> jsonError("Cannot encode ${value::class}")
+    }
+}
+
+private fun jsonError(message: String): Nothing = throw IllegalArgumentException(message)
+
+private class JsonReader(private val input: String) {
+    private var index = 0
+
+    fun parse(): Any? {
+        val result = parseValue(0)
+        skipWs()
+        if (index != input.length) jsonError("Trailing data at $index")
+        return result
+    }
+
+    private fun peek(): Char = if (index < input.length) input[index] else '\u0000'
+
+    private fun skipWs() { while (index < input.length && input[index] in " \t\r\n") index++ }
+
+    private fun expect(match: Char) { skipWs(); if (peek() != match) jsonError("Expected '$match' at $index"); index++ }
+
+    private fun literal(word: String) { if (!input.startsWith(word, index)) jsonError("Invalid literal at $index"); index += word.length }
+
+    private fun parseValue(depth: Int): Any? {
+        if (depth > SyncJson.MAX_DEPTH) jsonError("JSON nesting too deep")
+        skipWs()
+        return when (peek()) {
+            '{' -> parseObject(depth)
+            '[' -> parseArray(depth)
+            '"' -> parseString()
+            't' -> { literal("true"); true }
+            'f' -> { literal("false"); false }
+            'n' -> { literal("null"); null }
+            '-', in '0'..'9' -> parseNumber()
+            else -> jsonError("Unexpected character '${peek()}' at $index")
+        }
+    }
+
+    private fun parseString(): String {
+        if (input[index] != '"') jsonError("Expected string at $index")
+        index++
+        val out = StringBuilder()
+        while (true) {
+            if (index >= input.length) jsonError("Unterminated string")
+            val ch = input[index++]
+            when (ch) {
+                '"' -> return out.toString()
+                '\\' -> {
+                    if (index >= input.length) jsonError("Unterminated escape")
+                    when (val esc = input[index++]) {
+                        '"' -> out.append('"'); '\\' -> out.append('\\'); '/' -> out.append('/')
+                        'b' -> out.append('\b'); 'f' -> out.append('\u000C'); 'n' -> out.append('\n')
+                        'r' -> out.append('\r'); 't' -> out.append('\t')
+                        'u' -> {
+                            if (index + 4 > input.length) jsonError("Bad \\u escape")
+                            val hex = input.substring(index, index + 4); index += 4
+                            val code = hex.toIntOrNull(16) ?: jsonError("Bad \\u escape")
+                            if (code in 0xD800..0xDBFF && index + 6 <= input.length && input[index] == '\\' && input[index + 1] == 'u') {
+                                val low = input.substring(index + 2, index + 6).toIntOrNull(16) ?: jsonError("Bad low surrogate")
+                                if (low !in 0xDC00..0xDFFF) jsonError("Lone surrogate")
+                                out.append(Character.toChars(((code - 0xD800) shl 10) + (low - 0xDC00) + 0x10000))
+                                index += 6
+                            } else out.append(Character.toChars(code))
+                        }
+                        else -> jsonError("Unknown escape '\\$esc'")
+                    }
+                }
+                else -> { if (ch.code < 0x20) jsonError("Unescaped control character in string"); out.append(ch) }
+            }
+        }
+    }
+
+    private fun parseObject(depth: Int): Map<String, Any?> {
+        expect('{')
+        val map = LinkedHashMap<String, Any?>()
+        skipWs(); if (peek() == '}') { index++; return map }
+        while (true) {
+            skipWs(); if (peek() != '"') jsonError("Expected object key at $index")
+            val key = parseString()
+            expect(':')
+            map[key] = parseValue(depth + 1)
+            skipWs()
+            when (peek()) { ',' -> { index++; continue }; '}' -> { index++; return map }; else -> jsonError("Expected ',' or '}' at $index") }
+        }
+    }
+
+    private fun parseArray(depth: Int): List<Any?> {
+        expect('[')
+        val list = ArrayList<Any?>()
+        skipWs(); if (peek() == ']') { index++; return list }
+        while (true) {
+            list.add(parseValue(depth + 1))
+            skipWs()
+            when (peek()) { ',' -> { index++; continue }; ']' -> { index++; return list }; else -> jsonError("Expected ',' or ']' at $index") }
+        }
+    }
+
+    private fun parseNumber(): Double {
+        val start = index
+        if (peek() == '-') index++
+        while (index < input.length && input[index] in "0123456789") index++
+        if (peek() == '.') { index++; while (index < input.length && input[index] in "0123456789") index++ }
+        if (peek() == 'e' || peek() == 'E') { index++; if (peek() == '-' || peek() == '+') index++; while (index < input.length && input[index] in "0123456789") index++ }
+        val raw = input.substring(start, index)
+        return raw.toDoubleOrNull() ?: jsonError("Invalid number at $start")
     }
 }
 
