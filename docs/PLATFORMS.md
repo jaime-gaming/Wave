@@ -5,6 +5,11 @@ implementations and local libraries; they are **not yet functionally equivalent*
 an app does not automatically synchronize its library with the others. The web remains the
 reference for capabilities not yet implemented natively.
 
+Isolated v2 pairing protocol engines exist in the repository for Android (`sync/PairingSession.kt`)
+and iOS (`Wave/Core/WaveSync.swift`), with unit tests. They are not wired to any UI, transport or
+persistence, and they have not been tested against web peers, so web-compatible device linking
+remains unavailable inside the native apps.
+
 | Capability                     | Web                                                                                                                                            | Windows                                                                                                                                | Android                                                      | iOS                                                           |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
 | Local library and playlists    | Yes                                                                                                                                            | Yes                                                                                                                                    | Yes                                                          | Yes, basic editing and ordered playback                       |
