@@ -101,8 +101,9 @@ function MomentPicker({
   const offset = useRef(12.5);
   const current = useRef(start);
   const previewRequest = useRef(0);
-  const [peaks, setPeaks] = useState<number[]>([]);
-  const [unavailable, setUnavailable] = useState(false);
+  const dragging = useRef(false);
+  const [result, setResult] = useState<{ blob: Blob; peaks: number[] } | null>(null);
+  const [failed, setFailed] = useState<Blob | null>(null);
   const [blocked, setBlocked] = useState(false);
   useEffect(() => {
     if (!track.blob) return;
@@ -136,23 +137,29 @@ function MomentPicker({
               return peak;
             });
             const max = Math.max(...result, 0.00001);
-            setPeaks(result.map((value) => value / max));
+            const peaks = result.map((value) => value / max);
+            const blob = track.blob;
+            if (blob) setResult({ blob, peaks });
           })
           .catch(() => {
-            if (!cancelled) setUnavailable(true);
+            const blob = track.blob;
+            if (!cancelled && blob) setFailed(blob);
           })
           .finally(() => {
             void decoder.close().catch(() => {});
           });
       } catch {
+        const blob = track.blob;
         queueMicrotask(() => {
-          if (!cancelled) setUnavailable(true);
+          if (!cancelled && blob) setFailed(blob);
         });
       }
-    } else
+    } else {
+      const blob = track.blob;
       queueMicrotask(() => {
-        if (!cancelled) setUnavailable(true);
+        if (!cancelled && blob) setFailed(blob);
       });
+    }
     return () => {
       cancelled = true;
       requestCounter.current++;
@@ -163,11 +170,14 @@ function MomentPicker({
       void context?.close().catch(() => {});
     };
   }, [track.blob, track.duration]);
-  const choose = (value: number) => {
-    const next = Math.max(
-      0,
-      Math.min(Math.max(0, Math.floor(track.duration - 25)), Math.round(value)),
-    );
+  const peaks = result && result.blob === track.blob ? result.peaks : [];
+  const unavailable = failed !== null && failed === track.blob;
+  const clampStart = (value: number) =>
+    Math.max(0, Math.min(Math.max(0, Math.floor(track.duration - 25)), Math.round(value)));
+  // Moving the selection only seeks: the audio stays paused so dragging the
+  // waveform never restarts the preview over and over.
+  const seek = (value: number) => {
+    const next = clampStart(value);
     current.current = next;
     onChange(next);
     const element = audio.current;
@@ -177,8 +187,18 @@ function MomentPicker({
     } catch {
       /* The media is still loading. */
     }
+  };
+  // Hearing the moment is always an explicit action, or the moment a drag ends.
+  const preview = () => {
+    const element = audio.current;
+    if (!element) return;
     onPreviewStart?.();
-    if (!element.paused) return;
+    try {
+      element.pause();
+      element.currentTime = current.current;
+    } catch {
+      /* The media is still loading. */
+    }
     const serial = ++previewRequest.current;
     const promise = element.play();
     if (promise)
@@ -192,6 +212,7 @@ function MomentPicker({
   };
   const position = (event: React.PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
+    if (!(box.width > 0)) return current.current;
     return Math.max(
       0,
       Math.min(track.duration, ((event.clientX - box.left) / box.width) * track.duration),
@@ -209,12 +230,29 @@ function MomentPicker({
         onPointerDown={(event) => {
           const at = position(event);
           offset.current = at >= start && at <= start + 25 ? at - start : 12.5;
-          event.currentTarget.setPointerCapture(event.pointerId);
-          choose(at - offset.current);
+          dragging.current = true;
+          try {
+            event.currentTarget.setPointerCapture(event.pointerId);
+          } catch {
+            /* Capture is best-effort; the drag ref still ends on pointerup. */
+          }
+          audio.current?.pause();
+          seek(at - offset.current);
         }}
         onPointerMove={(event) => {
-          if (event.currentTarget.hasPointerCapture(event.pointerId))
-            choose(position(event) - offset.current);
+          if (dragging.current) seek(position(event) - offset.current);
+        }}
+        onPointerUp={(event) => {
+          dragging.current = false;
+          try {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          } catch {
+            /* The capture may never have been set. */
+          }
+          preview();
+        }}
+        onPointerCancel={() => {
+          dragging.current = false;
         }}
       >
         {peaks.length > 0 && (
@@ -255,7 +293,7 @@ function MomentPicker({
         step={1}
         value={start}
         aria-valuetext={`${clock(start)} – ${clock(start + 25)}`}
-        onChange={(event) => choose(Number(event.target.value))}
+        onChange={(event) => seek(Number(event.target.value))}
       />
       <div className="clip-moment-times">
         <span>{clock(start)}</span>
@@ -274,10 +312,13 @@ function MomentPicker({
           if (event.currentTarget.currentTime >= current.current + 25) event.currentTarget.pause();
         }}
       />
+      <button type="button" className="text-button clip-moment-play" onClick={preview}>
+        <Play size={16} aria-hidden="true" /> {t('Listen to this moment')}
+      </button>
       {blocked && (
-        <button type="button" className="text-button" onClick={() => choose(start)}>
-          {t('Listen to this moment')}
-        </button>
+        <p className="clip-wave-status" role="status">
+          {t('The browser blocked the sound. Use the button to hear this moment.')}
+        </p>
       )}
     </div>
   );

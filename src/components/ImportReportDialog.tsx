@@ -3,7 +3,7 @@ import { Modal } from './Modal';
 import { formatBytes, libraryFootprint } from '../data/storage';
 import type { Track } from '../domain/types';
 import type { ImportFailure, ImportReport } from '../hooks/useLibrary';
-import { HardDrive } from './Glyphs';
+import { Check, HardDrive, Info } from './Glyphs';
 import { useT } from '../i18n';
 
 const FAILURE_REASONS: Record<ImportFailure['reason'], string> = {
@@ -13,6 +13,8 @@ const FAILURE_REASONS: Record<ImportFailure['reason'], string> = {
   empty: 'The file is empty',
   unreadable: 'The file could not be read',
 };
+
+const PREVIEW_COUNT = 6;
 
 /**
  * Shown when an import ends (or is cancelled): what was added, what failed and
@@ -36,6 +38,8 @@ export function ImportReportDialog({
   const footprint = useMemo(() => libraryFootprint(tracks), [tracks]);
   const [usage, setUsage] = useState<number | undefined>(undefined);
   const [quota, setQuota] = useState<number | undefined>(undefined);
+  const [showAllAdded, setShowAllAdded] = useState(false);
+  const [showAllFailed, setShowAllFailed] = useState(false);
   useEffect(() => {
     let live = true;
     navigator.storage
@@ -57,6 +61,14 @@ export function ImportReportDialog({
     : report.added.length > 0
       ? t('These songs are in your library now.')
       : t('Nothing was imported.');
+  const heroState = report.cancelled
+    ? 'is-stopped'
+    : report.added.length > 0
+      ? 'is-good'
+      : 'is-empty';
+
+  const visibleAdded = showAllAdded ? report.added : report.added.slice(0, PREVIEW_COUNT);
+  const visibleFailed = showAllFailed ? report.failed : report.failed.slice(0, PREVIEW_COUNT);
 
   return (
     <Modal
@@ -65,7 +77,20 @@ export function ImportReportDialog({
       onClose={onClose}
     >
       <div className="import-report">
-        <p className="modal-description">{headline}</p>
+        <div className="import-report-hero">
+          <span className={`import-report-hero-icon ${heroState}`} aria-hidden="true">
+            {heroState === 'is-good' ? <Check size={22} /> : <Info size={22} />}
+          </span>
+          <div className="import-report-hero-copy">
+            <p className="import-report-headline">{headline}</p>
+            <p className="import-report-sub">
+              {t('{processed} of {total} files processed', {
+                processed: report.processed,
+                total: report.total,
+              })}
+            </p>
+          </div>
+        </div>
 
         <dl className="import-report-stats">
           <div>
@@ -85,7 +110,7 @@ export function ImportReportDialog({
             </div>
           )}
           {notImported > 0 && (
-            <div>
+            <div className="import-report-stat--bad">
               <dt>{t('Not imported')}</dt>
               <dd>{notImported}</dd>
             </div>
@@ -100,7 +125,7 @@ export function ImportReportDialog({
           <section className="import-report-section" aria-label={t('Songs added')}>
             <h3>{t('Songs added')}</h3>
             <ul className="import-report-list">
-              {report.added.map((song) => (
+              {visibleAdded.map((song) => (
                 <li key={song.id}>
                   <span className="track-info">
                     <strong>{song.title}</strong>
@@ -109,6 +134,18 @@ export function ImportReportDialog({
                 </li>
               ))}
             </ul>
+            {report.added.length > PREVIEW_COUNT && (
+              <button
+                type="button"
+                className="import-report-more"
+                aria-expanded={showAllAdded}
+                onClick={() => setShowAllAdded((value) => !value)}
+              >
+                {showAllAdded
+                  ? t('Show fewer')
+                  : t('Show all {count} songs', { count: report.added.length })}
+              </button>
+            )}
           </section>
         )}
 
@@ -116,7 +153,7 @@ export function ImportReportDialog({
           <section className="import-report-section" aria-label={t('Not imported')}>
             <h3>{t('Not imported')}</h3>
             <ul className="import-report-list">
-              {report.failed.map((failure, index) => (
+              {visibleFailed.map((failure, index) => (
                 <li key={`${failure.name}-${index}`}>
                   <span className="track-info">
                     <strong>{failure.name}</strong>
@@ -125,6 +162,18 @@ export function ImportReportDialog({
                 </li>
               ))}
             </ul>
+            {report.failed.length > PREVIEW_COUNT && (
+              <button
+                type="button"
+                className="import-report-more"
+                aria-expanded={showAllFailed}
+                onClick={() => setShowAllFailed((value) => !value)}
+              >
+                {showAllFailed
+                  ? t('Show fewer')
+                  : t('Show all {count} files', { count: report.failed.length })}
+              </button>
+            )}
           </section>
         )}
 

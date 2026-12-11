@@ -1465,6 +1465,12 @@ object Loc {
             "Import report" to "Resultado de la importación",
             "Importing" to "Importando",
             "Wave keeps {copiedSize} inside its storage folder; {linkedSize} stays where your files live." to "Wave conserva {copiedSize} en su carpeta de almacenamiento; {linkedSize} permanece donde viven tus archivos.",
+            "Show a summary of what was added after each import." to "Muestra un resumen de lo añadido al terminar cada importación.",
+            "{processed} of {total} files processed" to "{processed} de {total} archivos procesados",
+            "Show all {count} files" to "Mostrar los {count} archivos",
+            "Show fewer" to "Mostrar menos",
+            "What's new" to "Novedades",
+            "The browser blocked the sound. Use the button to hear this moment." to "El navegador bloqueó el sonido. Usa el botón para escuchar este fragmento.",
         )
 
         var choice: String by mutableStateOf("system")

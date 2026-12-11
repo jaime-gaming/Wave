@@ -832,3 +832,13 @@
   margin: 14px 0;
   line-height: 1.55;
 }
+
+/* Cancelling an import from inside the welcome import step: compact, but a full target. */
+.welcome-cancel-import {
+  margin-top: 4px;
+  padding: 8px 14px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}

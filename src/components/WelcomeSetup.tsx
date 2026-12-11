@@ -84,6 +84,7 @@ export function WelcomeSetup({
   message,
   onAdd,
   onFolderFiles,
+  onCancelImport,
   name = '',
   onName,
   automaticLyrics = false,
@@ -107,6 +108,7 @@ export function WelcomeSetup({
   message: string;
   onAdd: () => void;
   onFolderFiles?: (files: File[]) => void;
+  onCancelImport?: () => void;
   name?: string;
   onName?: (value: string) => void;
   automaticLyrics?: boolean;
@@ -275,6 +277,15 @@ export function WelcomeSetup({
                 </p>
                 {progress.fileName && (
                   <p className="welcome-import-filename">{progress.fileName}</p>
+                )}
+                {onCancelImport && (
+                  <button
+                    type="button"
+                    className="text-button welcome-cancel-import"
+                    onClick={onCancelImport}
+                  >
+                    {t('Cancel import')}
+                  </button>
                 )}
               </motion.div>
             ) : (
