@@ -81,10 +81,12 @@ public enum WaveSync {
         let peer = try P256.KeyAgreement.PublicKey(x963Representation: peerPublicKey)
         let shared = try identity.privateKey.sharedSecretFromKeyAgreement(with: peer)
         let salt = ordered(identity.publicKeyBytes + localNonce, peerPublicKey + peerNonce)
-        return HKDF<SHA256>.deriveKey(
-            inputKeyMaterial: SymmetricKey(data: shared.rawRepresentation),
+        // HKDF-SHA-256 over the raw ECDH secret — identical to feeding
+        // SymmetricKey(data: raw secret) into HKDF<SHA256>.deriveKey.
+        return shared.hkdfDerivedSymmetricKey(
+            using: SHA256.self,
             salt: salt,
-            info: Data(info.utf8),
+            sharedInfo: Data(info.utf8),
             outputByteCount: 32
         )
     }
