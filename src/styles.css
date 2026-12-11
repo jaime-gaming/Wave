@@ -6750,7 +6750,8 @@ h1 {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       'when time'
-      'note play';
+      'note play'
+      'explore explore';
     gap: 2px 12px;
   }
   .remix-history-when {
@@ -6766,6 +6767,10 @@ h1 {
   .remix-history-play {
     grid-area: play;
     justify-self: end;
+  }
+  .remix-history-explore {
+    grid-area: explore;
+    justify-self: start;
   }
 }
 
@@ -9155,8 +9160,7 @@ button:hover .wave-glyph--volume .glyph-wave-outer {
   gap: clamp(10px, 1vw, 18px);
 }
 .remix-feature-image {
-  width: min(100%, clamp(180px, 32vw, 480px));
-  max-height: min(48dvh, 480px);
+  width: min(100%, clamp(180px, 32vw, 480px), 48dvh);
   margin-inline: auto;
 }
 .remix-highlight > strong {
@@ -9237,7 +9241,7 @@ button:hover .wave-glyph--volume .glyph-wave-outer {
     gap: 10px;
   }
   .remix-feature-image {
-    max-height: min(32dvh, 260px);
+    width: min(100%, 32dvh, 260px);
   }
 }
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 701px) {
