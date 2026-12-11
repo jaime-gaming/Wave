@@ -99,6 +99,10 @@ test('the iOS app has a complete source-only tree with bounded opt-in lookups', 
     const networkFiles = [
       'platforms/ios/Wave/App/WaveState.swift',
       'platforms/ios/Wave/App/Views/SearchView.swift',
+      // Device linking is opt-in: the user taps "Show a code to link" or enters
+      // a code, and only then does Wave talk to the pairing rendezvous service
+      // (a six-digit locator, never audio). Audio travels peer-to-peer.
+      'platforms/ios/Wave/App/WaveSyncEngine.swift',
     ];
     if (!networkFiles.includes(path)) {
       assert.doesNotMatch(

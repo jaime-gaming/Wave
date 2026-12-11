@@ -245,8 +245,8 @@ internal class WaveSyncEngine(
             },
             onState = { state, failure -> onSessionState(state, failure) },
             onSas = { code -> onSas(code) },
-            onFrame = { frame -> onApplicationFrame(frame) },
         )
+        s.onFrame = { frame -> onApplicationFrame(frame) }
         session = s
         s.start()
         tickJob = scope.launch {

@@ -432,7 +432,7 @@ public final class WaveTransferAssembler {
         case outOfRange, duplicate, wrongSize, incomplete, corrupted
     }
 
-    public let meta: TransferMeta
+    public let meta: WaveSyncProtocol.TransferMeta
     public let tempURL: URL
     private var handle: FileHandle?
     private var received: [Bool]
@@ -442,7 +442,7 @@ public final class WaveTransferAssembler {
         meta.chunkCount == 0 ? 1 : Double(receivedChunks) / Double(meta.chunkCount)
     }
 
-    public init(meta: TransferMeta, directory: URL) throws {
+    public init(meta: WaveSyncProtocol.TransferMeta, directory: URL) throws {
         guard meta.size <= WaveSyncProtocol.maxLoanTrackBytes else { throw AssemblyError.outOfRange }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent(".wave-receive-\(UUID().uuidString).tmp")
