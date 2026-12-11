@@ -45,19 +45,36 @@ jobs:
           exit "$status"
       - name: Build for the simulator
         run: |
-          set -euo pipefail
+          set +e
           xcodebuild -project platforms/ios/Wave.xcodeproj -scheme Wave \
             -configuration Release -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/wave-simulator" \
-            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/wave-simulator-build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [[ $status -ne 0 ]]; then
+            # Surface compiler diagnostics even if the external log storage truncates.
+            grep -Ei 'error:|failed' /tmp/wave-simulator-build.log | tail -30 | while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done || true
+            exit $status
+          fi
           ditto -c -k --keepParent "$RUNNER_TEMP/wave-simulator/Build/Products/Release-iphonesimulator/Wave.app" "$RUNNER_TEMP/Wave-iOS-simulator.zip"
       - name: Build for iPhone and iPad without signing
         run: |
-          set -euo pipefail
+          set +e
           xcodebuild -project platforms/ios/Wave.xcodeproj -scheme Wave \
             -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath "$RUNNER_TEMP/wave-device" \
-            CODE_SIGNING_ALLOWED=NO build
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/wave-device-build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [[ $status -ne 0 ]]; then
+            grep -Ei 'error:|failed' /tmp/wave-device-build.log | tail -30 | while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done || true
+            exit $status
+          fi
           ditto -c -k --keepParent "$RUNNER_TEMP/wave-device/Build/Products/Release-iphoneos/Wave.app" "$RUNNER_TEMP/Wave-iOS-device-unsigned.zip"
       - name: Save builds from this run
         uses: actions/upload-artifact@v4

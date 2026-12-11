@@ -124,7 +124,7 @@ final class WaveSyncTransport: NSObject {
             }
             attach(createdChannel)
             setState(.gathering)
-            let offer = try await created.offer(forConstraints: mediaConstraints)
+            let offer = try await created.offer(for: mediaConstraints)
             try await created.setLocalDescription(offer)
             await waitForGathering()
             let code = try WaveSyncProtocol.encodeSignal(wire(mode: "offer")) ?? { throw WaveSync.SyncError.tooLarge }()
@@ -152,7 +152,7 @@ final class WaveSyncTransport: NSObject {
                 let created = try createPeer()
                 let mediaConstraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
                 try await created.setRemoteDescription(remote)
-                let answer = try await created.answer(forConstraints: mediaConstraints)
+                let answer = try await created.answer(for: mediaConstraints)
                 try await created.setLocalDescription(answer)
                 await waitForGathering()
                 guard let reply = try WaveSyncProtocol.encodeSignal(wire(mode: "answer")) else {
