@@ -108,8 +108,8 @@ final class WaveSyncTests: XCTestCase {
             return XCTFail("envelope is not a JSON object")
         }
         // Flip the first payload character so the AES-GCM tag no longer verifies.
-        let first: Character = dataB64.first == "A" ? "B" : "A"
-        dataB64 = String(first) + dataB64.dropFirst()
+        let replacement = dataB64.hasPrefix("A") ? "B" : "A"
+        dataB64 = replacement + dataB64.dropFirst()
         object["data"] = dataB64
         let tamperedData = try JSONSerialization.data(withJSONObject: object, options: [])
         loop.host.receive(String(decoding: tamperedData, as: UTF8.self))
@@ -207,6 +207,6 @@ final class WaveSyncTests: XCTestCase {
         let reverse = WaveSync.safetyCode(localPublicKey: b.publicKeyBytes, peerPublicKey: a.publicKeyBytes)
         XCTAssertEqual(code, reverse)
         XCTAssertEqual(code.count, 6)
-        XCTAssertTrue(code.allSatisfy(\.isNumber))
+        XCTAssertTrue(code.allSatisfy { $0.isNumber })
     }
 }
