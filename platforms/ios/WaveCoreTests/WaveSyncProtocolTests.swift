@@ -5,7 +5,8 @@ import XCTest
 /// produce a frame its own strict parser accepts. These are the exact pairs the
 /// pairing session seals and unseals, so a drift here breaks cross-device links.
 final class WaveSyncProtocolTests: XCTestCase {
-    private let payload = Data((0..<10).map { UInt8($0 * 37 + 11) })
+    // Values wrap with truncatingIfNeeded; a plain UInt8(Int) traps above 255.
+    private let payload = Data((0..<10).map { UInt8(truncatingIfNeeded: $0 * 37 + 11) })
 
     private func makeMeta() -> WaveSyncProtocol.TransferMeta {
         // 10 bytes, 4 bytes per chunk -> three chunks (4 + 4 + 2).
