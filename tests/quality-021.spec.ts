@@ -213,14 +213,21 @@ test('Fix volume in Settings balances the library and future imports, with a glo
   page,
 }) => {
   await page.evaluate(() => {
-    const gains: GainNode[] = [];
-    Object.defineProperty(window, '__volumeGains', { value: gains });
-    const create = AudioContext.prototype.createGain;
-    AudioContext.prototype.createGain = function () {
-      const node = create.call(this);
-      gains.push(node);
-      return node;
+    // Fix volume re-trims the playing deck through Web Audio automation
+    // (setTargetAtTime on the normalization gain). A suspended render clock
+    // makes `.value` unreliable here, so record the automation the app
+    // schedules instead.
+    const targets: { param: AudioParam; target: number }[] = [];
+    const nativeSetTargetAtTime = AudioParam.prototype.setTargetAtTime;
+    AudioParam.prototype.setTargetAtTime = function (
+      target: number,
+      startTime: number,
+      timeConstant: number,
+    ) {
+      targets.push({ param: this, target });
+      return nativeSetTargetAtTime.call(this, target, startTime, timeConstant);
     };
+    Object.defineProperty(window, '__volumeFixTargets', { value: targets });
   });
   await page.getByRole('button', { name: 'Play Signal by Wave Tests' }).click();
   await page.getByRole('button', { name: 'Options for Signal' }).click();
@@ -245,8 +252,8 @@ test('Fix volume in Settings balances the library and future imports, with a glo
   await expect
     .poll(() =>
       page.evaluate(() =>
-        (window as unknown as { __volumeGains: GainNode[] }).__volumeGains.some(
-          (node) => node.gain.value > 2,
+        (window as unknown as { __volumeFixTargets: { target: number }[] }).__volumeFixTargets.some(
+          (entry) => entry.target > 2,
         ),
       ),
     )
@@ -261,11 +268,20 @@ test('Fix volume in Settings balances the library and future imports, with a glo
   await expect(toggle).not.toBeChecked();
   await expect
     .poll(() =>
-      page.evaluate(() =>
-        (window as unknown as { __volumeGains: GainNode[] }).__volumeGains.every(
-          (node) => node.gain.value < 1.001,
-        ),
-      ),
+      page.evaluate(() => {
+        const targets = (
+          window as unknown as { __volumeFixTargets: { param: AudioParam; target: number }[] }
+        ).__volumeFixTargets;
+        const hot = new Set(
+          targets.filter((entry) => entry.target > 2).map((entry) => entry.param),
+        );
+        if (hot.size === 0) return false;
+        return [...hot].every((param) => {
+          for (let index = targets.length - 1; index >= 0; index--)
+            if (targets[index].param === param) return targets[index].target < 1.001;
+          return false;
+        });
+      }),
     )
     .toBe(true);
   const state = await page.evaluate(async () => {
