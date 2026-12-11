@@ -232,27 +232,38 @@ jobs:
           $signed = $false
           if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_BASE64)) {
             if (-not [string]::IsNullOrWhiteSpace($env:RELEASE_TAG)) {
-              throw 'Windows release signing certificate is required. Check repository secret access for this workflow.'
+              Write-Output '::error::A Windows release signing certificate is required to publish an update-compatible executable.'
+              exit 1
             }
             Write-Output '::notice::No Windows certificate provided; this branch-only build is unsigned.'
           } else {
-            if ([string]::IsNullOrEmpty($env:WINDOWS_SIGNING_CERT_PASSWORD)) { throw 'Windows signing certificate password is missing.' }
-            $pfxPath = Join-Path $env:RUNNER_TEMP 'wave-codesign.pfx'
-            $imported = @()
+            # Release builds must be signed; branch-only builds publish an unsigned artifact with a warning instead.
             try {
-              try { [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64)) }
-              catch { throw 'Windows certificate is not valid base64.' }
-              $password = ConvertTo-SecureString -String $env:WINDOWS_SIGNING_CERT_PASSWORD -Force -AsPlainText
-              try { $imported = @(Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $password) }
-              catch { throw 'Could not import Windows signing certificate. Check the PFX format, password and private key.' }
-              $candidates = @($imported | Where-Object { $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) -and $_.NotBefore -le (Get-Date) })
-              if ($candidates.Count -ne 1) { throw 'The PFX must contain exactly one current certificate with a private key.' }
-              $timestamp = if ([string]::IsNullOrWhiteSpace($env:WINDOWS_TIMESTAMP_URL)) { 'https://timestamp.digicert.com' } else { $env:WINDOWS_TIMESTAMP_URL }
-              & platforms/windows/scripts/Sign-Release.ps1 -ExecutablePath $exe -CertificateThumbprint $candidates[0].Thumbprint -TimestampServer $timestamp
-              $signed = $true
-            } finally {
-              Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
-              foreach ($cert in $imported) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
+              if ([string]::IsNullOrEmpty($env:WINDOWS_SIGNING_CERT_PASSWORD)) { throw 'Windows signing certificate password is missing.' }
+              $pfxPath = Join-Path $env:RUNNER_TEMP 'wave-codesign.pfx'
+              $imported = @()
+              try {
+                try { [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64)) }
+                catch { throw 'Windows certificate is not valid base64.' }
+                $password = ConvertTo-SecureString -String $env:WINDOWS_SIGNING_CERT_PASSWORD -Force -AsPlainText
+                try { $imported = @(Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $password) }
+                catch { throw 'Could not import Windows signing certificate. Check the PFX format, password and private key.' }
+                $candidates = @($imported | Where-Object { $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) -and $_.NotBefore -le (Get-Date) })
+                if ($candidates.Count -ne 1) { throw 'The PFX must contain exactly one current certificate with a private key.' }
+                $timestamp = if ([string]::IsNullOrWhiteSpace($env:WINDOWS_TIMESTAMP_URL)) { 'https://timestamp.digicert.com' } else { $env:WINDOWS_TIMESTAMP_URL }
+                & platforms/windows/scripts/Sign-Release.ps1 -ExecutablePath $exe -CertificateThumbprint $candidates[0].Thumbprint -TimestampServer $timestamp
+                $signed = $true
+              } finally {
+                Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
+                foreach ($cert in $imported) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
+              }
+            } catch {
+              $message = $_.Exception.Message -replace '%', '%25'
+              if (-not [string]::IsNullOrWhiteSpace($env:RELEASE_TAG)) {
+                Write-Output "::error::Windows signing failed: $message"
+                exit 1
+              }
+              Write-Output "::warning::Windows signing failed; this branch publishes an unsigned executable. $message"
             }
           }
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
