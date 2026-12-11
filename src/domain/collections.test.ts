@@ -66,6 +66,21 @@ describe('an artist tag that names two acts', () => {
     }
   });
 
+  it('protects comma names regardless of stray whitespace', () => {
+    for (const input of [
+      'Tyler,  the Creator',
+      'Tyler, the  Creator',
+      'Tyler,\u00A0the Creator',
+      'Tyler\u00A0, the Creator',
+      'Tyler , the Creator',
+      'Tyler\t,\tthe Creator',
+      'Earth,  Wind & Fire',
+      'EARTH , WIND & FIRE',
+    ]) {
+      expect(artistCredits(input)).toEqual([input]);
+    }
+  });
+
   it('separates explicit collaborations while preserving group names', () => {
     expect(artistCredits('Nils Frahm feat. Ólafur Arnalds')).toEqual([
       'Nils Frahm',
