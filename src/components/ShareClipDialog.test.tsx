@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { ShareClipDialog } from './ShareClipDialog';
@@ -80,7 +80,9 @@ it('shows progress and immediately plays the completed clip', async () => {
   act(() => finish?.(new File(['video'], 'clip.webm', { type: 'video/webm' })));
   expect(await screen.findByRole('link', { name: 'Download clip' })).toBeInTheDocument();
   expect(screen.getByLabelText('Clip preview')).toHaveAttribute('autoplay');
-  expect(play).toHaveBeenCalled();
+  // The autoplay call happens in an effect after the completed clip is shown;
+  // wait for it rather than racing the commit.
+  await waitFor(() => expect(play).toHaveBeenCalled());
   expect(screen.getByRole('button', { name: 'Play clip' })).toBeInTheDocument();
   view.unmount();
   play.mockRestore();
