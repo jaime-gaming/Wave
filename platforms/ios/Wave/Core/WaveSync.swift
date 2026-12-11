@@ -435,7 +435,7 @@ public final class WavePairingSession {
 }
 
 extension Data {
-    var base64URLEncodedString: String {
+    func base64URLEncodedString() -> String {
         base64EncodedString()
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
