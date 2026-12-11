@@ -642,7 +642,7 @@ function WaveApp({
   const selectedCustomPalette = useArtworkColor(selectedPlaylist?.artwork);
   const playlistPalette = selectedPlaylist?.artwork
     ? selectedCustomPalette
-    : selectedPlaylistVisual.palette ?? {};
+    : (selectedPlaylistVisual.palette ?? {});
   const [largeText, setLargeText] = useState(() => readFlag('wave-large-text'));
   useEffect(() => {
     document.documentElement.dataset.textSize = largeText ? 'large' : 'standard';

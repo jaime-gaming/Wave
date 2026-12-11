@@ -80,7 +80,9 @@ describe('library workflow', () => {
     });
     const report = result.current.importReport;
     expect(report).toMatchObject({ cancelled: false, total: 3, processed: 3, retryable: 1 });
-    expect(report?.added).toEqual([{ id: expect.any(String), title: 'Signal', artist: 'Wave Tests' }]);
+    expect(report?.added).toEqual([
+      { id: expect.any(String), title: 'Signal', artist: 'Wave Tests' },
+    ]);
     expect(report?.failed).toEqual([
       { name: 'broken.wav', reason: 'unreadable' },
       { name: 'notes.txt', reason: 'format' },
