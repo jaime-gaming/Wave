@@ -35,8 +35,9 @@ android {
 // The screenshot run needs the flag inside the test JVM, not just in Gradle's.
 tasks.withType(org.gradle.api.tasks.testing.Test::class.java).configureEach {
     // Robolectric resolves Android runtime images itself, separately from Gradle.
-    // Use Maven Central's canonical endpoint rather than the unreliable repo1 alias.
-    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    // repo.maven.apache.org rate-limits the shared CI runner (429/IOException on
+    // every test run), so resolve the images from Google's Maven Central mirror.
+    systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
     // Resolved against the build root: the test JVM runs inside the module, so a
     // relative path would land in app/app/build.
     System.getProperty("wave.screenshots")?.let {
