@@ -120,6 +120,23 @@ it('offers a play button when automatic playback is blocked', async () => {
   revoke.mockRestore();
 });
 
+it('scrubs without blaring audio; only Listen and the end of a drag play it', async () => {
+  const track = makeTrack({ duration: 90 });
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+  vi.mocked(renderShareClip).mockClear();
+  render(<ShareClipDialog track={track} onClose={vi.fn()} />);
+  await userEvent.click(screen.getByRole('button', { name: 'Choose myself' }));
+  fireEvent.change(screen.getByRole('slider', { name: /Start at/ }), { target: { value: '30' } });
+  expect(play).not.toHaveBeenCalled();
+  const timeline = document.querySelector('.clip-timeline') as HTMLElement;
+  fireEvent.pointerDown(timeline, { clientX: 40, pointerId: 1 });
+  fireEvent.pointerMove(timeline, { clientX: 80, pointerId: 1 });
+  expect(play).not.toHaveBeenCalled();
+  fireEvent.pointerUp(timeline, { clientX: 80, pointerId: 1 });
+  expect(play).toHaveBeenCalledTimes(1);
+  play.mockRestore();
+});
+
 it('uses the chosen look and moment when making a clip', async () => {
   const track = makeTrack({ duration: 90 });
   vi.mocked(renderShareClip).mockImplementation(() => new Promise(() => {}));

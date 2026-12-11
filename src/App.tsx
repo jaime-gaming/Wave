@@ -193,6 +193,14 @@ function WaveApp({
     } catch {}
   }, [volumeFixEnabled]);
   const [videoClip, setVideoClip] = useState(() => readFlag('wave-video-clip'));
+  const [importReportShown, setImportReportShown] = useState(() =>
+    readFlag('wave-import-report', true),
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem('wave-import-report', String(importReportShown));
+    } catch {}
+  }, [importReportShown]);
   const [wordSources, setWordSources] = useState(() => automaticLyrics && extendedLyricsEnabled());
   const changeAutomaticLyrics = useCallback((next: boolean) => {
     setAutomaticLyrics(next);
@@ -2094,6 +2102,19 @@ function WaveApp({
                             }}
                           />
                           <StorageSettings tracks={library.tracks} importing={busy || addBusy} />
+                          <div className="settings-switch-row">
+                            <div>
+                              <strong>{t('Import report')}</strong>
+                              <p className="settings-note">
+                                {t('Show a summary of what was added after each import.')}
+                              </p>
+                            </div>
+                            <MaterialSwitch
+                              label={t('Import report')}
+                              checked={importReportShown}
+                              onChange={setImportReportShown}
+                            />
+                          </div>
                         </>
                       }
                       about={
@@ -2104,6 +2125,15 @@ function WaveApp({
                             href={`${import.meta.env.BASE_URL}docs/`}
                           >
                             {t('Documentation')}
+                            <ArrowUpRight size={16} />
+                          </a>
+                          <a
+                            className="settings-source"
+                            href="https://github.com/jaime-gaming/Wave/blob/main/CHANGELOG.md"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {t("What's new")}
                             <ArrowUpRight size={16} />
                           </a>
                           <a
@@ -2550,6 +2580,7 @@ function WaveApp({
           error={library.error}
           onAdd={chooseFiles}
           onFolderFiles={importFiles}
+          onCancelImport={library.cancelImport}
           name={listenerName}
           onName={setListenerName}
           detailsEnabled={detailsOn}
@@ -3019,59 +3050,62 @@ function WaveApp({
           className={`toast ${library.progress ? 'library-update-toast' : ''} ${error ? 'error-toast' : ''}`}
           role={error ? 'alert' : 'status'}
         >
-          <span>
-            {(error ? t(error) : '') ||
-              (library.progress
-                ? t('Importing {done} of {total} files…', {
-                    done: library.progress.done,
-                    total: library.progress.total,
-                  })
-                : library.message)}
-          </span>
-          {library.progress && (
-            <button type="button" className="text-button" onClick={library.cancelImport}>
-              {t('Cancel import')}
-            </button>
-          )}
-          {library.progress && (
-            <div className="library-update-status">
-              <div
-                className="library-update-track"
-                role="progressbar"
-                aria-label="Updating your library"
-                aria-valuemin={0}
-                aria-valuemax={library.progress.total}
-                aria-valuenow={library.progress.done}
-              >
-                <motion.span
-                  animate={{
-                    scaleX: library.progress.total
-                      ? library.progress.done / library.progress.total
-                      : 0,
-                  }}
-                  transition={animation.fast}
-                />
+          <div className="toast-main">
+            <span>
+              {(error ? t(error) : '') ||
+                (library.progress
+                  ? t('Importing {done} of {total} files…', {
+                      done: library.progress.done,
+                      total: library.progress.total,
+                    })
+                  : library.message)}
+            </span>
+            {library.progress && (
+              <button type="button" className="cancel-import-button" onClick={library.cancelImport}>
+                <X size={14} aria-hidden="true" />
+                {t('Cancel import')}
+              </button>
+            )}
+            {library.progress && (
+              <div className="library-update-status">
+                <div
+                  className="library-update-track"
+                  role="progressbar"
+                  aria-label="Updating your library"
+                  aria-valuemin={0}
+                  aria-valuemax={library.progress.total}
+                  aria-valuenow={library.progress.done}
+                >
+                  <motion.span
+                    animate={{
+                      scaleX: library.progress.total
+                        ? library.progress.done / library.progress.total
+                        : 0,
+                    }}
+                    transition={animation.fast}
+                  />
+                </div>
               </div>
-            </div>
-          )}
-          {!library.progress && (
-            <button
-              className="icon-button"
-              aria-label={t('Dismiss notification')}
-              onClick={() => {
-                library.setError('');
-                collections.setError('');
-                customizations.setError('');
-                player.setError('');
-                setNoticeVisible(false);
-              }}
-            >
-              <X size={20} />
-            </button>
-          )}
+            )}
+            {!library.progress && (
+              <button
+                className="icon-button"
+                aria-label={t('Dismiss notification')}
+                onClick={() => {
+                  library.setError('');
+                  collections.setError('');
+                  customizations.setError('');
+                  player.setError('');
+                  setNoticeVisible(false);
+                }}
+              >
+                <X size={20} />
+              </button>
+            )}
+          </div>
         </div>
       )}
-      {library.importReport && (
+      {library.importReport && importReportShown && (
         <ImportReportDialog
           report={library.importReport}
           tracks={library.tracks}

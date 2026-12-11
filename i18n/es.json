@@ -1454,5 +1454,11 @@
   "Import stopped. Songs already added are kept.": "Importación detenida. Las canciones ya añadidas se conservan.",
   "Import report": "Resultado de la importación",
   "Importing": "Importando",
-  "Wave keeps {copiedSize} inside its storage folder; {linkedSize} stays where your files live.": "Wave conserva {copiedSize} en su carpeta de almacenamiento; {linkedSize} permanece donde viven tus archivos."
+  "Wave keeps {copiedSize} inside its storage folder; {linkedSize} stays where your files live.": "Wave conserva {copiedSize} en su carpeta de almacenamiento; {linkedSize} permanece donde viven tus archivos.",
+  "Show a summary of what was added after each import.": "Muestra un resumen de lo añadido al terminar cada importación.",
+  "{processed} of {total} files processed": "{processed} de {total} archivos procesados",
+  "Show all {count} files": "Mostrar los {count} archivos",
+  "Show fewer": "Mostrar menos",
+  "What's new": "Novedades",
+  "The browser blocked the sound. Use the button to hear this moment.": "El navegador bloqueó el sonido. Usa el botón para escuchar este fragmento."
 }

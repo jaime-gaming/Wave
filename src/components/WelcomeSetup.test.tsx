@@ -70,6 +70,16 @@ it('shows progress and does not permit finishing while files are being imported'
   expect(screen.queryByRole('button', { name: 'Explore Wave' })).not.toBeInTheDocument();
 });
 
+it('offers a compact cancel while the import runs', async () => {
+  const options = props();
+  const onCancelImport = vi.fn();
+  render(
+    <WelcomeSetup {...options} progress={{ done: 2, total: 8 }} onCancelImport={onCancelImport} />,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel import' }));
+  expect(onCancelImport).toHaveBeenCalledOnce();
+});
+
 it('can go back or skip without changing unrelated settings', async () => {
   const options = props();
   const user = userEvent.setup();
