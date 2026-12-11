@@ -54,6 +54,8 @@ Esta guía está preparada para que puedas revisar Wave a tu ritmo y contar qué
 - [ ] En el resultado de la importación revisa: canciones añadidas, archivos que ya estaban en tu biblioteca, archivos no importados con el motivo y bytes de audio añadidos. Comprueba también el total de espacio usado (Ajustes → Almacenamiento).
 - [ ] Si hay archivos fallidos, pulsa «Reintentar los archivos con error»: solo deben volver a intentarse esos archivos y las canciones ya guardadas no deben duplicarse.
 - [ ] Importa la misma carpeta dos veces y confirma que la segunda vez no duplica nada y avisa de que todo ya estaba en tu biblioteca.
+- [ ] En Ajustes → Almacenamiento, apaga «Resultado de la importación». Importa unos archivos: el resumen no debe abrirse y las canciones deben guardarse igual. Durante una importación, «Cancelar importación» debe seguir funcionando. Vuelve a encenderlo y comprueba que el resumen vuelve a abrirse al terminar.
+- [ ] En la primera configuración, cuando Wave importe tu música, pulsa «Cancelar importación» a mitad de la operación. Wave debe conservar las canciones ya añadidas y puedes terminar la configuración con ellas.
 - [ ] Si la aplicación de Windows de esta versión se compila y se publica, repite estas pruebas allí: cancelar, resultado, reintento y totales de almacenamiento. Señala si no funciona.
 - [ ] Reproduce, pausa, avanza y retrocede. Prueba la cola, repetir, aleatorio, favoritos y listas. Cambia el orden de la cola y de una lista, recarga y comprueba qué se conserva.
 - [ ] Escucha Mix con auriculares y altavoces reales: canciones cortas y largas, principios y finales suaves, canciones en directo y formatos distintos. Comprueba también qué sucede si la siguiente canción falla.
@@ -65,7 +67,11 @@ Esta guía está preparada para que puedas revisar Wave a tu ritmo y contar qué
 - [ ] Guarda una copia web de prueba desde Ajustes y conserva la contraseña y el código de seguridad por separado. Ábrela en una biblioteca web vacía y compara el código guardado antes de confirmar.
 - [ ] Comprueba canciones, listas e historial después de recuperarla. Prueba una contraseña incorrecta, una copia dañada y falta de espacio sin poner en peligro tu música original.
 - [ ] Conecta dos navegadores desde Ajustes → Dispositivos, compara los seis números y transfiere una canción de prueba. Prueba también a cancelar y a cortar la red.
-- [ ] Recuerda que las aplicaciones instaladas aún no abren la copia de la web ni participan en esa conexión; no elimines una biblioteca antes de verificar tus archivos y copias.
+- [ ] (Experimental, solo en desarrollo; aún no verificado entre dispositivos reales) En dos teléfonos con Android o iOS, abre Ajustes → Vincular dispositivos. En uno elige «Mostrar un código para vincular» y en el otro «Introducir un código»; escribe el código de seis cifras o escanéalo. El código sirve una vez y caduca a los dos minutos.
+- [ ] (Experimental) Cuando ambos dispositivos muestren el código de seguridad, compáralo. Si no coincide, pulsa «No coinciden: cancelar»: no debe vincularse nada. Si coinciden, confirma con «Los números coinciden».
+- [ ] (Experimental) Con los dispositivos vinculados, pide una canción del otro dispositivo y comprueba que llega, que se verifica y que aparece en tu biblioteca sin duplicarse. Corta la red durante la transferencia y comprueba que falla sin dañar nada.
+- [ ] (Experimental) Vuelve a vincular un dispositivo recordado: no debe pedir otra comparación de código. Desvincula el dispositivo y comprueba que ya no puede pedir canciones. Anota qué combinación usaste (web ↔ Android, web ↔ iOS, Android ↔ iOS): ninguna está verificada todavía. Windows no implementa esta función.
+- [ ] Recuerda que las aplicaciones instaladas no abren las copias de la web y que la vinculación experimental aún no está verificada; la conexión no sube tu música a ningún servicio. No elimines una biblioteca antes de verificar tus archivos y copias.
 - [ ] Prueba búsquedas, vídeos y letras con los servicios reales. Comprueba qué información se comparte y qué permisos se piden; prueba también sin conexión.
 - [ ] En teléfonos reales, crea un clip y compártelo de verdad en WhatsApp si se va a ofrecer esa opción. Comprueba imagen, luces, sonido, duración y aceptación del archivo.
 
