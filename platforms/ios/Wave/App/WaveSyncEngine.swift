@@ -554,7 +554,8 @@ final class WaveLinkController: ObservableObject {
         case let .transferComplete(loanId, _):
             guard let assembler = assemblers.removeValue(forKey: loanId) else { return }
             let request = requested.removeValue(forKey: loanId)
-            Task.detached(priority: .userInitiated) {
+            // Detached closures do not inherit the actor context; capture self explicitly.
+            Task.detached(priority: .userInitiated) { [self] in
                 let result = Result { try assembler.finish() }
                 switch result {
                 case let .success(file):
