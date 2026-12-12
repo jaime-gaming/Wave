@@ -48,6 +48,7 @@
 		AA0000000000000000000081 /* WaveSyncTransport.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000082 /* WaveSyncTransport.swift */; };
 		AA0000000000000000000083 /* WaveSyncEngine.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000084 /* WaveSyncEngine.swift */; };
 		AA0000000000000000000085 /* LinkDevicesSettings.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000086 /* LinkDevicesSettings.swift */; };
+		AA0000000000000000000088 /* PrivacyInfo.xcprivacy in Resources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000089 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 /* Begin PBXContainerItemProxy section */
 		AA0000000000000000000022 /* PBXContainerItemProxy */ = {
@@ -120,6 +121,7 @@
 		AA000000000000000000006A /* WaveLiveActivityView.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveLiveActivityView.swift; sourceTree = "<group>"; };
 		AA000000000000000000006B /* Info.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		AA000000000000000000006C /* WaveWidgetsExtension.appex */ = { isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WaveWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA0000000000000000000089 /* PrivacyInfo.xcprivacy */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 /* Begin PBXFrameworksBuildPhase section */
 		AA0000000000000000000014 /* Frameworks */ = {
@@ -164,6 +166,7 @@
 				AA0000000000000000000004 /* App */,
 				AA0000000000000000000071 /* Widgets */,
 				AA0000000000000000000009 /* Info.plist */,
+				AA0000000000000000000089 /* PrivacyInfo.xcprivacy */,
 				AA000000000000000000000A /* Assets.xcassets */,
 				AA000000000000000000000C /* Localizable.strings */,
 			);
@@ -368,6 +371,7 @@
 			files = (
 				AA0000000000000000000049 /* Assets.xcassets in Resources */,
 				AA000000000000000000004A /* Localizable.strings in Resources */,
+				AA0000000000000000000088 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
