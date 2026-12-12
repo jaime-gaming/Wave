@@ -230,3 +230,31 @@ using (var vector = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.
 }
 
 Check(NativeMood.DwellWeight(3, 240, true) < 0, "seeking to the end is not evidence of enjoying a whole song");
+
+// wave-sync-v2 cross-platform conformance vector, pinned with byte-identical
+// expectations on web (src/sync/conformance.test.ts), Android
+// (WaveConformanceTest.kt) and iOS (WaveConformanceTests.swift). Do not edit
+// the expected values: a mismatch means this build is not wire-compatible.
+byte[] HexToBytes(string hex) => Enumerable.Range(0, hex.Length / 2).Select(i => Convert.ToByte(hex.Substring(i * 2, 2), 16)).ToArray();
+var syncScalarA = HexToBytes("51c140993a112b92ac9ea713d835be335ac0ac8fdc02bf8376a3a2b56cd175dc");
+var syncScalarB = HexToBytes("5a245a7b653c36c547de74fc60d97eefa7e47201aa96e36d9d95d273305c7c44");
+var syncPubA = HexToBytes("04d233196310fbec0353260cb313a78a5aaea3a0141b6902350a9d965824bf5b85f4b8464289f81f486baf0ebe0aff46cc446c2fa79a78fc42452d9dfbe27fb641");
+var syncPubB = HexToBytes("048177a84dbb11c965f018d4246998f93c22e4a2d805dd594bb99297e2d5a0973e5ef1b39ff7eb8a4c4a4a7dd2dd5c6be158d76a5f264fd639c7d89e0405b9a014");
+var syncNonceA = Enumerable.Repeat((byte)1, 16).ToArray();
+var syncNonceB = Enumerable.Repeat((byte)2, 16).ToArray();
+var syncIdentityA = WaveSync.SyncIdentity.ImportPrivateKey(syncScalarA, "wave-conformance-1");
+var syncIdentityB = WaveSync.SyncIdentity.ImportPrivateKey(syncScalarB, "wave-conformance-2");
+Check(WaveSync.PublicKeyBytes(syncIdentityA).AsSpan().SequenceEqual(syncPubA) && WaveSync.PublicKeyBytes(syncIdentityB).AsSpan().SequenceEqual(syncPubB), "sync scalars reproduce the pinned public keys");
+Check(WaveSync.SafetyCode(syncPubA, syncPubB) == "349675" && WaveSync.SafetyCode(syncPubB, syncPubA) == "349675", "safety code matches web, Android and iOS");
+var syncKeyA = WaveSync.DeriveSessionKey(syncIdentityA, syncPubB, syncNonceA, syncNonceB);
+var syncKeyB = WaveSync.DeriveSessionKey(syncIdentityB, syncPubA, syncNonceB, syncNonceA);
+Check(Convert.ToHexString(syncKeyA).ToLowerInvariant() == "dfe0096e3384367ac748bb6a8630be8b569e42986e30fd6120cc2cf08c89d0c0" && syncKeyA.AsSpan().SequenceEqual(syncKeyB), "session key matches web, Android and iOS");
+var syncFrame = new WaveSync.SealedFrame(HexToBytes("a0a1a2a3a4a5a6a7a8a9aaab"), Convert.FromBase64String("ROrXp0Bq6TJ/GxTVaGDyqY6CBfyMXeYewzGxiN81Mw=="));
+Check(System.Text.Encoding.UTF8.GetString(WaveSync.Open(syncKeyA, syncFrame, "host:1")!) == "hello from wave" && System.Text.Encoding.UTF8.GetString(WaveSync.Open(syncKeyB, syncFrame, "host:1")!) == "hello from wave", "opens the reference ciphertext");
+Check(WaveSync.Open(syncKeyA, syncFrame, "guest:1") is null, "rejects the reference ciphertext under the wrong context");
+var offCurve = (byte[])syncPubB.Clone(); offCurve[1] ^= 0xff;
+var rejectedOffCurve = false;
+try { WaveSync.DeriveSessionKey(syncIdentityA, offCurve, syncNonceA, syncNonceB); } catch (ArgumentException) { rejectedOffCurve = true; }
+Check(rejectedOffCurve, "rejects a peer public key that is not on P-256");
+var syncRoundTrip = WaveSync.Seal(syncKeyA, "windows sync round trip"u8.ToArray(), "host:1");
+Check(System.Text.Encoding.UTF8.GetString(WaveSync.Open(syncKeyB, syncRoundTrip, "host:1")!) == "windows sync round trip", "seal/open round trip between the two directions");
