@@ -138,17 +138,39 @@ final class WaveLibraryTests: XCTestCase {
     }
 
     func testDailyMixesAreCompleteBoundedAndStable() {
+        let genres = ["Rock", "Jazz", "Metal"]
         let library = (0..<45).map { index in
-            Song(id: "song-\(index)", title: "Song \(index)", artist: "Artist \(index % 7)", fileName: "\(index).mp3")
+            Song(id: "song-\(index)", title: "Song \(index)", artist: "Artist \(index % 7)", duration: 180, fileName: "\(index).mp3", genre: genres[index % 3])
         }
         let date = Date(timeIntervalSince1970: 1_700_000_000)
-        let mixes = WaveLibrary.dailyMixes(library, day: date)
-        XCTAssertTrue((2...3).contains(mixes.count))
-        XCTAssertTrue(mixes.allSatisfy { (7...20).contains($0.count) })
-        XCTAssertEqual(mixes.map { $0.map(\.id) }, WaveLibrary.dailyMixes(Array(library.reversed()), day: date).map { $0.map(\.id) })
-        let ids = mixes.flatMap { $0.map(\.id) }
+        let mixes = WaveDailyMixBuilder.dailyMixes(library, day: date)
+        XCTAssertEqual(Set(mixes.map(\.label)), Set(genres))
+        XCTAssertTrue(mixes.allSatisfy { (7...20).contains($0.songs.count) })
+        XCTAssertEqual(mixes.map { $0.songs.map(\.id) }, WaveDailyMixBuilder.dailyMixes(Array(library.reversed()), day: date).map { $0.songs.map(\.id) })
+        let ids = mixes.flatMap { $0.songs.map(\.id) }
         XCTAssertEqual(ids.count, Set(ids).count)
-        XCTAssertTrue(WaveLibrary.dailyMixes(Array(library.prefix(6)), day: date).isEmpty)
+        XCTAssertTrue(WaveDailyMixBuilder.dailyMixes(Array(library.prefix(6)), day: date).isEmpty)
+    }
+
+    func testDailyMixesFallBackToABigPoolWhenNothingGroups() {
+        let library = (0..<30).map { index in
+            Song(id: "solo-\(index)", title: "Song \(index)", artist: "One Artist", duration: 180, fileName: "\(index).mp3")
+        }
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let mixes = WaveDailyMixBuilder.dailyMixes(library, day: date)
+        XCTAssertFalse(mixes.isEmpty)
+        XCTAssertTrue(mixes.allSatisfy { (7...20).contains($0.songs.count) })
+    }
+
+    func testDailyMixPseudoGenresDoNotGroup() {
+        let library = (0..<24).map { index in
+            Song(id: "mix-\(index)", title: "Song \(index)", artist: "Artist \(index % 5)", duration: 180, fileName: "\(index).mp3", genre: index % 2 == 0 ? "Other" : "unknown genre")
+        }
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let mixes = WaveDailyMixBuilder.dailyMixes(library, day: date)
+        // No real genre groups: only the catch-all may appear, never an "Other" mix.
+        XCTAssertFalse(mixes.contains { $0.label == "Other" || $0.label == "unknown genre" })
+        XCTAssertTrue(mixes.count <= 1)
     }
 
     func testSelectionQueueKeepsCollectionAndSelectedSong() {
