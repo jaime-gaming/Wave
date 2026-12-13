@@ -33,7 +33,7 @@ public partial class MainWindow
             back.Content = Iconography.With("chevron-left", Localization.T("Back"), 16, 6);
             back.Click += (_, _) => Safe(() => ShowPage(previousPage));
             SettingsBody.Children.Add(back);
-            foreach (var item in new[] { ("Appearance", "Theme, larger text and motion"), ("Playback", "Mix and local Autoplay"), ("Lyrics", "Optional automatic lyric search"), ("Library", "Song information and cover editing"), ("Privacy", "Online lyrics and documentation"), ("Storage", "Your original local files"), ("About", "Version, source and privacy") }) {
+            foreach (var item in new[] { ("Appearance", "Theme, larger text and motion"), ("Playback", "Mix and local Autoplay"), ("Lyrics", "Optional automatic lyric search"), ("Library", "Song information and cover editing"), ("Privacy", "Online lyrics and documentation"), ("Devices", "Link devices and lend songs on request"), ("Storage", "Your original local files"), ("About", "Version, source and privacy") }) {
                 var row = new Grid { Margin = new Thickness(0) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -55,9 +55,10 @@ public partial class MainWindow
         }
         var backToAll = new Button { Style = (Style)FindResource("TextButton"), Foreground = (Brush)Application.Current.Resources["MutedBrush"], Margin = new Thickness(2, 4, 2, 10) };
         backToAll.Content = Iconography.With("chevron-left", Localization.T("Back to settings"), 16, 6);
-        backToAll.Click += (_, _) => Safe(() => RenderSettings());
+        backToAll.Click += (_, _) => { linkSection = null; Safe(() => RenderSettings()); };
         SettingsBody.Children.Add(backToAll);
-        SettingsBody.Children.Add(Label(Localization.T(section), 26));
+        if (section == "Devices") { linkSection = "Devices"; RenderDevices(); return; }
+        linkSection = null;
         void Toggle(string text, bool value, Action<bool> changed) {
             bool state = value;
             bool dragging = false;
