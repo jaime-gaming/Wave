@@ -1,0 +1,22 @@
+<?xml version="1.0" ?>
+<!-- The Wave mark centred in the 66dp adaptive-icon safe zone. Geometry is the
+     unmodified brand path (public/wave.svg), scaled and centred for the 108dp grid. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="108dp"
+  android:height="108dp"
+  android:viewportWidth="108"
+  android:viewportHeight="108">
+  <group
+    android:translateX="29"
+    android:translateY="34"
+    android:scaleX="1.25"
+    android:scaleY="1.25">
+    <path
+      android:pathData="M4,7 C7,7 7,23 12,23 C17,23 17,7 20,7 C23,7 23,23 28,23 C33,23 33,7 36,7"
+      android:strokeColor="#89A9EC"
+      android:strokeWidth="4.5"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"
+      android:fillColor="@android:color/transparent"/>
+  </group>
+</vector>

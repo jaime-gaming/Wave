@@ -58,7 +58,7 @@ class WaveWidgetProvider : AppWidgetProvider() {
                 if (player.playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
             )
 
-            val art = song?.let { decodeRoundedArtwork(context, it.path, 160) }
+            val art = song?.let { decodeRoundedArtwork(context, it.path, 192) }
             if (art != null) {
                 views.setViewPadding(R.id.widget_art, 0, 0, 0, 0)
                 views.setImageViewBitmap(R.id.widget_art, art)
