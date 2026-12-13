@@ -39,8 +39,9 @@ Windows links imported files in place by default; optional copy mode and folders
 native apps. YouTube integration, Fix Volume and web backup restore are not available in this
 app. **Settings → Devices** links this PC with another Wave device using the same v2 pairing
 protocol as the web (a one-time code, a six-digit safety code you both compare, and audio loans
-that travel directly between the devices when you ask); this code has not yet been compiled in CI
-or exercised against real peers, so treat it as written, not proven. Codecs depend on Windows;
+that travel directly between the devices when you ask); the CI job now runs its contract
+checks, the Release build and the WPF smoke green, but it has not been exercised against real
+peers, so treat it as CI-verified, not proven. Codecs depend on Windows;
 real-device and listening tests are still needed. Keep the original audio files.
 
 [Privacy](../../PRIVACY.md) · [Security](../../SECURITY.md) · [Development](../../docs/DEVELOPMENT.md) · [License](../../LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

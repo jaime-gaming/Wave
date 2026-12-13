@@ -882,9 +882,9 @@ older than the Devices settings page. It was run here for the first time in this
 a headless Chromium built from `@sparticuz/chromium` and NSS stubs: **77 passed, 28 failed** in
 14.7 minutes. The failures are not all one thing.
 
-- Stale counts: `mobile-library.spec.ts` expects six Settings menu items and the app has seven,
-  because **Devices** was added in `79d243c` without changing the test. This is the test being
-  out of date, not the app being wrong.
+- Stale counts: `mobile-library.spec.ts` expected six Settings menu items while the app had
+  seven (**Devices** added in `79d243c`), and after the **Privacy** row landed with the device
+  linking polish the app has eight. This is the test being out of date, not the app being wrong.
 - Mix and playback timing (`wave.spec.ts` "Mix keeps full-size covers", `listening-refinement`
   "a mix is announced before it happens", several lyric-follow tests) wait on real playback
   position in a headless browser on two shared cores; they time out rather than assert a wrong
@@ -898,8 +898,8 @@ pass: re-baseline the counts against the current interface, run the timing tests
 with a real audio clock, and keep the network-dependent ones behind an intercept.
 
 Two of the three kinds taken here. The stale counts are rebaselined: `mobile-library.spec.ts` now
-expects the seven Settings sections that exist (the fifth is Devices) and opens them by their real
-names, `Library` and `About`. The reporting is fixed too — `continue-on-error` makes a step's
+expects the eight Settings sections that exist (the fifth is Devices, then Privacy, Storage, About)
+and opens them by their real names, including `Library`, `Privacy` and `About`. The reporting is fixed too — `continue-on-error` makes a step's
 _conclusion_ a success, so `if: failure()` was never true after the browser suite and neither the
 annotation step nor the report artifact ran on any run; both now key off `steps.e2e.outcome`, so a
 red suite lists its failing titles in the run itself. The timing and provider failures still need a
@@ -1026,3 +1026,11 @@ record and the certificate remain dashboard settings that only the maintainer ca
 - The current web suite passed 993 unit tests; the mobile Home menu, queue, player transitions, setup and documentation language change were exercised in Chromium at several viewport sizes. This does not replace testing on physical phones or every browser.
 - Four existing browser checks in `mobile-library.spec.ts` and `player-stage.spec.ts` still fail against the unchanged parent `91e1278`: one expects the former local-metadata screen, one selects both the real and animated seek controls, and two expect older lyrics labels or attribution. The separate settings focus failure reproduced on the parent and was fixed in this pass.
 - A music service's explicit retry request is still respected. Album names equal to an artist are excluded from album groups without deleting the underlying song tags; automatic completion can replace an unedited mistaken album when a different match is found.
+
+### Windows device linking hardening and verification (19 November 2026)
+
+- The Windows CI job passes the contract runner, the Release build and the WPF smoke, and publishes `docs/media/windows-devices.png` (the smoke opens **Settings → Devices**). Contract coverage now includes the v2 conformance vector (SAS `349675`, HKDF-SHA-256 session key, reference ciphertext) **plus adversarial checks**: a stale `v` in the hello is refused, a hello claiming this device's own id is refused (`Self`), an out-of-shape device id fails the hello, a tampered sealed frame fails authentication at the GCM tag, an oversized and a high-expansion (decompression-bomb) signalling code are rejected, application frames with a non-boolean `pinned`, an unknown type, invalid base64 in a chunk, or a non-audio `mime` are refused, an empty library paginates as one complete empty page, and an unusable pagination budget is refused. A truncated-chunk and a digest-mismatch receive are also refused.
+- Hardening in this round: a WebRTC connection that drops after pairing or during confirmation now fails visibly ("The connection closed.") instead of leaving both devices showing a link that cannot move bytes; the rendezvous poll tolerates five consecutive service errors and the two-minute room expiry, and reports an error while leaving the long code path usable; song loans abort early when the link dies instead of hashing and queueing the rest of the file, and report "The song could not be sent."; orphaned `.wave-receive-*.tmp` files older than a day are cleaned on engine construction (best effort, never touches in-flight transfers); the Devices page re-renders on selection changes, not just their count; loan offers that fail to send are un-booked and reported.
+- Still **not** verified, on any platform: linking between two real machines, web↔Windows and native↔native interoperability, real network traversal (STUN, NATs), holding many in-flight songs, and anything about the audio path. The port remains CI-verified, not peer-proven. The browser suite remains red for its recorded reasons; `tests/device-link.spec.ts` flaked once in a required smoke run and passed on re-run without changes.
+- Release gates were re-checked after these changes: `npm run test:release && npm run release:check`, `format:check`, `lint`, `npm test` (1094 tests), `build`, `deploy:check`, `python3 -m unittest discover -s scripts -p test_package_release.py`, and `npm run build:i18n` (language tables regenerated from `i18n/es.json`; 1519 phrases).
+- The stale Settings count rebaseline goes further: the app has had **eight** sections since the Privacy row landed with the device-linking polish, so `mobile-library.spec.ts` now expects eight `.settings-menu-item` rows and walks all eight by name, `Privacy` included. The browser suite remains red for the recorded reasons and this revision has not been executed here (no Chromium in this workspace); the change is a count/list correction against the current interface, not a green run.
