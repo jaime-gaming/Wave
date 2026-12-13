@@ -50,10 +50,10 @@ export function LocalMetadataReview({
   const pages = Math.max(1, Math.ceil(entries.length / 8)),
     current = Math.min(page, pages - 1);
   return (
-    <section className="local-metadata" aria-label={t('Smart Fill')}>
+    <section className="local-metadata" aria-label={t('Find details')}>
       <div className="settings-switch-row">
         <div>
-          <strong>{t('Smart Fill')}</strong>
+          <strong>{t('Find details')}</strong>
           <span>
             {t(
               'Wave can find missing details, covers and artist photos online. Song and artist names are shared with music services; your audio stays here.',
@@ -62,7 +62,7 @@ export function LocalMetadataReview({
         </div>
         {onToggle && (
           <MaterialSwitch
-            label={t('Smart Fill')}
+            label={t('Find details')}
             checked={enabled ?? false}
             disabled={!featuresEnabled}
             onChange={onToggle}

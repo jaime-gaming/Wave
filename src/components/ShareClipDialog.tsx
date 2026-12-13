@@ -434,7 +434,7 @@ export function ShareClipDialog({
               <span className="share-clip-label">
                 <Scissors size={16} /> {t('Made with Wave')}
               </span>
-              <h3>{t('A little moment of your music')}</h3>
+              <h3>{t('A moment of your music')}</h3>
               <p>{t('A 25-second clip with your cover, music and a Wave ending.')}</p>
               <p>{t('Only share music you have the right to share.')}</p>
             </div>
