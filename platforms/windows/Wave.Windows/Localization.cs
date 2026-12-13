@@ -751,7 +751,6 @@ public static partial class Localization {
             ["Play your local music with lock-screen controls, a home-screen widget and quick settings. Download the Android APK from Releases."] = "Reproduce tu música local con controles en la pantalla de bloqueo, un widget y ajustes rápidos. Descarga el APK para Android desde Releases.",
             ["Wave on the web"] = "Wave en la web",
             ["Wave for Windows"] = "Wave para Windows",
-            ["Each app keeps its own library. Device linking currently uses the web player."] = "Cada aplicación mantiene su propia biblioteca. La vinculación de dispositivos utiliza actualmente el reproductor web.",
             ["Wave on the web · link devices"] = "Wave en la web · vincular dispositivos",
             ["Wave for Android · APK"] = "Wave para Android · APK",
             ["A moment for your opinion"] = "Un momento para tu opinión",
@@ -1520,6 +1519,11 @@ public static partial class Localization {
             ["Chunk rejected."] = "Fragmento rechazado.",
             ["the other device"] = "el otro dispositivo",
             ["Connecting…"] = "Conectando…",
+            ["Link devices and lend songs on request"] = "Vincula dispositivos y presta canciones bajo petición",
+            ["A song from the other device was added to your library."] = "Se añadió a tu biblioteca una canción del otro dispositivo.",
+            ["The connection could not be opened."] = "No se pudo abrir la conexión.",
+            ["The song could not be sent in time."] = "La canción no se pudo enviar a tiempo.",
+            ["Frame exceeds the transport limit."] = "El mensaje supera el límite de transporte.",
         };
 
     public static string Choice { get; private set; } = "system";

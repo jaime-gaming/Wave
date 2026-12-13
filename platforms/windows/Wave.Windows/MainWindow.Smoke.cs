@@ -66,7 +66,12 @@ public partial class MainWindow
         Check(!remixText.Contains("More about this week"), "Remix should not carry the old card stack.");
         await Capture("remix");
         ShowPage("Settings");
-        Check(SettingsBody.Children.OfType<Button>().Count() == 8, "Expected Back and seven Settings sections."); await Capture("settings");
+        Check(SettingsBody.Children.OfType<Button>().Count() == 9, "Expected Back and eight Settings sections."); await Capture("settings");
+        RenderSettings("Devices");
+        Check(TextsIn(SettingsBody).Any(text => text.Text == Localization.T("Devices")), "The devices page should render in settings.");
+        Check(TextsIn(SettingsBody).Any(text => text.Text == Localization.T("Pair this device with another Wave device to lend songs to each other on request. Pairing uses a one-time safety code you both compare; your audio travels directly between the two devices, never to the service that helps them find each other.")), "The devices page should explain linking.");
+        await Capture("devices");
+        RenderSettings();
 
 
 

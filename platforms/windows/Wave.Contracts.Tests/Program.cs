@@ -1,4 +1,5 @@
 using Wave.Windows;
+using Wave.Windows.Sync;
 using System.Text.Json;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); Console.WriteLine("PASS " + name); }
 var sleep = new SleepTimer();
@@ -258,3 +259,137 @@ try { WaveSync.DeriveSessionKey(syncIdentityA, offCurve, syncNonceA, syncNonceB)
 Check(rejectedOffCurve, "rejects a peer public key that is not on P-256");
 var syncRoundTrip = WaveSync.Seal(syncKeyA, "windows sync round trip"u8.ToArray(), "host:1");
 Check(System.Text.Encoding.UTF8.GetString(WaveSync.Open(syncKeyB, syncRoundTrip, "host:1")!) == "windows sync round trip", "seal/open round trip between the two directions");
+
+// ---- device linking (v2): protocol behaviours the Windows port must keep ----
+var syncPersonaA = WaveSync.SyncIdentity.ImportPrivateKey(syncScalarA, "link-conformance-host");
+var syncPersonaB = WaveSync.SyncIdentity.ImportPrivateKey(syncScalarB, "link-conformance-guest");
+
+string? hostToGuest = null, guestToHost = null;
+var hostStates = new List<PairingState>();
+var guestStates = new List<PairingState>();
+string? hostSas = null, guestSas = null;
+var host = new PairingSession("host", new PairingIdentity("link-conformance-host", syncPersonaA), "Conformance host", "windows",
+    payload => hostToGuest = payload, (state, _) => hostStates.Add(state), sas => hostSas = sas);
+var guest = new PairingSession("guest", new PairingIdentity("link-conformance-guest", syncPersonaB), "Conformance guest", "web",
+    payload => guestToHost = payload, (state, _) => guestStates.Add(state), sas => guestSas = sas);
+host.Start();
+guest.Start();
+Check(hostToGuest is not null && guestToHost is not null, "both pairing roles send their hello");
+guest.Receive(hostToGuest!);
+host.Receive(guestToHost!);
+Check(hostSas is not null && hostSas == guestSas && hostSas.Length == 6, "both roles compute the same six-digit code");
+Check(host.State == PairingState.AwaitingConfirmation && guest.State == PairingState.AwaitingConfirmation, "both roles wait for confirmation after hello");
+hostToGuest = null;
+host.Confirm();
+Check(hostToGuest is not null, "host sealed its confirmation");
+guest.Receive(hostToGuest!);
+Check(guest.State == PairingState.AwaitingConfirmation, "the guest is still waiting for its own confirm after the host's arrives");
+guestToHost = null;
+guest.Confirm();
+Check(guestToHost is not null, "guest sealed its confirmation");
+host.Receive(guestToHost!);
+Check(host.State == PairingState.Paired && guest.State == PairingState.Paired, "both roles are paired after the safety code is confirmed");
+
+Dictionary<string, object?>? guestApplicationFrame = null;
+guest.OnFrame = frame => guestApplicationFrame = new Dictionary<string, object?>(frame);
+hostToGuest = null;
+host.SendFrame("{\"type\":\"ping\",\"at\":42}");
+Check(hostToGuest is not null, "paired devices seal an application frame");
+guest.Receive(hostToGuest!);
+Check(guestApplicationFrame is not null && guestApplicationFrame!["type"] as string == "ping" && SyncJson.AsLong(guestApplicationFrame["at"]) == 42, "the guest opens and decodes the host's sealed frame");
+
+// A replayed frame must fail closed.
+guestToHost = null;
+var beforeReplay = guest.State;
+hostToGuest = null;
+host.SendFrame("{\"type\":\"ping\",\"at\":43}");
+guest.Receive(hostToGuest!);
+guest.Receive(hostToGuest!);
+Check(beforeReplay == PairingState.Paired && guest.State == PairingState.Failed && guest.Failure == PairingFailure.Replay, "replaying a sealed frame fails the session closed");
+
+// The pairing session expires when the clock advances past the TTL.
+var fakeNow = 1_000L;
+var expired = false;
+var expiredStates = new List<PairingState>();
+var timeoutPair = new PairingSession("host", new PairingIdentity("link-conformance-timeout", WaveSync.SyncIdentity.ImportPrivateKey(syncScalarB, "link-conformance-timeout")),
+    "Timeout host", "windows", _ => { }, (state, _) => expiredStates.Add(state), now: () => fakeNow, ttlMs: 120_000);
+timeoutPair.Start();
+fakeNow += 119_999;
+timeoutPair.Tick();
+if (!expired) Check(timeoutPair.State == PairingState.Inviting, "an unexpired wait stays open");
+fakeNow += 2;
+timeoutPair.Tick();
+Check(timeoutPair.State == PairingState.Failed && timeoutPair.Failure == PairingFailure.Timeout, "an expired wait fails closed");
+
+// Remembered devices round-trip through the store (with a throwaway folder).
+var rememberedFolder = Path.Combine(Path.GetTempPath(), "wave-remembered-" + Guid.NewGuid());
+try {
+    Directory.CreateDirectory(rememberedFolder);
+    var devices = new SyncIdentityStore(rememberedFolder);
+    Check(devices.RememberedDevices().Count == 0, "a fresh store remembers no devices");
+    devices.Remember(new SyncRememberedDevice("remember-me", "Other device", "web", "fingerprint-1", 1000, 1000));
+    Check(devices.RememberedDevices().Count == 1 && devices.Matches("remember-me", "fingerprint-1"), "a remembered device matches by id and fingerprint");
+    devices.Touch("remember-me");
+    Check(devices.RememberedDevices().Single().LastSeenAt >= devices.RememberedDevices().Single().PairedAt, "touch refreshes the last-seen time");
+    devices.Remember(new SyncRememberedDevice("remember-me", "Renamed", "web", "fingerprint-1", 1000, 2000));
+    Check(devices.RememberedDevices().Count == 1 && devices.RememberedDevices().Single().Name == "Renamed", "remembering the same id updates it instead of duplicating");
+    devices.Forget("remember-me");
+    Check(devices.RememberedDevices().Count == 0 && !devices.Matches("remember-me", "fingerprint-1"), "forgetting removes the device");
+} finally { if (Directory.Exists(rememberedFolder)) Directory.Delete(rememberedFolder, true); }
+
+// The identity store persists a key across opens (folder-isolated).
+var identityFolder = Path.Combine(Path.GetTempPath(), "wave-identity-" + Guid.NewGuid());
+try {
+    Directory.CreateDirectory(identityFolder);
+    var first = new SyncIdentityStore(identityFolder).Identity();
+    var second = new SyncIdentityStore(identityFolder).Identity();
+    Check(first.DeviceId == second.DeviceId && WaveSync.PublicKeyBytes(first.Key).AsSpan().SequenceEqual(WaveSync.PublicKeyBytes(second.Key)), "the device identity reopens from disk with the same key");
+} finally { if (Directory.Exists(identityFolder)) Directory.Delete(identityFolder, true); }
+
+// Signal envelope: compresses, round-trips and rejects damage.
+var signalJson = "{\"description\":{\"type\":\"offer\",\"sdp\":\"v=0 o=- 1 1 IN IP4 0.0.0.0 s=- t=0 0 m=application 9 UDP/DTLS/SCTP 5000 c=IN IP4 0.0.0.0 a=mid:0 a=setup:actpass a=sctp-port:5000\"},\"candidates\":[],\"mode\":\"offer\"}";
+var signal = SyncSignal.EncodePairingSignal(signalJson);
+Check(signal is not null && SyncSignal.DecodePairingSignal(signal) == signalJson, "the signalling code round-trips through compression");
+Check(SyncSignal.DecodePairingSignal("wave1.p.!!!not-base64!!!") is null, "a damaged signalling code is rejected");
+var wire = SyncSignal.ReadWire(SyncJson.Parse(SyncSignal.WireJson("offer", "offer", "v=0 test")));
+Check(wire is not null && wire.Value.Mode == "offer" && wire.Value.Sdp == "v=0 test", "the signalling wire format round-trips");
+Check(SyncSignal.ReadConnectionCode("123-456") == "123456" && SyncSignal.ReadConnectionCode(" 123 456 ") == "123456" && SyncSignal.ReadConnectionCode("12345") is null, "six-digit rendezvous codes are validated");
+
+// The chunked assembler accepts out-of-order chunks and verifies the digest.
+var payload = System.Text.Encoding.UTF8.GetBytes(new string('w', 100));
+var payloadSha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(payload)).ToLowerInvariant();
+var meta = new SyncProtocol.TransferMeta("loan-1", "track-1", payload.Length, payloadSha, 48, 3, null);
+var receiveFolder = Path.Combine(Path.GetTempPath(), "wave-receive-" + Guid.NewGuid());
+try {
+    Directory.CreateDirectory(receiveFolder);
+    var assembler = new SyncProtocol.TransferAssembler(meta, receiveFolder);
+    assembler.Push(2, payload[96..]);
+    assembler.Push(0, payload[..48]);
+    var duplicateRejected = false;
+    try { assembler.Push(0, payload[..48]); } catch (ArgumentException) { duplicateRejected = true; }
+    Check(duplicateRejected, "a duplicated chunk is refused");
+    assembler.Push(1, payload[48..96]);
+    var assembled = assembler.Finish();
+    Check(File.ReadAllBytes(assembled).Length == payload.Length, "out-of-order chunks assemble into the complete file");
+    File.Delete(assembled);
+
+    var corruptMeta = new SyncProtocol.TransferMeta("loan-2", "track-1", payload.Length, new string('0', 64), 48, 3, null);
+    var corrupt = new SyncProtocol.TransferAssembler(corruptMeta, receiveFolder);
+    corrupt.Push(0, payload[..48]);
+    corrupt.Push(1, payload[48..96]);
+    corrupt.Push(2, payload[96..]);
+    var digestRejected = false;
+    try { corrupt.Finish(); } catch (InvalidOperationException) { digestRejected = true; }
+    Check(digestRejected, "a payload that fails its digest is rejected");
+    corrupt.Abort();
+} finally { if (Directory.Exists(receiveFolder)) Directory.Delete(receiveFolder, true); }
+
+// Library index pagination keeps every entry under the frame budget.
+var libraryEntries = Enumerable.Range(0, 24).Select(i => new SyncProtocol.LibraryEntry($"track-{i}", $"Title {i}", "Artist", "Album", 200 + i, 1_000_000 + i)).ToList();
+var pages = SyncProtocol.PaginateLibraryIndex(libraryEntries, budgetBytes: 2048);
+Check(pages.Count > 1 && pages.Sum(page => page.Entries.Count) == libraryEntries.Count && pages[^1].Complete && pages.Take(pages.Count - 1).All(page => !page.Complete), "library index pages stay under budget and mark completion only on the last page");
+var firstPageJson = SyncProtocol.EncodeLibraryIndex(pages[0].Entries, pages[0].Complete);
+var parsedPage = SyncProtocol.ParseApplicationFrame((Dictionary<string, object?>)SyncJson.Parse(firstPageJson)!);
+Check(parsedPage is SyncProtocol.ApplicationFrame.LibraryIndex firstPage && firstPage.Entries.Count == pages[0].Entries.Count && firstPage.Complete == pages[0].Complete, "a library-index frame round-trips through the application-frame codec");
+
+Console.WriteLine("All Windows device-linking checks passed.");

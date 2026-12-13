@@ -36,6 +36,15 @@
 - Add recent searches to the Windows 11 app search page, persisted on the device, capped at five,
   with a Clear action; fills the box when a search is chosen.
 - Show storage byte totals in the Windows 11 app Storage settings (linked versus copied audio).
+- Add **Settings → Devices** to the Windows 11 app: web-compatible device linking (v2 pairing
+  protocol, `docs/PAIRING.md`). Link with another Wave device using a one-time code (via the
+  optional rendezvous service) or a pasted code, compare the six-digit safety code, and lend
+  songs to each other on request. Audio travels directly between the devices over WebRTC,
+  encrypted end to end with AES-256-GCM; nothing passes through the Wave service, and received
+  songs join the library only after you pick them. Received audio is verified by size and
+  SHA-256 and written into the managed audio folder. Written but not yet compiled in this
+  environment; treat it as unverified until the Windows build, the contract runner and the WPF
+  smoke pass in CI.
 
 ## 0.3.0 — 19 November 2026
 

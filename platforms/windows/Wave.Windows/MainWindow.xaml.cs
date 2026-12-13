@@ -271,6 +271,7 @@ public partial class MainWindow : Window
         navigationVersion++;
         Motion.Reset(NowView);
         if (destination != "Now playing" && destination != "Settings") previousPage = destination;
+        if (destination != "Settings") linkSection = null;
         page = destination; collection = group;
         bool expanded = page == "Now playing";
         ApplyRailWidth();
@@ -1060,5 +1061,5 @@ public partial class MainWindow : Window
         return unit <= 1 ? $"{size:0} {units[unit]}" : $"{size:0.0} {units[unit]}";
     }
 
-    private void ClosingWindow(object? sender, System.ComponentModel.CancelEventArgs e) { UpdateScreenWakeLock(false); SaveSession(); timer.Stop(); sleepTick.Stop(); active.Close(); spare?.Close(); outgoing?.Close(); client.Dispose(); }
+    private void ClosingWindow(object? sender, System.ComponentModel.CancelEventArgs e) { UpdateScreenWakeLock(false); SaveSession(); UnlinkDevices(); timer.Stop(); sleepTick.Stop(); active.Close(); spare?.Close(); outgoing?.Close(); client.Dispose(); }
 }

@@ -30,6 +30,9 @@
     <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="SIPSorcery" Version="10.0.22" />
+  </ItemGroup>
+  <ItemGroup>
     <AssemblyMetadata Include="WaveTechnicalVersion" Value="win0.3.0" />
     <AssemblyMetadata Include="WaveNativeVersion" Value="nat0.3.0" />
     <Resource Include="Wave.ico" />
