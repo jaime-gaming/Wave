@@ -340,6 +340,44 @@ final class WaveRecapTests: XCTestCase {
         }
     }
 
+    func testPreviousWindowAndGenresAreReported() {
+        let (_, history, now, calendar) = fixture()
+        let rock = Song(id: "r", title: "Granite", artist: "Norte", duration: 120, fileName: "r.m4a", genre: "Rock")
+        let songs = [rock, Song(id: "g", title: "Static", artist: "Norte", duration: 120, fileName: "g.m4a", genre: "daily mix")]
+        let previous = HistoryEntry(songID: "r", playedAt: calendar.date(byAdding: .day, value: -8, to: now)!, completed: true)
+        let braodcast = HistoryEntry(songID: "g", playedAt: now, completed: true)
+        var recap = WaveRecap.summarize(songs: songs, history: [previous, braodcast], period: .weekly, now: now, calendar: calendar)
+        XCTAssertEqual(recap.previousSeconds, 120, accuracy: 0.001)
+        XCTAssertEqual(recap.seconds, 120, accuracy: 0.001)
+        XCTAssertTrue(recap.genres.isEmpty) // daily mix filtered; Rock only played in the previous window
+        recap = WaveRecap.summarize(songs: songs, history: [HistoryEntry(songID: "r", playedAt: now, completed: true)], period: .weekly, now: now, calendar: calendar)
+        XCTAssertEqual(recap.genres.first?.genre, "Rock")
+        XCTAssertEqual(recap.genres.first?.plays, 1)
+    }
+
+    func testRemixPadsFromAllTimeHistoryWhenThePeriodIsQuiet() {
+        let calendar = fixture().3
+        let now = fixture().2
+        let songs = (0..<14).map { index in
+            Song(id: "s\(index)", title: String(format: "Song %02d", index), artist: "Someone", duration: 60, fileName: "s\(index).m4a")
+        }
+        var history: [HistoryEntry] = []
+        for (index, song) in songs.prefix(12).enumerated() {
+            history.append(HistoryEntry(songID: song.id, playedAt: calendar.date(byAdding: .day, value: -30 - index, to: now)!, completed: true))
+        }
+        let recent = HistoryEntry(songID: "s13", playedAt: now, completed: true)
+        let recap = WaveRecap.summarize(songs: songs, history: history + [recent], period: .weekly, now: now, calendar: calendar)
+        XCTAssertEqual(recap.songs.count, 12)
+        XCTAssertEqual(recap.songs.first?.id, "s13")
+    }
+
+    func testHoursCountPlaysByHourOfDay() {
+        let (songs, history, now, calendar) = fixture()
+        let recap = WaveRecap.summarize(songs: songs, history: history, period: .weekly, now: now, calendar: calendar)
+        XCTAssertEqual(recap.hours.count, 24)
+        XCTAssertEqual(recap.hours.reduce(0, +), recap.plays)
+    }
+
     func testMonthlyAndYearlyBucketsStayBounded() {
         let (songs, history, now, calendar) = fixture()
         let month = WaveRecap.summarize(songs: songs, history: history, period: .monthly, now: now, calendar: calendar)

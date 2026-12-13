@@ -714,6 +714,8 @@
 "{count} original files in {folder}. Keep your originals; deleting this folder removes this library." = "{count} archivos originales en {folder}. Conserva tus originales; borrar esta carpeta elimina esta biblioteca.";
 "{count} tracks added; identical files skipped." = "{count} canciones añadidas; los archivos idénticos se han omitido.";
 "{time} vs last week" = "{time} frente a la semana pasada";
+"{time} vs last month" = "{time} frente al mes pasado";
+"{time} vs last year" = "{time} frente al año pasado";
 "Lyrics / LRC" = "Letra / LRC";
 "Add favorite" = "Añadir a favoritos";
 "Added next in queue." = "Añadida a continuación en la cola.";
