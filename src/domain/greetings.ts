@@ -4,7 +4,7 @@ export const GREETINGS = {
   general: ['Hello, {name}', 'Hi, {name}', 'Good to see you, {name}'],
   morning: [
     'Good morning, {name}',
-    'A little music for your morning, {name}',
+    'Music for your morning, {name}',
     'Start the day your way, {name}',
   ],
   afternoon: [
