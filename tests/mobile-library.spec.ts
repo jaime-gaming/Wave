@@ -77,7 +77,7 @@ test('removed catalogue cannot make requests even with legacy consent; local tag
   );
   expect(requests).toBe(0);
 });
-test('seven settings menus isolate controls, preserve preferences, restore keyboard focus and fit phone widths', async ({
+test('eight settings menus isolate controls, preserve preferences, restore keyboard focus and fit phone widths', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -85,7 +85,7 @@ test('seven settings menus isolate controls, preserve preferences, restore keybo
   await expect(page.getByRole('contentinfo', { name: 'Music player' })).not.toBeVisible();
   await page.getByRole('button', { name: 'Open settings' }).click();
   const hub = page.getByRole('region', { name: 'Settings', exact: true });
-  await expect(hub.locator('.settings-menu-item')).toHaveCount(7);
+  await expect(hub.locator('.settings-menu-item')).toHaveCount(8);
   await expect(hub.getByRole('switch')).toHaveCount(0);
   for (const menu of [
     'Appearance',
@@ -93,6 +93,7 @@ test('seven settings menus isolate controls, preserve preferences, restore keybo
     'Lyrics',
     'Library',
     'Devices',
+    'Privacy',
     'Storage',
     'About',
   ]) {

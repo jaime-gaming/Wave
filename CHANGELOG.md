@@ -44,7 +44,15 @@
   songs join the library only after you pick them. Received audio is verified by size and
   SHA-256 and written into the managed audio folder. Written but not yet compiled in this
   environment; treat it as unverified until the Windows build, the contract runner and the WPF
-  smoke pass in CI.
+  smoke pass in CI. The Windows CI job now runs the contract runner (with the device-linking
+  conformance and adversarial checks), the Release build and the WPF smoke green, and publishes
+  the Settings → Devices screenshot as `docs/media/windows-devices.png`; the port still has not
+  been exercised between real machines, so it is CI-verified, not peer-proven. This round also
+  hardens it: a dead WebRTC connection after pairing now fails visibly instead of leaving both
+  devices showing a pairing that cannot move bytes, the rendezvous poll tolerates a flaky pairing
+  service and the two-minute room expiry, song loans stop early when the link dies rather than
+  hashing the rest of the file, stale `.wave-receive-*.tmp` files are cleaned up, and the Devices
+  page re-renders when the actual selection changes, not just its size.
 
 ## 0.3.0 — 19 November 2026
 
