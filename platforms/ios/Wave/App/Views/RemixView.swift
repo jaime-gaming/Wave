@@ -150,6 +150,39 @@ struct RemixView: View {
                                 }
                             }
 
+                            if recap.plays > 0 {
+                                VStack(alignment: .leading, spacing: metrics.gap * 0.3) {
+                                    if recap.previousSeconds > 0 {
+                                        let delta = Int(recap.seconds) - Int(recap.previousSeconds)
+                                        let template = period == .weekly ? "{time} vs last week" : period == .monthly ? "{time} vs last month" : "{time} vs last year"
+                                        let line = WaveTheme.loc(template)
+                                            .replacingOccurrences(of: "{time}", with: (delta >= 0 ? "+" : "\u{2212}") + format(Double(abs(delta))))
+                                        Text(line)
+                                            .font(.system(size: metrics.bodySize * 0.85))
+                                            .foregroundStyle(delta >= 0 ? WaveTheme.accent : WaveTheme.muted)
+                                            .lineLimit(2)
+                                    }
+                                    HStack(spacing: metrics.gap) {
+                                        if let genre = recap.genres.first {
+                                            Label(
+                                                WaveTheme.loc("Mostly {genre}").replacingOccurrences(of: "{genre}", with: genre.genre.lowercased()),
+                                                systemImage: "guitars"
+                                            )
+                                        }
+                                        if let peak = recap.hours.indices.max(by: { recap.hours[$0] < recap.hours[$1] }), recap.hours[peak] > 0 {
+                                            Label(
+                                                WaveTheme.loc("Usually around {hour}:00").replacingOccurrences(of: "{hour}", with: String(format: "%02d", peak)),
+                                                systemImage: "clock"
+                                            )
+                                        }
+                                    }
+                                    .font(.system(size: metrics.bodySize * 0.8))
+                                    .foregroundStyle(WaveTheme.muted)
+                                    .lineLimit(1)
+                                }
+                                .padding(.horizontal, metrics.padding * 0.4)
+                            }
+
                             if !recap.topArtists.isEmpty {
                                 VStack(alignment: .leading, spacing: metrics.gap * 0.5) {
                                     Text(WaveTheme.loc("Artists"))
