@@ -49,15 +49,6 @@ public partial class MainWindow
         try { linkEngine?.Unlink(); } catch (Exception) { /* the transport cleans up on its own */ }
     }
 
-    private static string FormatBytes(long bytes)
-    {
-        var kb = bytes / 1024.0;
-        if (kb < 1024) return $"{kb:0} KB";
-        var mb = kb / 1024.0;
-        if (mb < 1024) return $"{mb:0.0} MB";
-        return $"{mb / 1024.0:0.00} GB";
-    }
-
     private static string FailureText(string? key) =>
         Localization.T(key ?? "The link failed. Nothing was changed.");
 
@@ -80,7 +71,9 @@ public partial class MainWindow
         if (key == linkRenderKey && SettingsBody.Children.Count > 0) return;
         linkRenderKey = key;
 
+        var back = SettingsBody.Children.OfType<Button>().FirstOrDefault(button => (button.Tag as string) == "settings-back");
         SettingsBody.Children.Clear();
+        if (back is not null) SettingsBody.Children.Add(back);
         SettingsBody.Children.Add(SectionTitle(Localization.T("Devices")));
         switch (ui.Phase)
         {

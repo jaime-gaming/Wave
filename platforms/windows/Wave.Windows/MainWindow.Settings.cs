@@ -29,6 +29,7 @@ public partial class MainWindow
         sleepStatus = null;
         Motion.Slide(SettingsBody, Motion.Enabled(preferences.Animations), section == null ? -1 : 1);
         if (section == null) {
+            linkSection = null;
             var back = new Button { Style = (Style)FindResource("TextButton"), Foreground = (Brush)Application.Current.Resources["MutedBrush"], Margin = new Thickness(2, 4, 2, 14) };
             back.Content = Iconography.With("chevron-left", Localization.T("Back"), 16, 6);
             back.Click += (_, _) => Safe(() => ShowPage(previousPage));
@@ -53,7 +54,7 @@ public partial class MainWindow
             }
             return;
         }
-        var backToAll = new Button { Style = (Style)FindResource("TextButton"), Foreground = (Brush)Application.Current.Resources["MutedBrush"], Margin = new Thickness(2, 4, 2, 10) };
+        var backToAll = new Button { Style = (Style)FindResource("TextButton"), Foreground = (Brush)Application.Current.Resources["MutedBrush"], Margin = new Thickness(2, 4, 2, 10), Tag = "settings-back" };
         backToAll.Content = Iconography.With("chevron-left", Localization.T("Back to settings"), 16, 6);
         backToAll.Click += (_, _) => { linkSection = null; Safe(() => RenderSettings()); };
         SettingsBody.Children.Add(backToAll);

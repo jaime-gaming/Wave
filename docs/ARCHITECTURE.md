@@ -4,7 +4,7 @@
 
 ## Product boundaries
 
-Wave is local-first, with independent clients. The React/TypeScript web app is the most complete implementation; Kotlin/Compose Android, C#/WPF Windows, and SwiftUI iOS have their own native views, decoders and local persistence. No installation silently transfers its library to another. iOS is source-only and unsigned. Web-compatible Device Linking and backup restore are not implemented by native clients. YouTube search/playback exists as a separate preview on Android and iOS; Windows does not have it. See [Platforms](PLATFORMS.md) and [YouTube Mix](YOUTUBE_MIX.md) for the exact limitations.
+Wave is local-first, with independent clients. The React/TypeScript web app is the most complete implementation; Kotlin/Compose Android, C#/WPF Windows, and SwiftUI iOS have their own native views, decoders and local persistence. No installation silently transfers its library to another. iOS is source-only and unsigned. Backup restore is not implemented by native clients. Device linking is built into the Windows app (Settings → Devices) but has not been verified against web or native peers; Android and iOS carry protocol engines that are not wired into the apps. Nothing here is proven until the Windows build passes its CI checks and linking is tested between real devices. YouTube search/playback exists as a separate preview on Android and iOS; Windows does not have it. See [Platforms](PLATFORMS.md) and [YouTube Mix](YOUTUBE_MIX.md) for the exact limitations.
 
 ## Repository map
 

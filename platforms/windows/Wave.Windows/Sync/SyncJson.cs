@@ -145,12 +145,13 @@ public static class SyncJson
                             {
                                 var low = int.Parse(_input.Substring(_index + 2, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
                                 if (low is < 0xDC00 or > 0xDFFF) Error("Lone surrogate");
-                                builder.AppendCodePoint(((code - 0xD800) << 10) + (low - 0xDC00) + 0x10000);
+                                builder.Append(char.ConvertFromUtf32(((code - 0xD800) << 10) + (low - 0xDC00) + 0x10000));
                                 _index += 6;
                             }
                             else
                             {
-                                builder.AppendCodePoint(code);
+                                if (code is >= 0xD800 and <= 0xDFFF) Error("Lone surrogate");
+                                builder.Append(char.ConvertFromUtf32(code));
                             }
                             break;
                         default: Error($"Unknown escape '\\{esc}'"); break;

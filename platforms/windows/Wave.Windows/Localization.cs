@@ -1524,6 +1524,7 @@ public static partial class Localization {
             ["The connection could not be opened."] = "No se pudo abrir la conexión.",
             ["The song could not be sent in time."] = "La canción no se pudo enviar a tiempo.",
             ["Frame exceeds the transport limit."] = "El mensaje supera el límite de transporte.",
+            ["The song could not be sent."] = "La canción no se pudo enviar.",
         };
 
     public static string Choice { get; private set; } = "system";

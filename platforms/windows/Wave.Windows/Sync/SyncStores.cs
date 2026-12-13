@@ -43,7 +43,7 @@ public sealed class SyncIdentityStore
             if (protect)
             {
                 if (!CryptProtectData(ref input, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, 0, ref output))
-                    throw new CryptographicException("The device key could not be protected.", Marshal.GetLastWin32Error());
+                    throw new CryptographicException($"The device key could not be protected. (error {Marshal.GetLastWin32Error()})");
             }
             else
             {
@@ -52,7 +52,7 @@ public sealed class SyncIdentityStore
                 int error = Marshal.GetLastWin32Error();
                 if (description != IntPtr.Zero) LocalFree(description);
                 if (!ok)
-                    throw new CryptographicException("The device key could not be opened.", error);
+                    throw new CryptographicException($"The device key could not be opened. (error {error})");
             }
             var result = new byte[output.cbData];
             Marshal.Copy(output.pbData, result, 0, output.cbData);

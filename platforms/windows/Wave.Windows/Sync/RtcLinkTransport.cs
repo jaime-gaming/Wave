@@ -133,9 +133,8 @@ public sealed class RtcLinkTransport
             // X_WaitForIceGatheringToComplete blocks until gathering completes (or the
             // 8s gather timeout), so the SDP carries the candidates: non-trickle.
             var offer = pc.createOffer(new RTCOfferOptions { X_WaitForIceGatheringToComplete = true });
-            var set = await pc.setLocalDescription(offer).ConfigureAwait(false);
-            if (set != SetDescriptionResultEnum.OK)
-                throw new InvalidOperationException("The connection could not be prepared.");
+            // SIPSorcery's setLocalDescription returns a non-generic Task; it throws on failure.
+            await pc.setLocalDescription(offer).ConfigureAwait(false);
             var code = SyncSignal.EncodePairingSignal(WireFromLocal("offer", offer.sdp))
                 ?? throw new InvalidOperationException("That signalling message is too large.");
             _phase = "waiting-answer";
@@ -176,9 +175,7 @@ public sealed class RtcLinkTransport
                     if (setRemote != SetDescriptionResultEnum.OK)
                         throw new InvalidOperationException("The devices could not use this link. Start again on both devices.");
                     var answer = pc.createAnswer(new RTCAnswerOptions { X_WaitForIceGatheringToComplete = true });
-                    var set = await pc.setLocalDescription(answer).ConfigureAwait(false);
-                    if (set != SetDescriptionResultEnum.OK)
-                        throw new InvalidOperationException("The connection could not be prepared.");
+                    await pc.setLocalDescription(answer).ConfigureAwait(false);
                     var reply = SyncSignal.EncodePairingSignal(WireFromLocal("answer", answer.sdp))
                         ?? throw new InvalidOperationException("That signalling message is too large.");
                     _phase = "answered";
