@@ -60,8 +60,8 @@ It would be dishonest to leave these out.
 - **You want recommendations that learn.** Wave's daily mixes group what you already have by
   local metadata and listening signals. A service can recommend across a much larger catalogue.
 - **You listen on the move, away from your library.** There is no cloud copy and no sync: each
-  device has its own library. Web device linking can transfer selected songs between web clients, not keep both libraries in the
-  cloud.
+  device has its own library. Device linking can transfer selected songs between your own apps,
+  not keep both libraries in the cloud.
 - **You want a social feed or a podcast catalogue.** Wave does not provide those. On the web,
   public playlist links or exported lists can be reviewed for import, but matches are not guaranteed.
 - **You do not want to manage files.** Importing is a few clicks, but a library you own is a

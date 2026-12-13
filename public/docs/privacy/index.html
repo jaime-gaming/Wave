@@ -121,7 +121,7 @@
               a public catalogue (Apple's iTunes Search API). Only the artist and title already on
               this device are sent, plus the storefront taken from your browser's language; the
               cover comes back and is stored here. No audio, no artwork from your files, no account
-              and no listening history. Smart Fill normally skips song-detail lookups for songs
+              and no listening history. Find details normally skips song-detail lookups for songs
               whose catalogue details are already complete, and a song you edited by hand is never
               overwritten. If you separately enable Verify artist and title across the library, Auto
               Fill also sends names of complete songs to Apple and, if needed, Deezer to check for
@@ -134,7 +134,7 @@
               MusicBrainz directly, and to Wave's service for forwarding to Deezer. Those providers
               receive connection information; no audio, existing artwork, account or listening
               history is sent. Results are suggestions. Automatic completion may also use Deezer as
-              a fallback. If you separately enable Compare more catalogues in Smart Fill, new
+              a fallback. If you separately enable Compare more catalogues in Find details, new
               automatic searches also send song names to MusicBrainz and Deezer for comparison.
             </p>
           </section>
@@ -269,10 +269,10 @@
               keeps the chosen video id in this browser. Those servers also receive connection
               information such as your IP address. No audio, artwork or library list leaves the
               device, and a clip is only normally searched for the song you are playing. If you
-              separately enable Find clips across the library and Smart Fill, Wave searches missing
-              clips in the background, one song at a time. Both switches can stop new background
-              requests. Existing clips are not replaced; you can remove a remembered clip from that
-              song's options.
+              separately enable Find clips across the library and Find details, Wave searches
+              missing clips in the background, one song at a time. Both switches can stop new
+              background requests. Existing clips are not replaced; you can remove a remembered clip
+              from that song's options.
             </p>
             <p>
               <strong>Songs added from YouTube.</strong> Wave stores the video id, not a file. The
@@ -297,19 +297,22 @@
           <section class="privacy-subtopic">
             <h3>Linking two devices</h3>
             <p>
-              Device linking is currently web-only; the Android, Windows and iOS apps cannot link
-              their native libraries. Linking is off until you open Settings → Devices and start it.
-              One device shows a QR code or six digits for the other. Wave's Cloudflare service
-              briefly holds the connection details, which may contain network addresses, for up to
-              two minutes; it does not receive songs, library lists or listening history. Cloudflare
-              also receives ordinary connection information, including your IP address. After the
-              devices connect, compare the separate six-digit security check on both screens. Only
-              continue if it matches and you trust the other person. Songs you choose then travel
-              directly between browsers over an encrypted connection; there is no automatic upload.
+              Every Wave app implements the same pairing flow in Settings → Devices — the web player
+              and the Windows, Android and iOS apps — using the same protocol. Linking is off until
+              you open Settings → Devices and start it. One device shows a QR code or six digits for
+              the other. Wave's Cloudflare service briefly holds the connection details, which may
+              contain network addresses, for up to two minutes; it does not receive songs, library
+              lists or listening history. Cloudflare also receives ordinary connection information,
+              including your IP address. After the devices connect, compare the separate six-digit
+              security check on both screens. Only continue if it matches and you trust the other
+              person. Songs you choose then travel directly between the two devices over an
+              encrypted connection; there is no automatic upload. Linking is verified between
+              browsers; the native apps implement the same flow but have not been tested between
+              real devices or audited, so treat them as unproven.
             </p>
             <p>
-              Public Google and Cloudflare STUN services help the two browsers find each other. They
-              see the requesting IP address and port, and it never sees a song. If the two networks
+              Public Google and Cloudflare STUN services help the two devices find each other. They
+              see the requesting IP address and port, and never see a song. If the two networks
               refuse a direct connection the link fails and says so. Linked devices, and a borrowed
               song you keep, are stored on the device until you remove them; the songs you keep are
               ordinary local copies and are never deleted behind your back.

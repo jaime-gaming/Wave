@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import WaveCore
 
-/// The Link devices settings page. Experimental, v2 only, SAS-verified; shows
+/// The Link devices settings page. v2 protocol only, SAS-verified; shows
 /// the pairing flow and the on-request loan flow. Audio moves only when a
 /// person asks for it, directly between the two devices.
 struct LinkDevicesSection: View {

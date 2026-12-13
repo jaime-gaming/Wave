@@ -62,9 +62,9 @@
         "id": "dispositivos",
         "title": "Pasar música a otro dispositivo",
         "paragraphs": [
-          "En la web, abre Ajustes y después Dispositivos en ambos navegadores. Elige Empezar a vincular en cada uno. En uno, muestra el código; en el otro, escanéalo o escribe sus seis cifras. Mantén abiertas ambas páginas.",
+          "Abre Ajustes y después Dispositivos en la app de Wave de cada dispositivo. Elige Empezar a vincular en cada uno. En uno, muestra el código; en el otro, escanéalo o escribe sus seis cifras. Mantén abiertas ambas apps. El mismo proceso funciona en la web, en la app de Windows, en la de Android y en la de iOS.",
           "Si aparecen otras seis cifras de seguridad, compáralas en ambas pantallas y confirma solo si coinciden y confías en el otro dispositivo. El código de conexión caduca pronto. Si el servicio no está disponible, Wave ofrece conectar mediante enlaces.",
-          "Selecciona las canciones que quieras llevar. Ambos dispositivos necesitan estar disponibles y la conexión puede fallar según la red. Esta función no conecta todavía las aplicaciones instaladas y no mantiene las bibliotecas sincronizadas automáticamente."
+          "Selecciona las canciones que quieras llevar. Ambos dispositivos necesitan estar disponibles y la conexión puede fallar según la red. Las bibliotecas siguen siendo independientes y nada se sincroniza automáticamente. La vinculación está verificada entre navegadores; las apps de Windows, Android e iOS implementan el mismo proceso, pero aún no se han probado entre dispositivos reales, así que considérala no demostrada."
         ]
       },
       {
@@ -158,9 +158,9 @@
         "id": "devices",
         "title": "Bring music to another device",
         "paragraphs": [
-          "On the web, open Settings and then Devices in both browsers. Choose Start linking on each. On one device, show the code; on the other, scan it or enter its six digits. Keep both pages open.",
+          "Open Settings and then Devices in the Wave app on each device. Choose Start linking on each. On one device, show the code; on the other, scan it or enter its six digits. Keep both apps open. The same flow works on the web, in the Windows app, in the Android app and in the iOS app.",
           "If a separate six-digit security check appears, compare both screens and confirm only if they match and you trust the other device. The connection code expires soon. If the service is unavailable, Wave offers a link exchange.",
-          "Choose the songs you want to bring over. Both devices need to be available and the connection can fail depending on the network. This does not yet link installed apps or automatically keep libraries in sync."
+          "Choose the songs you want to bring over. Both devices need to be available and the connection can fail depending on the network. Libraries stay independent and nothing syncs automatically. Linking is verified between browsers; the Windows, Android and iOS apps implement the same flow but have not yet been tested between real devices, so treat them as unproven."
         ]
       },
       {

@@ -218,7 +218,7 @@ Immediate import persistence, exact-byte renamed-file deduplication, compact cov
 
 Home is the initial web page; Settings is now a full page, not a dialog. Lyrics starts open in a collapsible section each time Now Playing expands or the song changes. Redundant source/playback status text is removed. The original curved W mark replaces generic waveform bars. Online automatic lyrics is optional/off initially, while manual one-song lookup remains available. Exact/search requests validate artist/title/duration, identify the client, and honor provider cooldowns; availability cannot be guaranteed. Crossfade uses incoming media time and equal-power gains, not elapsed wall time. Duplicate cleanup merges only confirmed byte-identical records, preserving references; same-name groups are reviewed non-destructively.
 
-Separate native Android (Kotlin/Compose) and Windows (C#/WPF) source implementations exist; prior web-only scope statements apply to the web architecture, not the entire project. Hosted compilation now passes. Windows has additional contract and isolated WPF layout smoke tests, but native device/audio validation and full parity remain outstanding. [PLATFORMS](PLATFORMS.md) is the authoritative build/status matrix. [Privacy](../PRIVACY.md) describes data flows, rights and unresolved public-release obligations.
+Separate native Android (Kotlin/Compose), Windows (C#/WPF) and iOS (Swift/SwiftUI) source implementations exist; prior web-only scope statements apply to the web architecture, not the entire project. Hosted compilation now passes. Device linking for Windows, Android and iOS is now wired into each app's Settings → Devices and built in CI (the Windows CI job also runs the contract runner and WPF smoke, and Android and iOS run their unit/test suites). Native device/audio validation and real-peer interoperability remain outstanding. [PLATFORMS](PLATFORMS.md) is the authoritative build/status matrix. [Privacy](../PRIVACY.md) describes data flows, rights and unresolved public-release obligations.
 
 ## Native delivery gates
 
@@ -229,10 +229,12 @@ Separate native Android (Kotlin/Compose) and Windows (C#/WPF) source implementat
 - [x] Search parity on both native builds: the site's five kind tabs and its collection groups on Android, the
       artists/albums/playlists matches on Windows, and recent searches kept on the phone.
 - [ ] Bring artwork/profile editing and lyric glyph fill to native parity (playlists, ordering and queue operations are done on both).
-- [ ] Bring the remaining web-only features to the native builds: YouTube songs, video clips and device linking.
-      The first two need an embedded player inside WPF and an Android WebView respectively, plus the same drift
-      correction the web uses; linking needs a camera reader and a transport on both. None is started yet, and
-      nothing in the app pretends otherwise.
+- [ ] Bring the remaining web-only features to the native builds: YouTube songs and video clips.
+      Both need an embedded player inside WPF and an Android WebView respectively, plus the same drift
+      correction the web uses. Not started, and nothing in the app pretends otherwise.
+- [x] Port device linking to all four apps: the same v2 pairing protocol, wired into Settings → Devices in the web app,
+      Windows (Wave.Windows/Sync), Android (sync/WaveSyncEngine.kt) and iOS (WaveSyncEngine.swift). Written and covered by
+      unit/contract tests and CI builds; never exercised between real machines, and nothing may be described as tested.
 - [x] Add Android foreground service/audio focus/media session and rotation-safe playback lifecycle.
 - [x] Add Windows contract tests, playlists/queue/session persistence and WPF layout smoke tests.
 - [ ] Complete Windows system integration and trusted release signing/installer.

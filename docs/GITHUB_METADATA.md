@@ -27,13 +27,14 @@ permission. The repository's [security policy](../SECURITY.md) therefore provide
 publicly listed email instead of promising an unavailable reporting form. An administrator can
 enable private vulnerability reporting in repository settings and update the policy afterwards.
 
-## Wave source review — 2026-11-19
+## Wave source review — 2026-12-13
 
-The current development branch includes the browser clip composer and explicit transfers between
-browsers. Native Android and web libraries remain independent: experimental native sync helpers
-are not an Android pairing or automatic synchronization feature. The documentation in this branch
-does not change GitHub About settings or establish that a public release contains these changes.
-See [Android sync work](ANDROID-SYNC-WORK.md) and the [user guide](USER_GUIDE.md).
+The current development branch wires explicit device linking into every Wave app: the web client is the
+reference implementation, and the Windows, Android and iOS apps carry the same v2 pairing protocol in
+Settings → Devices. The natives are built and unit-tested in CI but have never been tested against a
+real peer, so nothing may be described as proven. The documentation in this branch does not change
+GitHub About settings or establish that a public release contains these changes.
+See [Android sync work](ANDROID-SYNC-WORK.md), [pairing](PAIRING.md) and the [user guide](USER_GUIDE.md).
 
 ## Community-file review
 

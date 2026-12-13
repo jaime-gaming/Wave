@@ -24,7 +24,7 @@ export function PlatformLinks({ onDevices }: { onDevices?: () => void }) {
         </a>
         {onDevices && (
           <button type="button" className="text-button" onClick={onDevices}>
-            {t('Link devices in the web player')}
+            {t('Open Devices settings')}
           </button>
         )}
       </div>
@@ -36,7 +36,7 @@ export function PlatformLinks({ onDevices }: { onDevices?: () => void }) {
         </p>
       )}
       <p className="platform-note">
-        {t('Each app keeps its own library. Device linking currently uses the web player.')}{' '}
+        {t('Each app keeps its own library. Link them from Settings → Devices in any app.')}{' '}
         {t('The Windows download may be an older version and may show a security warning.')}
       </p>
     </section>

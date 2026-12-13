@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Make the onboarding quicker to drive: pressing Enter in the welcome flow now advances to the
+  next step (or finishes, on the last one) from anywhere a text field, textarea or button does not
+  claim it, and the flow greets you by name as soon as you type it. The online step is titled "Song
+  details & lyrics" and the final step tells you linking works in every app.
+- Port the web's line-art icon set into the Windows (`App.xaml`) and Android (`ui/WaveIcons.kt`)
+  apps, glyph for glyph on the same grid: the natives now draw the same home, search, library,
+  player, editing, folder, QR-code, device and status icons as the web, with identical stroke data.
+- Rename **Smart Fill** to **Find details** everywhere user-facing (web, Windows, Android, iOS
+  strings regenerated); it is a metadata lookup, not a smart anything.
+- Make device linking available on every app, not just the browser: Windows, Android and iOS all
+  carry the same v2 pairing protocol wired into Settings → Devices. The web implementation remains
+  the reference; the natives are CI-built and unit-tested (Windows also runs its contract runner
+  and WPF smoke) but none of them has been tested against a real peer, so none may be described as
+  proven. Documentation (`ARCHITECTURE`, `PAIRING`, `PLATFORMS`, `USER_GUIDE`, `PRIVACY`, READMEs)
+  was corrected to say so plainly, and the user guide now covers linking beyond the web.
 - Reduce AutoPlay repetition by preferring unheard songs and recycling older songs first; small
   libraries can still repeat once alternatives run out.
 - Make Daily Mix lengths vary by day and group while keeping the actual playlists stable for the

@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The Link devices settings page. Experimental, v2 only, SAS-verified; shows
+ * The Link devices settings page. v2 protocol only, SAS-verified; shows
  * the pairing code flow and the on-request loan flow. Audio moves only when a
  * person asks for it, directly between the two devices.
  */

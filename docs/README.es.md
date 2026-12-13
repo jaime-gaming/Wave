@@ -72,16 +72,16 @@ funciones opcionales contactan con terceros: consulta [privacidad y flujo de dat
 Wave tiene cuatro clientes independientes. «Sí» indica que la función existe en el código actual,
 no que sea idéntica en todas las plataformas ni que esté en la última descarga pública.
 
-| Función                                     | Web                                       | Windows          | Android                    | iOS                        |
-| ------------------------------------------- | ----------------------------------------- | ---------------- | -------------------------- | -------------------------- |
-| Biblioteca local, listas y búsqueda         | Sí                                        | Sí               | Sí                         | Sí                         |
-| Mix, letras y Daily Mix                     | Sí                                        | Sí               | Sí                         | Sí, Daily Mix más sencillo |
-| Resúmenes de escucha Remix                  | Sí                                        | Sí               | Sí                         | Sí                         |
-| Letras en línea opcionales                  | Sí                                        | Sí               | Sí                         | Sí, LRCLIB                 |
-| Datos de canciones en línea opcionales      | Smart Fill y editor                       | Aún no           | Aún no                     | Búsqueda explícita         |
-| YouTube                                     | Búsqueda, enlaces y reproductor integrado | Aún no           | Vista previa independiente | Vista previa independiente |
-| Enlazar dispositivos y transferir canciones | Clientes web                              | Solo cliente web | Solo cliente web           | Solo cliente web           |
-| Copia web cifrada y restauración            | Sí                                        | Aún no           | Aún no                     | Aún no                     |
+| Función                                     | Web                                       | Windows              | Android                    | iOS                        |
+| ------------------------------------------- | ----------------------------------------- | -------------------- | -------------------------- | -------------------------- |
+| Biblioteca local, listas y búsqueda         | Sí                                        | Sí                   | Sí                         | Sí                         |
+| Mix, letras y Daily Mix                     | Sí                                        | Sí                   | Sí                         | Sí, Daily Mix más sencillo |
+| Resúmenes de escucha Remix                  | Sí                                        | Sí                   | Sí                         | Sí                         |
+| Letras en línea opcionales                  | Sí                                        | Sí                   | Sí                         | Sí, LRCLIB                 |
+| Datos de canciones en línea opcionales      | Find details y editor                     | Aún no               | Aún no                     | Búsqueda explícita         |
+| YouTube                                     | Búsqueda, enlaces y reproductor integrado | Aún no               | Vista previa independiente | Vista previa independiente |
+| Enlazar dispositivos y transferir canciones | Sí, en Ajustes → Dispositivos             | Sí, verificado en CI | Sí, sin probar entre pares | Sí, sin probar entre pares |
+| Copia web cifrada y restauración            | Sí                                        | Aún no               | Aún no                     | Aún no                     |
 
 Las vistas previas nativas de YouTube no añaden vídeos a la biblioteca ni a la cola nativas. Las
 bibliotecas son independientes y no se sincronizan automáticamente. Consulta las diferencias de
