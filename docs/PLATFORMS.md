@@ -5,10 +5,13 @@ implementations and local libraries; they are **not yet functionally equivalent*
 an app does not automatically synchronize its library with the others. The web remains the
 reference for capabilities not yet implemented natively.
 
-Isolated v2 pairing protocol engines exist in the repository for Android (`sync/PairingSession.kt`)
-and iOS (`Wave/Core/WaveSync.swift`), with unit tests. They are not wired to any UI, transport or
-persistence, and they have not been tested against web peers, so web-compatible device linking
-remains unavailable inside the native apps.
+Isolated v2 pairing protocol engines exist for Android (`sync/PairingSession.kt`) and iOS
+(`Wave/Core/WaveSync.swift`), with unit tests, but neither is wired to a UI, transport or
+persistence. The Windows app carries the full v2 port — the pairing session, the WebRTC transport,
+the rendezvous client, the identity/remembered-devices stores and the Settings → Devices page — and
+none of it has been exercised against web peers or even compiled here, so native device linking
+should be treated as unproven until the CI contract runner, build and WPF smoke pass and
+web↔Windows and native↔native linking is tested on real devices.
 
 | Capability                     | Web                                                                                                                                            | Windows                                                                                                                                | Android                                                      | iOS                                                           |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------- |
@@ -17,7 +20,7 @@ remains unavailable inside the native apps.
 | YouTube search and playback    | Integrated                                                                                                                                     | Not yet                                                                                                                                | Explicit search and embedded player; not in library or queue | Explicit search and embedded player; not in library or queue  |
 | Online lyrics                  | Optional lookup                                                                                                                                | Optional lookup                                                                                                                        | Optional lookup                                              | Optional manual or automatic LRCLIB; local enhanced LRC words |
 | Online catalogue metadata      | Yes                                                                                                                                            | Not yet                                                                                                                                | Not yet                                                      | Explicit iTunes search and apply                              |
-| Web-compatible device linking  | Yes                                                                                                                                            | Not yet in native app                                                                                                                  | Not yet in native app                                        | Not yet                                                       |
+| Web-compatible device linking  | Yes                                                                                                                                            | Written in this release (Settings → Devices), unverified until the Windows build runs | Written, not yet usable in the native app                    | Written, not yet usable in the native app                      |
 | Fix Volume                     | Yes                                                                                                                                            | Not yet                                                                                                                                | Not yet                                                      | Not yet                                                       |
 | Import cancellation and report | Yes — running import can be cancelled; report lists added, duplicates, failed files and added bytes; failed files retryable without duplicates | Written in this release, unverified until the Windows build runs: overlay with per-file progress and cancel, import report, safe retry | Not yet                                                      | Not yet                                                       |
 | Recent searches                | Yes                                                                                                                                            | Yes, written in this release, unverified until the build runs; five persisted searches with Clear                                      | Yes                                                          | Yes                                                           |
@@ -73,7 +76,7 @@ web/Windows/Android baseline and is retained for its detailed historical compari
 | Crash-proof atomic storage          | IndexedDB + quota protection                                                      | Lock-protected atomic JSON + rolling `.bak` / `.corrupt` recovery | Atomic JSON + resilient batched imports + `optString` parsing   |
 | Hosted build checks                 | Passed                                                                            | Contracts + WPF layout smoke in CI                                | Unit/lint/debug build in CI                                     |
 
-This historical table records the earlier release baseline, not present-day parity. For example, Android and iOS now provide a separate YouTube preview, and web device linking remains unavailable inside the native apps. Consult the current matrix above and the native sections below for present limitations.
+This historical table records the earlier release baseline, not present-day parity. For example, Android and iOS now provide a separate YouTube preview, and web↔native and native↔native device linking remains unproven even where it is written down. Consult the current matrix above and the native sections below for present limitations.
 
 ## Browser and Cloudflare
 
