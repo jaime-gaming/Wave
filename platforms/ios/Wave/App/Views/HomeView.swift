@@ -155,7 +155,7 @@ struct HomeView: View {
 
     @ViewBuilder
     private var dailyMixes: some View {
-        let mixes = WaveLibrary.dailyMixes(state.songs, day: day)
+        let mixes = WaveDailyMixBuilder.dailyMixes(state.songs, day: day)
         if !mixes.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 Text(WaveTheme.loc("Daily Mix"))
@@ -163,17 +163,17 @@ struct HomeView: View {
                     .foregroundStyle(WaveTheme.text)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
-                        ForEach(Array(mixes.enumerated()), id: \.offset) { index, songs in
+                        ForEach(Array(mixes.enumerated()), id: \.offset) { index, mix in
                             Button {
-                                selectedMix = DailySelection(number: index + 1, songs: songs)
+                                selectedMix = DailySelection(number: index + 1, songs: mix.songs)
                             } label: {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    if let first = songs.first {
+                                    if let first = mix.songs.first {
                                         ArtworkView(image: state.artwork(for: first), size: 130, corner: 14)
                                     }
                                     Text("\(WaveTheme.loc("Daily Mix")) \(index + 1)")
                                         .font(.headline)
-                                    Text(songs.prefix(3).map(\.artist).joined(separator: ", "))
+                                    Text("\(mix.label) · \(mix.songs.count) \(WaveTheme.loc("Songs"))")
                                         .font(.caption)
                                         .lineLimit(2)
                                         .foregroundStyle(WaveTheme.muted)
