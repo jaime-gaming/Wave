@@ -140,7 +140,9 @@ The capture fixture is simulator-only and is never persisted. It then uses `xcru
 This is a native iOS client, not a claim of pixel-identical parity with the web,
 Android or Windows builds. Daily Mixes are simple local daily selections, not the web mood engine.
 The online YouTube search opens the official embedded video player; it does not yet add YouTube
-tracks to the library or queue. Native device linking, video clips and waveform/beat analysis
+tracks to the library or queue. Settings carries **Link devices**, an implementation of the same
+v2 pairing protocol as the web app: it is wired into the UI and builds in CI but has not been
+exercised against a real peer, so treat it as unproven. Video clips and waveform/beat analysis
 are not in this target yet. Catalogue searches are explicit; LRCLIB searches are manual or separately enabled in Settings.
 Real-device playback, accessibility and performance passes still need to happen
 before any signed distribution.

@@ -193,7 +193,7 @@ export function DevicesPage({
     <div className="devices-page">
       <p className="devices-intro">
         {t(
-          'Link two browsers to see and copy eligible local songs. The browsers connect directly; reconnect when you want to transfer more. This does not sync installed apps.',
+          'Link this app with another Wave app to see and copy eligible local songs. The two apps connect directly; reconnect when you want to transfer more. Wave does not sync in the background.',
         )}
       </p>
 

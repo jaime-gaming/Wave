@@ -77,7 +77,7 @@ final class WaveState: ObservableObject {
     let player = AudioPlayer()
     private var waveLink: WaveLinkController?
 
-    /// Device linking (experimental). Created on first use; owned by the app.
+    /// Device linking. Created on first use; owned by the app.
     var link: WaveLinkController {
         if let waveLink { return waveLink }
         let environment = WaveLinkEnvironment(

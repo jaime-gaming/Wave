@@ -36,10 +36,13 @@ repository. See the full [Android build and signing notes](../../docs/PLATFORMS.
 ## Scope
 
 Local files, library browsing, playlists, Remix, lyrics, playback controls and native media-session
-features are implemented. The experimental sync helpers are not wired into the app;
-see [Android sync work](../../docs/ANDROID-SYNC-WORK.md) for their status. Explicit YouTube search and embedded playback are a separate preview,
-not part of the native library or queue. Web device linking, web backup restore and full web
-feature parity are not implemented. Libraries are independent; keep your original music. Playback,
-background behaviour, accessibility and battery use still need real-device validation.
+features are implemented. Continuous library sync with the web is not implemented (see
+[Android sync work](../../docs/ANDROID-SYNC-WORK.md)). Explicit YouTube search and embedded playback are a separate preview,
+not part of the native library or queue. **Settings → Link devices** carries the same v2 pairing
+protocol as the web app (one-time code, six-digit safety check, on-request loans): it is wired and
+unit-tested in CI but has not been exercised against a real peer, so treat it as unproven. Web
+backup restore and full web feature parity are not implemented. Libraries are independent; keep
+your original music. Playback, background behaviour, accessibility and battery use still need
+real-device validation.
 
 [Privacy](../../PRIVACY.md) · [Security](../../SECURITY.md) · [Development](../../docs/DEVELOPMENT.md) · [License](../../LICENSE)

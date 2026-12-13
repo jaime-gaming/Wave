@@ -64,11 +64,11 @@ The apps cannot yet open a web copy. Do not erase your old library until you hav
 
 ## Bring music to another device
 
-On the web, open Settings and then Devices in both browsers. Choose Start linking on each. On one device, show the code; on the other, scan it or enter its six digits. Keep both pages open.
+Open Settings and then Devices in the Wave app on each device. Choose Start linking on each. On one device, show the code; on the other, scan it or enter its six digits. Keep both apps open. The same flow works on the web, in the Windows app, in the Android app and in the iOS app.
 
 If a separate six-digit security check appears, compare both screens and confirm only if they match and you trust the other device. The connection code expires soon. If the service is unavailable, Wave offers a link exchange.
 
-Choose the songs you want to bring over. Both devices need to be available and the connection can fail depending on the network. This does not yet link installed apps or automatically keep libraries in sync.
+Choose the songs you want to bring over. Both devices need to be available and the connection can fail depending on the network. Libraries stay independent and nothing syncs automatically. Linking is verified between browsers; the Windows, Android and iOS apps implement the same flow but have not yet been tested between real devices, so treat them as unproven.
 
 ## Use Wave with a keyboard or screen reader
 
