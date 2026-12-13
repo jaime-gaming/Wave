@@ -1527,6 +1527,7 @@ object Loc {
             "The song could not be sent in time." to "La canción no se pudo enviar a tiempo.",
             "Frame exceeds the transport limit." to "El mensaje supera el límite de transporte.",
             "The song could not be sent." to "La canción no se pudo enviar.",
+            "The pairing service stopped answering. You can paste the long code on the other device instead." to "El servicio de vinculación dejó de responder. Puedes pegar el código largo en el otro dispositivo.",
         )
 
         var choice: String by mutableStateOf("system")

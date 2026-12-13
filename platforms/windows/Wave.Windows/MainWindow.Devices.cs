@@ -64,7 +64,7 @@ public partial class MainWindow
             ui.ReplyCode.Length > 0 ? "reply" : "-",
             ui.Sas ?? "-", ui.RemoteTracks.Count.ToString(),
             ui.RemoteComplete ? "complete" : "loading",
-            ui.Selected.Count.ToString(),
+            string.Join(",", ui.Selected.OrderBy(id => id, StringComparer.Ordinal)),
             ui.Receiving ?? "-", ui.ReceivingPosition, ui.Serving.ToString(),
             ui.Error ?? "-", ui.Remembered.Count.ToString(),
         });

@@ -75,6 +75,25 @@ public sealed class WaveSyncEngine
         if (_deviceName.Length > 64) _deviceName = _deviceName[..64];
         _onLibraryChanged = onLibraryChanged ?? (() => { });
         RefreshRemembered();
+        CleanupOrphanedReceives();
+    }
+
+    /// <summary>Delete stale .wave-receive-*.tmp files left by interrupted loans (best effort, older than one day).</summary>
+    private void CleanupOrphanedReceives()
+    {
+        try
+        {
+            var dir = _receiveDirectory();
+            if (!Directory.Exists(dir)) return;
+            var cutoff = DateTime.UtcNow.AddDays(-1);
+            var seen = 0;
+            foreach (var file in Directory.EnumerateFiles(dir, ".wave-receive-*.tmp", SearchOption.TopDirectoryOnly))
+            {
+                if (++seen > 200) break;
+                try { if (File.GetLastWriteTimeUtc(file) < cutoff) File.Delete(file); } catch (Exception) { /* best effort */ }
+            }
+        }
+        catch (Exception) { /* the folder recovers on its own */ }
     }
 
     private void Set(Func<SyncUi, SyncUi> update)
@@ -234,7 +253,12 @@ public sealed class WaveSyncEngine
             foreach (var request in requests) _requested[request.LoanId] = request;
             foreach (var chunk in requests.Chunk(40))
             {
-                await SendFrame(() => SyncProtocol.EncodeLoanOffer(chunk.ToList())).ConfigureAwait(false);
+                if (!await SendFrame(() => SyncProtocol.EncodeLoanOffer(chunk.ToList())).ConfigureAwait(false))
+                {
+                    foreach (var request in chunk) _requested.TryRemove(request.LoanId, out _);
+                    Set(ui => ui with { Error = "The connection closed." });
+                    return;
+                }
             }
             Set(ui => ui with { RequestedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
         });
@@ -259,6 +283,24 @@ public sealed class WaveSyncEngine
         _transport = transport;
         // The session is built before any frame can arrive.
         transport.OnMessage = payload => _session?.Receive(payload);
+        transport.OnState = state =>
+        {
+            // A dead ICE connection would otherwise leave both devices showing a
+            // pairing that can never move a byte. Fail closed and tell the user.
+            if (state != LinkTransportState.Closed) return;
+            if (!ReferenceEquals(_transport, transport)) return;
+            var session = _session;
+            if (session?.State != PairingState.Paired && session?.State != PairingState.AwaitingConfirmation) return;
+            session.Close();
+            _session = null;
+            _transport = null;
+            _tickToken?.Cancel();
+            _relayPoll?.Cancel();
+            foreach (var assembler in _assemblers.Values) assembler.Abort();
+            _assemblers.Clear();
+            _requested.Clear();
+            Set(ui => ui with { Phase = SyncPhase.Failed, Error = "The connection closed.", WaitingRelay = false, Sas = null });
+        };
         var identity = _identityStore.Identity();
         var session = new PairingSession(
             role: polite ? "guest" : "host",
@@ -271,7 +313,7 @@ public sealed class WaveSyncEngine
                 {
                     await _sendMutex.WaitAsync().ConfigureAwait(false);
                     try { await transport.SendAsync(payload).ConfigureAwait(false); }
-                    catch (Exception) { /* the pairing session fails closed on its own */ }
+                    catch (Exception) { /* the OnState handler above tears the session down */ }
                     finally { _sendMutex.Release(); }
                 });
             },
@@ -321,14 +363,30 @@ public sealed class WaveSyncEngine
         var token = _relayPoll.Token;
         _ = Task.Run(async () =>
         {
+            var deadline = DateTimeOffset.UtcNow.AddMinutes(2);
+            var consecutiveErrors = 0;
             while (!token.IsCancellationRequested)
             {
                 try { await Task.Delay(1500, token).ConfigureAwait(false); }
                 catch (OperationCanceledException) { return; }
                 if (_ui.Phase is not (SyncPhase.Hosting or SyncPhase.Connecting)) return;
+                if (DateTimeOffset.UtcNow > deadline)
+                {
+                    Set(ui => ui with { Error = "The code expired before the other device answered. Show a new one." });
+                    return;
+                }
                 string? answer;
-                try { answer = _relay.PollRoom(room.Code, room.Host); }
-                catch (Exception) { return; }
+                try { answer = _relay.PollRoom(room.Code, room.Host); consecutiveErrors = 0; }
+                catch (Exception)
+                {
+                    consecutiveErrors += 1;
+                    if (consecutiveErrors >= 5)
+                    {
+                        Set(ui => ui with { Error = "The pairing service stopped answering. You can paste the long code on the other device instead." });
+                        return;
+                    }
+                    continue;
+                }
                 if (answer is null) continue;
                 try
                 {
@@ -426,7 +484,8 @@ public sealed class WaveSyncEngine
         Set(ui => ui with { Phase = SyncPhase.Failed, Error = message, WaitingRelay = false });
         _tickToken?.Cancel();
         _relayPoll?.Cancel();
-        _transport?.Close();
+        var dying = _transport; _transport = null;
+        dying?.Close();
     }
 
     private void Teardown()
@@ -437,7 +496,8 @@ public sealed class WaveSyncEngine
         if (code != null && host != null) _ = Task.Run(() => _relay.CancelRoom(code, host));
         _roomCode = null; _roomHost = null;
         _session?.Close(); _session = null;
-        _transport?.Close(); _transport = null;
+        var dying = _transport; _transport = null;
+        dying?.Close();
         _pendingIndex.Clear();
         _requested.Clear();
         foreach (var assembler in _assemblers.Values) assembler.Abort();
@@ -451,18 +511,20 @@ public sealed class WaveSyncEngine
         });
     }
 
-    private async Task SendFrame(Func<string> frameJson)
+    private async Task<bool> SendFrame(Func<string> frameJson)
     {
         var session = _session;
-        if (session is null || session.State != PairingState.Paired) return;
+        if (session is null || session.State != PairingState.Paired) return false;
         await _sendMutex.WaitAsync().ConfigureAwait(false);
         try
         {
             session.SendFrame(frameJson());
+            return true;
         }
         catch (Exception)
         {
             // The session tears itself down on protocol failures.
+            return false;
         }
         finally { _sendMutex.Release(); }
     }
@@ -696,9 +758,10 @@ public sealed class WaveSyncEngine
             }
             var chunkCount = (int)((file.Length + SyncProtocol.DefaultChunkBytes - 1) / SyncProtocol.DefaultChunkBytes);
             var mime = MimeForExtension(file.Extension);
-            await SendFrame(() => SyncProtocol.EncodeTransferStart(new SyncProtocol.TransferMeta(
+            if (!await SendFrame(() => SyncProtocol.EncodeTransferStart(new SyncProtocol.TransferMeta(
                 request.LoanId, request.TrackId, file.Length, sha256,
-                SyncProtocol.DefaultChunkBytes, chunkCount, mime))).ConfigureAwait(false);
+                SyncProtocol.DefaultChunkBytes, chunkCount, mime))).ConfigureAwait(false))
+                throw new InvalidOperationException("The connection closed.");
             await using (var handle = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read, SyncProtocol.DefaultChunkBytes, FileOptions.SequentialScan))
             {
                 var buffer = new byte[SyncProtocol.DefaultChunkBytes];
@@ -715,15 +778,18 @@ public sealed class WaveSyncEngine
                         filled += read;
                     }
                     var chunk = filled == buffer.Length ? buffer : buffer[..filled];
-                    await SendFrame(() => SyncProtocol.EncodeTransferChunk(request.LoanId, index, chunk)).ConfigureAwait(false);
+                    if (!await SendFrame(() => SyncProtocol.EncodeTransferChunk(request.LoanId, index, chunk)).ConfigureAwait(false))
+                        throw new InvalidOperationException("The connection closed.");
                     index += 1;
                     position += filled;
                 }
             }
-            await SendFrame(() => SyncProtocol.EncodeTransferComplete(request.LoanId, sha256)).ConfigureAwait(false);
+            if (!await SendFrame(() => SyncProtocol.EncodeTransferComplete(request.LoanId, sha256)).ConfigureAwait(false))
+                throw new InvalidOperationException("The connection closed.");
         }
         catch (Exception)
         {
+            Set(ui => ui with { Error = "The song could not be sent." });
             await SendFrame(() => SyncProtocol.EncodeTransferAbort(request.LoanId, "The song could not be sent.")).ConfigureAwait(false);
         }
         finally

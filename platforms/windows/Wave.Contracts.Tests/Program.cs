@@ -382,6 +382,12 @@ try {
     try { corrupt.Finish(); } catch (InvalidOperationException) { digestRejected = true; }
     Check(digestRejected, "a payload that fails its digest is rejected");
     corrupt.Abort();
+
+    var truncated = new SyncProtocol.TransferAssembler(meta, receiveFolder);
+    var truncatedRejected = false;
+    try { truncated.Push(0, payload[..10]); } catch (ArgumentException) { truncatedRejected = true; }
+    Check(truncatedRejected, "a chunk shorter than its negotiated size is refused");
+    truncated.Abort();
 } finally { if (Directory.Exists(receiveFolder)) Directory.Delete(receiveFolder, true); }
 
 // Library index pagination keeps every entry under the frame budget.
@@ -391,5 +397,76 @@ Check(pages.Count > 1 && pages.Sum(page => page.Entries.Count) == libraryEntries
 var firstPageJson = SyncProtocol.EncodeLibraryIndex(pages[0].Entries, pages[0].Complete);
 var parsedPage = SyncProtocol.ParseApplicationFrame((Dictionary<string, object?>)SyncJson.Parse(firstPageJson)!);
 Check(parsedPage is SyncProtocol.ApplicationFrame.LibraryIndex firstPage && firstPage.Entries.Count == pages[0].Entries.Count && firstPage.Complete == pages[0].Complete, "a library-index frame round-trips through the application-frame codec");
+
+
+// ---- device linking (v2): adversarial inputs the port must reject ----
+
+// The hello must carry a supported version, whatever else it claims.
+var staleHello = new PairingSession("host", new PairingIdentity("adv-stale-host", WaveSync.SyncIdentity.Create("adv-stale-host")), "Stale host", "windows", _ => { }, (state, _) => { });
+staleHello.Receive("{\"v\":3,\"type\":\"hello\",\"deviceId\":\"adv-stale-guest\",\"name\":\"Old peer\",\"platform\":\"web\",\"protocolVersion\":3,\"publicKey\":\"BPp\",\"nonce\":\"\"}");
+Check(staleHello.State == PairingState.Failed && staleHello.Failure == PairingFailure.UnsupportedVersion, "a stale protocol version is rejected at the hello");
+
+// A device cannot pair with itself.
+var selfHello = new PairingSession("host", new PairingIdentity("adv-self", WaveSync.SyncIdentity.Create("adv-self")), "Self host", "windows", _ => { }, (state, _) => { });
+string? peerHello = null;
+var selfPeer = new PairingSession("guest", new PairingIdentity("adv-self", WaveSync.SyncIdentity.Create("adv-self")), "Peer claiming my id", "web", payload => peerHello = payload);
+selfPeer.Start();
+selfHello.Receive(peerHello!);
+Check(selfHello.State == PairingState.Failed && selfHello.Failure == PairingFailure.Self, "a hello claiming this device's id is refused");
+
+// Garbage device ids at the hello fail closed.
+var badIdHost = new PairingSession("host", new PairingIdentity("adv-badid-host", WaveSync.SyncIdentity.Create("adv-badid-host")), "Bad id host", "windows", _ => { }, (state, _) => { });
+badIdHost.Receive(peerHello!.Replace("adv-self", "bad id with spaces"));
+Check(badIdHost.State == PairingState.Failed && badIdHost.Failure == PairingFailure.Protocol, "an out-of-shape device id fails the hello");
+
+// A tampered sealed frame is refused by the GCM tag.
+string? tamperToGuest = null, tamperToHost = null;
+var tamperHost2 = new PairingSession("host", new PairingIdentity("adv-tamper-host", WaveSync.SyncIdentity.Create("adv-tamper-host")), "Tamper host", "windows", payload => tamperToGuest = payload);
+var tamperGuest2 = new PairingSession("guest", new PairingIdentity("adv-tamper-guest", WaveSync.SyncIdentity.Create("adv-tamper-guest")), "Tamper guest", "web", payload => tamperToHost = payload);
+tamperHost2.Start();
+tamperGuest2.Start();
+tamperGuest2.Receive(tamperToGuest!);
+tamperHost2.Receive(tamperToHost!);
+tamperToGuest = null;
+tamperHost2.Confirm();
+tamperGuest2.Receive(tamperToGuest!);
+tamperToHost = null;
+tamperGuest2.Confirm();
+tamperHost2.Receive(tamperToHost!);
+tamperToGuest = null;
+tamperHost2.SendFrame("{\"type\":\"ping\",\"at\":7}");
+var sealedFrame = tamperToGuest!;
+var dataMarker = sealedFrame.IndexOf("\"data\":\"", StringComparison.Ordinal);
+var flipAt = dataMarker + 10 + 7;
+var tampered = sealedFrame[..flipAt] + (sealedFrame[flipAt] == 'A' ? 'B' : 'A') + sealedFrame[(flipAt + 1)..];
+tamperGuest2.Receive(tampered);
+Check(tamperGuest2.State == PairingState.Failed && tamperGuest2.Failure == PairingFailure.Authentication, "a tampered sealed frame fails authentication");
+
+// Signalling envelopes: oversize and high-expansion payloads are refused.
+Check(SyncSignal.DecodePairingSignal("wave1.p." + new string('A', 24_001)) is null, "an oversized signalling code is rejected");
+byte[] bomb;
+using (var ms = new System.IO.MemoryStream())
+{
+    using (var zlib = new System.IO.Compression.ZLibStream(ms, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
+    {
+        zlib.Write(new byte[262_144], 0, 262_144);
+    }
+    bomb = ms.ToArray();
+}
+var bombCode = "wave1.d." + Convert.ToBase64String(bomb).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+Check(SyncSignal.DecodePairingSignal(bombCode) is null, "a high-expansion signalling payload is rejected");
+
+// Application frames with the wrong shape are refused.
+Check(SyncProtocol.ParseApplicationFrame(new Dictionary<string, object?> { ["type"] = "loan-offer", ["requests"] = new List<object?> { new Dictionary<string, object?> { ["loanId"] = "loan-x", ["trackId"] = "track-x", ["deviceId"] = "device-x", ["size"] = 5.0, ["pinned"] = "yes" } } }) is null, "a loan-offer with a non-boolean pinned flag is refused");
+Check(SyncProtocol.ParseApplicationFrame(new Dictionary<string, object?> { ["type"] = "mystery" }) is null, "an unknown application frame type is refused");
+Check(SyncProtocol.ParseApplicationFrame(new Dictionary<string, object?> { ["type"] = "transfer-chunk", ["loanId"] = "loan-9", ["index"] = 0, ["data"] = "###not-base64###" }) is null, "a chunk with invalid base64 is refused");
+Check(SyncProtocol.ParseApplicationFrame(new Dictionary<string, object?> { ["type"] = "transfer-start", ["loanId"] = "loan-9", ["trackId"] = "track-9", ["size"] = 48.0, ["sha256"] = new string('a', 64), ["chunkSize"] = 48, ["chunkCount"] = 1, ["mime"] = "text/html" }) is null, "a transfer-start with a non-audio mime type is refused");
+
+// The pagination helper deals with an empty library and refuses silly budgets.
+var emptyPages = SyncProtocol.PaginateLibraryIndex(new List<SyncProtocol.LibraryEntry>());
+Check(emptyPages.Count == 1 && emptyPages[0].Complete && emptyPages[0].Entries.Count == 0, "an empty library ships one complete empty page");
+var budgetRejected = false;
+try { SyncProtocol.PaginateLibraryIndex(libraryEntries, 512); } catch (ArgumentException) { budgetRejected = true; }
+Check(budgetRejected, "an unusable page budget is refused");
 
 Console.WriteLine("All Windows device-linking checks passed.");
