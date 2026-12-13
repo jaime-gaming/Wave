@@ -725,6 +725,8 @@ object Loc {
             "{count} original files in {folder}. Keep your originals; deleting this folder removes this library." to "{count} archivos originales en {folder}. Conserva tus originales; borrar esta carpeta elimina esta biblioteca.",
             "{count} tracks added; identical files skipped." to "{count} canciones añadidas; los archivos idénticos se han omitido.",
             "{time} vs last week" to "{time} frente a la semana pasada",
+            "{time} vs last month" to "{time} frente al mes pasado",
+            "{time} vs last year" to "{time} frente al año pasado",
             "Lyrics / LRC" to "Letra / LRC",
             "Add favorite" to "Añadir a favoritos",
             "Added next in queue." to "Añadida a continuación en la cola.",
