@@ -10,16 +10,14 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -260,10 +258,10 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
                                 targetState = state.destination,
                                 transitionSpec = {
                                     val enabled = motionEnabled
-                                    (fadeIn(tween(if (enabled) 220 else 0)) +
-                                        slideInVertically(tween(if (enabled) 240 else 0)) { if (enabled) 18 else 0 }) togetherWith
-                                        (fadeOut(tween(if (enabled) 100 else 0)) +
-                                            slideOutVertically(tween(if (enabled) 120 else 0)) { if (enabled) 4 else 0 })
+                                    (fadeIn(tween(if (enabled) 240 else 0, easing = FastOutSlowInEasing)) +
+                                        slideInVertically(tween(if (enabled) 240 else 0, easing = FastOutSlowInEasing)) { if (enabled) 14 else 0 }) togetherWith
+                                        (fadeOut(tween(if (enabled) 110 else 0, easing = FastOutLinearInEasing)) +
+                                            slideOutVertically(tween(if (enabled) 110 else 0, easing = FastOutLinearInEasing)) { if (enabled) 3 else 0 })
                                 },
                                 label = "page",
                             ) { destination ->
@@ -284,21 +282,13 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
         AnimatedVisibility(
             visible = state.nowPlayingOpen && currentSong != null,
             enter = slideInVertically(
-                animationSpec = tween(if (motionOn) 300 else 0, easing = FastOutSlowInEasing),
-                initialOffsetY = { (it * 0.28f).toInt() },
-            ) + scaleIn(
-                animationSpec = tween(if (motionOn) 300 else 0, easing = FastOutSlowInEasing),
-                initialScale = 0.92f,
-                transformOrigin = TransformOrigin(0.5f, 0.96f),
-            ) + fadeIn(tween(if (motionOn) 220 else 0)),
+                animationSpec = tween(if (motionOn) 340 else 0, easing = FastOutSlowInEasing),
+                initialOffsetY = { it },
+            ) + fadeIn(tween(if (motionOn) 240 else 0, easing = FastOutSlowInEasing)),
             exit = slideOutVertically(
-                animationSpec = tween(if (motionOn) 250 else 0, easing = FastOutSlowInEasing),
-                targetOffsetY = { (it * 0.34f).toInt() },
-            ) + scaleOut(
-                animationSpec = tween(if (motionOn) 250 else 0, easing = FastOutSlowInEasing),
-                targetScale = 0.88f,
-                transformOrigin = TransformOrigin(0.5f, 0.96f),
-            ) + fadeOut(tween(if (motionOn) 200 else 0)),
+                animationSpec = tween(if (motionOn) 260 else 0, easing = FastOutLinearInEasing),
+                targetOffsetY = { it },
+            ) + fadeOut(tween(if (motionOn) 200 else 0, easing = FastOutLinearInEasing)),
         ) {
             currentSong?.let { activeSong ->
                 Box(

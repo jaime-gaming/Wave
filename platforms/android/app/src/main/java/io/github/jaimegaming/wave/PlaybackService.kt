@@ -136,6 +136,14 @@ class PlaybackService : Service() {
             ACTION_TOGGLE -> player?.toggle()
             ACTION_NEXT -> player?.next()
             ACTION_PREVIOUS -> player?.previous()
+            ACTION_CLOSE -> {
+                // Swiped away or closed explicitly: pause and end the session.
+                resumeAfterFocus = false
+                player?.pause()
+                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                stopSelf()
+                return START_NOT_STICKY
+            }
         }
         if (player?.current != null) {
             startForegroundNow()
@@ -217,24 +225,40 @@ class PlaybackService : Service() {
             Intent(this, PlaybackActionReceiver::class.java).setAction(name),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        fun toggle(code: Int, title: String, intent: PendingIntent): Notification.Action =
-            Notification.Action.Builder(R.drawable.wave_mark, title, intent).build()
+        fun toggle(icon: Int, title: String, intent: PendingIntent): Notification.Action =
+            Notification.Action.Builder(icon, title, intent).build()
+        fun closeIntent(): PendingIntent = PendingIntent.getService(
+            this,
+            4,
+            Intent(this, PlaybackService::class.java).setAction(ACTION_CLOSE),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         val body = listOfNotNull(
             song?.artist?.takeIf { it.isNotBlank() },
             song?.album?.takeIf { it.isNotBlank() },
         ).joinToString(" · ")
+        val playing = player?.playing == true
         return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.wave_mark)
+            .setSmallIcon(R.drawable.ic_notification_wave)
             .setContentTitle(song?.title ?: "Wave")
             .setContentText(body)
             .setContentIntent(open)
-            .setOngoing(player?.playing == true)
+            .setOngoing(playing)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(toggle(1, Loc.t("Previous"), action(1, ACTION_PREVIOUS)))
-            .addAction(toggle(2, Loc.t(if (player?.playing == true) "Pause" else "Play"), action(2, ACTION_TOGGLE)))
-            .addAction(toggle(3, Loc.t("Next"), action(3, ACTION_NEXT)))
+            // Swiping away a paused notification stops the playback session cleanly.
+            .setDeleteIntent(closeIntent())
+            .addAction(toggle(R.drawable.ic_notification_prev, Loc.t("Previous"), action(1, ACTION_PREVIOUS)))
+            .addAction(
+                toggle(
+                    if (playing) R.drawable.ic_notification_pause else R.drawable.ic_notification_play,
+                    Loc.t(if (playing) "Pause" else "Play"),
+                    action(2, ACTION_TOGGLE),
+                ),
+            )
+            .addAction(toggle(R.drawable.ic_notification_next, Loc.t("Next"), action(3, ACTION_NEXT)))
+            .addAction(toggle(R.drawable.ic_notification_close, Loc.t("Close"), closeIntent()))
             .setStyle(
                 Notification.MediaStyle()
                     .setMediaSession(session.sessionToken)
@@ -285,6 +309,7 @@ class PlaybackService : Service() {
         const val ACTION_TOGGLE = "io.github.jaimegaming.wave.TOGGLE"
         const val ACTION_NEXT = "io.github.jaimegaming.wave.NEXT"
         const val ACTION_PREVIOUS = "io.github.jaimegaming.wave.PREVIOUS"
+        const val ACTION_CLOSE = "io.github.jaimegaming.wave.CLOSE"
 
 
 
