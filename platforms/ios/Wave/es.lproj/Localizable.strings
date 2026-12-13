@@ -173,7 +173,7 @@
 "Favorite songs" = "Canciones favoritas";
 "Files" = "Archivos";
 "Folder" = "Carpeta";
-"Find details" = "Buscar detalles";
+"Smart Fill" = "Smart Fill";
 "Review your library" = "Revisar tu biblioteca";
 "Wave can find missing song details, covers and artist photos online. Song and artist names are shared with music catalogues; your audio stays here." = "Wave puede encontrar detalles, portadas y fotos de artistas en línea. Los nombres de canciones y artistas se comparten con catálogos musicales; tu música permanece aquí.";
 "What do you think of {feature}?" = "¿Qué te parece {feature}?";
@@ -1078,7 +1078,7 @@
 "Reload Wave" = "Recargar Wave";
 "Return to Home" = "Volver a Inicio";
 "Find clips across the library" = "Buscar videoclips en toda la biblioteca";
-"With Find details on, send song titles and artists to public Piped and Invidious servers to find missing videos. Existing clips are kept. Turn this off to stop new requests." = "Con Buscar detalles activado, envía títulos y artistas a servidores públicos de Piped e Invidious para encontrar vídeos que faltan. Se conservan los vídeos existentes. Desactívalo para detener nuevas solicitudes.";
+"With Smart Fill on, send song titles and artists to public Piped and Invidious servers to find missing videos. Existing clips are kept. Turn this off to stop new requests." = "Con Smart Fill activado, envía títulos y artistas a servidores públicos de Piped e Invidious para encontrar vídeos que faltan. Se conservan los vídeos existentes. Desactívalo para detener nuevas solicitudes.";
 "Automatic lyrics can be enabled separately in Lyrics settings." = "Las letras automáticas se pueden activar por separado en los ajustes de Letras.";
 "Incoming device link" = "Enlace entrante de dispositivo";
 "Connect this device?" = "¿Vincular este dispositivo?";
@@ -1086,7 +1086,7 @@
 "Preparing a secure connection and gathering network addresses…" = "Preparando una conexión segura y recopilando direcciones de red…";
 "Continue" = "Continuar";
 "Verify artist and title across the library" = "Comprobar artista y título en toda la biblioteca";
-"With Find details on, check even complete songs against Apple and Deezer to detect swapped artist and title. Song names are sent to those providers. Manual edits and prior decisions are kept." = "Con Buscar detalles activado, comprueba también las canciones completas en Apple y Deezer para detectar títulos y artistas intercambiados. Se envían los nombres a esos proveedores. Se respetan las ediciones y decisiones anteriores.";
+"With Smart Fill on, check even complete songs against Apple and Deezer to detect swapped artist and title. Song names are sent to those providers. Manual edits and prior decisions are kept." = "Con Smart Fill activado, comprueba también las canciones completas en Apple y Deezer para detectar títulos y artistas intercambiados. Se envían los nombres a esos proveedores. Se respetan las ediciones y decisiones anteriores.";
 "Loading your music…" = "Cargando tu música…";
 "Setup progress" = "Progreso de configuración";
 "Your music stays on this device. You can skip setup or change these choices later." = "Tu música permanece en este dispositivo. Puedes saltar la configuración o cambiar estas opciones más tarde.";
@@ -1094,7 +1094,7 @@
 "Balance loudness without changing your files." = "Equilibra el volumen sin modificar tus archivos.";
 "Look up missing lyrics for the song you play. Its title and artist are sent to LRCLIB; your audio stays here." = "Busca letras que faltan para la canción que reproduces. Se envían el título y el artista a LRCLIB; el audio permanece aquí.";
 "Compare more catalogues" = "Comparar más catálogos";
-"With Find details on, compare new searches with Deezer and MusicBrainz. Song titles and artists are sent to those services. Existing manual edits are kept." = "Con Buscar detalles activado, compara las nuevas búsquedas con Deezer y MusicBrainz. Los títulos y artistas se envían a esos servicios. Se conservan las ediciones manuales.";
+"With Smart Fill on, compare new searches with Deezer and MusicBrainz. Song titles and artists are sent to those services. Existing manual edits are kept." = "Con Smart Fill activado, compara las nuevas búsquedas con Deezer y MusicBrainz. Los títulos y artistas se envían a esos servicios. Se conservan las ediciones manuales.";
 "Search names, genres, years or a phrase from saved lyrics. Accents and word order do not matter for names." = "Busca nombres, géneros, años o una frase de las letras guardadas. En los nombres no importan los acentos ni el orden de las palabras.";
 "Stop Mix preview" = "Detener demostración de Mix";
 "Preview a Mix" = "Ver demostración de Mix";

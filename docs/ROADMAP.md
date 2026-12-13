@@ -222,6 +222,9 @@ Separate native Android (Kotlin/Compose), Windows (C#/WPF) and iOS (Swift/SwiftU
 
 ## Native delivery gates
 
+- [x] Windows stays on C#/WPF: a Rust rewrite was considered (popularity alone is not a reason to discard
+      a working, CI-verified codebase) and rejected. Revisit only when a concrete blocker appears that C#/WPF
+      cannot solve, not for trend reasons. Android stays on Kotlin/Compose and iOS on Swift/SwiftUI.
 - [x] Independent Android Kotlin/Compose and Windows C#/WPF source projects (no web wrappers).
 - [x] Explicit SDK build workflows and reduced-functionality platform matrix.
 - [x] Run native build/unit/lint checks remotely.
