@@ -418,7 +418,7 @@ public sealed class WaveSyncEngine
         PairingFailure.Self => "That is this device. Use the other one to scan.",
         PairingFailure.Authentication => "The two devices did not recognise each other. Start again.",
         PairingFailure.Replay or PairingFailure.Protocol => "The two devices could not agree on how to talk. Make sure both run the same Wave.",
-        null => "The link failed. Nothing was changed.",
+        _ => "The link failed. Nothing was changed.",
     };
 
     private void Fail(string message)
@@ -467,6 +467,12 @@ public sealed class WaveSyncEngine
         finally { _sendMutex.Release(); }
     }
 
+    private static string Clip(string? value)
+    {
+        var text = value ?? "";
+        return text.Length > 200 ? text[..200] : text;
+    }
+
     private static long FileLength(string path)
     {
         try { return new FileInfo(path).Length; } catch { return -1; }
@@ -482,9 +488,9 @@ public sealed class WaveSyncEngine
                 .Where(item => item.length > 0 && item.length <= SyncProtocol.MaxLoanTrackBytes)
                 .Select(item => new SyncProtocol.LibraryEntry(
                     TrackId: item.song.Id,
-                    Title: (item.song.Title ?? "").Length > 200 ? item.song.Title[..200] : item.song.Title ?? "",
-                    Artist: (item.song.Artist ?? "").Length > 200 ? item.song.Artist[..200] : item.song.Artist ?? "",
-                    Album: (item.song.Album ?? "").Length > 200 ? item.song.Album[..200] : item.song.Album ?? "",
+                    Title: Clip(item.song.Title),
+                    Artist: Clip(item.song.Artist),
+                    Album: Clip(item.song.Album),
                     Duration: double.IsFinite(item.song.Duration) && item.song.Duration >= 0 ? item.song.Duration : 0.0,
                     Size: item.length))
                 .Take(SyncProtocol.MaxLibraryEntries)
