@@ -44,7 +44,7 @@ it('offers immediate choices, library import and optional downloads without fini
     screen.queryByRole('switch', { name: 'Find lyrics automatically' }),
   ).not.toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Continue' }));
-  expect(await screen.findByRole('heading', { name: 'A little help online' })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Song details & lyrics' })).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Continue' }));
   expect(await screen.findByRole('heading', { name: 'Wave on your devices' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Wave for Android/ })).toHaveAttribute(
@@ -206,4 +206,37 @@ it('previews the player and its example words as online choices change', async (
   expect(view.container.querySelector('.welcome-demo-title strong')).toHaveTextContent(
     'Your music',
   );
+});
+
+it('advances to the next step with the Enter key and finishes on the last one', async () => {
+  const options = props();
+  const user = userEvent.setup();
+  render(<WelcomeSetup {...options} />);
+  expect(screen.getByRole('heading', { name: 'Welcome to Wave' })).toHaveFocus();
+  await user.keyboard('{Enter}');
+  expect(await screen.findByRole('heading', { name: 'Your library' })).toBeInTheDocument();
+  await user.keyboard('{Enter}');
+  expect(await screen.findByRole('heading', { name: 'Make it yours' })).toBeInTheDocument();
+  await user.keyboard('{Enter}');
+  expect(await screen.findByRole('heading', { name: 'Song details & lyrics' })).toBeInTheDocument();
+  await user.keyboard('{Enter}');
+  expect(await screen.findByRole('heading', { name: 'Wave on your devices' })).toBeInTheDocument();
+  await user.keyboard('{Enter}');
+  expect(options.onFinish).toHaveBeenCalledOnce();
+});
+
+it('advances with Enter while the name field is focused', async () => {
+  const options = { ...props(), name: 'Jaime', onName: vi.fn() };
+  const user = userEvent.setup();
+  render(<WelcomeSetup {...options} />);
+  const field = screen.getByPlaceholderText('What should we call you?');
+  await user.click(field);
+  await user.keyboard('{Enter}');
+  expect(await screen.findByRole('heading', { name: 'Your library' })).toBeInTheDocument();
+});
+
+it('greets you by name once you give it', async () => {
+  const options = { ...props(), name: 'Jaime', onName: vi.fn() };
+  render(<WelcomeSetup {...options} />);
+  expect(screen.getByRole('status')).toHaveTextContent('Nice to meet you, Jaime.');
 });

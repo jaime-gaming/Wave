@@ -11550,6 +11550,12 @@ select option {
   margin: 18px 0 4px;
   max-width: none;
 }
+.welcome-name-note {
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--primary);
+}
 .welcome-name > span {
   font-size: 0.88rem;
   font-weight: 700;

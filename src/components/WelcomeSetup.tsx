@@ -204,15 +204,29 @@ export function WelcomeSetup({
     'Welcome to Wave',
     'Your library',
     'Make it yours',
-    'A little help online',
+    'Song details & lyrics',
     'Wave on your devices',
   ];
   const loading = !!progress;
   const hasMusic = tracks.length > 0;
+  // Enter moves to the next step (or finishes on the last one), unless a
+  // textarea, select, button or link would rather have it. Text fields fall
+  // through here on purpose: there is no multi-line input in this flow.
+  const handleEnter = (event: KeyboardEvent<HTMLDialogElement>) => {
+    if (event.key !== 'Enter' || event.defaultPrevented) return;
+    if (event.nativeEvent.isComposing) return;
+    if (loading) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('textarea, [contenteditable="true"], select, button, a[href]')) return;
+    event.preventDefault();
+    if (step < titles.length - 1) go(step + 1);
+    else onFinish();
+  };
   return (
     <dialog
       ref={dialog}
       aria-labelledby="welcome-title"
+      onKeyDown={handleEnter}
       onCancel={(event) => event.preventDefault()}
       className={`welcome-screen${leaving ? ' is-leaving' : ''}`}
       onAnimationEnd={(event) => {
@@ -367,6 +381,11 @@ export function WelcomeSetup({
                         />
                       </label>
                     )}
+                    {onName && name.trim() && (
+                      <p className="welcome-name-note" role="status">
+                        {t('Nice to meet you, {name}.', { name: name.trim() })}
+                      </p>
+                    )}
                     <a
                       className="welcome-privacy-link"
                       href={`${import.meta.env.BASE_URL}docs/privacy/`}
@@ -507,7 +526,7 @@ export function WelcomeSetup({
                 )}
                 {step === 3 && (
                   <>
-                    <p>{t('Would you like a little help finding song details and lyrics?')}</p>
+                    <p>{t('Want Wave to find song details and lyrics?')}</p>
                     <div className="welcome-online">
                       {!onlineFeatures && <p>{t('Online features are off in Privacy.')}</p>}
                       <p>
@@ -543,8 +562,11 @@ export function WelcomeSetup({
                     <p className="welcome-ready-note">
                       {t(
                         hasMusic
-                          ? 'Your music is ready. Explore your library, make a playlist, or find a Daily mix when enough music is available.'
+                          ? name.trim()
+                            ? 'Your music is ready, {name}. Explore your library, make a playlist, or find a Daily mix when enough music is available.'
+                            : 'Your music is ready. Explore your library, make a playlist, or find a Daily mix when enough music is available.'
                           : 'You can add music whenever you are ready, then explore your library and make playlists.',
+                        { name: name.trim() },
                       )}
                     </p>
                     <p className="welcome-later">
@@ -581,7 +603,7 @@ export function WelcomeSetup({
                     </p>
                     <p className="welcome-app-note">
                       {t(
-                        'Each app keeps its own library. Device linking currently uses the web player.',
+                        'Each app keeps its own library. Link them from Settings → Devices in any app.',
                       )}
                     </p>
                     {!IOS_APP_URL && (
@@ -659,7 +681,7 @@ export function WelcomeSetup({
             />
           </div>
           <div className="welcome-stage-caption">
-            <span>{t('A little preview')}</span>
+            <span>{t('Preview')}</span>
             <span>
               {String(step + 1).padStart(2, '0')} / {String(titles.length).padStart(2, '0')}
             </span>
