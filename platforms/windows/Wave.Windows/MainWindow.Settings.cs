@@ -27,6 +27,7 @@ public partial class MainWindow
     {
         SettingsBody.Children.Clear();
         sleepStatus = null;
+        fixVolumeStatus = null; fixVolumeCounts = null; fixVolumeNote = null;
         Motion.Slide(SettingsBody, Motion.Enabled(preferences.Animations), section == null ? -1 : 1);
         if (section == null) {
             linkSection = null;
@@ -161,6 +162,13 @@ public partial class MainWindow
                 SettingsBody.Children.Add(Label(Localization.T("Automatically choose a short overlap for each pair. Original audio files and pitch stay unchanged.")));
                 Toggle(Localization.T("Autoplay"), preferences.Autoplay, value => preferences = preferences with { Autoplay = value });
                 SettingsBody.Children.Add(Label(Localization.T("Continue with another song from your local library when the queue ends.")));
+                Toggle(Localization.T("Fix volume"), preferences.FixVolume, value => { preferences = preferences with { FixVolume = value }; ApplyFixGains(); if (value) ScanFixVolume(); else UpdateFixVolumeLabel(); });
+                SettingsBody.Children.Add(Label(Localization.T("Gently raises quiet recordings to a balanced listening level while leaving loud tracks untouched.")));
+                fixVolumeStatus = Label(""); SettingsBody.Children.Add(fixVolumeStatus);
+                fixVolumeCounts = Label(""); fixVolumeCounts.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush"); fixVolumeCounts.FontSize = 13; SettingsBody.Children.Add(fixVolumeCounts);
+                fixVolumeNote = Label(""); fixVolumeNote.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush"); fixVolumeNote.FontSize = 13; fixVolumeNote.Visibility = Visibility.Collapsed; SettingsBody.Children.Add(fixVolumeNote);
+                SettingsBody.Children.Add(Label(Localization.T("Applies to local songs, including future imports. Turn it off to hear original levels.")));
+                UpdateFixVolumeLabel();
                 SettingsBody.Children.Add(Label(Localization.T("Sleep timer"), 17));
                 sleepStatus = Label(""); UpdateSleepStatus(); SettingsBody.Children.Add(sleepStatus);
                 var sleepButtons = new WrapPanel();
