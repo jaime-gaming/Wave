@@ -102,7 +102,7 @@ Manual steps:
    standalone keystore ends the app identity.
 3. **Build the release** with the four env vars set, then verify before
    upload: `apksigner verify --print-certs app-release.apk` (or `jarsigner
-   -verify`). Confirm `versionCode` monotonicity and `targetSdkVersion 36`
+-verify`). Confirm `versionCode` monotonicity and `targetSdkVersion 36`
    (already set).
 4. **Store listing**: title, descriptions, category (Music & Audio), icon,
    feature graphic, screenshots, support email, privacy policy URL.
