@@ -91,11 +91,18 @@ public static class NativeMood
 
     public static double DwellWeight(int seconds, double duration, bool completed)
     {
-        double ratio = duration > 0 ? Math.Clamp(seconds / duration, 0, 1) : 0;
-        if ((completed && (duration > 0 ? ratio >= 0.5 : seconds >= 30)) || ratio >= 0.85 || seconds >= 180) return 1.35;
-        if (seconds >= 25 || (ratio >= 0.35 && seconds >= 12)) return 0.55 + ratio * 0.65;
-        if (seconds >= 12) return 0.22;
-        if (seconds >= 2) return -(0.40 - (seconds / 12.0) * 0.24);
+        double heard = Math.Max(0, seconds);
+        double len = duration > 0 && double.IsFinite(duration) ? duration : 0;
+        double ratio = len > 0 ? Math.Clamp(heard / len, 0, 1) : 0;
+        bool credible = completed && (len > 0 ? ratio >= 0.5 : heard >= 30);
+        if (credible || (len > 0 && ratio >= 0.85) || heard >= 180) return 1.35;
+        if (heard >= 25 || (len > 0 && ratio >= 0.35 && heard >= 12))
+        {
+            double progress = len > 0 ? ratio : Math.Clamp((heard - 25) / 140, 0, 1);
+            return 0.55 + progress * 0.65;
+        }
+        if (heard >= 12 || (len > 0 && ratio >= 0.2)) return 0.12 + Math.Clamp((heard - 12) / 13, 0, 1) * 0.28;
+        if (heard >= 1.5) return -(0.42 - (heard / 12) * 0.28);
         return 0;
     }
 
@@ -256,8 +263,83 @@ public static class NativeCollections
     private static string DayHash(string seed) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(seed)));
 
-    private static string ArtistKey(Song song) =>
-        (song.Artist ?? "").Trim().ToLowerInvariant();
+    private static uint WebHash(string value)
+    {
+        uint h = 2166136261;
+        foreach (char unit in value)
+        {
+            h ^= (uint)unit;
+            h = unchecked(h * 16777619);
+        }
+        return h;
+    }
+
+    private static List<T> WebSeededOrder<T>(IEnumerable<T> items, uint seed)
+    {
+        var order = items.ToList();
+        uint state = seed == 0 ? 1 : seed;
+        for (int i = order.Count - 1; i > 0; i--)
+        {
+            state = unchecked(state * 1664525 + 1013904223);
+            int j = (int)(state % (uint)(i + 1));
+            (order[i], order[j]) = (order[j], order[i]);
+        }
+        return order;
+    }
+
+    private static string MainArtistKey(string? artist)
+    {
+        var text = (artist ?? "").Trim();
+        if (text.Length == 0) return "";
+        text = System.Text.RegularExpressions.Regex.Replace(text,
+            @"\s*[(\[]\s*(?:feat(?:uring)?\.?|ft\.?)\s*[^)\]]+[)\]]", "",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        text = System.Text.RegularExpressions.Regex.Replace(text,
+            @"\s+(?:feat(?:uring)?\.?|ft\.?|featuring)\s+.+$", "",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return GenreStats.CanonicalKey(text);
+    }
+
+    private static List<Song> ShapeDailyFlow(List<Song> items, string dayKey, string groupKey)
+    {
+        uint seed = WebHash($"{dayKey}:{groupKey}");
+        double BpmOf(Song song) => song.Bpm is double bpm && double.IsFinite(bpm) && bpm > 0 ? bpm : 0;
+        var byIntensity = items
+            .OrderBy(BpmOf)
+            .ToList();
+        int mode = (int)(seed % 4);
+        if (mode == 0) return byIntensity;
+        if (mode == 1) return byIntensity.AsEnumerable().Reverse().ToList();
+        if (mode == 2)
+        {
+            var left = new List<Song>();
+            var right = new List<Song>();
+            for (int i = 0; i < byIntensity.Count; i++)
+            {
+                if (i % 2 == 0) left.Add(byIntensity[i]);
+                else right.Insert(0, byIntensity[i]);
+            }
+            return left.Concat(right).ToList();
+        }
+        int half = (byIntensity.Count + 1) / 2;
+        var low = byIntensity.Take(half).ToList();
+        var high = byIntensity.Skip(half).ToList();
+        var mixedLow = WebSeededOrder(low, seed ^ 0x9e3779b9);
+        var mixedHigh = WebSeededOrder(high, seed ^ 0x85ebca6b);
+        var waveOut = new List<Song>(byIntensity.Count);
+        for (int i = 0; i < Math.Max(mixedLow.Count, mixedHigh.Count); i++)
+        {
+            if (i < mixedHigh.Count) waveOut.Add(mixedHigh[i]);
+            if (i < mixedLow.Count) waveOut.Add(mixedLow[i]);
+        }
+        return waveOut;
+    }
+
+    private static string ArtistKey(Song song)
+    {
+        var key = MainArtistKey(song.Artist);
+        return key.Length > 0 ? key : GenreStats.CanonicalKey(song.Artist ?? "");
+    }
 
 
 
@@ -294,41 +376,51 @@ public static class NativeCollections
 
 
 
-    private static List<Song> CurateMixSongs(IEnumerable<Song> pool, DateOnly day, string groupKey)
+    private static List<Song> BalanceArtists(List<Song> items, int limit)
     {
-        var dayKey = day.ToString("yyyy-MM-dd");
-        var shuffled = pool
-            .OrderBy(s => DayHash($"{dayKey}:{groupKey}:{s.Id}"), StringComparer.Ordinal)
-            .ToList();
+        var keys = items.Select(ArtistKey).ToList();
+        var distinct = new HashSet<string>(keys.Where(k => k.Length > 0), StringComparer.Ordinal);
+        if (distinct.Count <= 1) return items.Take(limit).ToList();
+        int softCap = distinct.Count >= 7
+            ? 3
+            : Math.Max(2, (int)Math.Ceiling((double)limit / distinct.Count) + 1);
 
-        int target = Math.Min(MaxDailyMixTracks, 14 + Convert.ToInt32(DayHash($"size:{dayKey}:{groupKey}").Substring(0, 2), 16) % 7);
-        var distinctArtists = shuffled.Select(ArtistKey).Distinct().Count();
-        int maxPerArtist = distinctArtists >= 6 ? 2 : distinctArtists >= 3 ? 3 : MaxDailyMixTracks;
-
-        var selected = new List<Song>(MaxDailyMixTracks);
-        var overflow = new List<Song>();
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var song in shuffled)
+        var primary = new List<Song>();
+        var overflow = new List<Song>();
+        for (int i = 0; i < items.Count; i++)
         {
-            var key = ArtistKey(song);
-            counts.TryGetValue(key, out int seen);
-            if (seen < maxPerArtist)
+            var key = keys[i];
+            var seen = counts.GetValueOrDefault(key);
+            if (key.Length == 0 || seen < softCap)
             {
-                selected.Add(song);
                 counts[key] = seen + 1;
+                primary.Add(items[i]);
             }
             else
             {
-                overflow.Add(song);
+                overflow.Add(items[i]);
             }
-            if (selected.Count >= target) break;
         }
-        foreach (var song in overflow)
-        {
-            if (selected.Count >= target) break;
-            selected.Add(song);
-        }
+        if (primary.Count >= limit) return primary.Take(limit).ToList();
+        int needed = Math.Min(limit, items.Count) - primary.Count;
+        return primary.Concat(overflow.Take(Math.Max(0, needed))).ToList();
+    }
 
+
+    private static List<Song> CurateMixSongs(IEnumerable<Song> pool, DateOnly day, string groupKey)
+    {
+        var dayKey = day.ToString("yyyy-MM-dd");
+        var seed = WebHash($"{dayKey}:{groupKey}");
+        var poolList = pool.DistinctBy(s => s.Id).ToList();
+        var shuffled = WebSeededOrder(poolList.OrderBy(s => s.Id, StringComparer.Ordinal), seed);
+
+        int target = Math.Min(MaxDailyMixTracks, Math.Min(poolList.Count, 14 + (int)(WebHash($"size:{dayKey}:{groupKey}") % 7)));
+        var selected = BalanceArtists(shuffled, target);
+
+        int measured = poolList.Count(s => s.Bpm is double bpm && double.IsFinite(bpm) && bpm is >= 60 and <= 200);
+        if (measured >= (poolList.Count + 1) / 2)
+            selected = ShapeDailyFlow(selected, dayKey, groupKey);
 
         var remaining = new List<Song>(selected);
         var ordered = new List<Song>(selected.Count);
@@ -362,61 +454,78 @@ public static class NativeCollections
 
     public static List<NativeMix> DailyMixes(IEnumerable<Song> songs, DateOnly day)
     {
-        string? Tag(string? value) => !string.IsNullOrWhiteSpace(value) &&
-            System.Text.RegularExpressions.Regex.IsMatch(value, @"\p{L}") &&
-            !new[] { "unknown", "unknown artist", "unknown genre", "other", "misc", "miscellaneous", "general" }
-                .Contains(value.Trim().ToLowerInvariant())
-            ? value.Trim()
-            : null;
+        string? Tag(string? value)
+        {
+            var trimmed = value?.Trim();
+            if (string.IsNullOrEmpty(trimmed)) return null;
+            if (!System.Text.RegularExpressions.Regex.IsMatch(trimmed, @"\p{L}")) return null;
+            if (GenreStats.PseudoGenre.IsMatch(trimmed)) return null;
+            return trimmed;
+        }
 
-        var unique = songs.DistinctBy(s => s.Id).ToList();
+        var dayKey = day.ToString("yyyy-MM-dd");
+        var unique = songs.DistinctBy(s => s.Id).OrderBy(s => s.Id, StringComparer.Ordinal).ToList();
+
+        List<(string Key, string Label, List<Song> Songs)> Pick(List<(string Key, string Label, List<Song> Songs)> ranked)
+        {
+            if (ranked.Count <= MaxDailyMixes) return ranked;
+            var picks = new List<(string Key, string Label, List<Song> Songs)> { ranked[0] };
+            picks.AddRange(WebSeededOrder(ranked.Skip(1), WebHash($"picks:{dayKey}")).Take(MaxDailyMixes - 1));
+            return picks;
+        }
+
+        List<(string Key, string Label, List<Song> Songs)> Rank(List<(string Key, string Label, List<Song> Songs)> groups) =>
+            groups
+                .OrderByDescending(g => g.Songs.Any(s => s.Favorite))
+                .ThenByDescending(g => g.Songs.Count)
+                .ThenBy(g => g.Key, StringComparer.Ordinal)
+                .ToList();
+
         var genreGroups = unique
             .Select(s => new { Song = s, Genre = Tag(s.Genre) })
             .Where(x => x.Genre != null)
-            .GroupBy(x => "genre:" + x.Genre!.ToLowerInvariant())
-            .Where(g => g.Count() >= MinDailyMixTracks)
-            .OrderByDescending(g => g.Count())
-            .ThenBy(g => g.Key, StringComparer.Ordinal)
-            .Select(g => (Key: g.Key, Label: g.First().Genre!, Songs: g.Select(x => x.Song).ToList()))
+            .GroupBy(x => GenreStats.CanonicalKey(x.Genre!))
+            .Where(g => g.Key.Length > 0 && g.Count() >= MinDailyMixTracks)
+            .Select(g => (Key: "genre:" + g.Key, Label: g.Select(x => x.Genre!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(label => label, StringComparer.OrdinalIgnoreCase).First(), Songs: g.Select(x => x.Song).ToList()))
             .ToList();
 
         var chosen = new List<(string Key, string Label, List<Song> Songs)>();
         if (genreGroups.Count > 0)
         {
-            chosen.Add(genreGroups[0]);
-            var rest = genreGroups.Skip(1)
-                .OrderBy(g => DayHash($"{day:yyyy-MM-dd}:slot:{g.Key}"), StringComparer.Ordinal)
-                .Take(MaxDailyMixes - 1);
-            chosen.AddRange(rest);
+            chosen.AddRange(Pick(Rank(genreGroups)));
         }
-        else if (unique.Count >= MinDailyMixTracks)
+        else
         {
-            var distinctArtists = unique.Select(ArtistKey).Distinct().Count();
-            if (distinctArtists >= 2)
+            var valid = unique.Where(s => ArtistKey(s).Length > 0).ToList();
+            var distinctArtists = valid.Select(ArtistKey).Distinct(StringComparer.Ordinal).Count();
+            if (valid.Count >= MinDailyMixTracks && distinctArtists >= 2)
             {
 
-                var moodBuckets = unique
+                var moodBuckets = valid
                     .GroupBy(s => NativeMood.Classify(NativeMood.AnalyzeSong(s)))
                     .Where(g => g.Count() >= MinDailyMixTracks)
-                    .OrderByDescending(g => g.Count())
-                    .ThenBy(g => g.Key, StringComparer.Ordinal)
                     .Select(g => (Key: "mood:" + g.Key.ToLowerInvariant(), Label: g.Key, Songs: g.ToList()))
-                    .Take(MaxDailyMixes)
                     .ToList();
-                if (moodBuckets.Count > 0) chosen.AddRange(moodBuckets);
-                else chosen.Add(("mood:daily", "Daily Mix", unique));
+                if (moodBuckets.Count > 0)
+                {
+                    chosen.AddRange(Pick(Rank(moodBuckets)));
+                }
+                else
+                {
+                    var artistGroups = valid
+                        .Select(s => new { Song = s, Artist = Tag(s.Artist) })
+                        .Where(x => x.Artist != null)
+                        .GroupBy(x => ArtistKey(x.Song))
+                        .Where(g => g.Key.Length > 0 && g.Count() >= MinDailyMixTracks)
+                        .Select(g => (Key: "artist:" + g.Key, Label: g.Select(x => x.Artist!.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(label => label, StringComparer.OrdinalIgnoreCase).First(), Songs: g.Select(x => x.Song).ToList()))
+                        .ToList();
+                    if (artistGroups.Count > 0) chosen.AddRange(Pick(Rank(artistGroups)));
+                    else chosen.Add(("daily:everything", "Daily Mix", valid));
+                }
             }
-            else
+            else if (valid.Count >= MinDailyMixTracks)
             {
-                var artistGroups = unique
-                    .Select(s => new { Song = s, Artist = Tag(s.Artist) })
-                    .Where(x => x.Artist != null)
-                    .GroupBy(x => "artist:" + x.Artist!.ToLowerInvariant())
-                    .Where(g => g.Count() >= MinDailyMixTracks)
-                    .OrderByDescending(g => g.Count())
-                    .Take(MaxDailyMixes)
-                    .Select(g => (Key: g.Key, Label: g.First().Artist!, Songs: g.Select(x => x.Song).ToList()));
-                chosen.AddRange(artistGroups);
+                chosen.Add(("daily:everything", "Daily Mix", valid));
             }
         }
 

@@ -165,6 +165,24 @@ fun endingGains(progress: Double, shape: EndingShape): Pair<Float,Float> =
 
 fun canonical(value:String) = Normalizer.normalize(value,Normalizer.Form.NFKD).replace(Regex("\\p{M}"),"").lowercase().replace(Regex("[^\\p{L}\\p{N}]+")," ").trim()
 
+private val PSEUDO_GENRE = Regex(
+    "^(?:unknown(?:\\s+artist|\\s+genre)?|untitled|n/?a|null|undefined|other|misc|miscellaneous|general|genre|daily\\s*mix(?:\\s*\\d+)?)$",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun aggregateGenre(genres: MutableMap<String, GenreSlice>, raw: String, seconds: Int) {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty() || PSEUDO_GENRE.matches(trimmed)) return
+    val key = canonical(trimmed)
+    if (key.isEmpty()) return
+    val seen = genres[key]
+    genres[key] = GenreSlice(
+        genre = seen?.genre ?: trimmed,
+        seconds = (seen?.seconds ?: 0) + seconds,
+        plays = (seen?.plays ?: 0) + 1,
+    )
+}
+
 
 
 
@@ -342,7 +360,7 @@ private val MOOD_LEXICAL_CUES: List<Pair<List<String>, MoodVector>> = listOf(
 
 
 fun analyzeSongMood(song: Song): MoodVector {
-    var e = 0.20; var v = 0.20; var i = 0.20; var n = 0.20; var w = 0.40
+    var e = 0.50; var v = 0.50; var i = 0.50; var n = 0.50; var w = 0.40
     val genre = song.genre.trim().lowercase()
     if (genre.isNotEmpty()) {
         val hit = MOOD_GENRE_PROFILES.firstOrNull { (tokens, _) -> tokens.any { genre.contains(it) } }
@@ -378,12 +396,18 @@ fun classifyMood(vec: MoodVector): String = when {
 }
 
 fun dwellEngagement(seconds: Int, duration: Double, completed: Boolean): Double {
-    val ratio = if (duration > 0) (seconds / duration).coerceIn(0.0, 1.0) else 0.0
+    val heard = maxOf(0, seconds).toDouble()
+    val len = if (duration.isFinite() && duration > 0) duration else 0.0
+    val ratio = if (len > 0) (heard / len).coerceIn(0.0, 1.0) else 0.0
+    val credible = completed && if (len > 0) ratio >= 0.5 else heard >= 30
     return when {
-        (completed && (if (duration > 0) ratio >= 0.5 else seconds >= 30)) || ratio >= 0.85 || seconds >= 180 -> 1.35
-        seconds >= 25 || (ratio >= 0.35 && seconds >= 12) -> 0.55 + ratio * 0.65
-        seconds >= 12 -> 0.22
-        seconds >= 2 -> -(0.40 - (seconds / 12.0) * 0.24)
+        credible || (len > 0 && ratio >= 0.85) || heard >= 180 -> 1.35
+        heard >= 25 || (len > 0 && ratio >= 0.35 && heard >= 12) -> {
+            val progress = if (len > 0) ratio else ((heard - 25) / 140).coerceIn(0.0, 1.0)
+            0.55 + progress * 0.65
+        }
+        heard >= 12 || (len > 0 && ratio >= 0.2) -> 0.12 + ((heard - 12) / 13).coerceIn(0.0, 1.0) * 0.28
+        heard >= 1.5 -> -(0.42 - (heard / 12) * 0.28)
         else -> 0.0
     }
 }
@@ -518,36 +542,105 @@ private fun mixDayHash(seed: String): Int {
     return h.toInt()
 }
 
-private fun curateMixSongs(pool: List<Song>, day: String, label: String, limit: Int): List<Song> {
-    val dailySize = 14 + (mixDayHash("size:$day:$label").toLong() and 0xffffffffL).rem(7).toInt()
-    val maxCount = minOf(limit.coerceIn(0, 20), dailySize)
-    if (maxCount == 0 || pool.isEmpty()) return emptyList()
-    val shuffled = pool.distinctBy { it.id }.sortedBy { mixDayHash("$day:$label:${it.id}") }
-    val distinctArtists = shuffled.map { it.artist.trim().lowercase() }.distinct().size
-    val maxPerArtist = when {
-        distinctArtists >= 6 -> 2
-        distinctArtists >= 3 -> 3
-        else -> maxCount
+private fun webHash(value: String): Long {
+    var h = 2166136261L
+    for (c in value) {
+        h = (h xor c.code.toLong()) * 16777619L
+        h = h and 0xffffffffL
     }
+    return h
+}
 
-    val picked = ArrayList<Song>(maxCount)
-    val overflow = ArrayList<Song>()
+private fun <T> webSeededOrder(items: List<T>, seed: Long): List<T> {
+    val order = items.toMutableList()
+    var state = if (seed == 0L) 1L else seed
+    for (i in order.size - 1 downTo 1) {
+        state = (state * 1664525L + 1013904223L) and 0xffffffffL
+        val j = (state % (i + 1)).toInt()
+        val tmp = order[i]
+        order[i] = order[j]
+        order[j] = tmp
+    }
+    return order
+}
+
+private val BRACKET_FEAT = Regex("\\s*[(\\[]\\s*(?:feat(?:uring)?\\.?|ft\\.?)\\s*[^)\\]]+[)\\]]", RegexOption.IGNORE_CASE)
+private val INLINE_FEAT = Regex("\\s+(?:feat(?:uring)?\\.?|ft\\.?|featuring)\\s+.+$", RegexOption.IGNORE_CASE)
+
+fun mainArtist(value: String): String =
+    INLINE_FEAT.replace(BRACKET_FEAT.replace(value, ""), "").trim()
+
+fun artistKeyOf(song: Song): String {
+    val main = mainArtist(song.artist)
+    val key = canonical(main)
+    return if (key.isNotEmpty()) key else canonical(song.artist)
+}
+
+private fun shapeDailyFlow(items: List<Song>, dayKey: String, groupKey: String): List<Song> {
+    val seed = webHash("$dayKey:$groupKey")
+    fun bpmOf(song: Song) = song.bpm?.takeIf { it.isFinite() && it > 0 } ?: 0.0
+    val byIntensity = items.sortedBy { bpmOf(it) }
+    return when ((seed % 4).toInt()) {
+        0 -> byIntensity
+        1 -> byIntensity.reversed()
+        2 -> {
+            val left = mutableListOf<Song>()
+            val right = mutableListOf<Song>()
+            byIntensity.forEachIndexed { index, track ->
+                if (index % 2 == 0) left.add(track) else right.add(0, track)
+            }
+            left + right
+        }
+        else -> {
+            val half = (byIntensity.size + 1) / 2
+            val low = byIntensity.take(half)
+            val high = byIntensity.drop(half)
+            val mixedLow = webSeededOrder(low, seed xor 0x9e3779b9L)
+            val mixedHigh = webSeededOrder(high, seed xor 0x85ebca6bL)
+            val waveOut = mutableListOf<Song>()
+            for (i in 0 until maxOf(mixedLow.size, mixedHigh.size)) {
+                if (i < mixedHigh.size) waveOut.add(mixedHigh[i])
+                if (i < mixedLow.size) waveOut.add(mixedLow[i])
+            }
+            waveOut
+        }
+    }
+}
+
+private fun balanceArtists(items: List<Song>, limit: Int): List<Song> {
+    val keys = items.map { artistKeyOf(it) }
+    val distinct = keys.filter { it.isNotEmpty() }.toHashSet().size
+    if (distinct <= 1) return items.take(limit)
+    val softCap = if (distinct >= 7) 3 else maxOf(2, Math.ceil(limit.toDouble() / distinct).toInt() + 1)
     val counts = HashMap<String, Int>()
-    for (song in shuffled) {
-        val key = song.artist.trim().lowercase()
+    val primary = mutableListOf<Song>()
+    val overflow = mutableListOf<Song>()
+    items.forEachIndexed { index, song ->
+        val key = keys[index]
         val seen = counts[key] ?: 0
-        if (seen < maxPerArtist) {
-            picked.add(song)
+        if (key.isEmpty() || seen < softCap) {
             counts[key] = seen + 1
+            primary.add(song)
         } else {
             overflow.add(song)
         }
-        if (picked.size >= maxCount) break
     }
-    for (song in overflow) {
-        if (picked.size >= maxCount) break
-        picked.add(song)
-    }
+    if (primary.size >= limit) return primary.take(limit)
+    val needed = minOf(limit, items.size) - primary.size
+    return primary + overflow.take(maxOf(0, needed))
+}
+
+private fun curateMixSongs(pool: List<Song>, day: String, groupKey: String, limit: Int): List<Song> {
+    val seed = webHash("$day:$groupKey")
+    val poolList = pool.distinctBy { it.id }
+    val shuffled = webSeededOrder(poolList.sortedBy { it.id }, seed)
+
+    val maxCount = minOf(limit.coerceIn(0, 20), poolList.size, 14 + (webHash("size:$day:$groupKey").rem(7)).toInt())
+    if (maxCount == 0 || pool.isEmpty()) return emptyList()
+    val balanced = balanceArtists(shuffled, maxCount)
+
+    val measured = poolList.count { it.bpm?.let { bpm -> bpm.isFinite() && bpm in 60.0..200.0 } == true }
+    val picked = if (measured >= (poolList.size + 1) / 2) shapeDailyFlow(balanced, day, groupKey) else balanced
 
 
     val remaining = picked.toMutableList()
@@ -557,10 +650,10 @@ private fun curateMixSongs(pool: List<Song>, day: String, label: String, limit: 
         var bestIdx = 0
         var bestPenalty = Int.MAX_VALUE
         for (i in remaining.indices) {
-            val key = remaining[i].artist.trim().lowercase()
-            val lastPos = recentArtists.lastIndexOf(key)
+            val key = artistKeyOf(remaining[i])
+            val lastPos = recentArtists.indexOfLast { it == key }
             var penalty = if (lastPos < 0) 0 else (lastPos + 1) * 100
-            if (ordered.isNotEmpty() && ordered.last().artist.trim().lowercase() == key) {
+            if (ordered.isNotEmpty() && artistKeyOf(ordered.last()) == key) {
                 penalty += 10000
             }
             if (penalty < bestPenalty) {
@@ -571,7 +664,7 @@ private fun curateMixSongs(pool: List<Song>, day: String, label: String, limit: 
         }
         val chosen = remaining.removeAt(bestIdx)
         ordered.add(chosen)
-        recentArtists.addLast(chosen.artist.trim().lowercase())
+        recentArtists.addLast(artistKeyOf(chosen))
         if (recentArtists.size > 4) recentArtists.removeFirst()
     }
     return ordered
@@ -583,43 +676,76 @@ private fun curateMixSongs(pool: List<Song>, day: String, label: String, limit: 
 
 
 fun dailyMixes(songs: List<Song>, day: String, limit: Int = MAX_DAILY_MIX_TRACKS): List<DailyMix> {
-    val unique = songs.distinctBy { it.id }
-    val byGenre = unique
-        .filter { it.genre.isNotBlank() }
-        .groupBy { it.genre.trim() }
-        .filterValues { it.size >= MIN_DAILY_MIX_TRACKS }
-        .entries
-        .sortedWith(compareByDescending<Map.Entry<String, List<Song>>> { it.value.size }.thenBy { it.key.lowercase() })
+    val unique = songs.distinctBy { it.id }.sortedBy { it.id }
 
-    val chosenGroups: List<Pair<String, List<Song>>> = when {
-        byGenre.isNotEmpty() -> {
-            val primary = byGenre.first().toPair()
-            val rotated = byGenre.drop(1)
-                .sortedBy { mixDayHash("$day:slot:${it.key.lowercase()}") }
-                .take(MAX_DAILY_MIXES - 1)
-                .map { it.toPair() }
-            listOf(primary) + rotated
+    data class Group(val id: String, val label: String, val songs: List<Song>)
+
+    fun rankAndPick(groups: List<Group>): List<Group> {
+        val ranked = groups.sortedWith(
+            compareByDescending<Group> { g -> g.songs.any { it.favorite } }
+                .thenByDescending { it.songs.size }
+                .thenBy { it.id },
+        )
+        if (ranked.size <= MAX_DAILY_MIXES) return ranked
+        return listOf(ranked.first()) + webSeededOrder(ranked.drop(1), webHash("picks:$day")).take(MAX_DAILY_MIXES - 1)
+    }
+
+    val byGenre = unique
+        .mapNotNull { song ->
+            val genre = song.genre.trim()
+            if (genre.isEmpty() || PSEUDO_GENRE.matches(genre)) null
+            else canonical(genre).takeIf { it.isNotEmpty() }?.let { key -> key to (genre to song) }
         }
+        .groupBy({ it.first }, { it.second.first to it.second.second })
+        .mapNotNull { (key, pairs) ->
+            if (pairs.size < MIN_DAILY_MIX_TRACKS) return@mapNotNull null
+            val label = pairs.map { it.first.trim() }.distinct().minWith(String.CASE_INSENSITIVE_ORDER)
+            Group("genre:$key", label, pairs.map { it.second })
+        }
+
+    val chosenGroups: List<Group> = when {
+        byGenre.isNotEmpty() -> rankAndPick(byGenre)
         unique.size >= MIN_DAILY_MIX_TRACKS -> {
-            val byMood = unique
-                .groupBy { classifyMood(analyzeSongMood(it)) }
-                .filterValues { it.size >= MIN_DAILY_MIX_TRACKS }
-                .entries
-                .sortedWith(compareByDescending<Map.Entry<String, List<Song>>> { it.value.size }.thenBy { it.key.lowercase() })
-                .take(MAX_DAILY_MIXES)
-                .map { it.toPair() }
-            if (byMood.isNotEmpty()) byMood else listOf("Daily Mix" to unique)
+            val valid = unique.filter { artistKeyOf(it).isNotEmpty() }
+            val distinctArtists = valid.map { artistKeyOf(it) }.toHashSet().size
+            if (valid.size >= MIN_DAILY_MIX_TRACKS && distinctArtists >= 2) {
+                val byMood = valid
+                    .groupBy { classifyMood(analyzeSongMood(it)) }
+                    .filterValues { it.size >= MIN_DAILY_MIX_TRACKS }
+                    .map { (label, group) -> Group("mood:" + label.lowercase(), label, group) }
+                if (byMood.isNotEmpty()) {
+                    rankAndPick(byMood)
+                } else {
+                    val byArtist = valid
+                        .mapNotNull { song ->
+                            val artist = mainArtist(song.artist).trim()
+                            if (artist.isEmpty() || PSEUDO_GENRE.matches(artist)) null
+                            else canonical(artist).takeIf { it.isNotEmpty() }?.let { key -> Triple(key, artist, song) }
+                        }
+                        .groupBy({ it.first }, { it.second to it.third })
+                        .mapNotNull { (key, pairs) ->
+                            if (pairs.size < MIN_DAILY_MIX_TRACKS) return@mapNotNull null
+                            val label = pairs.map { it.first.trim() }.distinct().minWith(String.CASE_INSENSITIVE_ORDER)
+                            Group("artist:$key", label, pairs.map { it.second })
+                        }
+                    if (byArtist.isNotEmpty()) rankAndPick(byArtist) else listOf(Group("daily:everything", "Daily Mix", valid))
+                }
+            } else if (valid.isNotEmpty()) {
+                listOf(Group("daily:everything", "Daily Mix", valid))
+            } else {
+                emptyList()
+            }
         }
         else -> emptyList()
     }
 
     return chosenGroups
         .take(MAX_DAILY_MIXES)
-        .map { (label, group) ->
+        .map { group ->
             DailyMix(
-                label = label,
-                songs = curateMixSongs(group, day, label, limit.coerceAtMost(MAX_DAILY_MIX_TRACKS)),
-                covers = mixCovers(group, day, label),
+                label = group.label,
+                songs = curateMixSongs(group.songs, day, group.id, limit.coerceAtMost(MAX_DAILY_MIX_TRACKS)),
+                covers = mixCovers(group.songs, day, group.id),
             )
         }
         .filter { it.songs.size >= MIN_DAILY_MIX_TRACKS }
@@ -726,10 +852,20 @@ fun listeningSummary(plays: List<Play>, songs: List<Song>, now: Long): Listening
     val live = plays.filter { byId.containsKey(it.songId) }
     val week = plays.filter { now - it.at in 0..WEEK }
     val weekLive = week.filter { byId.containsKey(it.songId) }
-    val countBySong = live.groupingBy { it.songId }.eachCount()
-    val topSongs = countBySong.entries
+    val statsBySong = mutableMapOf<String, Triple<Int, Int, Long>>()
+    for (play in live) {
+        val st = statsBySong[play.songId] ?: Triple(0, 0, 0L)
+        statsBySong[play.songId] = Triple(st.first + 1, st.second + play.seconds, maxOf(st.third, play.at))
+    }
+    val countBySong = statsBySong.mapValues { it.value.first }
+    val topSongs = statsBySong.entries
         .mapNotNull { entry -> byId[entry.key]?.let { it to entry.value } }
-        .sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenBy { canonical(it.first.title) })
+        .sortedWith(
+            compareByDescending<Pair<Song, Triple<Int, Int, Long>>> { it.second.first }
+                .thenByDescending { it.second.second }
+                .thenByDescending { it.second.third },
+        )
+        .map { it.first to it.second.first }
         .take(5)
     val artistCounts = sortedMapOf<String, Int>(String.CASE_INSENSITIVE_ORDER)
     live.forEach { play ->
@@ -856,7 +992,7 @@ fun weekRecap(plays: List<Play>, songs: List<Song>, now: Long, weeksAgo: Int = 0
     val week = plays.filter { it.at >= start && it.at < finish }
     val previous = plays.filter { it.at in previousStart until start }
 
-    val counts = mutableMapOf<String, Int>()
+    val counts = mutableMapOf<String, Triple<Int, Int, Long>>()
     val artists = sortedMapOf<String, Int>(String.CASE_INSENSITIVE_ORDER)
     val daySeconds = IntArray(7)
     val dayPlays = IntArray(7)
@@ -873,23 +1009,21 @@ fun weekRecap(plays: List<Play>, songs: List<Song>, now: Long, weeksAgo: Int = 0
             .get(java.util.Calendar.HOUR_OF_DAY)
         hours[hour] += 1
         val song = byId[play.songId] ?: continue
-        counts[song.id] = (counts[song.id] ?: 0) + 1
+        val stats = counts[song.id] ?: Triple(0, 0, 0L)
+        counts[song.id] = Triple(stats.first + 1, stats.second + play.seconds, maxOf(stats.third, play.at))
         artistCredits(song.artist.ifBlank { "Unknown artist" }).forEach { name ->
             artists[name] = (artists[name] ?: 0) + 1
         }
-        val genre = song.genre.trim()
-        if (genre.isNotEmpty()) {
-            val seen = genres[genre]
-            genres[genre] = GenreSlice(
-                genre = genre,
-                seconds = (seen?.seconds ?: 0) + play.seconds,
-                plays = (seen?.plays ?: 0) + 1,
-            )
-        }
+        aggregateGenre(genres, song.genre, play.seconds)
     }
     val top = counts.entries
         .mapNotNull { entry -> byId[entry.key]?.let { it to entry.value } }
-        .sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenBy { canonical(it.first.title) })
+        .sortedWith(
+            compareByDescending<Pair<Song, Triple<Int, Int, Long>>> { it.second.first }
+                .thenByDescending { it.second.second }
+                .thenByDescending { it.second.third },
+        )
+        .map { it.first to it.second.first }
     val mix = top.map { it.first }.toMutableList()
     if (mix.size < REMIX_LENGTH) {
         val seen = mix.map { it.id }.toMutableSet()
@@ -956,7 +1090,7 @@ private fun rangeRecap(
     val bucketSeconds = IntArray(bucketCount)
     val bucketPlays = IntArray(bucketCount)
     val hours = IntArray(24)
-    val counts = mutableMapOf<String, Int>()
+    val counts = mutableMapOf<String, Triple<Int, Int, Long>>()
     val artists = sortedMapOf<String, Int>(String.CASE_INSENSITIVE_ORDER)
     val genres = mutableMapOf<String, GenreSlice>()
     val totalMs = (finish - start).coerceAtLeast(1L)
@@ -968,19 +1102,21 @@ private fun rangeRecap(
             .get(java.util.Calendar.HOUR_OF_DAY)
         hours[hour] += 1
         val song = byId[play.songId] ?: continue
-        counts[song.id] = (counts[song.id] ?: 0) + 1
+        val stats = counts[song.id] ?: Triple(0, 0, 0L)
+        counts[song.id] = Triple(stats.first + 1, stats.second + play.seconds, maxOf(stats.third, play.at))
         artistCredits(song.artist.ifBlank { "Unknown artist" }).forEach { name ->
             artists[name] = (artists[name] ?: 0) + 1
         }
-        val genre = song.genre.trim()
-        if (genre.isNotEmpty()) {
-            val seen = genres[genre]
-            genres[genre] = GenreSlice(genre, (seen?.seconds ?: 0) + play.seconds, (seen?.plays ?: 0) + 1)
-        }
+        aggregateGenre(genres, song.genre, play.seconds)
     }
     val top = counts.entries
         .mapNotNull { entry -> byId[entry.key]?.let { it to entry.value } }
-        .sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenBy { canonical(it.first.title) })
+        .sortedWith(
+            compareByDescending<Pair<Song, Triple<Int, Int, Long>>> { it.second.first }
+                .thenByDescending { it.second.second }
+                .thenByDescending { it.second.third },
+        )
+        .map { it.first to it.second.first }
     val mix = top.map { it.first }.toMutableList()
     if (mix.size < REMIX_LENGTH) {
         val seen = mix.map { it.id }.toMutableSet()
