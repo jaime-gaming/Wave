@@ -88,7 +88,8 @@ final class LibraryPersistence {
                 album: tags.album ?? "",
                 duration: tags.duration,
                 fileName: storedName,
-                bpm: tags.bpm
+                bpm: tags.bpm,
+                genre: tags.genre
             )
             if let data = tags.artwork {
                 let name = "\(UUID().uuidString).jpg"
@@ -134,7 +135,8 @@ final class LibraryPersistence {
             album: tags.album ?? album ?? "",
             duration: tags.duration,
             fileName: fileName,
-            bpm: tags.bpm
+            bpm: tags.bpm,
+            genre: tags.genre
         )
         if let data = tags.artwork {
             let name = "\(UUID().uuidString).jpg"

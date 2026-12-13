@@ -19,6 +19,7 @@ public struct Song: Codable, Identifiable, Hashable, Sendable {
 
     public var bpm: Double?
     public var barOffset: TimeInterval?
+    public var genre: String?
     public var addedAt: Date
 
     public init(
@@ -33,6 +34,7 @@ public struct Song: Codable, Identifiable, Hashable, Sendable {
         isFavorite: Bool = false,
         bpm: Double? = nil,
         barOffset: TimeInterval? = nil,
+        genre: String? = nil,
         addedAt: Date = Date()
     ) {
         self.id = id
@@ -46,6 +48,7 @@ public struct Song: Codable, Identifiable, Hashable, Sendable {
         self.isFavorite = isFavorite
         self.bpm = bpm
         self.barOffset = barOffset
+        self.genre = genre
         self.addedAt = addedAt
     }
 }

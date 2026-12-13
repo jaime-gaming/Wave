@@ -13,6 +13,7 @@ enum MetadataReader {
         var title: String?
         var artist: String?
         var album: String?
+        var genre: String?
         var duration: TimeInterval = 0
         var bpm: Double?
         var artwork: Data?
@@ -39,11 +40,18 @@ enum MetadataReader {
 
         for item in asset.metadata {
             let identifier = item.identifier?.rawValue ?? ""
-            if (identifier.contains("tmpo") || item.commonKey?.rawValue == "bpm"),
+            if identifier.contains("tmpo") || item.commonKey?.rawValue == "bpm",
                let value = item.numberValue?.doubleValue,
-               value >= 60, value <= 200 {
+               value >= 60, value <= 200,
+               result.bpm == nil {
                 result.bpm = value
-                break
+            }
+            let foldedIdentifier = identifier.lowercased()
+            if foldedIdentifier.contains("genre") || foldedIdentifier.contains("tcon") || foldedIdentifier.contains("gnre") || item.commonKey?.rawValue == "genre",
+               let value = item.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !value.isEmpty,
+               result.genre == nil {
+                result.genre = value
             }
         }
         return result
