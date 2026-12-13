@@ -31,6 +31,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="SIPSorcery" Version="10.0.22" />
+    <!-- Playback engine (decode -> mix -> WASAPI). Required for per-track gain above unity (Fix volume). -->
+    <PackageReference Include="NAudio" Version="3.3.0" />
   </ItemGroup>
   <ItemGroup>
     <AssemblyMetadata Include="WaveTechnicalVersion" Value="win0.3.0" />

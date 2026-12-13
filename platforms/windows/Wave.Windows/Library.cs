@@ -40,7 +40,8 @@ public record Song(
     long LastPlayed = 0,
     bool Linked = false,
     double? Bpm = null,
-    double? BarOffset = null)
+    double? BarOffset = null,
+    VolumeFix? VolumeFix = null)
 {
     public string Caption => $"{Artist} · {Album} · {FileName}";
 }
@@ -58,7 +59,8 @@ public record Preferences(
     string Language = "system",
     bool CopyFilesToLibrary = false,
     string? CustomAudioFolder = null,
-    List<string>? WatchedFolders = null);
+    List<string>? WatchedFolders = null,
+    bool FixVolume = false);
 
 public sealed class Library
 {

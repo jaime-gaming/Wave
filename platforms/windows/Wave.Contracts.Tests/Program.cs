@@ -469,4 +469,70 @@ var budgetRejected = false;
 try { SyncProtocol.PaginateLibraryIndex(libraryEntries, 512); } catch (ArgumentException) { budgetRejected = true; }
 Check(budgetRejected, "an unusable page budget is refused");
 
+// Fix volume analysis mirrors the web reference (src/audio/volumeAnalysis.ts).
+static float[] Tone(double level, int frames = 22050)
+{
+    var arr = new float[frames];
+    for (int i = 0; i < frames; i++) arr[i] = (float)(level * Math.Sin(i * 0.1));
+    return arr;
+}
+var fixQuiet = VolumeAnalysis.Analyze(new[] { Tone(0.05) }, 22050);
+Check(fixQuiet.AlgorithmVersion == VolumeAnalysis.VolumeFixVersion && fixQuiet.Applied && fixQuiet.Action == "boost"
+    && fixQuiet.Gain > 1.5 && fixQuiet.Gain <= VolumeAnalysis.MaxBoostLinear && 0.05 * fixQuiet.Gain < 0.95
+    && fixQuiet.Lufs < VolumeAnalysis.BalancedMinLufs,
+    "fix volume raises a quiet recording cleanly while preserving headroom");
+var fixBalanced = VolumeAnalysis.Analyze(new[] { Tone(0.42) }, 22050);
+Check(fixBalanced.Lufs >= VolumeAnalysis.BalancedMinLufs && fixBalanced.Lufs <= VolumeAnalysis.BalancedMaxLufs
+    && !fixBalanced.Applied && fixBalanced.Action == "balanced" && fixBalanced.Gain == 1,
+    "fix volume leaves well-leveled recordings completely untouched");
+var clicky = Tone(0.05);
+clicky[50] = 0.98f;
+var fixClick = VolumeAnalysis.Analyze(new[] { clicky }, 22050);
+Check(fixClick.Applied && fixClick.Action == "boost" && fixClick.Gain > 1 && fixClick.LimiterAssisted
+    && 0.05 * fixClick.Gain < 0.85,
+    "fix volume lifts a quiet track with a lone transient using limiter-assisted headroom");
+var quietForPad = Tone(0.08);
+var padded = new float[quietForPad.Length * 3];
+Array.Copy(quietForPad, 0, padded, quietForPad.Length, quietForPad.Length);
+var paddedGain = VolumeAnalysis.Analyze(new[] { padded }, 22050).Gain;
+var originalGain = VolumeAnalysis.Analyze(new[] { quietForPad }, 22050).Gain;
+Check(Math.Abs(paddedGain - originalGain) < 0.05, "fix volume does not count dead air as a quiet recording");
+var fixHot = VolumeAnalysis.Analyze(new[] { Tone(0.92) }, 22050);
+Check(fixHot.Applied && fixHot.Action == "trim" && fixHot.Gain < 1 && fixHot.Gain >= VolumeAnalysis.MinAttenuationLinear,
+    "fix volume only gently trims extremely hot recordings");
+var fixMixed = VolumeAnalysis.Analyze(new[] { Tone(0.05), Tone(0.95) }, 22050);
+Check(fixMixed.Gain <= 1, "fix volume measures all channels safely");
+var cubicPeak = Tone(0.04);
+Array.Copy(new[] { -0.8f, 0.9f, 0.7f, -0.9f }, 0, cubicPeak, 100, 4);
+var fixCubic = VolumeAnalysis.Analyze(new[] { cubicPeak }, 22050);
+Check(fixCubic.PeakDb > 20 * Math.Log10(0.9), "fix volume checks between samples when estimating peak headroom");
+static bool ThrowsFor(Action action) { try { action(); return false; } catch { return true; } }
+Check(ThrowsFor(() => VolumeAnalysis.Analyze(new[] { new float[100] }, 22050)), "fix volume refuses silence");
+Check(ThrowsFor(() => VolumeAnalysis.Analyze(new[] { new[] { float.NaN } }, 22050)), "fix volume refuses invalid samples");
+Check(ThrowsFor(() => VolumeAnalysis.Analyze(new[] { Tone(0.1) }, 0)), "fix volume refuses invalid sample rates");
+var fixJson = JsonSerializer.Serialize(new[] { a with { VolumeFix = fixQuiet } });
+var fixBack = JsonSerializer.Deserialize<List<Song>>(fixJson)![0];
+Check(fixBack.VolumeFix?.Action == "boost" && fixBack.VolumeFix?.Gain == fixQuiet.Gain && fixBack.VolumeFix?.AlgorithmVersion == VolumeAnalysis.VolumeFixVersion,
+    "fix volume persists on the track");
+
+// Fix volume limiter math and behaviour.
+Check(AudioMath.CompressorGainDb(-20, 0, 0, 12) == 0 && AudioMath.CompressorGainDb(0, 0, 0, 12) == 0, "compressor leaves signals below the threshold untouched");
+Check(Math.Abs(AudioMath.CompressorGainDb(12, 0, 0, 12) - (-11)) < 1e-9, "compressor applies the ratio above a hard knee");
+Check(AudioMath.CompressorGainDb(-4.5, -1.5, 6, 12) == 0, "compressor soft knee starts before the threshold");
+Check(Math.Abs(AudioMath.CompressorGainDb(-1.5, -1.5, 6, 12) - (-0.6875)) < 1e-9, "compressor soft knee interpolates at the threshold");
+Check(Math.Abs(AudioMath.CompressorGainDb(3, -1.5, 6, 12) - (-4.125)) < 1e-9, "compressor leaves the knee region with a smooth shoulder");
+var loud = new float[48000 * 2];
+for (int i = 0; i < loud.Length; i++) loud[i] = 1.0f;
+var limiter = new SoftLimiter(48000, 0.003, 0.25) { ThresholdDb = -0.3, KneeDb = 0 };
+limiter.Process(loud, 2);
+var limitedPeak = loud.Max();
+Check(limitedPeak < 1.0f && limitedPeak > 0.9f, "the safety limiter catches full-scale peaks without crushing them");
+var quietBuffer = new float[48000];
+for (int i = 0; i < quietBuffer.Length; i++) quietBuffer[i] = 0.5f;
+var quietLimiter = new SoftLimiter(48000, 0.003, 0.25) { ThresholdDb = -0.3, KneeDb = 0 };
+quietLimiter.Process(quietBuffer, 2);
+Check(quietBuffer.Max() > 0.499f, "the safety limiter leaves balanced material untouched");
+var legacySong = JsonSerializer.Deserialize<Song>("{\"Id\":\"x\",\"Title\":\"T\",\"Artist\":\"A\",\"Album\":\"B\",\"FileName\":\"f.mp3\",\"Path\":\"p\"}");
+Check(legacySong?.VolumeFix == null, "a fix-volume measurement is optional in existing libraries");
+
 Console.WriteLine("All Windows device-linking checks passed.");

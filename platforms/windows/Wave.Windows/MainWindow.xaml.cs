@@ -30,8 +30,8 @@ public partial class MainWindow : Window
     private int index = -1;
     private string page = "Home", previousPage = "Home", repeat = "off";
     private string? collection;
-    private MediaPlayer active = new();
-    private MediaPlayer? spare, outgoing;
+    private WaveDeck active = new();
+    private WaveDeck? spare, outgoing;
     private bool ready, spareReady, playing, initialized, lookingUp, lyricsVisible = true, preferencesDirty;
 
 
@@ -132,6 +132,7 @@ public partial class MainWindow : Window
                 if (restored >= 0) StartSong(restored, false, session.Position);
             }
         } catch (Exception error) { Notify(Localization.T("Could not restore your listening session: {message}", new Dictionary<string, string> { ["message"] = error.Message })); }
+        if (preferences.FixVolume) ScanFixVolume();
     }
 
 
@@ -559,6 +560,7 @@ public partial class MainWindow : Window
             });
             var report = await repository.Import(list, preferences.CopyFilesToLibrary, preferences.CustomAudioFolder, progress, importCts.Token);
             tracks = repository.Load(); Refresh();
+            if (preferences.FixVolume) ScanFixVolume();
             if (report.Cancelled) Notify(Localization.T("Import stopped. Songs already added are kept."));
             ShowImportReport(report);
         } catch (Exception error) { tracks = repository.Load(); Refresh(); Notify(error.Message); }
@@ -607,11 +609,11 @@ public partial class MainWindow : Window
     private void SongFavoriteClick(object sender, RoutedEventArgs e) { if (sender is Button { Tag: Song song }) Safe(() => Update(song with { Favorite = !song.Favorite })); }
     private void PlayCollection(IEnumerable<Song> songs, string id) { queue = songs.ToList(); Play(queue.FindIndex(s => s.Id == id)); }
     private void Play(int position) => StartSong(position, true, 0);
-    private MediaPlayer Create()
+    private WaveDeck Create()
     {
-        var player = new MediaPlayer();
+        var player = new WaveDeck();
         player.MediaEnded += (_, _) => { if (ReferenceEquals(active, player)) Advance(true); };
-        player.MediaFailed += (_, args) => { if (!ReferenceEquals(active, player)) return; playing = false; UpdatePlaybackLabels(); Notify(Localization.T("This file cannot be decoded: {message}", new Dictionary<string, string> { ["message"] = args.ErrorException.Message })); };
+        player.MediaFailed += (_, args) => { if (!ReferenceEquals(active, player)) return; playing = false; UpdatePlaybackLabels(); Notify(Localization.T("This file cannot be decoded: {message}", new Dictionary<string, string> { ["message"] = args.Message })); };
         return player;
     }
     private void StartSong(int position, bool startPlaying, double restored)
@@ -641,11 +643,12 @@ public partial class MainWindow : Window
             ready = true; double duration = selected.NaturalDuration.HasTimeSpan ? selected.NaturalDuration.TimeSpan.TotalSeconds : song.Duration;
             Seek.Maximum = Math.Max(1, duration); selected.Position = TimeSpan.FromSeconds(Math.Clamp(double.IsFinite(restored) ? restored : 0, 0, Math.Max(0, duration - .1)));
             selected.Volume = volume; playing = startPlaying;
+            selected.Tag = song.Id; selected.FixGain = FixVolumeGain(song);
             if (startPlaying) selected.Play();
             PrepareNext(); UpdatePlaybackLabels();
             if (preferences.OnlineLyrics && song.Lyrics.Length == 0) await Lookup(song);
         };
-        selected.Open(Library.SafeFileUri(song.Path)); playing = false; UpdateCurrent(); UpdateDock();
+        selected.Open(song.Path); playing = false; UpdateCurrent(); UpdateDock();
     }
     private void PrepareNext()
     {
@@ -656,8 +659,9 @@ public partial class MainWindow : Window
         if (!File.Exists(nextSong.Path)) return;
         try {
             spare = Create(); var next = spare; next.Volume = 0;
+            next.Tag = nextSong.Id; next.FixGain = FixVolumeGain(nextSong);
             next.MediaOpened += (_, _) => { if (ReferenceEquals(spare, next)) spareReady = true; };
-            next.Open(Library.SafeFileUri(nextSong.Path));
+            next.Open(nextSong.Path);
         } catch { spare?.Close(); spare = null; spareReady = false; }
     }
     private void CancelFade() { repeatAttack?.Stop(); repeatAttack = null; outgoing?.Close(); outgoing = null; fadeCue = 0; fadeEnding = NativeEndingShape.FadeToZero; active.Volume = volume; }
@@ -937,7 +941,91 @@ public partial class MainWindow : Window
     {
         var updated = tracks.Select(item => item.Id == song.Id ? song : item).ToList(); repository.Save(updated); tracks = updated;
         queue = queue.Select(item => item.Id == song.Id ? song : item).ToList();
+        ApplyFixGains();
         Refresh(); if (Current?.Id == song.Id) UpdateCurrent();
+    }
+
+    private readonly HashSet<string> fixVolumeFailures = new();
+    private int fixVolumeScanActive;
+    private TextBlock? fixVolumeStatus, fixVolumeCounts, fixVolumeNote;
+
+    private double FixVolumeGain(Song? song)
+    {
+        if (!preferences.FixVolume || song?.VolumeFix is not { } fix) return 1;
+        return Math.Clamp(fix.Gain, 0.01, 8);
+    }
+
+    // Re-applies the fix-volume gain on the decks that are loaded right now.
+    private void ApplyFixGains()
+    {
+        foreach (var deck in new[] { active, spare, outgoing })
+        {
+            if (deck == null) continue;
+            deck.FixGain = FixVolumeGain(tracks.Find(t => t.Id == deck.Tag as string));
+        }
+    }
+
+    private void UpdateFixVolumeLabel()
+    {
+        if (fixVolumeStatus == null) return;
+        var local = tracks.Where(VolumeFixer.Eligible).ToList();
+        int ready = local.Count(t => t.VolumeFix != null);
+        int adjusted = local.Count(t => t.VolumeFix is { Applied: true });
+        int untouched = ready - adjusted;
+        int skipped = local.Count(t => t.VolumeFix == null && fixVolumeFailures.Contains(t.Id));
+        bool working = fixVolumeScanActive == 1;
+        fixVolumeStatus.Text = working
+            ? Localization.T("Balancing your library…")
+            : local.Count == 0
+                ? Localization.T("Add local music to balance its volume.")
+                : Localization.T("Library volume ready");
+        if (fixVolumeCounts != null)
+        {
+            fixVolumeCounts.Text = ready > 0
+                ? Localization.T("{adjusted} adjusted · {untouched} already balanced", new Dictionary<string, string> { ["adjusted"] = adjusted.ToString(), ["untouched"] = untouched.ToString() })
+                : $"{ready} / {local.Count}";
+            fixVolumeCounts.Visibility = ready > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        if (fixVolumeNote != null)
+        {
+            fixVolumeNote.Text = Localization.T("Some recordings could not be measured and keep their original level.");
+            fixVolumeNote.Visibility = skipped > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    // Balances unmeasured local recordings one at a time in the background.
+    private async void ScanFixVolume()
+    {
+        if (Interlocked.Exchange(ref fixVolumeScanActive, 1) == 1) return;
+        try
+        {
+            while (preferences.FixVolume)
+            {
+                Song? pending = null;
+                foreach (var track in tracks)
+                {
+                    if (track.VolumeFix == null && !fixVolumeFailures.Contains(track.Id) && VolumeFixer.Eligible(track)) { pending = track; break; }
+                }
+                if (pending == null) break;
+                var fix = await Task.Run(() => VolumeFixer.AnalyzeFile(pending.Path));
+                if (fix == null) { fixVolumeFailures.Add(pending.Id); UpdateFixVolumeLabel(); continue; }
+                var latest = tracks.Find(t => t.Id == pending.Id);
+                if (latest != null && latest.VolumeFix == null) Update(latest with { VolumeFix = fix });
+                UpdateFixVolumeLabel();
+            }
+        }
+        catch (Exception error) { Notify(error.Message); }
+        finally { Interlocked.Exchange(ref fixVolumeScanActive, 0); UpdateFixVolumeLabel(); }
+    }
+
+    private async void AnalyzeFixVolume(Song song)
+    {
+        var target = tracks.Find(t => t.Id == song.Id) ?? song;
+        var fix = await Task.Run(() => VolumeFixer.AnalyzeFile(target.Path));
+        if (fix == null) { Notify(Localization.T("Volume could not be adjusted.")); return; }
+        fixVolumeFailures.Remove(target.Id);
+        Update(target with { VolumeFix = fix });
+        Notify(Localization.T("Volume adjusted"));
     }
     private async Task Lookup(Song song)
     {
@@ -1061,5 +1149,5 @@ public partial class MainWindow : Window
         return unit <= 1 ? $"{size:0} {units[unit]}" : $"{size:0.0} {units[unit]}";
     }
 
-    private void ClosingWindow(object? sender, System.ComponentModel.CancelEventArgs e) { UpdateScreenWakeLock(false); SaveSession(); UnlinkDevices(); timer.Stop(); sleepTick.Stop(); active.Close(); spare?.Close(); outgoing?.Close(); client.Dispose(); }
+    private void ClosingWindow(object? sender, System.ComponentModel.CancelEventArgs e) { UpdateScreenWakeLock(false); SaveSession(); UnlinkDevices(); timer.Stop(); sleepTick.Stop(); active.Close(); spare?.Close(); outgoing?.Close(); WaveDeck.DisposeEngine(); client.Dispose(); }
 }

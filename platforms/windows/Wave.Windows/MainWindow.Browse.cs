@@ -830,6 +830,7 @@ public partial class MainWindow
         Item(Localization.T("Add to queue"), () => Enqueue(song, false));
         Item(Localization.T(song.Favorite ? "Remove favorite" : "Add favorite"), () => Update(song with { Favorite = !song.Favorite }));
         Item(Localization.T("Edit song / lyrics"), () => EditSong(song));
+        if (preferences.FixVolume) Item(Localization.T(song.VolumeFix != null ? "Reanalyze this song" : "Balance this song"), () => AnalyzeFixVolume(song));
         foreach (var playlist in playlists) Item(Localization.T("Add to {name}", new Dictionary<string, string> { ["name"] = playlist.Name }), () => { var updated = playlist with { TrackIds = playlist.TrackIds.Append(song.Id).Distinct().ToList() }; SavePlaylists(playlists.Select(p => p.Id == updated.Id ? updated : p).ToList()); Refresh(); });
         if (page == "Playlists" && playlists.Find(p => p.Id == collection) is { } selected) {
             Item(Localization.T("Remove from playlist"), () => { SavePlaylists(playlists.Select(p => p.Id == selected.Id ? p with { TrackIds = p.TrackIds.Where(id => id != song.Id).ToList() } : p).ToList()); Refresh(); });
