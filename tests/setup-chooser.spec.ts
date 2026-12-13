@@ -17,7 +17,7 @@ for (const size of [
     await expect(page.getByRole('heading', { name: 'Welcome to Wave' })).toBeVisible();
     await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible();
     await page.getByRole('button', { name: 'Get started' }).click();
-    for (const heading of ['Your library', 'Make it yours', 'A little help online']) {
+    for (const heading of ['Your library', 'Make it yours', 'Song details & lyrics']) {
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
       await page.getByRole('button', { name: 'Continue' }).click();
     }
@@ -311,7 +311,7 @@ for (const size of [
     await next.scrollIntoViewIfNeeded();
     await expect(next).toBeInViewport();
     await next.click();
-    await expect(page.getByRole('heading', { name: 'A little help online' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Song details & lyrics' })).toBeVisible();
   });
 }
 
@@ -368,7 +368,7 @@ test('online help shows the matching lyrics preview', async ({ page }) => {
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('heading', { name: 'A little help online' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Song details & lyrics' })).toBeVisible();
   const preview = page.locator('.welcome-preview--lyrics');
   await expect(preview).toBeVisible();
   await expect(preview.getByLabel('Example player')).toBeVisible();
@@ -773,7 +773,7 @@ for (const size of [
     const next = page.getByRole('button', { name: 'Get started' });
     await next.scrollIntoViewIfNeeded();
     await next.click();
-    for (const name of ['Your library', 'Make it yours', 'A little help online']) {
+    for (const name of ['Your library', 'Make it yours', 'Song details & lyrics']) {
       await expect(page.getByRole('heading', { name })).toBeVisible();
       const button = page.getByRole('button', { name: 'Continue' });
       await button.scrollIntoViewIfNeeded();
@@ -808,7 +808,7 @@ test('setup scrolls with enlarged text and keyboard-only navigation', async ({ p
   const next = page.getByRole('button', { name: 'Continue' });
   await next.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { name: 'A little help online' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Song details & lyrics' })).toBeVisible();
   const screen = page.locator('.welcome-screen');
   const preview = page.locator('.welcome-visual');
   await preview.scrollIntoViewIfNeeded();
