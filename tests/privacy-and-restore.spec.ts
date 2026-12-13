@@ -192,7 +192,7 @@ test('turning online features off locks online choices and restores them without
   await expect(video).toBeDisabled();
   await expect(video).toHaveAttribute('aria-checked', 'false');
   await page.goto('/Settings/Library');
-  const fill = page.getByRole('switch', { name: 'Find details' });
+  const fill = page.getByRole('switch', { name: 'Smart Fill' });
   await expect(fill).toBeDisabled();
   await expect(fill).toHaveAttribute('aria-checked', 'false');
   await page.waitForTimeout(2500);

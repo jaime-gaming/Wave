@@ -95,7 +95,7 @@ its behaviour and depth can differ. For the public downloads, check the release 
 | Mix, lyrics and Daily Mix           | Yes                                 | Yes              | Yes                  | Yes, simpler Daily Mix |
 | Remix listening recaps              | Yes                                 | Yes              | Yes                  | Yes                    |
 | Optional online lyrics              | Yes                                 | Yes              | Yes                  | Yes, LRCLIB            |
-| Optional online song details        | Find details and editor             | Not yet          | Not yet              | Explicit search        |
+| Optional online song details        | Smart Fill and editor               | Not yet          | Not yet              | Explicit search        |
 | YouTube                             | Search, links and embedded playback | Not yet          | Separate preview     | Separate preview       |
 | Pair devices and transfer songs     | Yes, in Settings → Devices          | Yes, CI-verified | Yes, not peer-tested | Yes, not peer-tested   |
 | Encrypted web backup and restore    | Yes                                 | Not yet          | Not yet              | Not yet                |

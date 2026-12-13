@@ -16,7 +16,7 @@ lookups described below.
 
 ## Optional song-detail lookups
 
-On the web, Find details can look up incomplete song details. It is **off by default** in Settings →
+On the web, Smart Fill can look up incomplete song details. It is **off by default** in Settings →
 Library. When enabled, the primary catalogue is Apple's iTunes Search API; the title, artist and
 browser-language storefront are sent to Apple. If Apple has no suitable match, the search can be
 forwarded by Wave's service to Deezer. Artist names may also be sent through Wave's service to
@@ -24,12 +24,12 @@ Deezer to find artist photos. Wave’s service also retrieves matching Deezer ar
 No audio, existing artwork, account or listening history is sent. Providers and Wave's service
 receive connection information as described below.
 
-Find details normally skips complete tracks and respects manual edits. The separate **Verify artist
+Smart Fill normally skips complete tracks and respects manual edits. The separate **Verify artist
 and title across the library** switch, also off by default, permits checking complete tracks against
 Apple and, when necessary, Deezer for swapped fields. The separate **Compare more catalogues**
-switch, off by default, additionally sends names from new Find details searches to MusicBrainz and
+switch, off by default, additionally sends names from new Smart Fill searches to MusicBrainz and
 Deezer; it compares matched results and avoids automatically filling conflicting album, year or
-genre data. These switches only work with Find details enabled. Turning either off stops new requests
+genre data. These switches only work with Smart Fill enabled. Turning either off stops new requests
 for its purpose; a request already sent cannot be recalled.
 
 When you explicitly choose **Find song details** in the web song editor, the entered search terms
@@ -76,7 +76,7 @@ Provider: https://lrclib.net/docs. Its terms/privacy endpoints were not availabl
 
 Imported files are inspected on your device for title, artist, album, duration, source format, track/disc numbers, year/genre and supported embedded covers. A same-origin worker parses tags where supported. Original audio is saved unchanged; local checks do not identify recordings against an external catalogue.
 
-Local import checks do not use MusicBrainz or Cover Art Archive. Explicit editor searches may query MusicBrainz and Deezer; automatic searches can also use them under the separately described controls. Find details and cover downloads are off by default. Previously saved details/covers remain local and are not automatically erased or reverted. Prior requests already received by a provider cannot be recalled. Use local editing/restoration or browser site-data controls to manage saved data. The separate optional LRCLIB lyric policy above is unchanged.
+Local import checks do not use MusicBrainz or Cover Art Archive. Explicit editor searches may query MusicBrainz and Deezer; automatic searches can also use them under the separately described controls. Smart Fill and cover downloads are off by default. Previously saved details/covers remain local and are not automatically erased or reverted. Prior requests already received by a provider cannot be recalled. Use local editing/restoration or browser site-data controls to manage saved data. The separate optional LRCLIB lyric policy above is unchanged.
 
 ## Offline copy of the interface
 
@@ -98,7 +98,7 @@ its bit depth and its bitrate are never modified, and no processed copy is kept.
 
 Clip discovery sends the song title and artist to public Piped or Invidious instances and stores
 the chosen video id locally; no audio or existing artwork leaves the device. In the web app, the
-separately enabled library-wide clip search can also search other songs when Find details is on. A song added from YouTube stores the video id only: its title and length come from
+separately enabled library-wide clip search can also search other songs when Smart Fill is on. A song added from YouTube stores the video id only: its title and length come from
 YouTube's oEmbed endpoint, falling back to noembed, Piped or Invidious when the browser blocks that
 request. A YouTube song and any muted backdrop clip stream from YouTube inside the browser, so that
 traffic and the viewing record belong to YouTube's policy. Wave does not download, proxy, extract

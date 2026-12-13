@@ -78,7 +78,7 @@ no que sea idéntica en todas las plataformas ni que esté en la última descarg
 | Mix, letras y Daily Mix                     | Sí                                        | Sí                   | Sí                         | Sí, Daily Mix más sencillo |
 | Resúmenes de escucha Remix                  | Sí                                        | Sí                   | Sí                         | Sí                         |
 | Letras en línea opcionales                  | Sí                                        | Sí                   | Sí                         | Sí, LRCLIB                 |
-| Datos de canciones en línea opcionales      | Find details y editor                     | Aún no               | Aún no                     | Búsqueda explícita         |
+| Datos de canciones en línea opcionales      | Smart Fill y editor                       | Aún no               | Aún no                     | Búsqueda explícita         |
 | YouTube                                     | Búsqueda, enlaces y reproductor integrado | Aún no               | Vista previa independiente | Vista previa independiente |
 | Enlazar dispositivos y transferir canciones | Sí, en Ajustes → Dispositivos             | Sí, verificado en CI | Sí, sin probar entre pares | Sí, sin probar entre pares |
 | Copia web cifrada y restauración            | Sí                                        | Aún no               | Aún no                     | Aún no                     |

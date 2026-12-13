@@ -9,8 +9,6 @@
 - Port the web's line-art icon set into the Windows (`App.xaml`) and Android (`ui/WaveIcons.kt`)
   apps, glyph for glyph on the same grid: the natives now draw the same home, search, library,
   player, editing, folder, QR-code, device and status icons as the web, with identical stroke data.
-- Rename **Smart Fill** to **Find details** everywhere user-facing (web, Windows, Android, iOS
-  strings regenerated); it is a metadata lookup, not a smart anything.
 - Make device linking available on every app, not just the browser: Windows, Android and iOS all
   carry the same v2 pairing protocol wired into Settings → Devices. The web implementation remains
   the reference; the natives are CI-built and unit-tested (Windows also runs its contract runner
