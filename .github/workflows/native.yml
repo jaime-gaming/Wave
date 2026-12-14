@@ -334,7 +334,12 @@ jobs:
             exec 1>&3 2>&4
             wait "$tee_pid" || true
             if [[ $status -ne 0 ]]; then
-              recent=$(tail -30 "$LOG" || true)
+              # Compiler diagnostics first: the log can be huge and the raw tail
+              # buries the actual error between xcodebuild epilogues.
+              grep -Ei 'error:|failure:|cannot|unable|undefined|unsupported|SwiftCompile.*fail' "$LOG" | tail -25 | while IFS= read -r line; do
+                echo "::error::${line//'%'/'%25'}"
+              done || true
+              recent=$(tail -15 "$LOG" || true)
               echo "::error::iOS capture failed; the last output lines follow."
               while IFS= read -r line; do
                 echo "::error::${line//'%'/'%25'}"
