@@ -13,8 +13,7 @@ const text = {
     back: 'Back to Wave',
     language: 'Language',
     intro: 'Find answers and make the most of your music.',
-    notice:
-      'This documentation describes the version in development. The public website and downloads may be older.',
+    notice: 'This documentation describes Wave 0.3.0, released on 19 December 2026.',
     navigation: 'Documentation',
     guide: 'Wave guide',
     guideDescription: 'Learn how to add, play and look after your music.',
@@ -46,8 +45,7 @@ const text = {
     back: 'Volver a Wave',
     language: 'Idioma',
     intro: 'Encuentra respuestas y disfruta de tu música a tu manera.',
-    notice:
-      'Esta documentación describe la versión en preparación. La web pública y las descargas pueden ser anteriores.',
+    notice: 'Esta documentación describe Wave 0.3.0, publicado el 19 de diciembre de 2026.',
     navigation: 'Documentación',
     guide: 'Guía de Wave',
     guideDescription: 'Aprende a añadir, escuchar y cuidar tu música.',

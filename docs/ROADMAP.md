@@ -1,6 +1,6 @@
 # Wave roadmap
 
-**Development: 0.3.0 · Latest public release: 0.2.2.** This is a prioritized plan,
+**Current release: 0.3.0 (19 December 2026).** This is a prioritized plan,
 not a release schedule. Features described here may still need real-device validation.
 [Platform status](PLATFORMS.md) is the source of truth for differences between clients;
 [the changelog](../CHANGELOG.md) records release history.
@@ -35,7 +35,7 @@ home on every screen. Features should be understandable without technical knowle
       limited storage and offline restarts. Design compatible native backups before claiming parity.
 - [x] Web import cancellation with an import report (added songs, duplicates, failed files and
       reasons, added bytes) and safe retry of failed files without duplicating the library.
-      Windows alignment is written in this release, pending build and device verification.
+      Windows alignment is CI-verified (contract runner, Release build, WPF smoke) as of 0.3.0; device verification remains outstanding.
 - [ ] Complete provider rights, privacy and distribution review before production release.
 
 ## One coherent interface
@@ -86,7 +86,7 @@ The following is the complete earlier roadmap, retained for historical context. 
 
 # Wave Roadmap
 
-**Working version: 0.3.0 · Latest public release: 0.2.2.**
+**Working version: 0.3.0 · Released 19 December 2026.**
 
 Wave includes local Mix and mood features, Daily Mixes, Remix recaps, optional YouTube lookup and native app projects. Native parity, real-device behavior and cross-platform interoperability are not complete; see [PLATFORMS](PLATFORMS.md).
 

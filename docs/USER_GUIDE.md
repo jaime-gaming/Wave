@@ -4,7 +4,7 @@
 
 Your music, your way. Start here and find answers to common questions.
 
-> This guide describes the development version. The public website and downloads may be older. Check the notes for each release before installing.
+> This guide describes Wave 0.3.0, released on 19 December 2026. Check the notes for each release before installing.
 
 ## Get started
 
@@ -28,9 +28,9 @@ Apps have separate libraries and do not yet include all web features. Installing
 
 To start in an app, keep your original files, copy them to the device and add them from the app. Web playlists, favourites, history and settings do not move automatically; keep your old library and its backup.
 
-Public release 0.2.2 has no Windows download. An older unsigned Windows download may show a security warning. Do not turn off your computer's protection. Check the notes for future releases separately.
+The 0.3.0 release provides a standalone Wave.exe. If Windows warns about an unknown app, do not turn off your computer's protection; verify the SHA-256 checksum published in the release notes, and the signature itself if the release is signed.
 
-You can cancel an import and read a report of what was added and what failed. On the web this works today; the Windows app is being brought in line in this release, and the Android and iPhone or iPad apps do not offer it yet.
+You can cancel an import and read a report of what was added and what failed. On the web and in the Windows 11 app this works as of 0.3.0; the Android and iPhone or iPad apps do not offer it yet.
 
 ## Listen and organize
 

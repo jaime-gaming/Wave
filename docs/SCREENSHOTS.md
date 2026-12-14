@@ -2,7 +2,7 @@
 
 [Project overview and gallery](../README.md#screenshots) · [Galería en español](README.es.md#capturas) · [Platform builds](PLATFORMS.md)
 
-The gallery documents the **development source**, not necessarily the latest public release. The
+The gallery documents the **0.3.0 release source**, not necessarily the latest public release. The
 fixtures use generated or in-memory demo libraries; never use personal music, account details or
 private metadata. Captures prove that a view rendered, not that playback, accessibility, battery
 life or physical-device behaviour have been validated.

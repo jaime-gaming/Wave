@@ -8,7 +8,7 @@
     "language": "Read in English",
     "source": "Ver el proyecto y las versiones disponibles",
     "privacy": "Privacidad y derechos",
-    "notice": "Esta guía describe la versión en preparación. La web publicada y las descargas pueden ser anteriores. Consulta las notas de cada versión antes de instalarla.",
+    "notice": "Esta guía describe Wave 0.3.0, publicado el 19 de diciembre de 2026. Consulta las notas de cada versión antes de instalarla.",
     "sections": [
       {
         "id": "empezar",
@@ -29,8 +29,8 @@
           "Las aplicaciones de Android y Windows disponibles se encuentran en las versiones publicadas. La aplicación para iPhone y iPad todavía no se ofrece para descargar: está en preparación.",
           "Las aplicaciones tienen bibliotecas separadas y no incluyen todavía todas las funciones de la web. Instalar Wave en otro dispositivo no copia tu música automáticamente.",
           "Para empezar en una aplicación, conserva tus archivos originales, cópialos al dispositivo y añádelos desde la aplicación. Las listas, favoritos, historial y ajustes de la web no se trasladan automáticamente; conserva la biblioteca anterior y su copia.",
-          "La versión pública 0.2.2 no incluye descarga de Windows. Existe una descarga más antigua para Windows que no está firmada y puede mostrar un aviso de seguridad. No desactives la protección de tu equipo. Las versiones futuras deben comprobarse por separado en sus propias notas.",
-          "Puedes cancelar una importación y leer qué se añadió y qué falló. En la web funciona hoy; la aplicación de Windows se está alineando en esta versión, y las aplicaciones de Android e iPhone o iPad todavía no lo ofrecen."
+          "La versión 0.3.0 ofrece un Wave.exe independiente. Si Windows avisa de una aplicación desconocida, no desactives la protección de tu equipo; verifica la suma SHA-256 publicada en las notas de la versión y la firma misma si la versión está firmada.",
+          "Puedes cancelar una importación y leer qué se añadió y qué falló. En la web y en la aplicación de Windows 11 funciona desde 0.3.0; las aplicaciones de Android e iPhone o iPad todavía no lo ofrecen."
         ]
       },
       {
@@ -104,7 +104,7 @@
     "language": "Leer en español",
     "source": "Project and available releases",
     "privacy": "Privacy & rights",
-    "notice": "This guide describes the development version. The public website and downloads may be older. Check the notes for each release before installing.",
+    "notice": "This guide describes Wave 0.3.0, released on 19 December 2026. Check the notes for each release before installing.",
     "sections": [
       {
         "id": "start",
@@ -125,8 +125,8 @@
           "Available Android and Windows apps are listed in public releases. The iPhone and iPad app is not yet available to download; it is in development.",
           "Apps have separate libraries and do not yet include all web features. Installing Wave on another device does not automatically copy your music.",
           "To start in an app, keep your original files, copy them to the device and add them from the app. Web playlists, favourites, history and settings do not move automatically; keep your old library and its backup.",
-          "Public release 0.2.2 has no Windows download. An older unsigned Windows download may show a security warning. Do not turn off your computer's protection. Check the notes for future releases separately.",
-          "You can cancel an import and read a report of what was added and what failed. On the web this works today; the Windows app is being brought in line in this release, and the Android and iPhone or iPad apps do not offer it yet."
+          "The 0.3.0 release provides a standalone Wave.exe. If Windows warns about an unknown app, do not turn off your computer's protection; verify the SHA-256 checksum published in the release notes, and the signature itself if the release is signed.",
+          "You can cancel an import and read a report of what was added and what failed. On the web and in the Windows 11 app this works as of 0.3.0; the Android and iPhone or iPad apps do not offer it yet."
         ]
       },
       {

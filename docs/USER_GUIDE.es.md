@@ -4,7 +4,7 @@
 
 Tu música, a tu manera. Una guía para empezar y resolver las dudas más habituales.
 
-> Esta guía describe la versión en preparación. La web publicada y las descargas pueden ser anteriores. Consulta las notas de cada versión antes de instalarla.
+> Esta guía describe Wave 0.3.0, publicado el 19 de diciembre de 2026. Consulta las notas de cada versión antes de instalarla.
 
 ## Empezar
 
@@ -28,9 +28,9 @@ Las aplicaciones tienen bibliotecas separadas y no incluyen todavía todas las f
 
 Para empezar en una aplicación, conserva tus archivos originales, cópialos al dispositivo y añádelos desde la aplicación. Las listas, favoritos, historial y ajustes de la web no se trasladan automáticamente; conserva la biblioteca anterior y su copia.
 
-La versión pública 0.2.2 no incluye descarga de Windows. Existe una descarga más antigua para Windows que no está firmada y puede mostrar un aviso de seguridad. No desactives la protección de tu equipo. Las versiones futuras deben comprobarse por separado en sus propias notas.
+La versión 0.3.0 ofrece un Wave.exe independiente. Si Windows avisa de una aplicación desconocida, no desactives la protección de tu equipo; verifica la suma SHA-256 publicada en las notas de la versión y la firma misma si la versión está firmada.
 
-Puedes cancelar una importación y leer qué se añadió y qué falló. En la web funciona hoy; la aplicación de Windows se está alineando en esta versión, y las aplicaciones de Android e iPhone o iPad todavía no lo ofrecen.
+Puedes cancelar una importación y leer qué se añadió y qué falló. En la web y en la aplicación de Windows 11 funciona desde 0.3.0; las aplicaciones de Android e iPhone o iPad todavía no lo ofrecen.
 
 ## Escuchar y organizar
 

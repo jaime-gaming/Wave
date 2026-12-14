@@ -1,6 +1,14 @@
 # Validation record
 
-Development target: 0.3 in progress. Entries below are dated historical snapshots, not a current certification.
+Wave 0.3.0 released 19 December 2026. Entries below are dated historical snapshots, not a current certification.
+
+## Release 0.3.0 — 19 December 2026
+
+- Release readiness for the 0.3.0 tag: version metadata is consistent (`package.json`/lockfile, Windows assembly/file versions `0.3.0.0`, Android `versionName 0.3.0`/`versionCode 7`, notes and changelog), `npm run release:check` passes and `npm run test:release` passes (47/47). Full unit suite passes locally (1097 tests). Browser smoke and the macOS legs are verified by hosted CI on the tagged source, not by this workspace (Playwright browser download is blocked here).
+- Native builds: after the Fix Volume bring-up was fixed (Kotlin/Swift/C# compile hardening in `c3dca29`, `b8660a9`, `9baf1d1`, `ae60a40`), hosted [Native builds](https://github.com/jaime-gaming/Wave/actions) passed Android (contracts, tests, lint, APK), Windows (contracts, Release build, WPF smoke) and iOS in the same run, and [Checks] passed web; the onboarding commit's iOS leg also passed. The iOS and web macOS-26 legs are intermittently cancelled by GitHub-hosted arm64 capacity ("job was not acquired by Runner of type hosted") — this is a runner-capacity failure mode, not a code failure; retrying acquires a runner. The repository's `Checks`, `Native builds` and `iOS build from GitHub` workflows now cancel superseded runs of the same ref, so stale branches stop consuming that scarce capacity. Release tags are unique refs and are never auto-cancelled.
+- The web job's annotations (a hit-test timeout on `tests/design.spec.ts` and a `metadata-link` count) are recorded as flaky Playwright cases that retry in CI; the web job concludes success. The full historical browser suite is `continue-on-error` and tracked separately; it is not claimed green.
+- The 0.3.0 release is **not** validated on physical devices: iOS has no signed IPA, no App Store build and no on-device audio/interruption testing; Android and Windows assets are CI-verified but not ear-tested, not exercised for linking between real machines, and Fix Volume's native gains have not been listened to. The Windows release depends on the repository signing certificate being configured for the tag; without it the tagged build fails by design. The Android APK depends on the persistent upload keystore for in-place updates. Both are deployment decisions, not code properties, and neither is proven by CI.
+- The public site is deployed separately via Cloudflare Workers after publication; the tag does not deploy it.
 
 ## Import cancellation and report — 19 November 2026
 

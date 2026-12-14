@@ -8,9 +8,9 @@ Wave es un reproductor para los archivos de música que ya tienes. Organiza tu b
 listas, sigue las letras y descubre de nuevo lo que escuchas con Remix. Puedes empezar en el
 navegador y también explorar las aplicaciones nativas de Windows, Android e iOS.
 
-**Estado:** este código corresponde a Wave **0.3.0 en desarrollo**. La web pública y las
-[versiones descargables](https://github.com/jaime-gaming/Wave/releases) pueden ser anteriores y
-no incluir todavía todo lo que se muestra aquí.
+**Publicación:** Wave **0.3.0** (19 de diciembre de 2026) describe este código. Comprueba la
+[página de versiones](https://github.com/jaime-gaming/Wave/releases) para ver los archivos
+adjuntos a la etiqueta; la web pública puede ir por delante o por detrás de la etiqueta.
 
 [Guía de uso y ayuda](USER_GUIDE.es.md) · [Comprobaciones manuales](MANUAL_CHECKS.es.md)
 
@@ -37,11 +37,11 @@ la calidad ni el momento de la mezcla.
 
 ### Aplicaciones nativas
 
-| Plataforma  | Cómo empezar                                                                                                             | A tener en cuenta                                                                                                                                                                                                                         |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Android** | Descarga el APK desde [Releases](https://github.com/jaime-gaming/Wave/releases) y sigue las indicaciones de instalación. | Las actualizaciones sobre una instalación existente requieren la misma clave de firma.                                                                                                                                                    |
-| **Windows** | Comprueba si hay una descarga para Windows en [Releases](https://github.com/jaime-gaming/Wave/releases).                 | La versión pública 0.2.2 no incluye ejecutable de Windows; hay un ZIP sin firmar anterior. Windows puede mostrar un aviso de seguridad. El `Wave.exe` independiente está configurado para futuras versiones, no necesariamente publicado. |
-| **iOS**     | Consulta cómo compilar el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                   | Por ahora es código fuente y compilación para simulador: no hay IPA firmado ni publicación en App Store. Para un dispositivo físico hace falta configurar la firma.                                                                       |
+| Plataforma  | Cómo empezar                                                                                                             | A tener en cuenta                                                                                                                                                                                           |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Android** | Descarga el APK desde [Releases](https://github.com/jaime-gaming/Wave/releases) y sigue las indicaciones de instalación. | Las actualizaciones sobre una instalación existente requieren la misma clave de firma.                                                                                                                      |
+| **Windows** | Descarga `Wave.exe` desde [Releases](https://github.com/jaime-gaming/Wave/releases). Un único archivo, autocontenido.    | Aplicación independiente; si Windows avisa de una aplicación desconocida, no desactives la protección — verifica la suma SHA-256 en las notas de la versión. Cierra Wave antes de reemplazar el ejecutable. |
+| **iOS**     | Consulta cómo compilar el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                   | Por ahora es código fuente y compilación para simulador: no hay IPA firmado ni publicación en App Store. Para un dispositivo físico hace falta configurar la firma.                                         |
 
 Cada aplicación tiene una **biblioteca independiente**; instalar otra no mueve ni sincroniza tu
 música automáticamente. Las funciones no son idénticas: consulta la [comparativa de plataformas](PLATFORMS.md).
@@ -89,8 +89,8 @@ Mix, archivos y controles del sistema en la [comparativa de plataformas](PLATFOR
 
 ## Capturas
 
-Un recorrido por Wave con bibliotecas de demostración. Las imágenes muestran el **código en
-desarrollo**, no necesariamente la última versión publicada. Las capturas web proceden de la web
+Un recorrido por Wave con bibliotecas de demostración. Las imágenes muestran el **código de
+0.3.0**, tal como se compiló para la versión. Las capturas web proceden de la web
 compilada; las de Windows, de la prueba WPF; las de Android, del entorno de pruebas Compose; y las
 de iOS, de un simulador de iPhone. No son pruebas en dispositivos físicos ni de calidad de audio.
 [Cómo se generan las capturas](SCREENSHOTS.md) (en inglés).

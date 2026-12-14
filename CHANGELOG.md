@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 19 December 2026
 
+- Port Fix Volume (BS.1770 LUFS loudness analysis with a balanced deadband and soft-knee peak
+  limiting, `-11.0 LUFS` target) to the Windows, Android and iOS apps, matching the web engine;
+  the apps analyse locally and boost quiet recordings without clipping. CI-built and unit-tested
+  (iOS passes its simulator suite), not yet listened to on real devices.
+- Make the onboarding import status a fused, non-interactive live-region footer on the option
+  that produced the result (files, folder or YouTube) instead of a separate surface below them.
+- Cancel superseded CI runs automatically for the same branch (web and macOS legs), so stale
+  branches stop competing for scarce hosted macOS runners; release tags are unique refs and are
+  never auto-cancelled.
 - Make the onboarding quicker to drive: pressing Enter in the welcome flow now advances to the
   next step (or finishes, on the last one) from anywhere a text field, textarea or button does not
   claim it, and the flow greets you by name as soon as you type it. The online step is titled "Song
@@ -44,8 +53,9 @@
 - Align the Windows 11 app with the web import flow in this release: the import now reports
   progress per file, can be cancelled from an overlay, keeps the songs already imported, rolls back
   the copied file for the interrupted song, opens an import report listing added songs, duplicates
-  and failed files, and can retry only the failed files without duplicating anything. Written but
-  not yet compiled in CI here; treat it as unverified until the Windows build runs.
+  and failed files, and can retry only the failed files without duplicating anything. The Windows CI
+  job passes the contract runner, the Release build and the WPF smoke; treat the flow as CI-verified
+  there, not yet tried end to end on real hardware.
 - Add recent searches to the Windows 11 app search page, persisted on the device, capped at five,
   with a Clear action; fills the box when a search is chosen.
 - Show storage byte totals in the Windows 11 app Storage settings (linked versus copied audio).
@@ -55,19 +65,16 @@
   songs to each other on request. Audio travels directly between the devices over WebRTC,
   encrypted end to end with AES-256-GCM; nothing passes through the Wave service, and received
   songs join the library only after you pick them. Received audio is verified by size and
-  SHA-256 and written into the managed audio folder. Written but not yet compiled in this
-  environment; treat it as unverified until the Windows build, the contract runner and the WPF
-  smoke pass in CI. The Windows CI job now runs the contract runner (with the device-linking
-  conformance and adversarial checks), the Release build and the WPF smoke green, and publishes
-  the Settings → Devices screenshot as `docs/media/windows-devices.png`; the port still has not
-  been exercised between real machines, so it is CI-verified, not peer-proven. This round also
+  SHA-256 and written into the managed audio folder. The Windows CI job runs the contract runner
+  (with the device-linking conformance and adversarial checks), the Release build and the WPF
+  smoke green, and publishes the Settings → Devices screenshot as
+  `docs/media/windows-devices.png`; the port still has not been exercised between real machines,
+  so it is CI-verified, not peer-proven. This round also
   hardens it: a dead WebRTC connection after pairing now fails visibly instead of leaving both
   devices showing a pairing that cannot move bytes, the rendezvous poll tolerates a flaky pairing
   service and the two-minute room expiry, song loans stop early when the link dies rather than
   hashing the rest of the file, stale `.wave-receive-*.tmp` files are cleaned up, and the Devices
   page re-renders when the actual selection changes, not just its size.
-
-## 0.3.0 — 19 November 2026
 
 - Organize GitHub community files, the backup module and historical guides; refresh Architecture and Development.
 - Add password-encrypted, device-signed web backups with fingerprint review, corruption checks and optional exact-duplicate handling. Legacy backups remain readable; restore still requires an empty web library and is not yet native-compatible.
