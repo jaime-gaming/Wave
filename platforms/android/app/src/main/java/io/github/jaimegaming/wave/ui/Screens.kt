@@ -1571,6 +1571,8 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                         Divider()
                         SettingSwitch("Autoplay", "Continue with another song from your local library when the queue ends.", state.autoplayEnabled) { state.setAutoplay(it) }
                         Divider()
+                        SettingSwitch("Fix volume", if (state.fixVolumeBusy) "Balancing your library…" else "Gently raises quiet recordings to a balanced listening level while leaving loud tracks untouched.", state.fixVolumeEnabled) { state.setFixVolume(it) }
+                        Divider()
                         SectionTitle("Sleep timer")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(0, 15, 30, 60).forEach { minutes ->

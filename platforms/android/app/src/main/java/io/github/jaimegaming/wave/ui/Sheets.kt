@@ -166,6 +166,11 @@ fun SongOptionsSheet(state: WaveState, onQueue: () -> Unit) {
             state.addToPlaylist = song
             state.options = null
         }
+        SheetAction(if (song.volumeFix == null) "Balance this song" else "Reanalyze this song",
+            "Measures and adjusts its playback loudness.") {
+            state.balanceSong(song)
+            state.options = null
+        }
         SheetAction("Edit details and lyrics") {
             state.editing = song
             state.options = null

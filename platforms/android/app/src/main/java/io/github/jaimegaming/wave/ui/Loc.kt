@@ -890,6 +890,7 @@ object Loc {
             "The latest public release may be an older test build: Windows may be unsigned and Android debug-signed." to "La última versión pública puede ser una versión de prueba antigua: Windows puede estar sin firmar y Android firmado para pruebas.",
             "Balance this song" to "Ajustar el volumen de esta canción",
             "Reanalyze this song" to "Volver a analizar esta canción",
+            "Measures and adjusts its playback loudness." to "Mide y ajusta su volumen de reproducción.",
             "Wave update available" to "Hay una actualización de Wave",
             "A newer version ({version}) is available. Download the matching signed APK and install it over Wave to keep your library." to "Hay una versión nueva ({version}). Descarga el APK firmado compatible e instálalo sobre Wave para conservar tu biblioteca.",
             "View release" to "Ver versión",

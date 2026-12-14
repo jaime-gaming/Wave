@@ -19,6 +19,9 @@ import io.github.jaimegaming.wave.Play
 import io.github.jaimegaming.wave.Player
 import io.github.jaimegaming.wave.Playlist
 import io.github.jaimegaming.wave.Song
+import io.github.jaimegaming.wave.VOLUME_FIX_VERSION
+import io.github.jaimegaming.wave.VolumeFix
+import io.github.jaimegaming.wave.VolumeFixer
 import io.github.jaimegaming.wave.albumIsArtist
 import io.github.jaimegaming.wave.albumIdentity
 import io.github.jaimegaming.wave.groupArtistSongs
@@ -156,6 +159,10 @@ class WaveState(
     var sleepMinutes by mutableStateOf(0)
     var sleepChoice by mutableStateOf(0)
         private set
+    var fixVolumeEnabled by mutableStateOf(context.wave.preferences().getBoolean(KEY_FIX_VOLUME, false))
+        private set
+    var fixVolumeBusy by mutableStateOf(false)
+        private set
     var mixEnabled by mutableStateOf(context.wave.preferences().getBoolean(KEY_MIX, true))
         private set
     var onlineLyrics by mutableStateOf(context.wave.preferences().getBoolean(KEY_LYRICS, false))
@@ -185,6 +192,7 @@ class WaveState(
     private var lastObservedDuration: Double = 0.0
 
     init {
+        player.fixVolumeEnabled = fixVolumeEnabled
         player.crossfade = if (mixEnabled) BLEND_SECONDS else 0.0
         player.onQueueEnded = {
             val activeSong = player.current
@@ -198,6 +206,7 @@ class WaveState(
                 sampleListening()
             }
         }
+        scanFixVolume()
     }
 
     private fun recordSignal(songId: String, seconds: Int, duration: Double, completed: Boolean) {
@@ -314,6 +323,14 @@ class WaveState(
     }
 
 
+
+    fun setFixVolume(enabled: Boolean) {
+        fixVolumeEnabled = enabled
+        player.fixVolumeEnabled = enabled
+        player.reapplyFixVolume()
+        context.wave.preferences().edit().putBoolean(KEY_FIX_VOLUME, enabled).apply()
+        if (enabled) scanFixVolume()
+    }
 
     fun setMix(enabled: Boolean) {
         mixEnabled = enabled
@@ -460,6 +477,82 @@ class WaveState(
         summary = listeningSummary(plays, songs, System.currentTimeMillis())
     }
 
+    private val fixFailures = mutableSetOf<String>()
+    private var fixScan: Job? = null
+
+    private fun fixNeedsMeasurement(song: Song): Boolean =
+        song.duration > 0 && song.duration <= MAX_FIX_DURATION_SECONDS &&
+            (song.volumeFix == null || (song.volumeFix.algorithmVersion) < VOLUME_FIX_VERSION) &&
+            song.id !in fixFailures
+
+    // Measures the library in the background, like the web and Windows apps.
+    fun scanFixVolume() {
+        if (fixScan?.isActive == true) return
+        if (!fixVolumeEnabled) return
+        fixScan = scope.launch {
+            fixVolumeBusy = true
+            try {
+                val pending = withContext(Dispatchers.IO) { repository.load() }.filter(::fixNeedsMeasurement)
+                var adjusted = 0
+                var failed = 0
+                val fixes = HashMap<String, VolumeFix>()
+                for (song in pending) {
+                    val fix = withContext(Dispatchers.IO) {
+                        runCatching { VolumeFixer.analyzeFile(context, song) }.getOrNull()
+                    }
+                    if (fix != null) {
+                        fixes[song.id] = fix
+                        adjusted++
+                    } else {
+                        fixFailures.add(song.id)
+                        failed++
+                    }
+                }
+                if (fixes.isNotEmpty()) {
+                    withContext(Dispatchers.IO) {
+                        repository.save(repository.load().map { fixes[it.id]?.let { fix -> it.copy(volumeFix = fix) } ?: it })
+                    }
+                    songs = repository.load()
+                    player.refreshSongs(songs)
+                    player.reapplyFixVolume()
+                }
+                if (pending.isNotEmpty()) {
+                    notice = when {
+                        failed > 0 -> Loc.t("Some recordings could not be measured and keep their original level.")
+                        adjusted > 0 -> Loc.t("{adjusted} adjusted · {untouched} already balanced", mapOf("adjusted" to adjusted.toString(), "untouched" to (songs.size - adjusted).toString()))
+                        else -> Loc.t("Library volume ready")
+                    }
+                }
+            } finally {
+                fixVolumeBusy = false
+            }
+        }
+    }
+
+    // Balances one song on demand from the song options sheet.
+    fun balanceSong(song: Song) {
+        scope.launch {
+            busy = true
+            try {
+                val fix = withContext(Dispatchers.IO) {
+                    runCatching { VolumeFixer.analyzeFile(context, song) }.getOrNull()
+                }
+                if (fix == null) {
+                    fixFailures.add(song.id)
+                    notice = Loc.t("Volume could not be adjusted.")
+                } else {
+                    fixFailures.remove(song.id)
+                    update(song.copy(volumeFix = fix))
+                    player.refreshSongs(songs)
+                    player.reapplyFixVolume()
+                    notice = Loc.t("Volume adjusted")
+                }
+            } finally {
+                busy = false
+            }
+        }
+    }
+
     fun toggleFavorite(song: Song) = update(song.copy(favorite = !song.favorite))
 
     fun delete(song: Song) {
@@ -582,6 +675,7 @@ class WaveState(
                 busy = false
             }
         }
+        scanFixVolume()
     }
 
 
@@ -628,6 +722,8 @@ class WaveState(
         const val KEY_MIX = "mix"
         const val KEY_AUTOPLAY = "autoplay"
         const val KEY_LYRICS = "lyrics"
+        const val KEY_FIX_VOLUME = "fix-volume"
+        const val MAX_FIX_DURATION_SECONDS = 600.0
         const val KEY_RECENT = "recent-searches"
         const val KEY_MIX_DAY = "daily-mixes-day"
         const val KEY_MIX_SIG = "daily-mixes-sig"

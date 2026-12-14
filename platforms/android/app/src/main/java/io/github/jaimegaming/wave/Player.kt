@@ -3,6 +3,7 @@ package io.github.jaimegaming.wave
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
+import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -10,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.io.File
+import kotlin.math.log10
 
 
 
@@ -70,8 +72,62 @@ class Player(private val context: Context) {
             if (prepared && outgoing == null) prepareNext()
         }
 
+    // Fix Volume: per-player boost above unity for quiet recordings.
+    // boost is applied with LoudnessEnhancer (MediaPlayer volume caps at 1),
+    // trim with plain volume, like the web applies gain at the mix graph.
+    var fixVolumeEnabled = false
+    private val fixGains = HashMap<MediaPlayer, Float>()
+    private val fixEnhancers = HashMap<MediaPlayer, LoudnessEnhancer>()
+    private var fadingSong: Song? = null
+
+    private fun trimOf(player: MediaPlayer?): Float = (player?.let { fixGains[it] } ?: 1f).coerceAtMost(1f)
+    private fun gainFor(player: MediaPlayer?): Float = (outputVolume * focusGain * trimOf(player)).coerceIn(0f, 1f)
+
+    private fun applyFixTo(player: MediaPlayer?, song: Song?) {
+        if (player == null) return
+        val fix = if (fixVolumeEnabled) (song?.volumeFix?.gain?.toFloat() ?: 1f).coerceIn(0.01f, 8f) else 1f
+        fixGains[player] = fix
+        fixEnhancers.remove(player)?.let { runCatching { it.enabled = false }; runCatching { it.release() } }
+        if (fix > 1.0001f) {
+            runCatching {
+                val session = player.audioSessionId
+                if (session != 0) {
+                    val enhancer = LoudnessEnhancer(session)
+                    val millibels = (20.0 * log10(fix.toDouble()) * 100).toInt().coerceIn(0, 2000)
+                    enhancer.setTargetGain(millibels)
+                    enhancer.enabled = true
+                    fixEnhancers[player] = enhancer
+                }
+            }
+        }
+    }
+
+    private fun forgetFix(player: MediaPlayer?) {
+        if (player == null) return
+        fixGains.remove(player)
+        fixEnhancers.remove(player)?.let { runCatching { it.enabled = false }; runCatching { it.release() } }
+    }
+
+    // Re-registers fix gains after the setting or a measurement changes.
+    fun reapplyFixVolume() {
+        applyFixTo(active, current)
+        applyFixTo(spare, queue.getOrNull(index + 1))
+        applyFixTo(outgoing, fadingSong)
+        if (outgoing == null) active?.setVolume(gainFor(active), gainFor(active))
+    }
+
+    // Swaps the Song instances in the queue for fresh ones (matched by id),
+    // so newly measured fix gains apply without restarting playback.
+    fun refreshSongs(songs: List<Song>) {
+        if (queue.isEmpty()) return
+        val byId = songs.associateBy { it.id }
+        queue = queue.map { byId[it.id] ?: it }
+        current = byId[current?.id] ?: current
+        fadingSong = fadingSong?.let { fading -> byId[fading.id] ?: fading }
+        changed()
+    }
+
     private var focusGain = 1f
-    private val outputGain: Float get() = outputVolume * focusGain
     private var beforeMute = 1f
     private var outputVolume by mutableStateOf(1f)
     var volume: Float
@@ -80,14 +136,14 @@ class Player(private val context: Context) {
             if (!value.isFinite()) return
             if (value <= 0f && outputVolume > 0f) beforeMute = outputVolume
             outputVolume = value.coerceIn(0f, 1f)
-            if (outgoing == null && prepared) active?.setVolume(outputGain, outputGain)
+            if (outgoing == null && prepared) active?.setVolume(gainFor(active), gainFor(active))
             changed()
         }
 
 
     fun setDucked(ducked: Boolean) {
         focusGain = if (ducked) .3f else 1f
-        if (outgoing == null && prepared) active?.setVolume(outputGain, outputGain)
+        if (outgoing == null && prepared) active?.setVolume(gainFor(active), gainFor(active))
     }
 
     fun toggleMute() {
@@ -146,13 +202,15 @@ class Player(private val context: Context) {
             val progress = ((time - fadeCue) / fadeLength).coerceIn(0.0, 1.0)
             val gains = endingGains(progress, fadeEnding)
             runCatching {
-                tail.setVolume(gains.first * outputGain, gains.first * outputGain)
-                player.setVolume(gains.second * outputGain, gains.second * outputGain)
+                tail.setVolume(gains.first * gainFor(tail), gains.first * gainFor(tail))
+                player.setVolume(gains.second * gainFor(player), gains.second * gainFor(player))
             }
             if (progress >= endingCut(fadeEnding)) {
                 runCatching { tail.release() }
-                player.setVolume(outputGain, outputGain)
+                forgetFix(tail)
+                player.setVolume(gainFor(player), gainFor(player))
                 outgoing = null
+                fadingSong = null
                 fadeCue = 0.0
                 prepareNext()
                 changed()
@@ -184,6 +242,7 @@ class Player(private val context: Context) {
                 return
             }
             outgoing = player
+            fadingSong = outgoingSong
             active = next
             spare = null
             spareReady = false
@@ -223,19 +282,22 @@ class Player(private val context: Context) {
 
 
     private fun prepareNext() {
+        forgetFix(spare)
         spare?.release()
         spare = null
         spareReady = false
         if (crossfade <= 0 || index + 1 >= queue.size) return
         try {
-            val next = create(queue[index + 1])
+            val upcoming = queue[index + 1]
+            val next = create(upcoming)
             spare = next
             next.setVolume(0f, 0f)
-            next.setOnPreparedListener { if (spare === next) spareReady = true }
+            next.setOnPreparedListener { if (spare === next) { spareReady = true; applyFixTo(next, upcoming) } }
             next.prepareAsync()
         } catch (_: Exception) {
-            spare?.release()
+            spare?.let { forgetFix(it) }
             spare = null
+            spareReady = false
         }
     }
 
@@ -267,7 +329,8 @@ class Player(private val context: Context) {
                 if (active === player) {
                     prepared = true
                     duration = if (player.duration > 0) player.duration / 1000.0 else song.duration
-                    player.setVolume(outputGain, outputGain)
+                    applyFixTo(player, song)
+                    player.setVolume(gainFor(player), gainFor(player))
                     player.start()
                     playing = true
                     schedulePulse()
@@ -283,17 +346,21 @@ class Player(private val context: Context) {
     }
 
     private fun cancelFade() {
+        forgetFix(outgoing)
         outgoing?.release()
         outgoing = null
+        fadingSong = null
         fadeCue = 0.0
         fadeEnding = EndingShape.FADE
-        if (prepared) active?.setVolume(outputGain, outputGain)
+        if (prepared) active?.setVolume(gainFor(active), gainFor(active))
     }
 
     private fun releaseAll() {
+        forgetFix(active)
         active?.release()
         active = null
         prepared = false
+        forgetFix(spare)
         spare?.release()
         spare = null
         spareReady = false
