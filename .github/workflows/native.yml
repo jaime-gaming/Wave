@@ -24,6 +24,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Superseded pushes cancel their own runs, so stale branches do not
+  # hold scarce hosted macOS runners hostage. Releases are unique refs.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
     runs-on: ubuntu-24.04
