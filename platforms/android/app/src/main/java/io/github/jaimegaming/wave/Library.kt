@@ -40,8 +40,33 @@ data class Song(
 
     val bpm: Double? = null,
     val barOffset: Double? = null,
+
+    val volumeFix: VolumeFix? = null,
 )
 
+
+private fun parseVolumeFix(o: JSONObject?): VolumeFix? {
+    if (o == null) return null
+    val gain = o.optDouble("gain", Double.NaN).takeIf { it.isFinite() } ?: return null
+    return VolumeFix(
+        gain = gain,
+        rmsDb = o.optDouble("rmsDb", 0.0).takeIf { it.isFinite() } ?: 0.0,
+        peakDb = o.optDouble("peakDb", 0.0).takeIf { it.isFinite() } ?: 0.0,
+        lufs = o.optDouble("lufs", -70.0).takeIf { it.isFinite() } ?: -70.0,
+        applied = o.optBoolean("applied", false),
+        limiterAssisted = o.optBoolean("limiterAssisted", false),
+        action = o.optString("action", "balanced"),
+        algorithmVersion = o.optInt("algorithmVersion", VOLUME_FIX_VERSION),
+        measuredAt = o.optLong("measuredAt", 0L),
+    )
+}
+
+private fun encodeVolumeFix(fix: VolumeFix): JSONObject =
+    JSONObject()
+        .put("gain", fix.gain).put("rmsDb", fix.rmsDb).put("peakDb", fix.peakDb)
+        .put("lufs", fix.lufs).put("applied", fix.applied)
+        .put("limiterAssisted", fix.limiterAssisted).put("action", fix.action)
+        .put("algorithmVersion", fix.algorithmVersion).put("measuredAt", fix.measuredAt)
 
 data class Playlist(
     val id: String,
@@ -90,6 +115,7 @@ class Library(private val context: Context) {
                 lastPlayed = o.optLong("lastPlayed"),
                 bpm = o.optDouble("bpm", Double.NaN).takeIf { it.isFinite() && it in 60.0..200.0 },
                 barOffset = o.optDouble("barOffset", Double.NaN).takeIf { it.isFinite() },
+                volumeFix = parseVolumeFix(o.optJSONObject("volumeFix")),
             )
         }
     }
@@ -106,7 +132,8 @@ class Library(private val context: Context) {
                     .put("lyrics", s.lyrics).put("checkedAt", s.checkedAt)
                     .put("genre", s.genre).put("addedAt", s.addedAt)
                     .put("playCount", s.playCount).put("lastPlayed", s.lastPlayed)
-                    .put("bpm", s.bpm ?: JSONObject.NULL).put("barOffset", s.barOffset ?: JSONObject.NULL),
+                    .put("bpm", s.bpm ?: JSONObject.NULL).put("barOffset", s.barOffset ?: JSONObject.NULL)
+                    .put("volumeFix", s.volumeFix?.let { encodeVolumeFix(it) } ?: JSONObject.NULL),
             )
         }
         write(index, array)
