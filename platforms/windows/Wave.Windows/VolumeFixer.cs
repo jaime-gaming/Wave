@@ -43,17 +43,21 @@ internal static class VolumeFixer
             long frame = 0;
             while (frame < frames)
             {
-                int n = reader.Read(buffer, 0, buffer.Length);
+                int n = reader.Read(buffer.AsSpan());
                 if (n <= 0) break;
                 int count = n / channels;
                 for (int i = 0; i < count && frame < frames; i++, frame++)
                     for (int c = 0; c < channels; c++)
                         data[c][frame] = buffer[i * channels + c];
             }
-            // If the decode produced fewer frames than the container promised, the
-            // analysis uses the shortest channel, which is the same rule the web uses.
-            if (data.Length == 0 || data[0].Length == 0) return null;
-            return VolumeAnalysis.Analyze(data, sampleRate);
+            if (frame <= 0) return null;
+            // Cut the channels back to the decoded frame count; VBR containers
+            // often promise more frames than the decoder produces, and the
+            // padding would otherwise be measured as silence.
+            var filled = new float[channels][];
+            int decoded = (int)frame;
+            for (int c = 0; c < channels; c++) filled[c] = data[c][..decoded];
+            return VolumeAnalysis.Analyze(filled, sampleRate);
         }
         catch { return null; }
         finally { try { reader?.Dispose(); } catch { } }
