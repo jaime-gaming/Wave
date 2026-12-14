@@ -888,6 +888,7 @@ public static partial class Localization {
             ["The latest public release may be an older test build: Windows may be unsigned and Android debug-signed."] = "La última versión pública puede ser una versión de prueba antigua: Windows puede estar sin firmar y Android firmado para pruebas.",
             ["Balance this song"] = "Ajustar el volumen de esta canción",
             ["Reanalyze this song"] = "Volver a analizar esta canción",
+            ["Measures and adjusts its playback loudness."] = "Mide y ajusta su volumen de reproducción.",
             ["Wave update available"] = "Hay una actualización de Wave",
             ["A newer version ({version}) is available. Download the matching signed APK and install it over Wave to keep your library."] = "Hay una versión nueva ({version}). Descarga el APK firmado compatible e instálalo sobre Wave para conservar tu biblioteca.",
             ["View release"] = "Ver versión",
