@@ -113,22 +113,18 @@ object VolumeFixer {
                         if (inputBuffer == null) {
                             inputDone = true
                         } else {
-                            val sampleSize = extractor.sampleSize
-                            if (sampleSize < 0) {
-                                decoder.queueInputBuffer(inputIndex, 0, 0, 0L, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            // readSampleData returns -1 at the end of the stream; no
+                            // need for MediaExtractor.sampleSize (API 28+).
+                            val presentationTime = extractor.sampleTime
+                            inputBuffer.clear()
+                            val read = extractor.readSampleData(inputBuffer, 0)
+                            if (read < 0) {
+                                decoder.queueInputBuffer(inputIndex, 0, 0, presentationTime, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                                 inputDone = true
                             } else {
-                                val presentationTime = extractor.sampleTime
-                                inputBuffer.clear()
-                                val read = extractor.readSampleData(inputBuffer, 0)
-                                if (read < 0) {
-                                    decoder.queueInputBuffer(inputIndex, 0, 0, presentationTime, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                                    inputDone = true
-                                } else {
-                                    decoder.queueInputBuffer(inputIndex, 0, read, presentationTime, 0)
-                                    extractor.advance()
-                                    idleIterations = 0
-                                }
+                                decoder.queueInputBuffer(inputIndex, 0, read, presentationTime, 0)
+                                extractor.advance()
+                                idleIterations = 0
                             }
                         }
                     }
