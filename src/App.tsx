@@ -674,6 +674,11 @@ function WaveApp({
   const [startupDone, setStartupDone] = useState(false);
   const [setupActive, setSetupActive] = useState(false);
   const [setupLeaving, setSetupLeaving] = useState(false);
+  // Which onboarding option produced the library message, so the status can
+  // render fused to that option instead of as a separate surface.
+  const [setupMessageSource, setSetupMessageSource] = useState<
+    'files' | 'folder' | 'youtube' | null
+  >(null);
   const setupFocusPending = useRef(false);
   const [setupChecked, setSetupChecked] = useState(false);
   useEffect(() => {
@@ -2578,8 +2583,15 @@ function WaveApp({
           message={library.message}
           tracks={library.tracks}
           error={library.error}
-          onAdd={chooseFiles}
-          onFolderFiles={importFiles}
+          onAdd={() => {
+            setSetupMessageSource('files');
+            chooseFiles();
+          }}
+          onFolderFiles={(files) => {
+            setSetupMessageSource('folder');
+            importFiles(files);
+          }}
+          messageSource={setupMessageSource}
           onCancelImport={library.cancelImport}
           name={listenerName}
           onName={setListenerName}
@@ -2588,6 +2600,7 @@ function WaveApp({
           automaticLyrics={automaticLyrics}
           onAutomaticLyrics={changeAutomaticLyrics}
           onYouTube={() => {
+            setSetupMessageSource('youtube');
             setAddInitialMode('youtube');
             setAddOpen(true);
           }}

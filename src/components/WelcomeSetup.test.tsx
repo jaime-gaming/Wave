@@ -178,11 +178,47 @@ it('reflects the Mix setting in the sound preview', async () => {
   );
 });
 
-it('gives import feedback its own spaced surface', async () => {
-  const options = props();
+it('fuses the import status to the option that produced it', async () => {
+  const options = { ...props(), onFolderFiles: vi.fn(), onYouTube: vi.fn() };
   render(<WelcomeSetup {...options} message="1 track added" />);
   await userEvent.click(screen.getByRole('button', { name: 'Get started' }));
-  expect(await screen.findByRole('status')).toHaveClass('welcome-import-status');
+  const status = await screen.findByRole('status');
+  expect(status).toHaveClass('welcome-import-status', 'welcome-choice-status');
+  expect(status.tagName).toBe('P');
+  const group = status.closest('.welcome-library-choice-group');
+  expect(group).toHaveClass('has-status');
+  expect(
+    within(group as HTMLElement).getByRole('button', { name: 'Add my music' }),
+  ).toBeInTheDocument();
+  // The other options stay plain while the files option carries the status.
+  const folders = screen
+    .getByRole('button', { name: 'Add a folder' })
+    .closest('.welcome-library-choice-group');
+  expect(folders).not.toHaveClass('has-status');
+  expect(within(folders as HTMLElement).queryByRole('status')).not.toBeInTheDocument();
+});
+
+it('fuses the import status to the folder option when folder import produced it', async () => {
+  const options = { ...props(), onFolderFiles: vi.fn() };
+  render(<WelcomeSetup {...options} message="12 tracks added" messageSource="folder" />);
+  await userEvent.click(screen.getByRole('button', { name: 'Get started' }));
+  const status = await screen.findByRole('status');
+  const group = status.closest('.welcome-library-choice-group');
+  expect(
+    within(group as HTMLElement).getByRole('button', { name: 'Add a folder' }),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByRole('button', { name: 'Add my music' }).closest('.welcome-library-choice-group'),
+  ).not.toHaveClass('has-status');
+});
+
+it('fuses the import status to the YouTube option when YouTube produced it', async () => {
+  const options = { ...props(), onYouTube: vi.fn() };
+  render(<WelcomeSetup {...options} message="Playlist added" messageSource="youtube" />);
+  await userEvent.click(screen.getByRole('button', { name: 'Get started' }));
+  const status = await screen.findByRole('status');
+  const group = status.closest('.welcome-library-choice-group');
+  expect(within(group as HTMLElement).getByRole('button', { name: 'YouTube' })).toBeInTheDocument();
 });
 
 it('previews the player and its example words as online choices change', async () => {

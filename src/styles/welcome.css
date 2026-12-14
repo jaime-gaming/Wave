@@ -820,12 +820,20 @@
   line-height: 1.5;
 }
 
+.welcome-library-choice-group {
+  display: grid;
+}
+.welcome-library-choice-group.has-status .welcome-library-choice {
+  border-radius: 18px 18px 0 0;
+}
 .welcome-import-status {
-  margin: 14px 0 0;
-  padding: 12px 14px;
-  border-radius: 14px;
+  margin: 0;
+  padding: 11px 16px 14px;
+  border-top: 1px solid var(--outline-variant);
+  border-radius: 0 0 18px 18px;
   background: var(--container);
   color: var(--text);
+  font-size: 13px;
   line-height: 1.5;
 }
 .welcome-step .welcome-later {
