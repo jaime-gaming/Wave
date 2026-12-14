@@ -238,7 +238,7 @@ public static class VolumeAnalysis
             else if (sustainedPeak < peak * 0.72)
             {
                 double sustainedCeiling = Math.Pow(10, -1.5 / 20) / Math.Max(sustainedPeak, 0.001);
-                gain = Math.Min(desiredGain, sustainedCeiling, Math.Max(1, linearCeiling * 2.0));
+                gain = Math.Min(Math.Min(desiredGain, sustainedCeiling), Math.Max(1, linearCeiling * 2.0));
                 limiterAssisted = gain > linearCeiling;
             }
             else
