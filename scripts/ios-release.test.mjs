@@ -210,8 +210,8 @@ test('the SwiftUI surface covers library, import, queue, Mix, lyrics, artwork an
   has('platforms/ios/Wave/App/NowPlayingCenter.swift', /MPRemoteCommandCenter/);
   has('platforms/ios/Wave/App/NowPlayingCenter.swift', /MPMediaItemPropertyArtwork/);
   has('platforms/ios/Wave/App/NowPlayingCenter.swift', /changePlaybackPositionCommand/);
-  has('platforms/ios/Wave/App/AudioPlayer.swift', /AVAudioPlayer/);
-  has('platforms/ios/Wave/App/AudioPlayer.swift', /prepareToPlay/);
+  has('platforms/ios/Wave/App/AudioPlayer.swift', /AVAudioEngine/);
+  has('platforms/ios/Wave/App/AudioPlayer.swift', /AVAudioPlayerNode/);
   has('platforms/ios/Wave/App/AudioPlayer.swift', /func startMix/);
   has('platforms/ios/Wave/App/AudioPlayer.swift', /WaveEnding\.gains/);
   has('platforms/ios/Wave/App/AudioPlayer.swift', /clock\?\.invalidate\(\)/);

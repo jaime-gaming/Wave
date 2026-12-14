@@ -26,6 +26,20 @@ struct SettingsView: View {
                         isOn: Binding(get: { state.mixEnabled }, set: { state.mixEnabled = $0 })
                     )
                     .tint(WaveTheme.accent)
+                    Toggle(isOn: Binding(get: { state.fixVolumeEnabled }, set: { state.fixVolumeEnabled = $0 })) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(WaveTheme.loc("Fix volume"))
+                            Text(WaveTheme.loc("Boosts quiet recordings using local loudness analysis while leaving balanced songs untouched. Original files never change."))
+                                .font(.footnote)
+                                .foregroundStyle(WaveTheme.muted)
+                            if state.fixVolumeBusy {
+                                Text(WaveTheme.loc("Measuring volume…"))
+                                    .font(.footnote)
+                                    .foregroundStyle(WaveTheme.muted)
+                            }
+                        }
+                    }
+                    .tint(WaveTheme.accent)
                     Toggle(isOn: Binding(get: { state.autoplayEnabled }, set: { state.autoplayEnabled = $0 })) {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(WaveTheme.loc("Autoplay"))

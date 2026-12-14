@@ -8,18 +8,80 @@ import WaveCore
 
 
 
-
+// AVAudioEngine-based transport. Two decks (current / arriving) run through
+// per-deck EQ nodes so Fix Volume can boost a quiet recording above unity
+// (AVAudioPlayer.volume caps at 1). Pause freezes a node; position is tracked
+// with an anchor pair (position + wall clock) so seeking and pause/resume are
+// frame-accurate without consuming the file.
 @MainActor
 final class AudioPlayer: ObservableObject {
     @Published private(set) var isPlaying = false
     @Published private(set) var time: TimeInterval = 0
     @Published private(set) var mixProgress: Double?
     @Published var volume: Float = 1 {
-        didSet { if mixProgress == nil { deck?.volume = volume } }
+        didSet { applyVolumes() }
     }
 
-    private var deck: AVAudioPlayer?
-    private var arriving: AVAudioPlayer?
+    private final class Deck {
+        let node = AVAudioPlayerNode()
+        let eq = AVAudioUnitEQ(numberOfBands: 1)
+        var file: AVAudioFile?
+        var sampleRate: Double = 44_100
+        var duration: TimeInterval = 0
+        var fixGain: Float = 1
+        var anchorPosition: TimeInterval = 0
+        var anchorWall: Date = Date()
+        var fade: Float = 1
+
+        var position: TimeInterval {
+            min(duration, anchorPosition + Date().timeIntervalSince(anchorWall))
+        }
+
+        func base(for seconds: TimeInterval) -> AVAudioFramePosition {
+            let clamped = max(0, min(seconds, max(0, duration - 0.001)))
+            return AVAudioFramePosition(clamped * sampleRate)
+        }
+
+        func load(file: AVAudioFile, anchor seconds: TimeInterval, fade: Float, fixGain: Float) {
+            self.file = file
+            sampleRate = file.processingFormat.sampleRate
+            duration = Double(file.length) / max(1, sampleRate)
+            anchorPosition = max(0, min(seconds, duration))
+            anchorWall = Date()
+            self.fade = fade
+            self.fixGain = fixGain
+            eq.globalGain = Self.fixDb(fixGain)
+        }
+
+        func schedule(from seconds: TimeInterval) {
+            guard let file else { return }
+            node.stop()
+            let startFrame = base(for: seconds)
+            let remaining = AVAudioFrameCount(max(0, Int64(file.length) - Int64(startFrame)))
+            if remaining <= 0 { return }
+            node.scheduleSegment(file, startingFrame: startFrame, frameCount: remaining, at: nil)
+            anchorPosition = seconds
+            anchorWall = Date()
+        }
+
+        func pauseAnchor() {
+            anchorPosition = position
+            anchorWall = Date()
+        }
+
+        func resumeAnchor() {
+            anchorWall = Date()
+        }
+
+        static func fixDb(_ gain: Float) -> Float {
+            let clamped = max(0.01, min(8, gain.isFinite ? gain : 1))
+            return Float(20.0 * log10(Double(clamped)))
+        }
+    }
+
+    private let engine = AVAudioEngine()
+    private var deck: Deck?
+    private var arriving: Deck?
     private var clock: Timer?
     private var mixStartedAt: Date?
     private var pausedAt: Date?
@@ -27,25 +89,36 @@ final class AudioPlayer: ObservableObject {
     private var arrivingSongID: String?
     private var endReported = false
 
+    var arrivingID: String? { arrivingSongID }
+
     var onFinished: (@MainActor () -> Void)?
     var onMixCompleted: (@MainActor (String) -> Void)?
     var onTick: (@MainActor (TimeInterval) -> Void)?
 
     @discardableResult
-    func play(url: URL, from position: TimeInterval = 0) -> Bool {
+    func play(url: URL, from position: TimeInterval = 0, fixGain: Float = 1) -> Bool {
         do {
-            let next = try AVAudioPlayer(contentsOf: url)
-            guard next.prepareToPlay() else { return false }
-            if position.isFinite && position > 0 { next.currentTime = min(position, max(0, next.duration - 0.1)) }
-            next.volume = volume
-            try? AVAudioSession.sharedInstance().setActive(true)
-            guard next.play() else { return false }
-
-            stop()
+            let file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
+            let framePosition = position.isFinite && position > 0 ? position : 0
+            let next = makeDeck(file: file)
+            next.load(file: file, anchor: framePosition, fade: 1, fixGain: fixGain)
+            next.schedule(from: next.anchorPosition)
+            stopDecks()
             deck = next
-            time = next.currentTime
+            time = next.anchorPosition
             isPlaying = true
             endReported = false
+            do {
+                try ensureEngine()
+            } catch {
+                stopDecks()
+                isPlaying = false
+                time = 0
+                return false
+            }
+            try? AVAudioSession.sharedInstance().setActive(true)
+            next.node.volume = volume
+            next.node.play()
             startClock()
             return true
         } catch {
@@ -56,59 +129,89 @@ final class AudioPlayer: ObservableObject {
 
 
     @discardableResult
-    func startMix(nextURL: URL, nextID: String, plan: MixPlan) -> Bool {
+    func startMix(nextURL: URL, nextID: String, plan: MixPlan, fixGain: Float = 1) -> Bool {
         guard isPlaying, plan.mode != .cut, plan.overlap >= 0.5, let outgoing = deck else {
-            guard play(url: nextURL, from: plan.cue) else { return false }
+            guard play(url: nextURL, from: plan.cue, fixGain: fixGain) else { return false }
             onMixCompleted?(nextID)
             return true
         }
         do {
-            let next = try AVAudioPlayer(contentsOf: nextURL)
-            next.currentTime = plan.cue
-            next.volume = 0
-            guard next.prepareToPlay() else { return false }
+            let file = try AVAudioFile(forReading: nextURL, commonFormat: .pcmFormatFloat32, interleaved: false)
+            let next = makeDeck(file: file)
+            next.load(file: file, anchor: plan.cue, fade: 0, fixGain: fixGain)
+            next.schedule(from: plan.cue)
             try? AVAudioSession.sharedInstance().setActive(true)
-            guard next.play() else { return false }
-            if outgoing.currentTime < plan.startAt { outgoing.currentTime = plan.startAt }
-            cancelMix()
+            if let stale = arriving {
+                stale.node.stop()
+                detach(stale)
+                arriving = nil
+                arrivingSongID = nil
+            }
             arriving = next
             arrivingSongID = nextID
             activePlan = plan
             mixStartedAt = Date()
             pausedAt = nil
             mixProgress = 0
-
-
+            next.node.volume = 0
+            if outgoing.position < plan.startAt {
+                outgoing.schedule(from: plan.startAt)
+                outgoing.node.play()
+            }
+            do {
+                try ensureEngine()
+            } catch {
+                detach(next)
+                arriving = nil
+                arrivingSongID = nil
+                activePlan = nil
+                mixStartedAt = nil
+                mixProgress = nil
+                return false
+            }
+            next.node.play()
             startClock()
             endReported = false
             return true
         } catch {
-
             return false
         }
     }
 
     func pause() {
-        deck?.pause()
-        arriving?.pause()
-
-
+        deck?.pauseAnchor()
+        deck?.node.pause()
+        arriving?.pauseAnchor()
+        arriving?.node.pause()
 
         if activePlan != nil { pausedAt = Date() }
         clock?.invalidate()
         clock = nil
         isPlaying = false
+        if engine.isRunning && deck?.node.isPlaying == false && arriving?.node.isPlaying == false {
+            engine.pause()
+        }
     }
 
     func resume() {
         guard let deck else { isPlaying = false; return }
         try? AVAudioSession.sharedInstance().setActive(true)
-        guard deck.play() else { isPlaying = false; return }
-        if let arriving, !arriving.play() { cancelMix() }
+        do {
+            try ensureEngine()
+        } catch {
+            isPlaying = false
+            return
+        }
+        deck.resumeAnchor()
+        deck.node.play()
+        if let arriving {
+            arriving.resumeAnchor()
+            arriving.node.play()
+        }
         if let pausedAt, let mixStartedAt, activePlan != nil {
             self.mixStartedAt = mixStartedAt.addingTimeInterval(Date().timeIntervalSince(pausedAt))
         }
-        pausedAt = nil
+        self.pausedAt = nil
         isPlaying = true
         startClock()
     }
@@ -116,8 +219,75 @@ final class AudioPlayer: ObservableObject {
     func stop() {
         clock?.invalidate()
         clock = nil
-        deck?.stop()
-        arriving?.stop()
+        stopDecks()
+        isPlaying = false
+        time = 0
+        endReported = false
+        mixProgress = nil
+    }
+
+
+    func cancelMix() {
+        if let next = arriving {
+            next.node.stop()
+            detach(next)
+        }
+        arriving = nil
+        arrivingSongID = nil
+        activePlan = nil
+        mixStartedAt = nil
+        pausedAt = nil
+        mixProgress = nil
+        if let deck {
+            deck.fade = 1
+            deck.node.volume = volume
+        }
+    }
+
+    func seek(_ seconds: TimeInterval) {
+        guard seconds.isFinite, let deck else { return }
+        cancelMix()
+        deck.schedule(from: seconds)
+        if isPlaying { deck.node.play() }
+        time = deck.position
+        endReported = false
+    }
+
+    // Re-registers the Fix Volume gains on the live decks (the track can be
+    // boosted after it started playing, when the background scan finishes).
+    func refreshFixGains(currentGain: Float, arrivingGain: Float? = nil) {
+        deck?.fixGain = currentGain
+        deck?.eq.globalGain = Deck.fixDb(currentGain)
+        if let arrivingGain, let arriving {
+            arriving.fixGain = arrivingGain
+            arriving.eq.globalGain = Deck.fixDb(arrivingGain)
+        }
+    }
+
+    private func makeDeck(file: AVAudioFile) -> Deck {
+        let value = Deck()
+        let format = file.processingFormat
+        engine.attach(value.node)
+        engine.attach(value.eq)
+        engine.connect(value.node, to: value.eq, format: format)
+        engine.connect(value.eq, to: engine.mainMixerNode, format: format)
+        return value
+    }
+
+    private func detach(_ value: Deck) {
+        engine.detach(value.node)
+        engine.detach(value.eq)
+    }
+
+    private func stopDecks() {
+        if let deck {
+            deck.node.stop()
+            detach(deck)
+        }
+        if let arriving {
+            arriving.node.stop()
+            detach(arriving)
+        }
         deck = nil
         arriving = nil
         activePlan = nil
@@ -125,28 +295,16 @@ final class AudioPlayer: ObservableObject {
         pausedAt = nil
         arrivingSongID = nil
         mixProgress = nil
-        isPlaying = false
-        endReported = false
+        if engine.isRunning { engine.pause() }
     }
 
-
-    func cancelMix() {
-        arriving?.stop()
-        arriving = nil
-        arrivingSongID = nil
-        activePlan = nil
-        mixStartedAt = nil
-        pausedAt = nil
-        mixProgress = nil
-        deck?.volume = volume
+    private func applyVolumes() {
+        if let deck { deck.node.volume = volume * deck.fade }
+        if let arriving { arriving.node.volume = volume * arriving.fade }
     }
 
-    func seek(_ seconds: TimeInterval) {
-        guard seconds.isFinite, let deck else { return }
-        cancelMix()
-        deck.currentTime = max(0, min(seconds, max(0, deck.duration - 0.1)))
-        time = deck.currentTime
-        endReported = false
+    private func ensureEngine() throws {
+        if !engine.isRunning { try engine.start() }
     }
 
     private func startClock() {
@@ -165,14 +323,19 @@ final class AudioPlayer: ObservableObject {
                 plan.ending,
                 crossfade: plan.mode == .crossfade
             )
-            deck?.volume = gains.outgoing * volume
-            next.volume = gains.incoming * volume
+            deck?.fade = gains.outgoing
+            deck?.node.volume = gains.outgoing * volume
+            next.fade = gains.incoming
+            next.node.volume = gains.incoming * volume
             mixProgress = min(1, progress / cut)
             if progress >= cut {
-                let promoted = next
-                deck?.stop()
-                promoted.volume = volume
-                deck = promoted
+                if let outgoing = deck {
+                    outgoing.node.stop()
+                    detach(outgoing)
+                }
+                next.fade = 1
+                next.node.volume = volume
+                deck = next
                 arriving = nil
                 activePlan = nil
                 mixStartedAt = nil
@@ -184,9 +347,9 @@ final class AudioPlayer: ObservableObject {
         }
 
         guard let deck else { return }
-        time = deck.currentTime
-        onTick?(deck.currentTime)
-        if isPlaying, activePlan == nil, !endReported, deck.duration > 0, deck.currentTime >= deck.duration - 0.12 {
+        time = deck.position
+        onTick?(time)
+        if isPlaying, activePlan == nil, !endReported, deck.duration > 0, time >= deck.duration - 0.12 {
             endReported = true
             onFinished?()
         }

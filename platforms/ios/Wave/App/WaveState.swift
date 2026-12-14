@@ -44,6 +44,14 @@ final class WaveState: ObservableObject {
             if !isCaptureSession { defaults.set(autoplayEnabled, forKey: "wave.autoplayEnabled") }
         }
     }
+    @Published var fixVolumeEnabled: Bool {
+        didSet {
+            if !isCaptureSession { defaults.set(fixVolumeEnabled, forKey: "wave.fixVolumeEnabled") }
+            reapplyFixVolume()
+            if fixVolumeEnabled { scanFixVolume() }
+        }
+    }
+    @Published private(set) var fixVolumeBusy = false
     @Published var shuffle = false {
         didSet { rebuildQueueAroundCurrent() }
     }
@@ -70,6 +78,7 @@ final class WaveState: ObservableObject {
     private var automaticLyricsKey: String?
     private var automaticLyricsGeneration = 0
     private var automaticLyricsAttempts = Set<String>()
+    private var fixFailures = Set<String>()
     private var isCaptureSession = false
     private let persistence = LibraryPersistence()
     private let nowPlaying = NowPlayingCenter()
@@ -109,6 +118,7 @@ final class WaveState: ObservableObject {
         self.mixEnabled = defaults.object(forKey: "wave.mixEnabled") as? Bool ?? true
         self.autoplayEnabled = defaults.object(forKey: "wave.autoplayEnabled") as? Bool ?? true
         self.automaticLyricsEnabled = defaults.bool(forKey: "wave.automaticLyrics")
+        self.fixVolumeEnabled = defaults.bool(forKey: "wave.fixVolumeEnabled")
     }
 
     func openLibrary(_ section: LibrarySection) {
@@ -159,6 +169,7 @@ final class WaveState: ObservableObject {
             configureCapture(page: page)
         }
         #endif
+        if !isCaptureSession { scanFixVolume() }
     }
 
     private static func detectProfile() -> DeviceProfile {
@@ -306,6 +317,86 @@ final class WaveState: ObservableObject {
         if currentID == songID { updateNowPlaying() }
     }
 
+
+    private func fixNeedsMeasurement(_ song: Song) -> Bool {
+        song.duration > 0 && song.duration <= WaveVolumeFixer.maxDurationSeconds &&
+            (song.volumeFix == nil || (song.volumeFix?.algorithmVersion ?? 0) < VOLUME_FIX_VERSION) &&
+            !fixFailures.contains(song.id)
+    }
+
+    private func fixGain(for song: Song?) -> Float {
+        guard fixVolumeEnabled, let gain = song?.volumeFix?.gain, gain.isFinite, gain > 0 else { return 1 }
+        return Float(min(8, max(0.05, gain)))
+    }
+
+    // Measures the library in the background, like the web, Android and Windows apps.
+    func scanFixVolume() {
+        guard fixVolumeEnabled, !fixVolumeBusy else { return }
+        let pending = snapshot.songs.filter(fixNeedsMeasurement)
+        guard !pending.isEmpty else { return }
+        fixVolumeBusy = true
+        Task {
+            var fixes: [String: VolumeFix] = [:]
+            for song in pending {
+                if Task.isCancelled { break }
+                let url = persistence.url(for: song)
+                let fix = await Task.detached(priority: .utility) {
+                    WaveVolumeFixer.analyze(song: song, fileURL: url)
+                }.value
+                if let fix {
+                    fixes[song.id] = fix
+                } else {
+                    fixFailures.insert(song.id)
+                }
+            }
+            if !fixes.isEmpty {
+                var next = snapshot
+                next.songs = next.songs.map { song in
+                    fixes[song.id].map { fix in
+                        var copy = song
+                        copy.volumeFix = fix
+                        return copy
+                    } ?? song
+                }
+                snapshot = next
+                persist()
+            }
+            reapplyFixVolume()
+            fixVolumeBusy = false
+        }
+    }
+
+    // Balances one song on demand from the song options menu.
+    func balanceSong(_ song: Song) {
+        let url = persistence.url(for: song)
+        fixVolumeBusy = true
+        Task {
+            let fix = await Task.detached(priority: .userInitiated) {
+                WaveVolumeFixer.analyze(song: song, fileURL: url)
+            }.value
+            if let fix {
+                fixFailures.remove(song.id)
+                if let index = snapshot.songs.firstIndex(where: { $0.id == song.id }) {
+                    snapshot.songs[index].volumeFix = fix
+                    persist()
+                }
+            } else {
+                fixFailures.insert(song.id)
+            }
+            reapplyFixVolume()
+            fixVolumeBusy = false
+        }
+    }
+
+    // Re-registers the Fix Volume gains on the live decks after a scan, a
+    // re-measure or a toggle.
+    func reapplyFixVolume() {
+        player.refreshFixGains(
+            currentGain: fixGain(for: current),
+            arrivingGain: fixGain(for: player.arrivingID.flatMap(song(with:)))
+        )
+    }
+
     func toggleFavorite(_ song: Song) {
         guard let index = snapshot.songs.firstIndex(where: { $0.id == song.id }) else { return }
         snapshot.songs[index].isFavorite.toggle()
@@ -395,7 +486,7 @@ final class WaveState: ObservableObject {
     func play(_ song: Song) {
         let shouldRebuild = queue.isEmpty || !queue.contains(song.id) || (shuffle && queue.first != song.id)
         let nextQueue = shouldRebuild ? buildQueue(around: song.id) : queue
-        guard player.play(url: persistence.url(for: song)) else {
+        guard player.play(url: persistence.url(for: song), fixGain: fixGain(for: song)) else {
             playbackError = WaveTheme.loc("This song could not be played.")
             return
         }
@@ -485,7 +576,7 @@ final class WaveState: ObservableObject {
 
         if mixEnabled && !automatic, let outgoing = current {
             let plan = makePlan(from: outgoing, to: nextSong)
-            guard player.startMix(nextURL: persistence.url(for: nextSong), nextID: nextSong.id, plan: plan) else {
+            guard player.startMix(nextURL: persistence.url(for: nextSong), nextID: nextSong.id, plan: plan, fixGain: fixGain(for: nextSong)) else {
                 playbackError = WaveTheme.loc("This song could not be played.")
                 armMix()
                 return
@@ -494,7 +585,7 @@ final class WaveState: ObservableObject {
             isPlaying = player.isPlaying
             updateNowPlaying()
         } else {
-            guard player.play(url: persistence.url(for: nextSong)) else {
+            guard player.play(url: persistence.url(for: nextSong), fixGain: fixGain(for: nextSong)) else {
                 playbackError = WaveTheme.loc("This song could not be played.")
                 if automatic {
                     player.pause()
@@ -524,7 +615,7 @@ final class WaveState: ObservableObject {
             seek(0)
             return
         }
-        guard player.play(url: persistence.url(for: song)) else {
+        guard player.play(url: persistence.url(for: song), fixGain: fixGain(for: song)) else {
             playbackError = WaveTheme.loc("This song could not be played.")
             return
         }
@@ -627,7 +718,7 @@ final class WaveState: ObservableObject {
                                cue: 0, bars: 0, pulseAligned: false,
                                reason: pending.plan.reason, ending: pending.plan.ending)
         pendingMix = nil
-        guard player.startMix(nextURL: persistence.url(for: incoming), nextID: incoming.id, plan: safePlan) else { return }
+        guard player.startMix(nextURL: persistence.url(for: incoming), nextID: incoming.id, plan: safePlan, fixGain: fixGain(for: incoming)) else { return }
         isPlaying = true
         updateNowPlaying()
     }
