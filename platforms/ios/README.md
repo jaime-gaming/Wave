@@ -41,7 +41,7 @@ App Store upload.
 - Keeps the mini-player in the tab's safe area so scrollable content remains reachable.
   Full library, local search and Remix lists are no longer capped by the performance profile.
 - Plays or saves the weekly, monthly or yearly Remix currently selected on screen.
-- Mixes two songs with two `AVAudioPlayer` decks. Automatic handovers preserve the
+- Mixes two songs with two `AVAudioEngine` decks. Automatic handovers preserve the
   start and end of the recordings and fade continuously; the local planner remains
   available for analysis. Neither file is time-stretched or rewritten. Real-device
   listening tests are still needed.

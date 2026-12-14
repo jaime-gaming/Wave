@@ -21,6 +21,7 @@ public struct Song: Codable, Identifiable, Hashable, Sendable {
     public var barOffset: TimeInterval?
     public var genre: String?
     public var addedAt: Date
+    public var volumeFix: VolumeFix?
 
     public init(
         id: String = UUID().uuidString,
@@ -35,7 +36,8 @@ public struct Song: Codable, Identifiable, Hashable, Sendable {
         bpm: Double? = nil,
         barOffset: TimeInterval? = nil,
         genre: String? = nil,
-        addedAt: Date = Date()
+        addedAt: Date = Date(),
+        volumeFix: VolumeFix? = nil
     ) {
         self.id = id
         self.title = title
@@ -50,6 +52,7 @@ public struct Song: Codable, Identifiable, Hashable, Sendable {
         self.barOffset = barOffset
         self.genre = genre
         self.addedAt = addedAt
+        self.volumeFix = volumeFix
     }
 }
 

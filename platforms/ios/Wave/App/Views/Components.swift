@@ -104,6 +104,13 @@ struct SongRow: View {
             Button { state.toggleFavorite(song) } label: {
                 Label(WaveTheme.loc("Favorites"), systemImage: song.isFavorite ? "heart.slash" : "heart")
             }
+            Button { state.balanceSong(song) } label: {
+                if song.volumeFix == nil {
+                    Label(WaveTheme.loc("Balance this song"), systemImage: "waveform")
+                } else {
+                    Label(WaveTheme.loc("Reanalyze this song"), systemImage: "arrow.clockwise")
+                }
+            }
             if !state.snapshot.playlists.isEmpty {
                 Menu(WaveTheme.loc("Add to playlist")) {
                     ForEach(state.snapshot.playlists) { playlist in
