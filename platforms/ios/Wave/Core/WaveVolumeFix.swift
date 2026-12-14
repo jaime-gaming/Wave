@@ -18,7 +18,7 @@ public let VOLUME_FIX_MAX_BOOST_LINEAR = 5.0
 public let VOLUME_FIX_MIN_ATTENUATION_LINEAR = 0.55
 public let VOLUME_FIX_MIN_GAIN_DELTA_DB = 0.6
 
-public struct VolumeFix: Codable, Equatable, Sendable {
+public struct VolumeFix: Codable, Equatable, Hashable, Sendable {
     public var gain: Double
     public var rmsDb: Double
     public var peakDb: Double
@@ -72,17 +72,17 @@ private func kWeightHighShelf(sampleRate: Double) -> Biquad {
     let q = 0.7071752369554196
     let a = pow(10.0, dbGain / 40.0)
     let w0 = 2 * Double.pi * fc / sampleRate
-    let cos = Foundation.cos(w0)
-    let sin = Foundation.sin(w0)
-    let alpha = (sin / 2) * sqrt((a + 1 / a) * (1 / q - 1) + 2)
+    let cosW = cos(w0)
+    let sinW = sin(w0)
+    let alpha = (sinW / 2) * sqrt((a + 1 / a) * (1 / q - 1) + 2)
     let twoSqrtAAlpha = 2 * sqrt(a) * alpha
 
-    let b0 = a * (a + 1 + (a - 1) * cos + twoSqrtAAlpha)
-    let b1 = -2 * a * (a - 1 + (a + 1) * cos)
-    let b2 = a * (a + 1 + (a - 1) * cos - twoSqrtAAlpha)
-    let a0 = a + 1 - (a - 1) * cos + twoSqrtAAlpha
-    let a1 = 2 * (a - 1 - (a + 1) * cos)
-    let a2 = a + 1 - (a - 1) * cos - twoSqrtAAlpha
+    let b0 = a * (a + 1 + (a - 1) * cosW + twoSqrtAAlpha)
+    let b1 = -2 * a * (a - 1 + (a + 1) * cosW)
+    let b2 = a * (a + 1 + (a - 1) * cosW - twoSqrtAAlpha)
+    let a0 = a + 1 - (a - 1) * cosW + twoSqrtAAlpha
+    let a1 = 2 * (a - 1 - (a + 1) * cosW)
+    let a2 = a + 1 - (a - 1) * cosW - twoSqrtAAlpha
 
     return Biquad(b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0)
 }
@@ -91,15 +91,15 @@ private func kWeightHighPass(sampleRate: Double) -> Biquad {
     let fc = min(38.13547087602444, sampleRate * 0.25)
     let q = 0.5003270373238773
     let w0 = 2 * Double.pi * fc / sampleRate
-    let cos = Foundation.cos(w0)
-    let sin = Foundation.sin(w0)
-    let alpha = sin / (2 * q)
+    let cosW = cos(w0)
+    let sinW = sin(w0)
+    let alpha = sinW / (2 * q)
 
-    let b0 = (1 + cos) / 2
-    let b1 = -(1 + cos)
-    let b2 = (1 + cos) / 2
+    let b0 = (1 + cosW) / 2
+    let b1 = -(1 + cosW)
+    let b2 = (1 + cosW) / 2
     let a0 = 1 + alpha
-    let a1 = -2 * cos
+    let a1 = -2 * cosW
     let a2 = 1 - alpha
 
     return Biquad(b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0)
@@ -133,7 +133,7 @@ private func applyBiquad(input: [Double], frames: Int, f: Biquad, out: inout [Do
 
 // Mirrors JavaScript Math.round (half away from zero) for positive inputs.
 private func roundHalfUp(_ value: Double) -> Int64 {
-    Int64(Foundation.floor(value + 0.5))
+    Int64(floor(value + 0.5))
 }
 
 private func estimateTruePeak(channel: [Float]) throws -> Double {
@@ -142,9 +142,9 @@ private func estimateTruePeak(channel: [Float]) throws -> Double {
     for i in 0..<frames {
         let s = Double(channel[i])
         if !s.isFinite { throw VolumeFixError.invalidSample("Audio could not be measured safely.") }
-        let abs = Foundation.abs(s)
-        if abs > peak { peak = abs }
-        if i >= 1 && i + 2 < frames && abs > 0.25 {
+        let magnitude = abs(s)
+        if magnitude > peak { peak = magnitude }
+        if i >= 1 && i + 2 < frames && magnitude > 0.25 {
             // A cubic estimate at quarter-sample intervals catches inter-sample
             // peaks that a single midpoint misses. This is an estimate, not a
             // standards-certified true-peak measurement.
@@ -157,7 +157,7 @@ private func estimateTruePeak(channel: [Float]) throws -> Double {
                         + (-a + c) * t
                         + (2 * a - 5 * b + 4 * c - d) * t * t
                         + (-a + 3 * b - 3 * c + d) * t * t * t)
-                let inter = Foundation.abs(sample)
+                let inter = abs(sample)
                 if inter > peak { peak = inter }
             }
         }
@@ -231,8 +231,8 @@ public enum VolumeFixAnalyzer {
             var winPeak = 0.0
             for ch in channels {
                 for i in fineStart..<end {
-                    let abs = Foundation.abs(Double(ch[i]))
-                    if abs > winPeak { winPeak = abs }
+                    let sampleMagnitude = abs(Double(ch[i]))
+                    if sampleMagnitude > winPeak { winPeak = sampleMagnitude }
                 }
             }
             if winPeak > 0.001 { shortPeaks.append(winPeak) }
