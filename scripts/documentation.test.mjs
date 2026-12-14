@@ -62,13 +62,12 @@ test('presentation distinguishes development source, releases and independent na
       assert.ok(text.includes(screenshot), `${file}: missing ${screenshot}`);
     }
     assert.match(text, /0\.3\.0/);
-    assert.match(text, /0\.2\.2/);
   }
   assert.match(read('README.md'), /docs\/DEVELOPMENT\.md/);
   assert.match(read('docs/DEVELOPMENT.md'), /npm ci/);
   assert.match(read('docs/DEVELOPMENT.md'), /npm run dev/);
   assert.match(read('LICENSE'), /^MIT License\n/);
-  assert.match(read('CHANGELOG.md'), /^## Unreleased$/m);
+  assert.match(read('CHANGELOG.md'), /^## 0\.3\.0 — 19 December 2026$/m);
   assert.match(read('SECURITY.md'), /mailto:jaimegamingpro@gmail\.com/);
 });
 
@@ -163,11 +162,11 @@ test('public and repository user guides are generated from the same source', () 
   }
   assert.match(
     data.en.sections.find((section) => section.id === 'platforms').paragraphs.join(' '),
-    /0\.2\.2 has no Windows download/,
+    /The 0\.3\.0 release provides a standalone Wave\.exe/,
   );
   assert.match(
     data.es.sections.find((section) => section.id === 'plataformas').paragraphs.join(' '),
-    /0\.2\.2 no incluye descarga de Windows/,
+    /La versión 0\.3\.0 ofrece un Wave\.exe independiente/,
   );
   assert.match(read('public/privacy.html'), /enable Resume\s+playback on reload/);
   assert.doesNotMatch(

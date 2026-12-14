@@ -14,10 +14,12 @@ reproduce it.
 ## Install
 
 See [GitHub Releases](https://github.com/jaime-gaming/Wave/releases) for available Windows assets
-and their instructions. The latest public 0.2.2 release has no Windows asset; an older release
-contains an unsigned ZIP. The current build is configured to produce a standalone
-`Wave.exe` for a future release, but that does not mean it has been published. Windows may show a
-security warning for unsigned or unfamiliar files; do not disable your security protections to install it.
+and their instructions. Wave 0.3.0 (19 December 2026) is the current release; its tagged build
+produces a standalone `Wave.exe`. Whether that asset is signed depends on the repository
+certificate being configured — the tagged workflow refuses to publish an update-incompatible
+executable without it. Older releases contain an unsigned ZIP or no Windows asset at all. Windows
+may show a security warning for unsigned or unfamiliar files; do not disable your security
+protections to install it, and verify the SHA-256 checksum in the release notes.
 
 ## Build from source
 

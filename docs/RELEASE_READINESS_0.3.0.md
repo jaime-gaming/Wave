@@ -1,0 +1,96 @@
+# Wave 0.3.0 — release readiness
+
+Status: **release candidate; launch 19 December 2026.** Prepared 14 December 2026; launch-day date
+is 19 December 2026. Not published. Publication is explicit and separate from this document.
+
+## Scope being released
+
+Everything under `## 0.3.0 — 19 December 2026` in [CHANGELOG](../CHANGELOG.md): import
+cancellation and report (web, Windows 11), Windows 11 Settings → Devices (v2 linking) and
+storage totals, web playlist migration, explicit YouTube selection, encrypted web backups,
+onboarding polish (Enter to advance, fused import status, personal greeting), AutoPlay and
+Daily Mix fixes, the Fix Volume (BS.1770) port to Windows/Android/iOS, native line-art icons,
+and CI for superseded runs.
+
+Version `0.3.0`; Windows assembly/file `0.3.0.0`; Android `versionCode 7`.
+`npm run release:check` validates these against the tag; `npm run test:release` (47 tests)
+validates the release contracts. Both pass in this workspace as of 14 December 2026.
+
+## Repeatable technical gates (run against the exact release commit)
+
+```sh
+npm ci
+npm run build:i18n
+npm run format:check
+npm run lint
+npm test
+npm run test:release
+python3 -m unittest discover -s scripts -p test_package_release.py
+npm run release:check -- v0.3.0
+npm run build
+npx playwright install --with-deps chromium
+npm run test:smoke
+npm run deploy:check
+```
+
+`test:smoke` is a blocking step in both Checks and Release assets. The historical browser suite
+is `continue-on-error` and is **not** claimed green (see [VALIDATION](VALIDATION.md)). The iOS
+and web macOS-26 jobs are intermittently cancelled by GitHub-hosted arm64 capacity; a cancelled
+iOS job is a capacity failure, not a code failure — re-run the job. `Checks`, `Native builds` and
+`iOS build from GitHub` now auto-cancel superseded runs of the same ref; tags are unique refs and
+are never auto-cancelled.
+
+## Human and device sign-off — not replaced by automated tests
+
+- [ ] Listen on real hardware: quiet/loud recordings, Mix transitions, Fix Volume targets on
+      native apps (CI-verified only so far), repeat boundaries.
+- [ ] Android: import/playback, focus loss/recovery, interruptions, Bluetooth, lock-screen
+      controls, widget, in-place update from v0.2.2 over a real install. Confirm the signing
+      certificate matches the previous upload key before rollout.
+- [ ] Windows: install on a clean machine, launch, keyboard navigation, audio output, Defender
+      review. Confirm whether the published `Wave.exe` is signed (requires the repository
+      certificate; the tagged workflow refuses to publish without one).
+- [ ] iOS: no IPA exists. Build from source with Xcode 26 or wait; do not announce an iOS release.
+- [ ] Device linking on real devices in at least one web↔native and one native↔native pair.
+- [ ] Clips/sharing on a physical phone if the release notes mention it. Neither WhatsApp Status
+      nor Safari has been checked.
+- [ ] Backups: create and restore one real backup on the web before the release; native restore
+      does not exist yet.
+- [ ] Privacy/rights/licensing review for a public binary and for the rendezvous pairing service.
+
+## Operator publication sequence
+
+1. **Merge** the approved candidate into `main` through the normal review process. The release
+   workflow requires the tagged commit to be an ancestor of `origin/main`. (Branch status was
+   _active_; merges require explicit approval.)
+2. Confirm version/date and re-run the gates above against that exact source. Update the
+   [release notes](RELEASE_NOTES_0.3.0.md) and this document's date if publication slips.
+3. Update the existing **draft GitHub Release v0.3.0** (created before launch with a placeholder
+   body): title `Wave 0.3.0`, body = the release notes (plus SHA-256 checksums once assets are
+   attached). When explicitly approved: create the `v0.3.0` tag on the merged `main` tip and
+   publish the draft; publication triggers the release workflow. Alternatively dispatch
+   **Release assets** manually with tag `v0.3.0`.
+4. Wait for `validate` then `native`: Android contracts/tests/lint/assemble + `apksigner verify`;
+   Windows contracts + WPF smoke + single-file publish + signing + Defender scan. Assets are
+   attached to the release automatically.
+5. **Verify the artifacts**: Android signer certificate matches v0.2.2; Windows signature and
+   SHA-256 match the job summary; sizes plausible; checksums recorded in the release body.
+6. Deploy the website separately with Cloudflare Workers (`npm run deploy` / your usual process);
+   `deploy:check` is a dry run, never a deployment. Publishing a tag does not deploy the web app.
+7. Verify the public `/api/download/android` and `/api/download/windows` redirects serve the new
+   assets (they query the GitHub releases API, non-draft/non-prerelease only).
+8. Keep v0.2.2 marked and available for rollback; do not relabel, move the tag or edit old assets.
+
+## Current status at time of writing (14 December 2026)
+
+- Code merged queue: Fix Volume native port landed and is CI-verified (Android/Windows/iOS) with
+  Checks web green and the onboarding iOS leg green; the docs-commit iOS leg was cancelled by
+  runner capacity and re-run is requested.
+- `npm audit` on the branch: 0 vulnerabilities. The four Dependabot alerts affecting the default
+  branch are all fixed on this branch and close when it merges.
+- Draft release v0.3.0 exists (body updated at preparation time; no assets yet; no tag yet).
+- Release secrets (`ANDROID_KEYSTORE_BASE64`/password, `WINDOWS_SIGNING_CERT_BASE64`/password)
+  must be configured by the maintainer; the tagged Windows build hard-fails without the PFX, and
+  the Android build falls back to an **ephemeral** key without the keystore, which breaks
+  in-place updates. Neither is verifiable from CI logs without maintainer access.
+- iOS physical-device validation: not possible from CI; do not claim it.

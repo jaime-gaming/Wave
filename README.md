@@ -16,9 +16,9 @@ Wave is a music player for the files you already have. Organize a library, make 
 follow lyrics and rediscover your listening with Remix. Start in a browser, or explore the
 independent native apps for Windows, Android and iOS.
 
-**Looking at the source?** This branch describes Wave **0.3.0 in development**. The live website
-and public downloads may be older and may not contain every feature shown here. Check the
-[releases](https://github.com/jaime-gaming/Wave/releases) for what is actually available.
+**Released:** Wave **0.3.0** (19 December 2026) describes this source. Check the
+[releases](https://github.com/jaime-gaming/Wave/releases) page for the files attached to the tag;
+the live website may lag or lead the tag.
 
 ## Get started
 
@@ -40,11 +40,11 @@ without overlapping. Blend quality and timing are not guaranteed.
 
 ### Install a native app
 
-| Platform    | How to start                                                                                                                        | Important to know                                                                                                                                                                                                                  |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Android** | Download the APK from [Releases](https://github.com/jaime-gaming/Wave/releases), open it and follow Android's installation prompts. | In-place updates require the same signing key. Check the release and your device before installing.                                                                                                                                |
-| **Windows** | Check [Releases](https://github.com/jaime-gaming/Wave/releases) for a Windows asset and its instructions.                           | The latest public 0.2.2 release has no Windows asset; an older unsigned ZIP exists. Unsigned builds can trigger a security warning. Future builds are configured as a standalone `Wave.exe`, but configuration is not publication. |
-| **iOS**     | Build the [SwiftUI app for iPhone and iPad](platforms/ios/README.md) from source using Xcode 26.                                    | Source and simulator builds only for now: no signed IPA and no App Store upload. A physical device needs separate signing.                                                                                                         |
+| Platform    | How to start                                                                                                                        | Important to know                                                                                                                                                          |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Android** | Download the APK from [Releases](https://github.com/jaime-gaming/Wave/releases), open it and follow Android's installation prompts. | In-place updates require the same signing key. Check the release and your device before installing.                                                                        |
+| **Windows** | Download `Wave.exe` from [Releases](https://github.com/jaime-gaming/Wave/releases). Single-file, self-contained.                    | Standalone build; if Windows warns about an unknown app, do not disable protections — verify the SHA-256 in the release notes. Close Wave before replacing the executable. |
+| **iOS**     | Build the [SwiftUI app for iPhone and iPad](platforms/ios/README.md) from source using Xcode 26.                                    | Source and simulator builds only for now: no signed IPA and no App Store upload. A physical device needs separate signing.                                                 |
 
 Each app has its **own library**. Features and file handling differ; installing another app does
 not automatically move your music. See [platform support and build steps](docs/PLATFORMS.md).
@@ -106,8 +106,8 @@ and support, see the [platform comparison](docs/PLATFORMS.md).
 
 ## Screenshots
 
-A look around Wave using demo libraries. These are captures of the **development source**, not
-promises about the public release. Web screenshots come from the built site, Windows from the WPF
+A look around Wave using demo libraries. These are captures of the **0.3.0 source as released**,
+not promises about the public release. Web screenshots come from the built site, Windows from the WPF
 smoke harness, Android from the Compose test harness and iOS from an iPhone simulator. They are not
 physical-device or audio-quality tests. See [how the images are captured](docs/SCREENSHOTS.md).
 
