@@ -238,7 +238,7 @@ fun volumeCorrection(channels: List<FloatArray>, sampleRate: Double): VolumeFix 
             gain = desiredGain
         } else if (sustainedPeak < peak * 0.72) {
             val sustainedCeiling = 10.0.pow(-1.5 / 20) / max(sustainedPeak, 0.001)
-            gain = min(desiredGain, sustainedCeiling, max(1.0, linearCeiling * 2.0))
+            gain = min(min(desiredGain, sustainedCeiling), max(1.0, linearCeiling * 2.0))
             limiterAssisted = gain > linearCeiling
         } else {
             gain = max(1.0, min(desiredGain, linearCeiling))
