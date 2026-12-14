@@ -95,6 +95,7 @@ export function WelcomeSetup({
   leaving = false,
   onLeaveComplete,
   onFinish,
+  messageSource = null,
 }: {
   animations: boolean;
   onAnimations: (value: boolean) => void;
@@ -119,6 +120,8 @@ export function WelcomeSetup({
   leaving?: boolean;
   onLeaveComplete?: () => void;
   onFinish: () => void;
+  /** Which option produced the import message; shown under that option. */
+  messageSource?: 'files' | 'folder' | 'youtube' | null;
 }) {
   const { t, choice, setChoice } = useI18n();
   const onlineFeatures = useOnlineFeatures();
@@ -209,6 +212,19 @@ export function WelcomeSetup({
   ];
   const loading = !!progress;
   const hasMusic = tracks.length > 0;
+  const importSource = messageSource ?? 'files';
+  const statusVisible = (source: 'files' | 'folder' | 'youtube') =>
+    message !== '' && importSource === source;
+  // The import result is not interactive: it is a live-region footer fused to
+  // the option that produced it, not part of the button itself.
+  const importStatus = (source: 'files' | 'folder' | 'youtube') =>
+    statusVisible(source) ? (
+      <p className="welcome-import-status welcome-choice-status" role="status">
+        {t(message)}
+      </p>
+    ) : null;
+  const groupClass = (source: 'files' | 'folder' | 'youtube') =>
+    `welcome-library-choice-group${statusVisible(source) ? ' has-status' : ''}`;
   // Enter moves to the next step (or finishes on the last one), unless a
   // textarea, select, button or link would rather have it. Text fields fall
   // through here on purpose: there is no multi-line input in this flow.
@@ -400,42 +416,48 @@ export function WelcomeSetup({
                   <>
                     <p>{t('Where would you like to find your music?')}</p>
                     <div className="welcome-library-choices">
-                      <button
-                        type="button"
-                        onClick={onAdd}
-                        className="welcome-library-choice"
-                        aria-label={t(hasMusic ? 'Add more music' : 'Add my music')}
-                        aria-describedby="welcome-local-description"
-                      >
-                        <span className="welcome-choice-icon">
-                          <FolderOpen size={23} />
-                        </span>
-                        <span>
-                          <strong>{t(hasMusic ? 'Add more music' : 'Add my music')}</strong>
-                          <small id="welcome-local-description">
-                            {t('Your files stay on this device.')}
-                          </small>
-                        </span>
-                        <ArrowUpRight size={19} />
-                      </button>
+                      <div className={groupClass('files')}>
+                        <button
+                          type="button"
+                          onClick={onAdd}
+                          className="welcome-library-choice"
+                          aria-label={t(hasMusic ? 'Add more music' : 'Add my music')}
+                          aria-describedby="welcome-local-description"
+                        >
+                          <span className="welcome-choice-icon">
+                            <FolderOpen size={23} />
+                          </span>
+                          <span>
+                            <strong>{t(hasMusic ? 'Add more music' : 'Add my music')}</strong>
+                            <small id="welcome-local-description">
+                              {t('Your files stay on this device.')}
+                            </small>
+                          </span>
+                          <ArrowUpRight size={19} />
+                        </button>
+                        {importStatus('files')}
+                      </div>
                       {onFolderFiles && (
                         <>
-                          <button
-                            type="button"
-                            onClick={() => void chooseFolder()}
-                            disabled={folderBusy}
-                            className="welcome-library-choice"
-                            aria-label={t('Add a folder')}
-                          >
-                            <span className="welcome-choice-icon">
-                              <FolderOpen size={23} />
-                            </span>
-                            <span>
-                              <strong>{t('Add a folder')}</strong>
-                              <small>{t('Bring in your music at once.')}</small>
-                            </span>
-                            <ArrowUpRight size={19} />
-                          </button>
+                          <div className={groupClass('folder')}>
+                            <button
+                              type="button"
+                              onClick={() => void chooseFolder()}
+                              disabled={folderBusy}
+                              className="welcome-library-choice"
+                              aria-label={t('Add a folder')}
+                            >
+                              <span className="welcome-choice-icon">
+                                <FolderOpen size={23} />
+                              </span>
+                              <span>
+                                <strong>{t('Add a folder')}</strong>
+                                <small>{t('Bring in your music at once.')}</small>
+                              </span>
+                              <ArrowUpRight size={19} />
+                            </button>
+                            {importStatus('folder')}
+                          </div>
                           <input
                             ref={directory}
                             type="file"
@@ -451,32 +473,30 @@ export function WelcomeSetup({
                           />
                         </>
                       )}
-                      <button
-                        type="button"
-                        disabled={!onlineFeatures}
-                        onClick={onYouTube ?? onAdd}
-                        className="welcome-library-choice"
-                        aria-label="YouTube"
-                        aria-describedby="welcome-youtube-description"
-                      >
-                        <span className="welcome-choice-icon">
-                          <YouTube size={23} />
-                        </span>
-                        <span>
-                          <strong>YouTube</strong>
-                          <small id="welcome-youtube-description">
-                            {t('Search or paste a public YouTube link. Audio stays on YouTube.')}
-                          </small>
-                        </span>
-                        <ArrowUpRight size={19} />
-                      </button>
+                      <div className={groupClass('youtube')}>
+                        <button
+                          type="button"
+                          disabled={!onlineFeatures}
+                          onClick={onYouTube ?? onAdd}
+                          className="welcome-library-choice"
+                          aria-label="YouTube"
+                          aria-describedby="welcome-youtube-description"
+                        >
+                          <span className="welcome-choice-icon">
+                            <YouTube size={23} />
+                          </span>
+                          <span>
+                            <strong>YouTube</strong>
+                            <small id="welcome-youtube-description">
+                              {t('Search or paste a public YouTube link. Audio stays on YouTube.')}
+                            </small>
+                          </span>
+                          <ArrowUpRight size={19} />
+                        </button>
+                        {importStatus('youtube')}
+                      </div>
                     </div>
                     {folderError && <p role="alert">{folderError}</p>}
-                    {message && (
-                      <p className="welcome-import-status" role="status">
-                        {t(message)}
-                      </p>
-                    )}
                     {error && <p role="alert">{t(error)}</p>}
                   </>
                 )}
