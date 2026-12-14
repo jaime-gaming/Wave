@@ -309,10 +309,10 @@ public enum VolumeFixAnalyzer {
         }
 
         return VolumeFix(
-            gain: (gain * 10000).rounded(.towardNearestOrAwayFromZero) / 10000,
-            rmsDb: (rmsDb * 100).rounded(.towardNearestOrAwayFromZero) / 100,
-            peakDb: (peakDb * 100).rounded(.towardNearestOrAwayFromZero) / 100,
-            lufs: (lufs * 100).rounded(.towardNearestOrAwayFromZero) / 100,
+            gain: (gain * 10000).rounded(.toNearestOrAwayFromZero) / 10000,
+            rmsDb: (rmsDb * 100).rounded(.toNearestOrAwayFromZero) / 100,
+            peakDb: (peakDb * 100).rounded(.toNearestOrAwayFromZero) / 100,
+            lufs: (lufs * 100).rounded(.toNearestOrAwayFromZero) / 100,
             applied: applied,
             limiterAssisted: limiterAssisted,
             action: action,
