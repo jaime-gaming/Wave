@@ -19,6 +19,9 @@
   window takes over), so finished songs hand over on the beat when both sides expose grids instead
   of on a plain seconds timer. Like iOS, the automatic Mix leaves the incoming song at its start;
   the window is bar-aligned, not the entry point. Untested on devices; CI builds and unit tests cover it.
+- Recent searches now behave identically everywhere: cap 5, minimum 2 canonical characters, 80 max,
+  accent/case-insensitive folding dedupe on the web, Windows, Android and iOS (previously Windows/web/iOS/
+  Android drifted between five and eight entries and different thresholds).
 - Morph the idle listening scene out of the ordinary player instead of cutting to it: on the web
   and in the Windows, Android and iOS apps the cover, eyebrow, title, artist, album, Mix cue,
   timeline, lyrics surface and the ambient background now travel into the idle room (web FLIP
