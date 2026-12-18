@@ -31,6 +31,12 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
   `-11.0 LUFS` target) is ported from the web engine to Windows, Android and iOS. The apps analyse
   locally and lift quiet recordings without clipping. CI-built and unit-tested (iOS passes its
   simulator suite), not yet listened to on real devices.
+- The native Mix places its twelve-to-twenty-four-second overlap on the bar whenever both songs
+  expose a tempo tag or steady LRC timings (the same pulse plan the web and iOS use), and falls
+  back to the automatic window otherwise. Like iOS, the automatic Mix does not skip the incoming
+  song's intro — only the overlap is bar-aligned. CI-built and unit-tested, not yet heard on real
+  devices. The Windows, Android and iOS chrome now uses the same hue-226 colour tokens as the
+  browser, including the immersive idle room glow following the current song's sleeve hue.
 - Onboarding is quicker to drive: Enter advances the welcome flow (or finishes it), the flow
   greets you by name as soon as you type it, and the import status is a fused, non-interactive
   live region on the option that produced the result.

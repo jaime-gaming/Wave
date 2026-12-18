@@ -148,7 +148,7 @@ internal static class Search
         value = value.Length > 80 ? value[..80] : value;
         var next = new List<string> { value };
         foreach (var item in LoadRecentSearches(folder))
-            if (!item.Equals(value, StringComparison.OrdinalIgnoreCase) && next.Count < 5) next.Add(item);
+            if (!string.Equals(Canonical(item), Canonical(value), StringComparison.Ordinal) && next.Count < 5) next.Add(item);
         try
         {
             Directory.CreateDirectory(folder);
