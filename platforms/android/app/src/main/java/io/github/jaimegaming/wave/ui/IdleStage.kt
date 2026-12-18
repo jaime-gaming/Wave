@@ -1,3 +1,4 @@
+@file:OptIn(ExperimentalSharedTransitionApi::class)
 package io.github.jaimegaming.wave.ui
 
 import androidx.compose.foundation.background
@@ -48,7 +49,6 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 
 
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun sharedElement(
     scope: SharedTransitionScope?,
