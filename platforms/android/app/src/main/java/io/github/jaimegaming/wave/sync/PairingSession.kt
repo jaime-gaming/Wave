@@ -310,8 +310,9 @@ internal class PairingSession(
     }
 
     private fun receiveConfirm(code: String) {
-        if (state != PairingState.AWAITING_CONFIRMATION || sas == null) { fail(PairingFailure.PROTOCOL); return }
-        if (!constantTimeEquals(code, sas)) { fail(PairingFailure.AUTHENTICATION); return }
+        val expected = sas ?: run { fail(PairingFailure.PROTOCOL); return }
+        if (state != PairingState.AWAITING_CONFIRMATION) { fail(PairingFailure.PROTOCOL); return }
+        if (!constantTimeEquals(code, expected)) { fail(PairingFailure.AUTHENTICATION); return }
         peerConfirmed = true
         maybeFinishPairing()
     }
