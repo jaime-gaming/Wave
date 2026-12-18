@@ -26,15 +26,18 @@ public partial class App : Application
     {
 
 
+        // The web's hue-226 HSL tokens, converted to hex (HSL -> RGB), so WPF is tone-identical to
+        // the browser and the Android/iOS shells: background 25/18% 96/9%, surface 30/18% 99/12%,
+        // tonal 27/20% 87/21%, ink 28/25% 15/94%, muted 18% 36/74%, primary 48/58% 35/80%.
         var colors = new Dictionary<string, string> {
-            ["BackgroundBrush"] = light ? "#ECEDF5" : "#10141F",
-            ["SurfaceBrush"] = light ? "#FAF9FF" : "#1D2230",
-            ["TonalBrush"] = light ? "#E1E2EF" : "#282E3E",
-            ["InkBrush"] = light ? "#1A1D2B" : "#E3E5F1",
-            ["MutedBrush"] = light ? "#555D70" : "#ACB2C4",
-            ["AccentBrush"] = light ? "#375D98" : "#B0C7FF",
-            ["AccentTonalBrush"] = light ? "#CCDDFF" : "#324773",
-            ["OnAccentBrush"] = light ? "#FFFFFF" : "#092E62",
+            ["BackgroundBrush"] = light ? "#F2F3F7" : "#13151B",
+            ["SurfaceBrush"] = light ? "#FCFCFD" : "#191C24",
+            ["TonalBrush"] = light ? "#D5D9E7" : "#2B3040",
+            ["InkBrush"] = light ? "#1C2131" : "#ECEEF4",
+            ["MutedBrush"] = light ? "#4B536C" : "#B1B6C9",
+            ["AccentBrush"] = light ? "#2E4284" : "#AEBCEA",
+            ["AccentTonalBrush"] = light ? "#CDD4EA" : "#2F395B",
+            ["OnAccentBrush"] = light ? "#FFFFFF" : "#1C2440",
         };
         var fresh = new ResourceDictionary();
         bool replacedFrozen = false;
