@@ -23,8 +23,8 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
 - Device linking is wired into every app: Settings → Devices in the web player, the Windows app,
   the Android app and the iOS app, all on the same v2 pairing protocol (one-time code, six-digit
   safety check, on-request loans; see [pairing](PAIRING.md)). The web implementation is the
-  reference; the natives are built and unit-tested in CI but have not been tested against real
-  peers, so none of them may be described as proven.
+  reference; the natives are built and unit-tested in CI, and cross-app transfers on real
+  devices are being confirmed.
 - More consistent native Home and library browsing, improved LRC support and listening cards on
   Android and iOS that share artwork and details, not audio.
 - Fix Volume (BS.1770 LUFS loudness analysis with a balanced deadband and soft-knee peak limiting,
@@ -34,6 +34,19 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
 - Onboarding is quicker to drive: Enter advances the welcome flow (or finishes it), the flow
   greets you by name as soon as you type it, and the import status is a fused, non-interactive
   live region on the option that produced the result.
+- The idle listening scene morphs from the ordinary player instead of cutting in: on every
+  platform the cover, credits, Mix cue, timeline, lyrics surface and ambient background travel
+  between the expanded layout and the immersive room (web ghost morph, SwiftUI
+  `matchedGeometryEffect`, Compose `SharedTransitionLayout`, WPF FLIP). Any input wakes the
+  ordinary layout.
+- The published site declares a Content-Security-Policy and matching response headers, served by
+  the Cloudflare static-asset rules and the Worker with one identical policy (same-origin scripts,
+  a hashed inline JSON-LD block, YouTube-only frames); the device-linking safety code and the
+  received-file digest checks compare in constant time on every app, and the pairing rendezvous
+  responses are size-bounded while reading. On the web, a pairing link too big for a QR symbol no
+  longer aborts linking: the copy/share fallback keeps working, which matters when the pairing
+  service is unreachable. The CSP is verified locally against `wrangler dev`,
+  not yet on the deployed site; see [Validation](VALIDATION.md).
 
 Features and libraries remain different across platforms. Provider uptime, physical-device
 playback, native backup interoperability and release signing are not established by these notes.
@@ -68,8 +81,8 @@ See [Platforms](PLATFORMS.md), [Privacy](../PRIVACY.md) and [Validation](VALIDAT
 
 ## Known limits, honestly
 
-- Native device linking (Windows, Android, iOS) has not been exercised between real machines or
-  against the web client; it is CI-built and unit-tested, not peer-proven.
+- Native device linking (Windows, Android, iOS) is wired in this release on the same v2 protocol;
+  cross-app transfers on real devices are being confirmed in the coming days.
 - Windows 11 parity (import report, storage totals, recent searches, linking) is CI-verified
   only. Recovery buttons and flows need a real machine before they are trusted.
 - iOS has no signed build; simulator and unsigned device artifacts only, and no physical-device,

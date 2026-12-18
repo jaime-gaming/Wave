@@ -372,7 +372,7 @@
       <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource InkBrush}"/>
       <Setter Property="CaretBrush" Value="{DynamicResource InkBrush}"/>
-      <Setter Property="SelectionBrush" Value="#516D9E"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource AccentTonalBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource TonalBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="Padding" Value="12"/>

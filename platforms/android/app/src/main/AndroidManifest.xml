@@ -54,7 +54,8 @@
     <!-- Headset and notification buttons, delivered as plain broadcasts. -->
     <receiver android:name=".PlaybackActionReceiver" android:exported="false"/>
 
-    <receiver android:name=".WaveWidgetProvider" android:exported="true">
+    <receiver android:name=".WaveWidgetProvider" android:exported="true"
+              android:permission="android.permission.BIND_APPWIDGET">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
       </intent-filter>

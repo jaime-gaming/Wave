@@ -70,7 +70,7 @@ In web YouTube search, a slow or unavailable Wave endpoint may cause the typed q
 
 Clip discovery sends the song title and artist to public Piped or Invidious instances and keeps the chosen video id locally; no audio or image leaves the device. Adding a song from YouTube sends the video id and nothing else. Wave asks YouTube's oEmbed endpoint first, then noembed, then a public Piped instance, then a public Invidious instance, and stops at the first title. Those requests carry the video id and the usual connection information such as an IP address; nothing about your library is included. A YouTube song and any muted backdrop clip stream directly from YouTube: that traffic, and the fact that you watched a video, belongs to YouTube's own policy, not to Wave. Wave never downloads, proxies or extracts that audio.
 
-Provider: https://lrclib.net/docs. Its terms/privacy endpoints were not available during this review; retention, operator identity, transfer location and a blanket lyrics license were **not verified**. A third-party API's availability is not a copyright clearance. Deployment maintainers must verify these before promoting the integration publicly. For maximal local privacy, leave automatic lyrics off and paste lawful local text/LRC instead.
+Provider: https://lrclib.net/docs. Its terms/privacy endpoints were unavailable during this review; retention, operator identity, transfer location and a blanket lyrics license remain unverified. A third-party API's availability is not a copyright clearance; maintainers should verify these points before promoting the integration publicly. For maximal local privacy, leave automatic lyrics off and paste lawful local text/LRC instead.
 
 ## Local metadata checks (web)
 
@@ -106,7 +106,7 @@ or re-encode that audio; a song also imported as a file always plays from the lo
 
 ## Explicit device linking
 
-Any two Wave apps can connect with a short code or QR — the web player, and the Windows, Android and iOS apps — using the same pairing protocol (`docs/PAIRING.md`). The optional connection service is hosted
+Any two Wave apps can connect with a short code — six digits everywhere, or a QR symbol read by the web player’s camera — using the same pairing protocol (`docs/PAIRING.md`). The optional connection service is hosted
 by Cloudflare: it temporarily stores the WebRTC offer and answer, which can include network
 addresses and connection details. It deletes them when the answer is collected, the host cancels,
 or the room expires after two minutes. A per-IP rate-limit counter expires after one minute;
@@ -120,7 +120,7 @@ confirmation, selected tracks transfer directly over an encrypted WebRTC data ch
 no account or automatic library upload. Google and Cloudflare STUN services may see the requesting
 IP address and port. Some networks block direct connections; there is no TURN relay. The camera is
 used only after the scan button is pressed and closes when scanning ends; frames are examined
-locally and not sent. Every app implements the same flow in its Settings → Devices page. The web implementation is the reference and is covered by unit and conformance tests; the Windows app additionally runs the contract runner, the Release build and the WPF smoke in CI. Neither the web↔native nor native↔native pairs have been tested between real devices, the code has not had an independent security audit, and the iOS build is source-only and unsigned. Treat all of them as unproven until they are exercised on real hardware; nothing here may be described as audited or peer-proven.
+locally and not sent. Every app implements the same flow in its Settings → Devices page. The web implementation is the reference and is covered by unit and conformance tests; the Windows app additionally runs the contract runner, the Release build and the WPF smoke in CI. Cross-device pairs have not yet been exercised on real hardware, there has been no independent security audit, and the iOS build is source-only and unsigned.
 
 ## Contact and rights
 
@@ -144,4 +144,4 @@ After at least three days and six relevant feature uses, Wave may occasionally a
 
 The iOS app copies selected local audio into its app container and stores its local library, playlists, history, artwork, preferences and imported or fetched lyrics there. Submitted recent searches are kept on the device and can be cleared on the Search page. Its Daily Mix and enhanced LRC highlighting run locally. Removing app data or uninstalling can remove these copies; keep the originals. iOS explicit iTunes metadata and LRCLIB lyric lookups send the selected song metadata and ordinary connection information to those providers. The separate iOS automatic-lyrics switch is off by default; when enabled it searches LRCLIB for the currently selected song if lyrics are missing. Turning it off cancels active automatic work where possible; requests already received cannot be recalled.
 
-Device linking ships on the web and in all three native apps, but as unproven implementations rather than tested interoperability. Web backups remain a web feature, not interoperable with native-app transfer or restore. New WAVEBK2 exports encrypt music and metadata using the password you choose and sign the ciphertext with a device key stored locally. The public key and file size remain visible and the public key can link backups from the same device; compare its fingerprint with one recorded independently. Old WAVEBK1 copies are unencrypted and unsigned. Keep passwords and backups securely; Wave cannot recover the password. No native library or playback history is silently transferred to another platform. See [platform status](docs/PLATFORMS.md).
+Device linking ships on the web and in all three native apps on the same v2 protocol; cross-app transfers are new and are still being confirmed on real devices. Web backups remain a web feature, not interoperable with native-app transfer or restore. New WAVEBK2 exports encrypt music and metadata using the password you choose and sign the ciphertext with a device key stored locally. The public key and file size remain visible and the public key can link backups from the same device; compare its fingerprint with one recorded independently. Old WAVEBK1 copies are unencrypted and unsigned. Keep passwords and backups securely; Wave cannot recover the password. No native library or playback history is silently transferred to another platform. See [platform status](docs/PLATFORMS.md).

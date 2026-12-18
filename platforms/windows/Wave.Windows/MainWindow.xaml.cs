@@ -32,6 +32,10 @@ public partial class MainWindow : Window
     private string? collection;
     private WaveDeck active = new();
     private WaveDeck? spare, outgoing;
+    // Pulse-aligned mix plan for the spare, when both songs expose grids (tempo tag or steady LRC).
+    // Automatic Mix uses it for a beat-aligned overlap window only — like iOS, the incoming song
+    // is not seeked past its intro. Falls back to the automatic blend window otherwise.
+    private NativeMixPulsePlan? pendingPulse;
     private bool ready, spareReady, playing, initialized, lookingUp, lyricsVisible = true, preferencesDirty;
 
 
@@ -400,8 +404,129 @@ public partial class MainWindow : Window
     private void HideIdleStage()
     {
         if (!idleStageVisible) return;
-        IdleStage.Visibility = Visibility.Collapsed;
         idleStageVisible = false;
+        if (!preferences.Animations)
+        {
+            IdleStage.Visibility = Visibility.Collapsed;
+            IdleStage.Opacity = 1;
+            return;
+        }
+        // Fade the room back rather than cutting away; the normal page is
+        // already visible underneath.
+        var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(240))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
+        };
+        fade.Completed += (_, _) =>
+        {
+            IdleStage.Visibility = Visibility.Collapsed;
+            IdleStage.BeginAnimation(OpacityProperty, null);
+            IdleStage.Opacity = 1;
+            IdleStage.SetResourceReference(Panel.BackgroundProperty, "BackgroundBrush");
+        };
+        IdleStage.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private Rect ElementRect(FrameworkElement element)
+    {
+        var origin = element.TransformToVisual(this).Transform(new Point(0, 0));
+        return new Rect(origin, new Size(element.ActualWidth, element.ActualHeight));
+    }
+
+    private static void FlightFrom(FrameworkElement element, Rect source, Rect destination, Duration duration)
+    {
+        element.RenderTransformOrigin = new Point(0, 0);
+        var scale = new ScaleTransform(
+            destination.Width > 0 ? source.Width / destination.Width : 1,
+            destination.Height > 0 ? source.Height / destination.Height : 1);
+        var translate = new TranslateTransform(
+            source.Left - destination.Left,
+            source.Top - destination.Top);
+        element.RenderTransform = new TransformGroup { Children = { scale, translate } };
+        element.Opacity = 0;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var storyboard = new Storyboard();
+        AddMorphAnimation(storyboard, scale, ScaleTransform.ScaleXProperty, 1, duration, ease);
+        AddMorphAnimation(storyboard, scale, ScaleTransform.ScaleYProperty, 1, duration, ease);
+        AddMorphAnimation(storyboard, translate, TranslateTransform.XProperty, 0, duration, ease);
+        AddMorphAnimation(storyboard, translate, TranslateTransform.YProperty, 0, duration, ease);
+        AddMorphAnimation(storyboard, element, OpacityProperty, 1, duration, ease);
+        storyboard.Begin();
+    }
+
+    private static void AddMorphAnimation(Storyboard storyboard, DependencyObject target, DependencyProperty property, double to, Duration duration, IEasingFunction ease)
+    {
+        var animation = new DoubleAnimation(to, duration) { EasingFunction = ease };
+        Storyboard.SetTarget(animation, target);
+        Storyboard.SetTargetProperty(animation, new PropertyPath(property));
+        storyboard.Children.Add(animation);
+    }
+
+    private static void RiseAndFade(FrameworkElement element, Duration duration, TimeSpan delay)
+    {
+        element.RenderTransform = new TranslateTransform(0, 16);
+        element.Opacity = 0;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var storyboard = new Storyboard();
+        var translate = (TranslateTransform)element.RenderTransform;
+        AddMorphAnimation(storyboard, translate, TranslateTransform.YProperty, 0, duration, ease);
+        AddMorphAnimation(storyboard, element, OpacityProperty, 1, duration, ease);
+        storyboard.BeginTime = delay;
+        storyboard.Begin();
+    }
+
+    // Shared-element morph from the ordinary player page into the immersive
+    // scene: cover, credits and the header travel; everything else rises on a
+    // short stagger; the background deepens in place instead of being swapped.
+    private void RunIdleMorphIn()
+    {
+        try
+        {
+            UpdateLayout();
+            var duration = new Duration(TimeSpan.FromMilliseconds(480));
+            var pairs = new (FrameworkElement Idle, FrameworkElement Normal)[]
+            {
+                (IdleArt, NowArt),
+                (IdleTitle, NowTitle),
+                (IdleArtist, NowArtist),
+                (IdleEyebrow, NowPlayingText),
+            };
+            foreach (var (idle, normal) in pairs)
+            {
+                if (normal.ActualWidth <= 0 || normal.ActualHeight <= 0)
+                    continue;
+                if (idle.ActualWidth <= 0 || idle.ActualHeight <= 0)
+                    continue;
+                FlightFrom(idle, ElementRect(normal), ElementRect(idle), duration);
+            }
+            var stagger = new Duration(TimeSpan.FromMilliseconds(340));
+            RiseAndFade(IdleAlbum, stagger, TimeSpan.FromMilliseconds(140));
+            RiseAndFade(IdleMix, stagger, TimeSpan.FromMilliseconds(200));
+            RiseAndFade(IdleClock, stagger, TimeSpan.FromMilliseconds(240));
+            RiseAndFade(IdleTrack, stagger, TimeSpan.FromMilliseconds(280));
+            if (IdleStage.Background is SolidColorBrush background)
+            {
+                var clone = background.Clone();
+                clone.Opacity = 0;
+                IdleStage.Background = clone;
+                var fade = new DoubleAnimation(1, TimeSpan.FromMilliseconds(520))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                };
+                clone.BeginAnimation(SolidColorBrush.OpacityProperty, fade);
+            }
+        }
+        catch
+        {
+            // If anything in the morph fails, leave the immersive stage fully
+            // visible exactly as before.
+            IdleStage.Opacity = 1;
+            foreach (var element in new FrameworkElement[] { IdleArt, IdleTitle, IdleArtist, IdleEyebrow, IdleAlbum, IdleMix, IdleClock, IdleTrack })
+            {
+                element.Opacity = 1;
+                element.RenderTransform = null;
+            }
+        }
     }
 
 
@@ -413,9 +538,12 @@ public partial class MainWindow : Window
             HideIdleStage();
             return;
         }
-        if (!idleStageVisible)
+        bool morph = !idleStageVisible;
+        if (morph)
         {
+            IdleStage.Opacity = 1;
             IdleStage.Visibility = Visibility.Visible;
+            IdleStage.UpdateLayout();
             idleStageVisible = true;
         }
         double time = active.Position.TotalSeconds;
@@ -429,6 +557,15 @@ public partial class MainWindow : Window
         IdleArt.Background = ArtworkBrush(song.Artwork);
         double trackWidth = IdleTrack.ActualWidth > 0 ? IdleTrack.ActualWidth : Math.Max(320, ActualWidth * .5);
         IdleProgress.Width = trackWidth * Math.Clamp(time / duration, 0, 1);
+        var glow = Hsl(WaveHue(song.Id), .62, .60);
+        IdleGlow.Fill = new RadialGradientBrush(
+            new GradientStopCollection
+            {
+                new GradientStop(Color.FromArgb(255, glow.R, glow.G, glow.B), 0),
+                new GradientStop(Color.FromArgb(0, glow.R, glow.G, glow.B), 1),
+            });
+        if (morph && preferences.Animations)
+            RunIdleMorphIn();
     }
 
     private void ApplyRailWidth()
@@ -653,14 +790,19 @@ public partial class MainWindow : Window
     private void PrepareNext()
     {
         if (outgoing != null) return;
-        spare?.Close(); spare = null; spareReady = false;
+        spare?.Close(); spare = null; spareReady = false; pendingPulse = null;
         if (!MixEnabled || repeat == "one" || index + 1 >= queue.Count) return;
         var nextSong = queue[index + 1];
         if (!File.Exists(nextSong.Path)) return;
         try {
+            var pulse = NativePulse.Plan(queue[index], nextSong);
+            pendingPulse = pulse;
             spare = Create(); var next = spare; next.Volume = 0;
             next.Tag = nextSong.Id; next.FixGain = FixVolumeGain(nextSong);
-            next.MediaOpened += (_, _) => { if (ReferenceEquals(spare, next)) spareReady = true; };
+            next.MediaOpened += (_, _) => {
+                if (!ReferenceEquals(spare, next)) return;
+                spareReady = true;
+            };
             next.Open(nextSong.Path);
         } catch { spare?.Close(); spare = null; spareReady = false; }
     }
@@ -681,7 +823,10 @@ public partial class MainWindow : Window
                 outgoing.Close(); outgoing = null; fadeCue = 0; active.Volume = volume; PrepareNext();
             }
         } else if (playing && spareReady && spare != null && active.NaturalDuration.HasTimeSpan && spare.NaturalDuration.HasTimeSpan) {
-            double window = NativeCollections.MixWindow(active.NaturalDuration.TimeSpan.TotalSeconds, spare.NaturalDuration.TimeSpan.TotalSeconds);
+            var pulse = pendingPulse;
+            double window = pulse is not null
+                ? Math.Min(pulse.Overlap, spare.NaturalDuration.TimeSpan.TotalSeconds)
+                : NativeCollections.MixWindow(active.NaturalDuration.TimeSpan.TotalSeconds, spare.NaturalDuration.TimeSpan.TotalSeconds);
             double remaining = active.NaturalDuration.TimeSpan.TotalSeconds - time;
             var outgoingSong = Current is Song song ? song : null;
             var ending = outgoingSong == null ? NativeEndingShape.FadeToZero : NativeEnding.Detect(outgoingSong);
@@ -691,7 +836,7 @@ public partial class MainWindow : Window
                 fadeLength = remaining;
                 fadeCue = 0;
                 SaveListening(outgoingSong);
-                outgoing = active; active = spare; spare = null; spareReady = false; index++;
+                outgoing = active; active = spare; spare = null; spareReady = false; pendingPulse = null; index++;
                 heard = 0; hearing = false; listeningRecorded = false; listeningSaved = 0;
                 active.Position = TimeSpan.FromSeconds(fadeCue); active.Volume = 0; active.Play(); Seek.Maximum = active.NaturalDuration.TimeSpan.TotalSeconds;
                 UpdateCurrent(); time = fadeCue;

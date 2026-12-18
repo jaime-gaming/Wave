@@ -129,10 +129,6 @@ export function parseYouTubeLink(input: string): YouTubeLink | null {
   return fromUrl(url);
 }
 
-export function youtubeWatchUrl(videoId: string): string {
-  return `https://www.youtube.com/watch?v=${videoId}`;
-}
-
 export function youtubeThumbnailUrl(videoId: string): string {
   return `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
 }

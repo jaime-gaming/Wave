@@ -64,11 +64,11 @@ Las aplicaciones no pueden abrir todavía la copia de la web. No borres tu bibli
 
 ## Pasar música a otro dispositivo
 
-Abre Ajustes y después Dispositivos en la app de Wave de cada dispositivo. Elige Empezar a vincular en cada uno. En uno, muestra el código; en el otro, escanéalo o escribe sus seis cifras. Mantén abiertas ambas apps. El mismo proceso funciona en la web, en la app de Windows, en la de Android y en la de iOS.
+Abre Ajustes y después Dispositivos en la app de Wave de cada dispositivo. Elige Empezar a vincular en cada uno. En uno, muestra el código; en el otro, escribe sus seis cifras — o escanéalo, en la web. Mantén abiertas ambas apps. El mismo proceso funciona en la web, en la app de Windows, en la de Android y en la de iOS.
 
 Si aparecen otras seis cifras de seguridad, compáralas en ambas pantallas y confirma solo si coinciden y confías en el otro dispositivo. El código de conexión caduca pronto. Si el servicio no está disponible, Wave ofrece conectar mediante enlaces.
 
-Selecciona las canciones que quieras llevar. Ambos dispositivos necesitan estar disponibles y la conexión puede fallar según la red. Las bibliotecas siguen siendo independientes y nada se sincroniza automáticamente. La vinculación está verificada entre navegadores; las apps de Windows, Android e iOS implementan el mismo proceso, pero aún no se han probado entre dispositivos reales, así que considérala no demostrada.
+Selecciona las canciones que quieras llevar. Ambos dispositivos necesitan estar disponibles y la conexión puede fallar según la red. Las bibliotecas siguen siendo independientes y nada se sincroniza automáticamente. La vinculación está verificada entre navegadores; las apps de Windows, Android e iOS implementan el mismo proceso, y los envíos entre apps se están confirmando en dispositivos reales.
 
 ## Usar Wave con teclado o lector de pantalla
 

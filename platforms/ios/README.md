@@ -57,8 +57,10 @@ App Store upload.
   history, full-width columns, clamped type/artwork/padding and an automatic
   row budget. No centred design cap is left to create a right-side empty strip.
 - Shows an immersive listening room after thirty seconds of quiet playback,
-  with artwork, credits, the active sung line, Mix and a progress line. The
-  automatic lite profile keeps it still.
+  with artwork, credits, the active sung line, Mix and a progress line. Entering
+  or leaving the room plays a matched-geometry morph (cover, credits, active
+  lyric line, timeline and progress travel between the ordinary layout and the
+  idle scene); the automatic lite profile keeps it still.
 
 ## System presence
 
@@ -141,8 +143,8 @@ This is a native iOS client, not a claim of pixel-identical parity with the web,
 Android or Windows builds. Daily Mixes are simple local daily selections, not the web mood engine.
 The online YouTube search opens the official embedded video player; it does not yet add YouTube
 tracks to the library or queue. Settings carries **Link devices**, an implementation of the same
-v2 pairing protocol as the web app: it is wired into the UI and builds in CI but has not been
-exercised against a real peer, so treat it as unproven. Video clips and waveform/beat analysis
+v2 pairing protocol as the web app: it is wired into the UI and builds in CI; the first real-device pairing
+is being confirmed. Video clips and waveform/beat analysis
 are not in this target yet. Catalogue searches are explicit; LRCLIB searches are manual or separately enabled in Settings.
 Real-device playback, accessibility and performance passes still need to happen
 before any signed distribution.

@@ -288,14 +288,9 @@
     <Grid x:Name="IdleStage" Grid.RowSpan="2" Grid.ColumnSpan="2" Panel.ZIndex="50"
           Background="{DynamicResource BackgroundBrush}" Visibility="Collapsed"
           MouseMove="PointerInteracted" MouseDown="ButtonInteracted">
-      <Ellipse x:Name="IdleGlow" Width="720" Height="720" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.32">
-        <Ellipse.Fill>
-          <RadialGradientBrush>
-            <GradientStop Color="#5B8CFF" Offset="0"/>
-            <GradientStop Color="#00000000" Offset="1"/>
-          </RadialGradientBrush>
-        </Ellipse.Fill>
-      </Ellipse>
+      <!-- Fill is set from code as the song's sleeve hue (FNV-1a of the id), matching the
+           playlist artwork system; until the room opens it draws nothing. -->
+      <Ellipse x:Name="IdleGlow" Width="720" Height="720" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.32"/>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="900" Margin="32">
         <Border x:Name="IdleArt" Width="320" Height="320" CornerRadius="42" Background="{DynamicResource TonalBrush}" HorizontalAlignment="Center" Margin="0,0,0,34"/>
         <TextBlock x:Name="IdleEyebrow" Text="Now playing" FontSize="13" FontWeight="SemiBold" Opacity="0.7" HorizontalAlignment="Center" Margin="0,0,0,12"/>

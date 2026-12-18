@@ -41,7 +41,7 @@ internal fun receiveVerifiedFile(
             }
             require(total == expectedBytes) { "File is incomplete" }
             val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
-            require(actual == expectedSha256) { "File did not pass verification" }
+            require(constantTimeEquals(actual, expectedSha256)) { "File did not pass verification" }
             output.fd.sync()
         }
         checkCancelled()

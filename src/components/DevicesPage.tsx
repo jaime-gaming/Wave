@@ -399,7 +399,13 @@ export function DevicesPage({
                     'On the first device, scan this or paste the reply into the Wave page you left open.',
                   )}
           </p>
-          <img src={devices.qr} alt={t('Wave pairing code')} className="devices-qr-image" />
+          {devices.qr ? (
+            <img src={devices.qr} alt={t('Wave pairing code')} className="devices-qr-image" />
+          ) : (
+            <p className="devices-note">
+              {t('This code is too long to show as a QR. Copy or share the link instead.')}
+            </p>
+          )}
           {devices.shortCode && (
             <div className="devices-short-code">
               <span>{t('Connection code')}</span>

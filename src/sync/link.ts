@@ -32,6 +32,7 @@ export interface LinkTrack {
   title: string;
   artist: string;
   album: string;
+  duration?: number;
   size: number;
   blob: Blob;
 }
@@ -219,7 +220,10 @@ export class DeviceLink {
         title: track.title.slice(0, 200),
         artist: track.artist.slice(0, 200),
         album: track.album.slice(0, 200),
-        duration: 0,
+        duration:
+          Number.isFinite(track.duration) && (track.duration as number) > 0
+            ? (track.duration as number)
+            : 0,
         size: track.blob.size,
       }));
     for (const page of paginateLibraryIndex(entries, 30 * 1024)) await session.sendFrame(page);

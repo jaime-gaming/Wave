@@ -6,7 +6,7 @@ import globals from 'globals';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'coverage', 'playwright-report', '.cache', 'test-results'],
+    ignores: ['dist', 'coverage', 'playwright-report', '.cache', 'test-results', '.wrangler'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

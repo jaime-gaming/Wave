@@ -17,6 +17,20 @@ public enum WaveSync {
     static let info = "wave-sync-v2 aes-gcm"
     static let sasInfo = "wave-sync-v2 sas"
 
+    /// Length-independent string comparison for secrets and digests: walks the
+    /// whole input instead of bailing out at the first difference. Lengths of
+    /// the two inputs are not secret.
+    static func constantTimeEqual(_ a: String, _ b: String) -> Bool {
+        guard a.utf8.count == b.utf8.count else { return false }
+        var diff: UInt8 = 0
+        var left = a.utf8.makeIterator()
+        var right = b.utf8.makeIterator()
+        while let l = left.next(), let r = right.next() {
+            diff |= l ^ r
+        }
+        return diff == 0
+    }
+
     static func randomBytes(_ count: Int) -> Data {
         var bytes = [UInt8](repeating: 0, count: count)
         let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
@@ -342,7 +356,7 @@ public final class WavePairingSession {
 
     private func receiveConfirm(_ code: String) {
         guard state == .awaitingConfirmation, sas != nil else { fail(.protocolError); return }
-        guard code == sas else { fail(.authentication); return }
+        guard WaveSync.constantTimeEqual(code, sas) else { fail(.authentication); return }
         peerConfirmed = true
         maybeFinishPairing()
     }

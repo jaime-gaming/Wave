@@ -12,15 +12,6 @@ export function isAndroidBrowser(
   return /Android/u.test(userAgent) && /Mobile|Tablet/u.test(userAgent);
 }
 
-export function isStandalone(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return window.matchMedia?.('(display-mode: standalone)').matches ?? false;
-  } catch {
-    return false;
-  }
-}
-
 export function promptAlreadyAnswered(store: Storage | null = storage()): boolean {
   if (!store) return false;
   try {

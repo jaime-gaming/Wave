@@ -1496,7 +1496,7 @@ object Loc {
             "Waiting for the other device…" to "Esperando al otro dispositivo…",
             "On the other device, choose Link devices and enter this code:" to "En el otro dispositivo, elige Vincular dispositivos e introduce este código:",
             "The code works once and expires after two minutes." to "El código sirve una vez y caduca a los dos minutos.",
-            "This code is long because the devices could not reach the pairing service. Paste it on the other device, or QR/copy it now and paste it back there:" to "Este código es largo porque los dispositivos no pudieron llegar al servicio de vinculación. Pégalo en el otro dispositivo, o cópialo ahora y pégalo de vuelta:",
+            "This code is long because the devices could not reach the pairing service. Copy it now and paste it on the other device:" to "Este código es largo porque los dispositivos no pudieron llegar al servicio de vinculación. Cópialo ahora y pégalo en el otro dispositivo:",
             "Then paste the reply from the other device here:" to "Después, pega aquí la respuesta del otro dispositivo:",
             "Now paste this reply on the first device:" to "Ahora pega esta respuesta en el primer dispositivo:",
             "Loading the song list from the other device…" to "Cargando la lista de canciones del otro dispositivo…",
@@ -1533,6 +1533,18 @@ object Loc {
             "Frame exceeds the transport limit." to "El mensaje supera el límite de transporte.",
             "The song could not be sent." to "La canción no se pudo enviar.",
             "The pairing service stopped answering. You can paste the long code on the other device instead." to "El servicio de vinculación dejó de responder. Puedes pegar el código largo en el otro dispositivo.",
+            "Remove from queue" to "Quitar de la cola",
+            "A fresh route through your music, every day" to "Un nuevo camino por tu música, cada día",
+            "Dismiss" to "Descartar",
+            "Albums to get lost in" to "Álbumes para perderte",
+            "Picked for you" to "Elegidos para ti",
+            "Advanced options" to "Opciones avanzadas",
+            "Add lyrics" to "Añadir letra",
+            "Choose a file" to "Elegir un archivo",
+            "Optional" to "Opcional",
+            "Cancel search" to "Cancelar búsqueda",
+            "Play on YouTube" to "Reproducir en YouTube",
+            "This code is too long to show as a QR. Copy or share the link instead." to "Este código es demasiado largo para mostrarlo como QR. Cópialo o compártelo con el enlace en su lugar.",
         )
 
         var choice: String by mutableStateOf("system")

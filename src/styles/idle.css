@@ -206,3 +206,106 @@
 .idle-stage-v3 .lyrics-cinematic .lyric-line.active {
   text-shadow: 0 2px 24px color-mix(in srgb, var(--primary) 35%, transparent);
 }
+
+/* ---- Idle morph (web) ----
+   Shared-element ghosts travel between the expanded Now Playing layout and
+   the immersive idle scene. The destination rectangles are hidden while the
+   ghosts are in flight; the class also covers the exit direction. */
+.player-idle-morph {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.player-idle-morph-piece {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: left, top, width, height, border-radius;
+}
+.player-idle-morph-piece--cover {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.player-idle-morph-artwork {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.player-idle-morph-text {
+  color: var(--text);
+  text-align: center;
+  line-height: 1.25;
+}
+.player-idle-morph-text-inner {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.player-idle-morph-album,
+.player-idle-morph-times {
+  color: color-mix(in srgb, currentColor 68%, transparent);
+}
+.player-idle-morph-album .player-idle-morph-text-inner,
+.player-idle-morph-times .player-idle-morph-text-inner {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.player-idle-morph-cue {
+  color: var(--primary);
+}
+.player-idle-morph-progress {
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.player-idle-morph-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--primary) 55%, transparent),
+    var(--primary)
+  );
+  transform-origin: 0 50%;
+}
+.player-idle-morph-lyrics {
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--container, #1b1e27) 72%, transparent);
+  backdrop-filter: blur(8px);
+}
+.player-modal.idle-morph-flight
+  :is(
+    .stage-cover,
+    .stage-track h3,
+    .stage-artist,
+    .stage-album,
+    .stage-times,
+    .stage-cue,
+    .wave-seek,
+    .stage-lyrics,
+    .idle-sleeve,
+    .idle-credit h2,
+    .idle-artist,
+    .idle-album,
+    .idle-time,
+    .idle-mix-cue,
+    .idle-progress,
+    .lyrics-cinematic
+  ) {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-idle-morph-piece {
+    will-change: auto;
+  }
+}

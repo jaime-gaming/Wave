@@ -1,4 +1,5 @@
 import { handlePairing, type PairEnvironment } from './pairingRelay';
+import { withSecurityHeaders } from './security';
 export { PairingRoom, PairingRateLimit } from './pairingRelay';
 import {
   parseKugouCandidates,
@@ -48,7 +49,9 @@ interface Env extends PairEnvironment {
 const HEADERS = {
   'cache-control': 'no-store',
   'content-type': 'application/json; charset=utf-8',
+  'x-content-type-options': 'nosniff',
 };
+
 const MAX_BODY = 1_500_000;
 const MAX_TRACKS = 300;
 const TIMEOUT_MS = 10_000;
@@ -1000,7 +1003,11 @@ async function handleDownload(request: Request, platform: string): Promise<Respo
           continue;
         return new Response(null, {
           status: 302,
-          headers: { location: target.href, 'cache-control': 'no-store' },
+          headers: {
+            location: target.href,
+            'cache-control': 'no-store',
+            'x-content-type-options': 'nosniff',
+          },
         });
       }
     }
@@ -1012,7 +1019,11 @@ async function handleDownload(request: Request, platform: string): Promise<Respo
       : 'https://github.com/jaime-gaming/Wave/releases/download/v0.2.1/Wave-Windows-x64-unsigned.zip';
   return new Response(null, {
     status: 302,
-    headers: { location: fallback, 'cache-control': 'no-store' },
+    headers: {
+      location: fallback,
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+    },
   });
 }
 
@@ -1030,6 +1041,6 @@ export default {
     if (url.pathname === '/api/deezer-search') return handleDeezerSearch(request, url);
     if (url.pathname === '/api/word-lyrics') return handleWordLyrics(request, url);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
-    return env.ASSETS.fetch(request);
+    return withSecurityHeaders(await env.ASSETS.fetch(request));
   },
 };

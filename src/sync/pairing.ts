@@ -1,4 +1,4 @@
-import { bytesToBase64, base64ToBytes, sha256Hex, SyncError } from './protocol';
+import { bytesToBase64, base64ToBytes, constantTimeEqual, sha256Hex, SyncError } from './protocol';
 
 export const PAIRING_SCHEME = 'wave://pair/1/';
 export const PAIRING_TTL_MS = 120_000;
@@ -28,10 +28,9 @@ export async function exportPublicKey(key: CryptoKey): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.exportKey('raw', key));
 }
 
-export async function createIdentity(deviceId?: string, name?: string): Promise<LocalIdentity> {
+export async function createIdentity(deviceId?: string): Promise<LocalIdentity> {
   const id = deviceId ?? randomDeviceId();
   assertDeviceId(id);
-  void name;
   const keys = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, [
     'deriveBits',
   ]);
@@ -213,5 +212,5 @@ export async function openFrame(
 }
 
 export function verifyDigest(bytes: Uint8Array, expected: string): Promise<boolean> {
-  return sha256Hex(bytes).then((digest) => digest === expected);
+  return sha256Hex(bytes).then((digest) => constantTimeEqual(digest, expected));
 }

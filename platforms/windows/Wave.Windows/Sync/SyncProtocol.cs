@@ -335,6 +335,19 @@ public static class SyncProtocol
         Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
     /// <summary>
+    /// Length-independent comparison for secrets and digests: walks the whole
+    /// input instead of bailing out at the first difference. Lengths of the
+    /// two inputs are not secret.
+    /// </summary>
+    internal static bool ConstantTimeEquals(string a, string b)
+    {
+        if (a.Length != b.Length) return false;
+        var diff = 0;
+        for (var index = 0; index < a.Length; index++) diff |= a[index] ^ b[index];
+        return diff == 0;
+    }
+
+    /// <summary>
     /// Out-of-order chunk assembler. Chunks land in a temporary file next to the
     /// destination (never in memory); duplicates and out-of-range indices are
     /// refused; completion is verified by size and SHA-256 before the file is
@@ -389,7 +402,7 @@ public static class SyncProtocol
             while ((read = input.Read(buffer, 0, buffer.Length)) > 0) hash.TransformBlock(buffer, 0, read, null, 0);
             hash.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
             var actual = Convert.ToHexString(hash.Hash ?? throw new InvalidOperationException("Hash failed.")).ToLowerInvariant();
-            if (actual != _meta.Sha256) throw new InvalidOperationException("Received audio is corrupted.");
+            if (!ConstantTimeEquals(actual, _meta.Sha256)) throw new InvalidOperationException("Received audio is corrupted.");
             return _temporary;
         }
 

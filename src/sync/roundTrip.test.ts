@@ -109,8 +109,8 @@ describe('a loan never degrades the audio', () => {
 
 describe('sync sessions carry audio without leaking it', () => {
   it('exchanges a library index and a loan over a paired channel', async () => {
-    const hostIdentity = await createIdentity(undefined, 'PC');
-    const guestIdentity = await createIdentity(undefined, 'Phone');
+    const hostIdentity = await createIdentity();
+    const guestIdentity = await createIdentity();
     const guestReceived: unknown[] = [];
     const frames: string[] = [];
 
@@ -176,8 +176,8 @@ describe('sync sessions carry audio without leaking it', () => {
   });
 
   it('stops a replayed sealed frame', async () => {
-    const hostIdentity = await createIdentity(undefined, 'PC');
-    const guestIdentity = await createIdentity(undefined, 'Phone');
+    const hostIdentity = await createIdentity();
+    const guestIdentity = await createIdentity();
     const toGuest: string[] = [];
     const applied: unknown[] = [];
     const peers: { guest?: PairingSession } = {};

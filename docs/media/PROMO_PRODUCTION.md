@@ -1,7 +1,7 @@
 # Wave product film
 
 The introduction film is [`wave-promo.mp4`](wave-promo.mp4): a 60-second, horizontal 1920×1080 film
-at 30 fps for **Wave 0.2.0**, with English captions, a light and minimal presentation, real interface
+at 30 fps for **Wave 0.3.0**, with English captions, a light and minimal presentation, real interface
 recordings and an instrumental acoustic-piano score.
 
 > Historical production note. The film is kept for reference and for the release packager; the
@@ -13,13 +13,13 @@ from those recordings. Every frame is therefore of the code that produced it, an
 compare the film with the commit rather than take it on trust. The workflow is documentation, not a
 release gate.
 
-The introduction film is historical: its on-screen 0.2.0 label describes that version, not the latest release.
+The film is re-recorded by the `Promo film` workflow whenever the app it shows changes; its on-screen 0.3.0 label describes the version being released.
 
 ## Storyboard
 
 | Time        | Real interface / presentation                                    |
 | ----------- | ---------------------------------------------------------------- |
-| 0–5 s       | Wave mark stroke animation; “Your music. In Wave.”, “Wave 0.2.0” |
+| 0–5 s       | Wave mark stroke animation; “Your music. In Wave.”, “Wave 0.3.0” |
 | 5–10.5 s    | Import, collection, albums, artists and favourites               |
 | 10.5–15 s   | Daily mix browsing, Shuffle and Save as playlist                 |
 | 15–20 s     | Search with letters out of place: “Nothbound” finds _Northbound_ |
@@ -29,7 +29,7 @@ The introduction film is historical: its on-screen 0.2.0 label describes that ve
 | 39–44 s     | Dead air at the edge of a file, the offer to skip it, Keep it    |
 | 44–48.5 s   | Light/dark appearance and larger text                            |
 | 48.5–54 s   | Two phone viewports, one in each theme                           |
-| 54–60 s     | Wave 0.2.0 and the repository address; soft musical resolution   |
+| 54–60 s     | Wave 0.3.0 and the repository address; soft musical resolution   |
 
 Presentation uses animated typography, perspective entrances, soft shadows, moving crops and paired
 phone compositions. Screens are real captured pixels, not reconstructed controls. Cropping, resizing

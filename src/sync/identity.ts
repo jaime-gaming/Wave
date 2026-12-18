@@ -71,11 +71,3 @@ export async function loadIdentity(
 }
 
 export const keyFingerprint = (publicKey: Uint8Array) => toBase64Url(publicKey);
-
-export async function forgetIdentity(): Promise<void> {
-  try {
-    const db = await open();
-    await db.delete(STORE, KEY);
-    db.close();
-  } catch {}
-}

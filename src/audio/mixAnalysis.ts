@@ -25,11 +25,6 @@ export function cacheAnalysis(blob: Blob, analysis: TrackAnalysis): void {
   while (cache.size > maxCached) cache.delete(cache.keys().next().value!);
 }
 
-export function clearAnalysisCache(): void {
-  cache.clear();
-  pending.clear();
-}
-
 type Client = {
   run: (samples: Float32Array, sampleRate: number) => Promise<TrackAnalysis>;
   terminate: () => void;
@@ -131,13 +126,4 @@ export async function analyzeTrack(blob: Blob): Promise<TrackAnalysis | undefine
   pending.set(blob, work);
   work.finally(() => pending.delete(blob));
   return work;
-}
-
-export function primeAnalysis(blob: Blob | undefined): void {
-  if (!blob || cache.has(blob) || pending.has(blob)) return;
-  void analyzeTrack(blob);
-}
-
-export function isAnalysing(blob: Blob | undefined): boolean {
-  return !!blob && pending.has(blob);
 }

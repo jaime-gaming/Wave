@@ -182,7 +182,7 @@ def chrome(image, footer=True):
     text_layer(image, "Wave", (154, 56), 31, 750, INK, tracking=-0.7)
     if not footer:
         return
-    text_layer(image, "0.2.0", (94, 1015), 21, 550, MUTED, tracking=0)
+    text_layer(image, "0.3.0", (94, 1015), 21, 550, MUTED, tracking=0)
     right = "Web app · Demo collection"
     text_layer(
         image,
@@ -387,7 +387,7 @@ def intro(t):
             a,
             tracking=-5,
         )
-    label = "Wave 0.2.0"
+    label = "Wave 0.3.0"
     a = smooth((t - 2) / 0.6)
     text_layer(
         im,
@@ -412,7 +412,7 @@ def outro(t):
     text_layer(
         im, line, ((W - tw) / 2, 397 + 45 * (1 - a)), size, 850, INK, a, tracking=-5
     )
-    version = "0.2.0"
+    version = "0.3.0"
     v = smooth((t - 0.55) / 0.6)
     text_layer(
         im,
@@ -582,7 +582,7 @@ else:
         "-map_metadata",
         "-1",
         "-metadata",
-        "title=Wave 0.2.0 — Your music. In Wave.",
+        "title=Wave 0.3.0 — Your music. In Wave.",
         "-metadata",
         "comment=Real Wave interface recordings; original acoustic-piano score using CC0 VCSL samples",
         str(output),

@@ -40,7 +40,7 @@ features are implemented. Continuous library sync with the web is not implemente
 [Android sync work](../../docs/ANDROID-SYNC-WORK.md)). Explicit YouTube search and embedded playback are a separate preview,
 not part of the native library or queue. **Settings → Link devices** carries the same v2 pairing
 protocol as the web app (one-time code, six-digit safety check, on-request loans): it is wired and
-unit-tested in CI but has not been exercised against a real peer, so treat it as unproven. Web
+built and unit-tested in CI; the first real-device pairing is being confirmed. Web
 backup restore and full web feature parity are not implemented. Libraries are independent; keep
 your original music. Playback, background behaviour, accessibility and battery use still need
 real-device validation.

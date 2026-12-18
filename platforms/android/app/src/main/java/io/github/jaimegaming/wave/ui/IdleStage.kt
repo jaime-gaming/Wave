@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -46,10 +48,25 @@ import io.github.jaimegaming.wave.remixMetrics
 
 
 @Composable
+private fun sharedElement(
+    scope: SharedTransitionScope?,
+    avScope: AnimatedVisibilityScope?,
+    key: String,
+): androidx.compose.ui.Modifier {
+    return if (scope != null && avScope != null) {
+        with(scope) { Modifier.sharedElement(rememberSharedContentState(key), avScope) }
+    } else {
+        Modifier
+    }
+}
+
+@Composable
 fun ImmersiveIdleStage(
     state: WaveState,
     song: Song,
     onWake: () -> Unit,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val configuration = LocalConfiguration.current
     val profile = LocalWaveProfile.current
@@ -103,7 +120,7 @@ fun ImmersiveIdleStage(
             verticalArrangement = Arrangement.Center,
         ) {
             Box(
-                modifier = Modifier
+                modifier = sharedElement(sharedTransitionScope, animatedVisibilityScope, "wave-cover")
                     .size(coverSize)
                     .clip(RoundedCornerShape((coverSize.value * .16f).dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -117,6 +134,7 @@ fun ImmersiveIdleStage(
                 fontSize = labelSp.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = accent,
+                modifier = sharedElement(sharedTransitionScope, animatedVisibilityScope, "wave-eyebrow"),
             )
             Text(
                 song.title,
@@ -127,6 +145,7 @@ fun ImmersiveIdleStage(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurface,
+                modifier = sharedElement(sharedTransitionScope, animatedVisibilityScope, "wave-title"),
             )
             Text(
                 song.artist,
@@ -135,6 +154,7 @@ fun ImmersiveIdleStage(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = sharedElement(sharedTransitionScope, animatedVisibilityScope, "wave-artist"),
             )
             if (song.album.isNotBlank()) {
                 Text(
@@ -144,6 +164,7 @@ fun ImmersiveIdleStage(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .75f),
+                    modifier = sharedElement(sharedTransitionScope, animatedVisibilityScope, "wave-album"),
                 )
             }
             if (state.mixEnabled) {
@@ -162,7 +183,8 @@ fun ImmersiveIdleStage(
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = metrics.gapDp.dp),
+                    modifier = sharedElement(sharedTransitionScope, animatedVisibilityScope, "wave-lyrics")
+                        .padding(top = metrics.gapDp.dp),
                 )
             }
             Spacer(Modifier.height(metrics.gapDp.dp))
@@ -170,10 +192,11 @@ fun ImmersiveIdleStage(
                 "${formatTime(time)} / ${formatTime(duration)}   −${formatTime((duration - time).coerceAtLeast(0.0))}",
                 fontSize = labelSp.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = sharedElement(sharedTransitionScope, animatedVisibilityScope, "wave-time"),
             )
             Spacer(Modifier.weight(1f))
             Row(
-                Modifier
+                sharedElement(sharedTransitionScope, animatedVisibilityScope, "wave-progress")
                     .fillMaxWidth()
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
