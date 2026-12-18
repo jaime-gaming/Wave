@@ -1,3 +1,5 @@
+import { constantTimeEqual } from './protocol';
+
 export const LOSSLESS_EXTENSIONS = ['flac', 'wav', 'aiff', 'aif'] as const;
 export const LOSSY_EXTENSIONS = ['mp3', 'aac', 'm4a', 'ogg', 'opus', 'webm'] as const;
 
@@ -52,7 +54,7 @@ export async function verifyCopy(
   const sha256 = [...new Uint8Array(digest)]
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('');
-  if (sha256 !== expected.sha256)
+  if (!constantTimeEqual(sha256, expected.sha256))
     return {
       ok: false,
       reason: 'digest-mismatch',

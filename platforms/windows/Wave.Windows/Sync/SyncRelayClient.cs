@@ -51,9 +51,22 @@ public sealed class SyncRelayClient
         {
             if (!response.IsSuccessStatusCode)
                 throw new HttpRequestException("That code is no longer available. Ask for a new one.");
-            var text = response.Content.ReadAsStringAsync(cts.Token).GetAwaiter().GetResult();
-            if (text.Length > 24_000)
-                throw new HttpRequestException("That code is no longer available. Ask for a new one.");
+            // The relay only ever answers with a tiny JSON document; read at
+            // most 24_001 bytes so an unbounded body is never buffered fully.
+            using var stream = response.Content.ReadAsStream(cts.Token);
+            using var buffer = new MemoryStream();
+            var chunk = new byte[4096];
+            var total = 0;
+            while (true)
+            {
+                var read = stream.Read(chunk, 0, chunk.Length);
+                if (read <= 0) break;
+                total += read;
+                if (total > 24_000)
+                    throw new HttpRequestException("That code is no longer available. Ask for a new one.");
+                buffer.Write(chunk, 0, read);
+            }
+            var text = Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
             if (SyncJson.Parse(text) is not Dictionary<string, object?> parsed)
                 throw new HttpRequestException("That code is no longer available. Ask for a new one.");
             return parsed;

@@ -325,6 +325,20 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+/**
+ * Length-independent comparison for secrets and digests: it walks the whole
+ * string instead of bailing out at the first difference, so it does not leak
+ * which prefix matched. Lengths of the two inputs are not secret.
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let index = 0; index < a.length; index++) {
+    diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  }
+  return diff === 0;
+}
+
 export function planTransfer(
   loanId: string,
   trackId: string,

@@ -36,6 +36,7 @@ import { Modal } from './Modal';
 import { PlayerMorphArtwork } from './PlayerMorphArtwork';
 import { PlayerMorphControls } from './PlayerMorphControls';
 import { PlayerMorphBackground } from './PlayerMorphBackground';
+import { PlayerIdleMorph } from './PlayerIdleMorph';
 import { formatTime, type Track } from '../domain/types';
 import type { usePlayer } from '../hooks/usePlayer';
 import { usePlayerColors } from '../hooks/usePlayerColors';
@@ -1046,6 +1047,16 @@ export function PlayerBar(props: PlayerProps) {
                 onDisclosure={setLyricsOpen}
               />
             </div>
+            <AnimatePresence initial={false}>
+              {idle && player.current && animation.enabled && (
+                <PlayerIdleMorph
+                  track={player.current}
+                  cue={activeMixCue}
+                  time={time}
+                  duration={player.duration}
+                />
+              )}
+            </AnimatePresence>
             <AnimatePresence initial={false}>
               {idle && player.current && (
                 <IdleStage

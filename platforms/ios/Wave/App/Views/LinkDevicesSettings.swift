@@ -80,7 +80,7 @@ private struct LinkDevicesContent: View {
                     .font(.footnote)
                     .foregroundStyle(WaveTheme.muted)
             } else {
-                Text(WaveTheme.loc("This code is long because the devices could not reach the pairing service. Paste it on the other device, or QR/copy it now and paste it back there:"))
+                Text(WaveTheme.loc("This code is long because the devices could not reach the pairing service. Copy it now and paste it on the other device:"))
                     .font(.footnote)
                     .foregroundStyle(WaveTheme.muted)
                 ScrollView {

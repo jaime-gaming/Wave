@@ -2804,3 +2804,38 @@
   background: var(--surface);
   color: var(--text);
 }
+
+/* ---- Immersive idle polish ----
+   Controls and the queue/lyrics toggle settle downward and out; the modal
+   background itself takes a deeper tone so the idle scene adjusts the room
+   rather than replacing it outright. */
+.player-modal {
+  transition: background-color 600ms ease;
+}
+.player-modal.is-immersive {
+  background: color-mix(in srgb, var(--background) 80%, #070a12);
+}
+.player-modal.is-idle .stage-controls:not(:focus-within) {
+  transform: translateY(16px);
+}
+.player-modal.is-idle .stage-lyrics-toggle:not(:focus-visible) {
+  transform: translateY(10px);
+}
+.player-modal .stage-lyrics-toggle {
+  will-change: opacity, transform;
+}
+.player-modal > .modal-heading {
+  transition: opacity 420ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-modal,
+  .player-modal > .modal-heading,
+  .player-modal.is-idle .stage-controls,
+  .player-modal.is-idle .stage-lyrics-toggle {
+    transition: none;
+  }
+  .player-modal.is-idle .stage-controls,
+  .player-modal.is-idle .stage-lyrics-toggle {
+    transform: none;
+  }
+}

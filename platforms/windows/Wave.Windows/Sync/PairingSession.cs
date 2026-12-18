@@ -243,7 +243,7 @@ public sealed class PairingSession
     private void ReceiveConfirm(string code)
     {
         if (State != PairingState.AwaitingConfirmation || Sas is null) { Fail(PairingFailure.Protocol); return; }
-        if (code != Sas) { Fail(PairingFailure.Authentication); return; }
+        if (!SyncProtocol.ConstantTimeEquals(code, Sas)) { Fail(PairingFailure.Authentication); return; }
         _peerConfirmed = true;
         MaybeFinishPairing();
     }

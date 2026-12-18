@@ -327,15 +327,3 @@ export function detailsPatch(track: Track, release: CatalogueRelease): DetailsPa
   }
   return { patch, filled };
 }
-
-export function detailsComplete(track: Track): boolean {
-  return (
-    !!track.artwork &&
-    !isPlaceholderArtist(track.artist) &&
-    !isPlaceholderAlbum(track.album) &&
-    !albumIsArtist(track.album, track.artist) &&
-    !!track.year &&
-    !looksLikeFileName(track) &&
-    (isPlaceholderAlbum(track.album) || !!track.trackNumber)
-  );
-}

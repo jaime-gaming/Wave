@@ -86,7 +86,7 @@ fun LinkDevicesSection(state: WaveState) {
                         Spacer(Modifier.height(8.dp))
                         Body("The code works once and expires after two minutes.")
                     } else if (ui.linkCode.isNotEmpty()) {
-                        Body("This code is long because the devices could not reach the pairing service. Paste it on the other device, or QR/copy it now and paste it back there:")
+                        Body("This code is long because the devices could not reach the pairing service. Copy it now and paste it on the other device:")
                         Spacer(Modifier.height(12.dp))
                         CodeBlock(ui.linkCode, small = true)
                         Spacer(Modifier.height(10.dp))

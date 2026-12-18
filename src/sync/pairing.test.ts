@@ -13,7 +13,7 @@ import { sha256Hex } from './protocol';
 
 describe('pairing keys and links', () => {
   it('creates a P-256 identity and round-trips the invite link', async () => {
-    const identity = await createIdentity(undefined, 'Living room PC');
+    const identity = await createIdentity();
     expect(identity.publicKey).toHaveLength(65);
     expect(identity.publicKey[0]).toBe(4);
     expect(identity.keys.privateKey.extractable).toBe(false);

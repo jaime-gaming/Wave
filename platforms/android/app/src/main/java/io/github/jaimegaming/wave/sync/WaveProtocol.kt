@@ -261,6 +261,18 @@ internal fun paginateLibraryIndex(
     return pages.mapIndexed { index, items -> items to (index == pages.lastIndex) }
 }
 
+/**
+ * Length-independent string comparison for secrets and digests: walks the
+ * whole input instead of bailing out at the first difference. Lengths of
+ * the two inputs are not secret.
+ */
+internal fun constantTimeEquals(a: String, b: String): Boolean {
+    if (a.length != b.length) return false
+    var diff = 0
+    for (i in a.indices) diff = diff or (a[i].code xor b[i].code)
+    return diff == 0
+}
+
 internal fun sha256Hex(bytes: ByteArray): String =
     MessageDigest.getInstance("SHA-256").digest(bytes)
         .joinToString("") { String.format(Locale.ROOT, "%02x", it.toInt() and 0xff) }
@@ -323,7 +335,7 @@ internal class WaveTransferAssembler(
             }
         }
         val actual = digest.digest().joinToString("") { String.format(Locale.ROOT, "%02x", it.toInt() and 0xff) }
-        check(actual == meta.sha256) { "Received audio is corrupted." }
+        check(constantTimeEquals(actual, meta.sha256)) { "Received audio is corrupted." }
         return temporary
     }
 

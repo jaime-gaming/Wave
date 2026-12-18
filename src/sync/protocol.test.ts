@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   base64ToBytes,
+  constantTimeEqual,
   bytesToBase64,
   decodeFrame,
   encodeFrame,
@@ -231,5 +232,15 @@ describe('sender validation', () => {
           chunkCount: 1,
         }),
     ).toThrow(SyncError);
+  });
+});
+
+describe('constantTimeEqual', () => {
+  it('compares full strings without early exit', () => {
+    expect(constantTimeEqual('abc', 'abc')).toBe(true);
+    expect(constantTimeEqual('abc', 'abd')).toBe(false);
+    expect(constantTimeEqual('abc', 'abcd')).toBe(false);
+    expect(constantTimeEqual('', '')).toBe(true);
+    expect(constantTimeEqual('a'.repeat(64), 'a'.repeat(63) + 'b')).toBe(false);
   });
 });

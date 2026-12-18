@@ -61,12 +61,6 @@ export function defaultDeviceName() {
   return `${platform} · ${location.hostname || 'browser'}`.slice(0, 64);
 }
 
-export function setDeviceName(name: string) {
-  try {
-    localStorage.setItem(DEVICE_NAME_KEY, name.trim().slice(0, 64));
-  } catch {}
-}
-
 export function pairingLink(payload: string) {
   const base = `${location.origin}${location.pathname}`;
   return `${base}#${/^\d{6}$/u.test(payload) ? 'wave-pair-code' : 'wave-pair'}=${encodeURIComponent(payload)}`;
@@ -217,6 +211,7 @@ export function useDevices(tracks: Track[]) {
               title: track.title,
               artist: track.artist,
               album: track.album,
+              duration: track.duration,
               size: track.blob?.size ?? 0,
               blob: track.blob ?? new Blob(),
             })),
@@ -265,12 +260,19 @@ export function useDevices(tracks: Track[]) {
 
   const show = useCallback(async (payload: string, token: number) => {
     const value = pairingLink(payload);
-    const image = await QRCode.toDataURL(value, {
-      errorCorrectionLevel: 'L',
-      margin: 1,
-      width: 640,
-      color: { dark: '#0b0e15', light: '#ffffff' },
-    });
+    // A full pairing link routinely exceeds what fits in a QR symbol (an SDP
+    // is several kilobytes; QR version 40 holds under 3 KB). The link itself
+    // always works by copy, share or paste, so a QR failure must never
+    // destroy the manual-exchange path.
+    let image = '';
+    try {
+      image = await QRCode.toDataURL(value, {
+        errorCorrectionLevel: 'L',
+        margin: 1,
+        width: 640,
+        color: { dark: '#0b0e15', light: '#ffffff' },
+      });
+    } catch {}
     if (generation.current !== token) return;
     setLink(value);
     setQr(image);

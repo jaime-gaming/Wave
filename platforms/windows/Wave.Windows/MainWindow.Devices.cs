@@ -190,7 +190,7 @@ public partial class MainWindow
             }
             else
             {
-                SettingsBody.Children.Add(MutedText(Localization.T("This code is long because the devices could not reach the pairing service. Paste it on the other device, or QR/copy it now and paste it back there:")));
+                SettingsBody.Children.Add(MutedText(Localization.T("This code is long because the devices could not reach the pairing service. Copy it now and paste it on the other device:")));
                 SettingsBody.Children.Add(ReadonlyCodeBox(ui.LinkCode, height: 150));
                 SettingsBody.Children.Add(CopyButton(ui.LinkCode));
                 SettingsBody.Children.Add(new TextBlock { Text = Localization.T("Then paste the reply from the other device here:"), FontSize = 15, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 10, 2, 4) });

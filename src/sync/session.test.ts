@@ -13,8 +13,8 @@ import { DEFAULT_LOAN_POLICY } from './loan';
 
 async function connect(options: { confirm?: boolean } = {}) {
   const confirms = options.confirm ?? true;
-  const hostIdentity = await createIdentity(undefined, 'PC');
-  const guestIdentity = await createIdentity(undefined, 'Phone');
+  const hostIdentity = await createIdentity();
+  const guestIdentity = await createIdentity();
   const events: { host: PairingState[]; guest: PairingState[]; failures: PairingFailure[] } = {
     host: [],
     guest: [],

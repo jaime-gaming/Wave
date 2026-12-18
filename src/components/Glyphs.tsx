@@ -167,11 +167,6 @@ export const Settings = ({ children, className, ...props }: IconProps) => {
   );
 };
 
-export const Record = paths(() => [
-  'M20.7 14.3a9 9 0 1 1-1.3-6.5',
-  'M15.2 12.6a3.4 3.4 0 1 1-2.6-2.9',
-]);
-
 export const Remix = ({ children, className, ...props }: IconProps) => (
   <Pen className={`wave-glyph wave-glyph--remix${className ? ` ${className}` : ''}`} {...props}>
     <path className="glyph-bar-1" d="M3.8 10.6v2.8" />
@@ -556,13 +551,6 @@ export const ChevronLeft = paths(() => ['M14.5 5.9 8.4 12l6.1 6.1']);
 
 export const ChevronRight = paths(() => ['M9.5 5.9 15.6 12l-6.1 6.1']);
 
-export const CircleDashed = paths(() => [
-  'M12 3.6a8.4 8.4 0 0 1 6.2 2.6',
-  'M20.4 14.3a8.4 8.4 0 0 1-4.3 5.4',
-  'M12 20.4a8.4 8.4 0 0 1-6.3-2.7',
-  'M3.6 9.6A8.4 8.4 0 0 1 8 4.3',
-]);
-
 export const MoreVertical = paths(() => [dot(12, 6.2), dot(12, 12), dot(12, 17.8)]);
 
 export const GripVertical = paths(() => [
@@ -589,7 +577,5 @@ export const Albums = ({ children, className, ...props }: IconProps) => (
     {children}
   </Pen>
 );
-
-export const Disc3 = Record;
 
 export const AudioLines = Remix;

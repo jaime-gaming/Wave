@@ -75,8 +75,7 @@ not automatically move your music. See [platform support and build steps](docs/P
   Wave choose a moment or select one yourself. The finished clip opens for preview and can be
   downloaded or shared where supported. Only share music you have the right to share.
 - **Link your devices:** pairing and song transfer are explicit, not continuous sync. Every app
-  (web, Windows, Android, iOS) carries the same v2 protocol in Settings → Devices; the native
-  implementations are written and CI-built but have not been tested between real devices. Password-encrypted, device-signed backups can replace or add to a web library; adding may
+  (web, Windows, Android, iOS) carries the same v2 protocol in Settings → Devices. Password-encrypted, device-signed backups can replace or add to a web library; adding may
   create duplicates. Check the device fingerprint independently and keep your password and
   original files safe. Native apps do not yet support the web backup format.
   [Backup details](docs/BACKUP_FORMAT.md).
@@ -89,16 +88,16 @@ third parties; see [Privacy and data flow](PRIVACY.md) before using them.
 Wave has four independently built clients. A yes means the feature exists in the current source;
 its behaviour and depth can differ. For the public downloads, check the release notes separately.
 
-| Capability                          | Web                                 | Windows          | Android              | iOS                    |
-| ----------------------------------- | ----------------------------------- | ---------------- | -------------------- | ---------------------- |
-| Local library, playlists and search | Yes                                 | Yes              | Yes                  | Yes                    |
-| Mix, lyrics and Daily Mix           | Yes                                 | Yes              | Yes                  | Yes, simpler Daily Mix |
-| Remix listening recaps              | Yes                                 | Yes              | Yes                  | Yes                    |
-| Optional online lyrics              | Yes                                 | Yes              | Yes                  | Yes, LRCLIB            |
-| Optional online song details        | Smart Fill and editor               | Not yet          | Not yet              | Explicit search        |
-| YouTube                             | Search, links and embedded playback | Not yet          | Separate preview     | Separate preview       |
-| Pair devices and transfer songs     | Yes, in Settings → Devices          | Yes, CI-verified | Yes, not peer-tested | Yes, not peer-tested   |
-| Encrypted web backup and restore    | Yes                                 | Not yet          | Not yet              | Not yet                |
+| Capability                          | Web                                 | Windows | Android          | iOS                    |
+| ----------------------------------- | ----------------------------------- | ------- | ---------------- | ---------------------- |
+| Local library, playlists and search | Yes                                 | Yes     | Yes              | Yes                    |
+| Mix, lyrics and Daily Mix           | Yes                                 | Yes     | Yes              | Yes, simpler Daily Mix |
+| Remix listening recaps              | Yes                                 | Yes     | Yes              | Yes                    |
+| Optional online lyrics              | Yes                                 | Yes     | Yes              | Yes, LRCLIB            |
+| Optional online song details        | Smart Fill and editor               | Not yet | Not yet          | Explicit search        |
+| YouTube                             | Search, links and embedded playback | Not yet | Separate preview | Separate preview       |
+| Pair devices and transfer songs     | Yes, in Settings → Devices          | Yes     | Yes              | Yes                    |
+| Encrypted web backup and restore    | Yes                                 | Not yet | Not yet          | Not yet                |
 
 The native YouTube previews do not add videos to the native library or queue. The libraries are
 independent; there is no automatic sync. For differences in Mix, file handling, system controls

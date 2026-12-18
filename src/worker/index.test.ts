@@ -485,3 +485,26 @@ it('proxies only bounded Deezer artist images without redirects', async () => {
     (await worker.fetch(photoRequest('https://cdns-images.dzcdn.net/images/artist/a'), env)).status,
   ).toBe(502);
 });
+
+it('hardens the static assets with security headers', async () => {
+  const response = await worker.fetch(new Request('https://wave.test/Remix'), env);
+  const csp = response.headers.get('content-security-policy') ?? '';
+  expect(csp).toContain("default-src 'self'");
+  expect(csp).toContain("script-src 'self'");
+  expect(csp).toContain("object-src 'none'");
+  expect(csp).toContain('frame-ancestors');
+  expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+  expect(response.headers.get('referrer-policy')).toBe('no-referrer');
+  expect(response.headers.get('permissions-policy')).toContain('camera=(self)');
+  // The asset binding's own cache headers must survive.
+  const custom = {
+    ASSETS: {
+      fetch: vi.fn(
+        async () => new Response('asset', { headers: { 'cache-control': 'public, max-age=3600' } }),
+      ),
+    },
+  };
+  const cached = await worker.fetch(new Request('https://wave.test/app.js'), custom);
+  expect(cached.headers.get('cache-control')).toBe('public, max-age=3600');
+  expect(cached.headers.get('x-content-type-options')).toBe('nosniff');
+});

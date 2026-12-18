@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -263,7 +262,7 @@ fun SongRow(
     ) {
         if (sounding) {
             Canvas(Modifier.size(20.dp)) {
-                val accent = androidx.compose.ui.graphics.Color(0xFFAE93FF)
+                val accent = MaterialTheme.colorScheme.primary
                 val heights = listOf(.35f, .7f, 1f, .55f)
                 heights.forEachIndexed { index, height ->
                     val x = size.width * (index + 1) / 5f

@@ -1,8 +1,17 @@
 package io.github.jaimegaming.wave.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
@@ -136,47 +145,74 @@ fun NowPlayingScreen(
                 }
             },
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = 16.dp),
-        ) {
-            NowPlayingHeader(state, onCollapse)
-            if (wide) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(28.dp),
-                ) {
+        val idleFade = if (motionEnabled) 340 else 0
+        val showIdle = idle && player.playing
+        SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+            AnimatedContent(
+                targetState = showIdle,
+                transitionSpec = {
+                    fadeIn(tween(idleFade)) + scaleIn(tween(idleFade), initialScale = 0.94f) togetherWith
+                        fadeOut(tween(idleFade)) + scaleOut(tween(idleFade), targetScale = 0.97f)
+                },
+                label = "immersive-idle",
+            ) { branch ->
+                val sharedScope = this@SharedTransitionLayout
+                val avScope = this
+                if (branch) {
+                    ImmersiveIdleStage(
+                        state = state,
+                        song = song,
+                        onWake = wake,
+                        sharedTransitionScope = sharedScope,
+                        animatedVisibilityScope = avScope,
+                    )
+                } else {
                     Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 16.dp),
                     ) {
-                        Crossfade(targetState = song, animationSpec = tween(if (motionEnabled) 300 else 0), label = "song details") { current -> RecordBlock(current, coverSize) }
-                        SongActions(song, state, onEdit, Modifier.fillMaxWidth().padding(top = 14.dp))
-                    }
-                    Column(modifier = Modifier.weight(1.15f).fillMaxHeight()) {
-                        LyricsHeading(state)
-                        LyricsBody(song, state, lines, active, listState, player, Modifier.weight(1f).fillMaxWidth())
+                        NowPlayingHeader(state, onCollapse, sharedScope, avScope)
+                        if (wide) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Crossfade(targetState = song, animationSpec = tween(if (motionEnabled) 300 else 0), label = "song details") { current -> RecordBlock(current, coverSize, sharedScope, avScope) }
+                                    SongActions(song, state, onEdit, Modifier.fillMaxWidth().padding(top = 14.dp))
+                                }
+                                Column(modifier = Modifier.weight(1.15f).fillMaxHeight()) {
+                                    LyricsHeading(state, sharedScope = sharedScope, animatedVisibilityScope = avScope)
+                                    LyricsBody(song, state, lines, active, listState, player, Modifier.weight(1f).fillMaxWidth())
+                                }
+                            }
+                        } else {
+                            Crossfade(targetState = song, animationSpec = tween(if (motionEnabled) 300 else 0), label = "song details") { current -> RecordBlock(current, coverSize, sharedScope, avScope) }
+                            LyricsHeading(state, Modifier.padding(top = 2.dp), sharedScope, avScope)
+                            LyricsBody(song, state, lines, active, listState, player, Modifier.weight(1f).fillMaxWidth())
+                            SongActions(song, state, onEdit, Modifier.fillMaxWidth())
+                        }
+                        TransportDeck(song, player, sharedScope, avScope)
                     }
                 }
-            } else {
-                Crossfade(targetState = song, animationSpec = tween(if (motionEnabled) 300 else 0), label = "song details") { current -> RecordBlock(current, coverSize) }
-                LyricsHeading(state, Modifier.padding(top = 2.dp))
-                LyricsBody(song, state, lines, active, listState, player, Modifier.weight(1f).fillMaxWidth())
-                SongActions(song, state, onEdit, Modifier.fillMaxWidth())
             }
-            TransportDeck(song, player)
-        }
-        if (idle && player.playing) {
-            ImmersiveIdleStage(state = state, song = song, onWake = wake)
         }
     }
 }
 
 @Composable
-private fun NowPlayingHeader(state: WaveState, onCollapse: () -> Unit) {
+private fun NowPlayingHeader(
+    state: WaveState,
+    onCollapse: () -> Unit,
+    sharedScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -186,7 +222,7 @@ private fun NowPlayingHeader(state: WaveState, onCollapse: () -> Unit) {
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
+            modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-eyebrow").weight(1f),
         )
         ChromeButton("queue", "Open queue", { state.queueOpen = true }, background = MaterialTheme.colorScheme.surfaceContainerHigh, tint = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.width(8.dp))
@@ -201,13 +237,27 @@ private fun NowPlayingHeader(state: WaveState, onCollapse: () -> Unit) {
 
 
 @Composable
-private fun RecordBlock(song: Song, coverSize: Dp) {
+private fun sharedElement(scope: SharedTransitionScope?, avScope: AnimatedVisibilityScope?, key: String): Modifier {
+    return if (scope != null && avScope != null) {
+        with(scope) { Modifier.sharedElement(rememberSharedContentState(key), avScope) }
+    } else {
+        Modifier
+    }
+}
+
+@Composable
+private fun RecordBlock(
+    song: Song,
+    coverSize: Dp,
+    sharedScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier
+            modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-cover")
                 .size(coverSize)
                 .clip(RoundedCornerShape(26.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
@@ -222,7 +272,7 @@ private fun RecordBlock(song: Song, coverSize: Dp) {
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-title").padding(top = 16.dp),
         )
         Text(
             song.artist,
@@ -230,7 +280,7 @@ private fun RecordBlock(song: Song, coverSize: Dp) {
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-artist").padding(top = 4.dp),
         )
         if (song.album.isNotBlank()) {
             Text(
@@ -239,16 +289,26 @@ private fun RecordBlock(song: Song, coverSize: Dp) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp),
+                modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-album").padding(top = 2.dp),
             )
         }
     }
 }
 
 @Composable
-private fun LyricsHeading(state: WaveState, modifier: Modifier = Modifier) {
+private fun LyricsHeading(
+    state: WaveState,
+    modifier: Modifier = Modifier,
+    sharedScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
     Row(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { state.lyricsOpen = !state.lyricsOpen }.padding(vertical = 8.dp, horizontal = 12.dp),
+        modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-lyrics")
+            .then(modifier)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { state.lyricsOpen = !state.lyricsOpen }
+            .padding(vertical = 8.dp, horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WaveIcon("lyrics", 17.dp, MaterialTheme.colorScheme.onSurfaceVariant)
@@ -354,7 +414,12 @@ private fun SongActions(song: Song, state: WaveState, onEdit: () -> Unit, modifi
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TransportDeck(song: Song, player: Player) {
+private fun TransportDeck(
+    song: Song,
+    player: Player,
+    sharedScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
     var scrub by remember(song.id) { mutableStateOf<Float?>(null) }
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 16.dp, vertical = 4.dp),
@@ -368,7 +433,10 @@ private fun TransportDeck(song: Song, player: Player) {
                 scrub = null
             },
             valueRange = 0f..duration.toFloat(),
-            modifier = Modifier.fillMaxWidth().height(36.dp).semantics { contentDescription = Loc.t("Song position") },
+            modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-progress")
+                .fillMaxWidth()
+                .height(36.dp)
+                .semantics { contentDescription = Loc.t("Song position") },
             thumb = {
                 Box(Modifier.size(width = 6.dp, height = 24.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.primary))
             },
@@ -378,7 +446,10 @@ private fun TransportDeck(song: Song, player: Player) {
                 }
             },
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            sharedElement(sharedScope, animatedVisibilityScope, "wave-time").fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Text(clockTime(scrub?.toDouble() ?: player.time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(clockTime(duration), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

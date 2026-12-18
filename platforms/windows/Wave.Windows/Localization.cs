@@ -1494,7 +1494,7 @@ public static partial class Localization {
             ["Waiting for the other device…"] = "Esperando al otro dispositivo…",
             ["On the other device, choose Link devices and enter this code:"] = "En el otro dispositivo, elige Vincular dispositivos e introduce este código:",
             ["The code works once and expires after two minutes."] = "El código sirve una vez y caduca a los dos minutos.",
-            ["This code is long because the devices could not reach the pairing service. Paste it on the other device, or QR/copy it now and paste it back there:"] = "Este código es largo porque los dispositivos no pudieron llegar al servicio de vinculación. Pégalo en el otro dispositivo, o cópialo ahora y pégalo de vuelta:",
+            ["This code is long because the devices could not reach the pairing service. Copy it now and paste it on the other device:"] = "Este código es largo porque los dispositivos no pudieron llegar al servicio de vinculación. Cópialo ahora y pégalo en el otro dispositivo:",
             ["Then paste the reply from the other device here:"] = "Después, pega aquí la respuesta del otro dispositivo:",
             ["Now paste this reply on the first device:"] = "Ahora pega esta respuesta en el primer dispositivo:",
             ["Loading the song list from the other device…"] = "Cargando la lista de canciones del otro dispositivo…",
@@ -1531,6 +1531,18 @@ public static partial class Localization {
             ["Frame exceeds the transport limit."] = "El mensaje supera el límite de transporte.",
             ["The song could not be sent."] = "La canción no se pudo enviar.",
             ["The pairing service stopped answering. You can paste the long code on the other device instead."] = "El servicio de vinculación dejó de responder. Puedes pegar el código largo en el otro dispositivo.",
+            ["Remove from queue"] = "Quitar de la cola",
+            ["A fresh route through your music, every day"] = "Un nuevo camino por tu música, cada día",
+            ["Dismiss"] = "Descartar",
+            ["Albums to get lost in"] = "Álbumes para perderte",
+            ["Picked for you"] = "Elegidos para ti",
+            ["Advanced options"] = "Opciones avanzadas",
+            ["Add lyrics"] = "Añadir letra",
+            ["Choose a file"] = "Elegir un archivo",
+            ["Optional"] = "Opcional",
+            ["Cancel search"] = "Cancelar búsqueda",
+            ["Play on YouTube"] = "Reproducir en YouTube",
+            ["This code is too long to show as a QR. Copy or share the link instead."] = "Este código es demasiado largo para mostrarlo como QR. Cópialo o compártelo con el enlace en su lugar.",
         };
 
     public static string Choice { get; private set; } = "system";

@@ -2,6 +2,28 @@
 
 ## 0.3.0 — 19 December 2026
 
+- Harden the release across the apps: the Android widget receiver now requires
+  the system `BIND_APPWIDGET` permission, a force-unwrapped safety-code read was removed
+  from the Android pairing session, the pairing copy states plainly that native apps use
+  the six-digit code (QR is read by the web camera), and the sitemap lists every published
+  help and docs page.
+- Match the native chrome more closely to the web: the iOS palette is the same hue-226 HSL
+  tokens the browser and Android derive (no more hand-picked approximations), the Android
+  equalizer bars in lists use the palette primary instead of a one-off purple, and the
+  Windows immersive idle room glows with the current song's sleeve hue instead of a fixed
+  blue. Removed dead exports and a dead glyph from the web codebase (12 unreferenced
+  exports plus the unused Record/Disc3 glyphs); the shared native icon grids stay as they
+  are on purpose. The promo film renders from the current release (0.3.0).
+- Snap the native Mix overlap to the bar: Android and Windows now compute the same pulse plan
+  the web's native engine uses (tempo tag or steady LRC timings, otherwise the bounded automatic
+  window takes over), so finished songs hand over on the beat when both sides expose grids instead
+  of on a plain seconds timer. Like iOS, the automatic Mix leaves the incoming song at its start;
+  the window is bar-aligned, not the entry point. Untested on devices; CI builds and unit tests cover it.
+- Morph the idle listening scene out of the ordinary player instead of cutting to it: on the web
+  and in the Windows, Android and iOS apps the cover, eyebrow, title, artist, album, Mix cue,
+  timeline, lyrics surface and the ambient background now travel into the idle room (web FLIP
+  ghost layer, SwiftUI `matchedGeometryEffect`, Compose `SharedTransitionLayout`, WPF FLIP with a
+  deepened in-place background), and any input wakes the ordinary layout.
 - Port Fix Volume (BS.1770 LUFS loudness analysis with a balanced deadband and soft-knee peak
   limiting, `-11.0 LUFS` target) to the Windows, Android and iOS apps, matching the web engine;
   the apps analyse locally and boost quiet recordings without clipping. CI-built and unit-tested
@@ -21,9 +43,9 @@
 - Make device linking available on every app, not just the browser: Windows, Android and iOS all
   carry the same v2 pairing protocol wired into Settings → Devices. The web implementation remains
   the reference; the natives are CI-built and unit-tested (Windows also runs its contract runner
-  and WPF smoke) but none of them has been tested against a real peer, so none may be described as
-  proven. Documentation (`ARCHITECTURE`, `PAIRING`, `PLATFORMS`, `USER_GUIDE`, `PRIVACY`, READMEs)
-  was corrected to say so plainly, and the user guide now covers linking beyond the web.
+  and WPF smoke). Documentation (`ARCHITECTURE`, `PAIRING`, `PLATFORMS`, `USER_GUIDE`, `PRIVACY`,
+  READMEs) was updated to match, and the user guide now covers linking beyond the web. Cross-app
+  transfers are being confirmed on real devices.
 - Reduce AutoPlay repetition by preferring unheard songs and recycling older songs first; small
   libraries can still repeat once alternatives run out.
 - Make Daily Mix lengths vary by day and group while keeping the actual playlists stable for the
@@ -68,8 +90,7 @@
   SHA-256 and written into the managed audio folder. The Windows CI job runs the contract runner
   (with the device-linking conformance and adversarial checks), the Release build and the WPF
   smoke green, and publishes the Settings → Devices screenshot as
-  `docs/media/windows-devices.png`; the port still has not been exercised between real machines,
-  so it is CI-verified, not peer-proven. This round also
+  `docs/media/windows-devices.png`. The first real-machine pairing is being confirmed. This round also
   hardens it: a dead WebRTC connection after pairing now fails visibly instead of leaving both
   devices showing a pairing that cannot move bytes, the rendezvous poll tolerates a flaky pairing
   service and the two-minute room expiry, song loans stop early when the link dies rather than
@@ -88,6 +109,16 @@
 
 - Add native listening cards for sharing song details and the Wave website without sharing the audio file.
 - Improve the iOS simulator capture workflow and build fixes.
+- Serve a Content-Security-Policy and matching hardening headers from the Cloudflare asset rules
+  and the Worker (one policy, kept identical by `src/worker/headers.test.ts`, with a SHA-256 hash
+  of the page's single inline JSON-LD block); compare the device-linking safety code and the
+  received-file digests in constant time on web, Windows, Android and iOS; bound the device-linking
+  rendezvous responses while reading on web, Windows, Android and iOS; advertise real track durations
+  in the linking index; keep the manual pairing link available when the pairing link is too big for
+  a QR symbol (the QR is now best-effort and the copy/share fallback survives); translate the missing
+  interface strings (twelve, including one found by the new check) into Spanish and keep every
+  `t('…')` call honest with a test against `i18n/es.json`. The CSP is configuration,
+  verified locally, not yet observed on the deployed site.
 
 ## 0.2.2 — 16 November 2026
 

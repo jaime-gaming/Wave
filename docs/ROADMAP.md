@@ -139,7 +139,7 @@ High priority after the initial player:
 - [x] Web library backup and restore into an empty library, including original local audio, playlists and history; settings, device links and folder permissions are excluded. Native backup compatibility remains open.
 - [x] Web storage usage, quota information, and persistence requests (subject to browser support).
 - [x] Import cancellation on the web; metadata work still runs on the main thread. A worker
-      remains optional. Windows cancellation is written, unverified until its build runs.
+      remains optional. Windows cancellation is CI-verified as of 0.3.0.
 - [x] Folder import with explicit permission and browser fallbacks: directory picker first,
       directory input next, remembered handles stored locally and re-requested only from a click.
 - [ ] Additional filters and sorting options.

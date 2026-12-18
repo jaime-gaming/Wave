@@ -24,7 +24,33 @@ async function post(
     signal: abort,
   });
   if (!response.ok) throw new Error('That code is no longer available. Ask for a new one.');
-  const result: unknown = await response.json();
+  // The relay only ever answers with a tiny JSON document; read at most
+  // 24_001 bytes so an unbounded body is never buffered fully.
+  const declared = Number(response.headers.get('content-length') ?? 0);
+  if (declared > 24_000) throw new Error('That code is no longer available. Ask for a new one.');
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error('That code is no longer available. Ask for a new one.');
+  const decoder = new TextDecoder();
+  let body = '';
+  let length = 0;
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      length += part.value.byteLength;
+      if (length > 24_000) throw new Error('That code is no longer available. Ask for a new one.');
+      body += decoder.decode(part.value, { stream: true });
+    }
+    body += decoder.decode();
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+  let result: unknown;
+  try {
+    result = JSON.parse(body);
+  } catch {
+    throw new Error('That code is no longer available. Ask for a new one.');
+  }
   if (!result || typeof result !== 'object' || Array.isArray(result))
     throw new Error('That code is no longer available. Ask for a new one.');
   return result as Record<string, unknown>;

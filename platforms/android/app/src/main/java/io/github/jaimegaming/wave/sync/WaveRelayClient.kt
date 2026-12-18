@@ -25,8 +25,23 @@ internal class WaveRelayClient(private val base: String = "https://wave.jaime-ga
             connection.outputStream.use { it.write(payload) }
             if (connection.responseCode !in 200..299)
                 throw IllegalStateException("That code is no longer available. Ask for a new one.")
-            val text = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            if (text.length > 24_000) throw IllegalStateException("That code is no longer available. Ask for a new one.")
+            // The relay only ever answers with a tiny JSON document; read at
+            // most 24_001 bytes so an unbounded body is never buffered fully.
+            val max = 24_000
+            val bytes = connection.inputStream.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(4096)
+                var total = 0
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read == -1) break
+                    total += read
+                    if (total > max) throw IllegalStateException("That code is no longer available. Ask for a new one.")
+                    out.write(buffer, 0, read)
+                }
+                out.toByteArray()
+            }
+            val text = bytes.toString(Charsets.UTF_8)
             val parsed = SyncJson.parse(text)
             if (parsed !is Map<*, *>) throw IllegalStateException("That code is no longer available. Ask for a new one.")
             return parsed

@@ -115,10 +115,6 @@ export async function getLoans(): Promise<LoanRecord[]> {
   }
 }
 
-export async function getLoansForDevice(deviceId: string): Promise<LoanRecord[]> {
-  return (await getLoans()).filter((loan) => loan.deviceId === deviceId);
-}
-
 export async function getLoanedAudio(loanId: string): Promise<Blob | undefined> {
   const db = await openSyncStore();
   try {

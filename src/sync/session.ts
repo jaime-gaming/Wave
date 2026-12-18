@@ -8,6 +8,7 @@ import {
 } from './pairing';
 import {
   base64ToBytes,
+  constantTimeEqual,
   decodeFrame,
   encodeFrame,
   MAX_LOAN_TRACK_BYTES,
@@ -281,7 +282,7 @@ export class PairingSession {
       this.fail('protocol');
       return;
     }
-    if (sas !== this.sas) {
+    if (!constantTimeEqual(sas, this.sas)) {
       this.fail('authentication');
       return;
     }

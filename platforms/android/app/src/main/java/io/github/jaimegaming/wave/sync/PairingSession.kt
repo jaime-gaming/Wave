@@ -302,15 +302,16 @@ internal class PairingSession(
         sessionKey = key
         peer = WaveDeviceInfo(deviceId, name.trim().ifEmpty { "Wave device" }, platformValue, versionNumber.toInt())
         peerPublicKey = publicKey.copyOf()
-        sas = pairingSafetyCode(PairingCrypto.publicBytes(identity.keyPair), publicKey)
+        val code = pairingSafetyCode(PairingCrypto.publicBytes(identity.keyPair), publicKey)
+        sas = code
         setState(PairingState.AWAITING_CONFIRMATION, null)
-        onSas(sas!!)
+        onSas(code)
         if (wantsConfirm) { wantsConfirm = false; confirm() }
     }
 
     private fun receiveConfirm(code: String) {
         if (state != PairingState.AWAITING_CONFIRMATION || sas == null) { fail(PairingFailure.PROTOCOL); return }
-        if (code != sas) { fail(PairingFailure.AUTHENTICATION); return }
+        if (!constantTimeEquals(code, sas)) { fail(PairingFailure.AUTHENTICATION); return }
         peerConfirmed = true
         maybeFinishPairing()
     }

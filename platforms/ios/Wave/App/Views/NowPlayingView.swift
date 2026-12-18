@@ -18,6 +18,7 @@ struct NowPlayingView: View {
     @State private var lyricsLookupMessage: String?
     @State private var idle = false
     @State private var lastInteraction = Date()
+    @Namespace private var idleMorph
     private let idleClock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     @State private var lines: [LyricLine] = []
@@ -70,11 +71,13 @@ struct NowPlayingView: View {
                     playerContent(metrics: metrics, width: geometry.size.width, height: geometry.size.height)
                         .frame(minHeight: max(0, geometry.size.height - metrics.padding * 2), alignment: .top)
                         .padding(metrics.padding)
+                        .opacity(idle ? 0 : 1)
                 }
                 .scrollIndicators(.hidden)
+                .allowsHitTesting(!idle)
 
                 if idle && state.isPlaying {
-                    ImmersiveIdleView(metrics: metrics, onWake: wake)
+                    ImmersiveIdleView(metrics: metrics, onWake: wake, namespace: idleMorph)
                         .environmentObject(state)
                         .transition(.opacity)
                 }
@@ -102,7 +105,7 @@ struct NowPlayingView: View {
                 lastInteraction = Date()
                 idle = false
             }
-            .animation(state.ambientMotion ? .easeInOut(duration: 0.35) : nil, value: idle)
+            .animation(state.ambientMotion && !reduceMotion ? .easeInOut(duration: 0.45) : nil, value: idle)
             .animation(state.ambientMotion && !reduceMotion ? .easeInOut(duration: 0.3) : nil, value: state.currentID)
             .alert(WaveTheme.loc("Find lyrics"), isPresented: $confirmLyricsLookup) {
                 Button(WaveTheme.loc("Cancel"), role: .cancel) {}
@@ -171,6 +174,7 @@ struct NowPlayingView: View {
             HStack {
                 Text(WaveTheme.loc("Now playing"))
                     .font(.title3.bold())
+                    .matchedGeometryEffect(id: "eyebrow", in: idleMorph)
                 Spacer()
                 Button { queueOpen = true } label: {
                     Image(systemName: "text.line.first.and.arrowtriangle.forward")
@@ -191,12 +195,16 @@ struct NowPlayingView: View {
                     size: max(96, min(width * 0.53, height * 0.27, 300)),
                     corner: 26
                 )
+                .matchedGeometryEffect(id: "cover", in: idleMorph)
                 .padding(.top, 2)
                 VStack(spacing: 4) {
                     Text(song.title).font(.title2.bold()).lineLimit(2).multilineTextAlignment(.center)
+                        .matchedGeometryEffect(id: "title", in: idleMorph)
                     Text(song.artist).font(.body).foregroundStyle(WaveTheme.accent).lineLimit(1)
+                        .matchedGeometryEffect(id: "artist", in: idleMorph)
                     if !song.album.isEmpty {
                         Text(song.album).font(.caption).foregroundStyle(WaveTheme.muted).lineLimit(1)
+                            .matchedGeometryEffect(id: "album", in: idleMorph)
                     }
                 }
                 .id(song.id)
@@ -220,6 +228,7 @@ struct NowPlayingView: View {
                 if lyricsOpen {
                     lyricsView(metrics: metrics)
                         .frame(height: max(60, min(height * 0.12, 100)))
+                        .matchedGeometryEffect(id: "lyrics", in: idleMorph)
                 }
                 Spacer(minLength: 0)
                 songActions(song)
@@ -274,6 +283,7 @@ struct NowPlayingView: View {
             Slider(value: position, in: 0...max(1, state.duration))
                 .tint(WaveTheme.accent)
                 .accessibilityLabel(WaveTheme.loc("Song position"))
+                .matchedGeometryEffect(id: "progress", in: idleMorph)
             HStack {
                 Text(format(state.currentTime))
                 Spacer()
@@ -281,6 +291,7 @@ struct NowPlayingView: View {
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(WaveTheme.muted)
+            .matchedGeometryEffect(id: "time", in: idleMorph)
             HStack(spacing: 28) {
                 Button { state.previous() } label: {
                     Image(systemName: "backward.end.fill").frame(width: 44, height: 44)

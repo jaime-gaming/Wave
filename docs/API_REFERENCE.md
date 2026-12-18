@@ -25,7 +25,7 @@ WAVEBK2 export and restore are web features. The experimental Windows vector ver
 
 ## Worker routes
 
-`src/worker/index.ts` handles `/api/download/:platform`, `/api/import-playlist`, `/api/youtube-meta`, `/api/youtube-playlist`, `/api/youtube-search`, `/api/deezer-search` and `/api/word-lyrics`. Request validation, provider restrictions and methods are defined in the handlers. They do not constitute a user-account or music-storage service. Deployment and provider behavior can differ from the development version; see [development](DEVELOPMENT.md) and the Worker source.
+`src/worker/index.ts` handles `/api/pair/*` (the optional device-linking rendezvous from [PAIRING](PAIRING.md): `create`/`join`/`answer`/`poll`/`cancel` on two-minute Durable Object rooms, per-IP rate limiting, signaling only — no audio or library contents; disabled when the `PAIR_ROOMS`/`PAIR_LIMITS` bindings are absent), `/api/download/:platform`, `/api/import-playlist`, `/api/youtube-meta`, `/api/youtube-playlist`, `/api/youtube-search`, `/api/deezer-search`, `/api/word-lyrics` and `/api/artist-photo` (a read-only proxy limited to Deezer's artist-image CDN path and JPEG/PNG/WebP up to 5 MB). Request validation, provider restrictions and methods are defined in the handlers; every `/api/*` route answers with `cache-control: no-store` and `X-Content-Type-Options: nosniff`, and the static site carries the Content-Security-Policy, frame, referrer and permissions restrictions documented in [PLATFORMS](PLATFORMS.md#browser-and-cloudflare). They do not constitute a user-account or music-storage service. Deployment and provider behavior can differ from the development version; see [development](DEVELOPMENT.md) and the Worker source.
 
 ## Validation
 

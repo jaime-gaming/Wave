@@ -483,7 +483,7 @@ public final class WaveTransferAssembler {
         }
         try read.close()
         let actual = hasher.finalize().map { String(format: "%02x", $0) }.joined()
-        guard actual == meta.sha256 else { throw AssemblyError.corrupted }
+        guard WaveSync.constantTimeEqual(actual, meta.sha256) else { throw AssemblyError.corrupted }
         return tempURL
     }
 

@@ -80,6 +80,11 @@ class Player(private val context: Context) {
     private val fixEnhancers = HashMap<MediaPlayer, LoudnessEnhancer>()
     private var fadingSong: Song? = null
 
+    // Pulse-aligned mix plan for the spare, computed when it is prepared. Only needs tempo tags or
+    // steady LRC on both songs. Automatic Mix uses it for a beat-aligned overlap window only — like
+    // iOS, the incoming song is not seeked past its intro. Null falls back to the automatic blend.
+    private var pendingPulse: MixPulsePlan? = null
+
     private fun trimOf(player: MediaPlayer?): Float = (player?.let { fixGains[it] } ?: 1f).coerceAtMost(1f)
     private fun gainFor(player: MediaPlayer?): Float = (outputVolume * focusGain * trimOf(player)).coerceIn(0f, 1f)
 
@@ -225,11 +230,16 @@ class Player(private val context: Context) {
             val outgoingSong = current ?: return
             fadeEnding = detectEnding(outgoingSong)
 
-            val window = minOf(
-                crossfade,
-                automaticBlendSeconds(totalMs / 1000.0, nextMs / 1000.0),
-                nextMs / 1000.0,
-            )
+            val pulse = pendingPulse
+            val window = if (pulse != null) {
+                minOf(pulse.overlap, nextMs / 1000.0)
+            } else {
+                minOf(
+                    crossfade,
+                    automaticBlendSeconds(totalMs / 1000.0, nextMs / 1000.0),
+                    nextMs / 1000.0,
+                )
+            }
             if (remaining <= 0 || remaining > window) return
             fadeLength = remaining
             fadeCue = 0.0
@@ -246,6 +256,7 @@ class Player(private val context: Context) {
             active = next
             spare = null
             spareReady = false
+            pendingPulse = null
             index++
             current = queue.getOrNull(index)
             playbackSerial++
@@ -282,6 +293,7 @@ class Player(private val context: Context) {
 
 
     private fun prepareNext() {
+        pendingPulse = null
         forgetFix(spare)
         spare?.release()
         spare = null
@@ -289,10 +301,14 @@ class Player(private val context: Context) {
         if (crossfade <= 0 || index + 1 >= queue.size) return
         try {
             val upcoming = queue[index + 1]
+            val pulse = NativePulse.plan(queue[index], upcoming)
+            pendingPulse = pulse
             val next = create(upcoming)
             spare = next
             next.setVolume(0f, 0f)
-            next.setOnPreparedListener { if (spare === next) { spareReady = true; applyFixTo(next, upcoming) } }
+            next.setOnPreparedListener {
+                if (spare === next) { spareReady = true; applyFixTo(next, upcoming) }
+            }
             next.prepareAsync()
         } catch (_: Exception) {
             spare?.let { forgetFix(it) }

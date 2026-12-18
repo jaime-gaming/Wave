@@ -62,7 +62,10 @@ final class WaveRelayClient {
         request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, response) = try await session.data(for: request)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+        // The relay only ever answers with a tiny JSON document; refuse
+        // anything larger rather than process an unbounded body.
+        guard data.count <= 24_000,
+              let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw NSError(domain: "wave-relay", code: 1, userInfo: [NSLocalizedDescriptionKey: "That code is no longer available. Ask for a new one."])
         }

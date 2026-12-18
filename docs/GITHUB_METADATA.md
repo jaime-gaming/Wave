@@ -31,8 +31,8 @@ enable private vulnerability reporting in repository settings and update the pol
 
 The current development branch wires explicit device linking into every Wave app: the web client is the
 reference implementation, and the Windows, Android and iOS apps carry the same v2 pairing protocol in
-Settings → Devices. The natives are built and unit-tested in CI but have never been tested against a
-real peer, so nothing may be described as proven. The documentation in this branch does not change
+Settings → Devices. The natives are built and unit-tested in CI; cross-app transfers on real
+devices are still being confirmed. The documentation in this branch does not change
 GitHub About settings or establish that a public release contains these changes.
 See [Android sync work](ANDROID-SYNC-WORK.md), [pairing](PAIRING.md) and the [user guide](USER_GUIDE.md).
 
