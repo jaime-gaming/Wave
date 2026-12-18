@@ -26,6 +26,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -261,8 +262,8 @@ fun SongRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (sounding) {
+            val accent = MaterialTheme.colorScheme.primary
             Canvas(Modifier.size(20.dp)) {
-                val accent = MaterialTheme.colorScheme.primary
                 val heights = listOf(.35f, .7f, 1f, .55f)
                 heights.forEachIndexed { index, height ->
                     val x = size.width * (index + 1) / 5f
