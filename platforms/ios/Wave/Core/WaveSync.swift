@@ -355,8 +355,8 @@ public final class WavePairingSession {
     }
 
     private func receiveConfirm(_ code: String) {
-        guard state == .awaitingConfirmation, sas != nil else { fail(.protocolError); return }
-        guard WaveSync.constantTimeEqual(code, sas) else { fail(.authentication); return }
+        guard state == .awaitingConfirmation, let expected = sas else { fail(.protocolError); return }
+        guard WaveSync.constantTimeEqual(code, expected) else { fail(.authentication); return }
         peerConfirmed = true
         maybeFinishPairing()
     }

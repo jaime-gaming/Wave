@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.jaimegaming.wave.BLEND_SECONDS
 import io.github.jaimegaming.wave.DailyMix
+import io.github.jaimegaming.wave.canonical
 import io.github.jaimegaming.wave.Library
 import io.github.jaimegaming.wave.ListeningSummary
 import io.github.jaimegaming.wave.ListeningCounter
@@ -359,10 +360,13 @@ class WaveState(
     )
         private set
 
+    // Same contract as the web `rememberSearch`, iOS `WaveLibrary.recentSearches` and the Windows
+    // `Search.RememberSearch`: cap 5, minimum 2 canonical characters, 80 max, folding dedupe.
     fun rememberSearch(term: String) {
-        val words = term.trim()
-        if (words.length < 3) return
-        val next = (listOf(words) + recentSearches.filterNot { it.equals(words, ignoreCase = true) }).take(6)
+        val words = term.trim().take(80)
+        if (canonical(words).length < 2) return
+        val key = canonical(words)
+        val next = (listOf(words) + recentSearches.filterNot { canonical(it) == key }).take(5)
         if (next == recentSearches) return
         recentSearches = next
         context.wave.preferences().edit().putString(KEY_RECENT, next.joinToString(RECENT_SEPARATOR)).apply()

@@ -438,8 +438,9 @@ final class WaveSearchAndSleepTests: XCTestCase {
     func testRecentSearchesAreBoundedAndIgnoreCaseAndAccents() {
         XCTAssertEqual(WaveLibrary.recentSearches(["Café", "Second"], adding: " CAFE "), ["CAFE", "Second"])
         XCTAssertEqual(WaveLibrary.recentSearches([], adding: "  "), [])
-        XCTAssertEqual(WaveLibrary.recentSearches((0..<10).map { String($0) }, adding: "new").count, 8)
-        XCTAssertEqual(WaveLibrary.recentSearches([], adding: String(repeating: "a", count: 150))[0].count, 100)
+        XCTAssertEqual(WaveLibrary.recentSearches((0..<10).map { String($0) }, adding: "new").count, 5)
+        XCTAssertEqual(WaveLibrary.recentSearches([], adding: String(repeating: "a", count: 150))[0].count, 80)
+        XCTAssertEqual(WaveLibrary.recentSearches(["keep"], adding: "!!!").first, "keep")
     }
 
     func testSleepTimerOnlyExpiresAtTheChosenTime() {

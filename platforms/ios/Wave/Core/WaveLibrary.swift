@@ -32,11 +32,28 @@ public enum WaveSleepTimer {
 }
 
 public enum WaveLibrary {
+    // Canonical search key shared with the web `searchText`, Android `canonical` and the Windows
+    // `LyricsClient.Canonical`: compatibility/diacritic folding, lowercasing and collapsing runs of
+    // non-alphanumerics to single spaces. Used by the recent search pipeline.
+    public static func canonical(_ text: String) -> String {
+        let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: .current).lowercased()
+        var output = ""
+        output.reserveCapacity(folded.count)
+        for scalar in folded.unicodeScalars {
+            if CharacterSet.letters.contains(scalar) || CharacterSet.decimalDigits.contains(scalar) {
+                output.unicodeScalars.append(scalar)
+            } else if output.last != " " {
+                output.append(" ")
+            }
+        }
+        return output.trimmingCharacters(in: .whitespaces)
+    }
+
     public static func recentSearches(_ searches: [String], adding query: String) -> [String] {
-        let value = String(query.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100))
-        guard !value.isEmpty else { return Array(searches.prefix(8)) }
-        let key = normalized(value)
-        return Array(([value] + searches.filter { normalized($0) != key }).prefix(8))
+        let value = String(query.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+        let key = canonical(value)
+        guard key.count >= 2 else { return Array(searches.prefix(5)) }
+        return Array(([value] + searches.filter { canonical($0) != key }).prefix(5))
     }
 
     public enum SortOrder: String, Sendable {

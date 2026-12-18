@@ -59,6 +59,7 @@ Esta guía está preparada para que puedas revisar Wave a tu ritmo y contar qué
 - [ ] Si la aplicación de Windows de esta versión se compila y se publica, repite estas pruebas allí: cancelar, resultado, reintento y totales de almacenamiento. Señala si no funciona.
 - [x] Reproduce, pausa, avanza y retrocede. Prueba la cola, repetir, aleatorio, favoritos y listas. Cambia el orden de la cola y de una lista, recarga y comprueba qué se conserva.
 - [x] Escucha Mix con auriculares y altavoces reales: canciones cortas y largas, principios y finales suaves, canciones en directo y formatos distintos. Comprueba también qué sucede si la siguiente canción falla.
+- [ ] En Android y en Windows, escucha una transición de Mix entre dos canciones con etiqueta de tempo (o con LRC estable): el solape debe empezar en el compás (varias barras enteras). Repite con canciones sin datos de tempo y comprueba que el solape conserva la ventana automática de 12–24 s, y que la canción entrante nunca se salta su introducción.
 - [ ] Prueba llamadas, interrupciones, bloqueo de pantalla, Bluetooth, cambio de salida de audio y reproducción en segundo plano en los dispositivos que vayas a ofrecer.
 - [x] Revisa Daily Mix y Remix después de escuchar varias canciones; compara sus datos con lo que has escuchado. Comprueba la calidad y el volumen con música diferente.
 
