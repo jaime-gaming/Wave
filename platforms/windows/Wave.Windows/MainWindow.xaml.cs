@@ -780,7 +780,7 @@ public partial class MainWindow : Window
             ready = true; double duration = selected.NaturalDuration.HasTimeSpan ? selected.NaturalDuration.TimeSpan.TotalSeconds : song.Duration;
             Seek.Maximum = Math.Max(1, duration); selected.Position = TimeSpan.FromSeconds(Math.Clamp(double.IsFinite(restored) ? restored : 0, 0, Math.Max(0, duration - .1)));
             selected.Volume = volume; playing = startPlaying;
-            selected.Tag = song.Id; selected.FixGain = FixVolumeGain(song);
+            selected.Tag = song.Id; selected.ApplyFixVolume(FixVolumeGain(song), FixVolumeSections(song));
             if (startPlaying) selected.Play();
             PrepareNext(); UpdatePlaybackLabels();
             if (preferences.OnlineLyrics && song.Lyrics.Length == 0) await Lookup(song);
@@ -798,7 +798,7 @@ public partial class MainWindow : Window
             var pulse = NativePulse.Plan(queue[index], nextSong);
             pendingPulse = pulse;
             spare = Create(); var next = spare; next.Volume = 0;
-            next.Tag = nextSong.Id; next.FixGain = FixVolumeGain(nextSong);
+            next.Tag = nextSong.Id; next.ApplyFixVolume(FixVolumeGain(nextSong), FixVolumeSections(nextSong));
             next.MediaOpened += (_, _) => {
                 if (!ReferenceEquals(spare, next)) return;
                 spareReady = true;
@@ -1100,13 +1100,21 @@ public partial class MainWindow : Window
         return Math.Clamp(fix.Gain, 0.01, 8);
     }
 
+    private IReadOnlyList<VolumeFixSection>? FixVolumeSections(Song? song)
+    {
+        if (!preferences.FixVolume || song?.VolumeFix is not { } fix) return null;
+        return fix.Sections;
+    }
+
+
     // Re-applies the fix-volume gain on the decks that are loaded right now.
     private void ApplyFixGains()
     {
         foreach (var deck in new[] { active, spare, outgoing })
         {
             if (deck == null) continue;
-            deck.FixGain = FixVolumeGain(tracks.Find(t => t.Id == deck.Tag as string));
+            var tagged = tracks.Find(t => t.Id == deck.Tag as string);
+            deck.ApplyFixVolume(FixVolumeGain(tagged), FixVolumeSections(tagged));
         }
     }
 
@@ -1149,13 +1157,16 @@ public partial class MainWindow : Window
                 Song? pending = null;
                 foreach (var track in tracks)
                 {
-                    if (track.VolumeFix == null && !fixVolumeFailures.Contains(track.Id) && VolumeFixer.Eligible(track)) { pending = track; break; }
+                    // Re-measure fixes stored by older analysis versions so the library
+                    // converges on the current per-section algorithm.
+                    bool staleFix = track.VolumeFix != null && track.VolumeFix.AlgorithmVersion < VolumeAnalysis.VolumeFixVersion;
+                    if ((track.VolumeFix == null || staleFix) && !fixVolumeFailures.Contains(track.Id) && VolumeFixer.Eligible(track)) { pending = track; break; }
                 }
                 if (pending == null) break;
                 var fix = await Task.Run(() => VolumeFixer.AnalyzeFile(pending.Path));
                 if (fix == null) { fixVolumeFailures.Add(pending.Id); UpdateFixVolumeLabel(); continue; }
                 var latest = tracks.Find(t => t.Id == pending.Id);
-                if (latest != null && latest.VolumeFix == null) Update(latest with { VolumeFix = fix });
+                if (latest != null && (latest.VolumeFix == null || latest.VolumeFix.AlgorithmVersion < VolumeAnalysis.VolumeFixVersion)) Update(latest with { VolumeFix = fix });
                 UpdateFixVolumeLabel();
             }
         }

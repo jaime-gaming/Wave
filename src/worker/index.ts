@@ -1013,18 +1013,16 @@ async function handleDownload(request: Request, platform: string): Promise<Respo
     }
   } catch {}
 
-  const fallback =
-    platform === 'android'
-      ? 'https://github.com/jaime-gaming/Wave/releases/download/v0.2.2/Wave.apk'
-      : 'https://github.com/jaime-gaming/Wave/releases/download/v0.2.1/Wave-Windows-x64-unsigned.zip';
-  return new Response(null, {
-    status: 302,
-    headers: {
-      location: fallback,
-      'cache-control': 'no-store',
-      'x-content-type-options': 'nosniff',
+  // Never silently redirect to a stale, pinned build: an older binary served
+  // as if it were the current release would force a downgrade of whatever the
+  // user already has installed. Fail loudly and point at the release page.
+  return json(
+    {
+      error:
+        'Downloads are temporarily unavailable — the release may not be published yet. See https://github.com/jaime-gaming/Wave/releases for the current assets.',
     },
-  });
+    503,
+  );
 }
 
 export default {

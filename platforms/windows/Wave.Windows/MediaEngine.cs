@@ -153,6 +153,7 @@ internal sealed class WaveDeck : IDisposable
     private DeckTap? tap;
     private VolumeSampleProvider? userLevel;
     private VolumeSampleProvider? fixLevel;
+    private EnvelopeGainProvider? envelope;
     private LimiterSampleProvider? limiter;
     private double durationSeconds;
     private double volume = 1;
@@ -191,26 +192,33 @@ internal sealed class WaveDeck : IDisposable
     }
 
     // Fix Volume playback gain (0.01..8). 1 leaves the recording alone.
+    // Sections replace the whole-track scalar with a per-part envelope, the
+    // same behaviour the web, Android and iOS fixes have.
     public double FixGain
     {
         get => fixGain;
-        set
-        {
-            fixGain = double.IsFinite(value) ? Math.Clamp(value, 0.01, 8) : 1;
-            ApplyLevels();
-        }
+        set => ApplyFixVolume(value, null);
+    }
+
+    public void ApplyFixVolume(double gain, IReadOnlyList<VolumeFixSection>? sections)
+    {
+        fixGain = double.IsFinite(gain) ? Math.Clamp(gain, 0.01, 8) : 1;
+        envelope?.SetSections(sections);
+        ApplyLevels();
     }
 
     private void ApplyLevels()
     {
         if (userLevel != null) userLevel.Volume = (float)volume;
-        if (fixLevel != null) fixLevel.Volume = (float)fixGain;
+        bool envelopeActive = envelope?.HasSections == true;
+        double sectionPeak = envelopeActive ? envelope!.PeakGain : fixGain;
+        if (fixLevel != null) fixLevel.Volume = envelopeActive ? 1f : (float)fixGain;
         if (limiter != null)
         {
             // Matches the web: the per-deck limiter engages only when the
             // track is boosted (threshold -1.5 dB with a 6 dB knee), otherwise
             // it is a transparent safety at full scale.
-            bool boosting = fixGain > 1;
+            bool boosting = sectionPeak > 1;
             limiter.ThresholdDb = boosting ? -1.5 : 0;
             limiter.KneeDb = boosting ? 6 : 0;
         }
@@ -240,8 +248,10 @@ internal sealed class WaveDeck : IDisposable
 
             userLevel = new VolumeSampleProvider(chain) { Volume = (float)volume };
             fixLevel = new VolumeSampleProvider(userLevel) { Volume = (float)fixGain };
-            limiter = new LimiterSampleProvider(fixLevel, fixGain > 1 ? -1.5 : 0, fixGain > 1 ? 6 : 0, WaveEngine.MixRate);
+            envelope = new EnvelopeGainProvider(fixLevel);
+            limiter = new LimiterSampleProvider(envelope, fixGain > 1 ? -1.5 : 0, fixGain > 1 ? 6 : 0, WaveEngine.MixRate);
             tap = new DeckTap(limiter);
+            envelope?.ResetTo(0);
             tap.Ended += OnTapEnded;
 
             var host = EnsureEngine();
@@ -291,6 +301,7 @@ internal sealed class WaveDeck : IDisposable
         long destBytes = (long)(seconds * 4 * Math.Max(1, wf.Channels) * Math.Max(1, wf.SampleRate));
         try { reader.Position = Math.Min(destBytes, reader.Length); } catch { return; }
         tap.SeekFrames((long)(seconds * WaveEngine.MixRate));
+        envelope?.ResetTo(seconds);
     }
 
     public void Play() { if (tap != null) tap.Playing = true; }

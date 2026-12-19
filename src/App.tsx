@@ -1990,6 +1990,10 @@ function WaveApp({
                       devices={
                         <DevicesPage
                           tracks={library.tracks}
+                          onSynced={async () => {
+                            await library.reload();
+                            await collections.reload();
+                          }}
                           onAddLoaned={async (blob, name) => {
                             setNoticeVisible(true);
                             const result = await library.importFiles([

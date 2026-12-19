@@ -1,4 +1,8 @@
-export const VOLUME_FIX_VERSION = 3;
+export const VOLUME_FIX_VERSION = 4;
+
+export const SECTION_ATTACK_SECONDS = 0.3;
+export const SECTION_RELEASE_SECONDS = 1.0;
+export const MAX_SECTIONS = 64;
 
 export const TARGET_LUFS = -11.0;
 
@@ -15,8 +19,15 @@ export const MIN_GAIN_DELTA_DB = 0.6;
 
 export type VolumeFixAction = 'boost' | 'trim' | 'balanced';
 
+export interface VolumeFixSection {
+  start: number;
+  end: number;
+  gain: number;
+}
+
 export interface VolumeFix {
   gain: number;
+  sections?: VolumeFixSection[];
   rmsDb: number;
   peakDb: number;
 
@@ -155,6 +166,8 @@ export function volumeCorrection(
   const hopSize = Math.max(1, Math.round(blockSize / 4));
   const blockEnergies: number[] = [];
   const rawEnergies: number[] = [];
+  const blockPeaks: number[] = [];
+  const blockStartFrames: number[] = [];
 
   for (let start = 0; start < frames; start += hopSize) {
     const end = Math.min(frames, start + blockSize);
@@ -162,6 +175,7 @@ export function volumeCorrection(
     if (count < blockSize / 2 && blockEnergies.length > 0) break;
     let kSum = 0;
     let rawSum = 0;
+    let blockPeak = 0;
     for (let c = 0; c < channels.length; c++) {
       const kCh = weightedChannels[c];
       const rCh = channels[c];
@@ -172,6 +186,8 @@ export function volumeCorrection(
         const rv = rCh[i];
         chKSum += kv * kv;
         chRawSum += rv * rv;
+        const abs = Math.abs(rv);
+        if (abs > blockPeak) blockPeak = abs;
       }
 
       kSum += chKSum / count;
@@ -181,6 +197,8 @@ export function volumeCorrection(
     const meanRaw = rawSum / channels.length;
     blockEnergies.push(meanK);
     rawEnergies.push(meanRaw);
+    blockPeaks.push(blockPeak);
+    blockStartFrames.push(start);
     if (end >= frames) break;
   }
 
@@ -264,8 +282,18 @@ export function volumeCorrection(
     }
   }
 
+  const sections = buildLiftSections(
+    blockEnergies,
+    blockPeaks,
+    blockStartFrames,
+    hopSize,
+    sampleRate,
+    frames,
+  );
+
   return {
     gain: Math.round(gain * 10000) / 10000,
+    ...(sections.length ? { sections } : {}),
     rmsDb: Math.round(rmsDb * 100) / 100,
     peakDb: Math.round(peakDb * 100) / 100,
     lufs: Math.round(lufs * 100) / 100,
@@ -274,4 +302,102 @@ export function volumeCorrection(
     action,
     algorithmVersion: VOLUME_FIX_VERSION,
   };
+}
+
+const SECTION_TOLERANCE_DB = [0.5, 1.5, 3.0];
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function round4(value: number): number {
+  return Math.round(value * 10000) / 10000;
+}
+
+function decibels(gain: number): number {
+  return 20 * Math.log10(Math.max(1e-9, gain));
+}
+
+// Per-section lift: the quiet parts of a song are boosted towards the same
+// target the whole-track correction uses, instead of (or on top of) leaving
+// the average gain to carry them. Silent blocks are left alone so dead air is
+// never raised, and every edge is smoothed with attack/release constants so
+// the lift never arrives with a click. Deterministic and mirrored line for
+// line in the Swift, Kotlin and C# ports.
+function buildLiftSections(
+  blockEnergies: number[],
+  blockPeaks: number[],
+  blockStartFrames: number[],
+  hopSize: number,
+  sampleRate: number,
+  totalFrames: number,
+): VolumeFixSection[] {
+  if (!blockEnergies.length) return [];
+  const absGateEnergy = Math.pow(10, (-70 + 0.691) / 10);
+  const dt = hopSize / sampleRate;
+  const attack = 1 - Math.exp(-dt / SECTION_ATTACK_SECONDS);
+  const release = 1 - Math.exp(-dt / SECTION_RELEASE_SECONDS);
+
+  const desired = blockEnergies.map((energy, index) => {
+    if (energy <= absGateEnergy) return 1; // dead air stays dead air
+    const stLufs = -0.691 + 10 * Math.log10(Math.max(1e-12, energy));
+    if (stLufs < BALANCED_MIN_LUFS) {
+      let want = Math.min(MAX_BOOST_LINEAR, Math.pow(10, (TARGET_LUFS - stLufs) / 20));
+      const headroom = Math.pow(10, -1.5 / 20) / Math.max(blockPeaks[index] ?? 0, 0.001);
+      want = Math.min(want, Math.max(1, Math.min(MAX_BOOST_LINEAR, headroom)));
+      return want;
+    }
+    if (stLufs > BALANCED_MAX_LUFS) {
+      return Math.min(
+        1,
+        Math.max(MIN_ATTENUATION_LINEAR, Math.pow(10, (HOT_CEILING_LUFS - stLufs) / 20)),
+      );
+    }
+    return 1;
+  });
+
+  const smoothed: number[] = [];
+  let prev = desired[0];
+  for (const want of desired) {
+    const coefficient = want > prev ? attack : release;
+    prev += (want - prev) * coefficient;
+    smoothed.push(prev);
+  }
+
+  const hopSeconds = hopSize / sampleRate;
+  const totalSeconds = totalFrames / sampleRate;
+
+  for (const toleranceDb of SECTION_TOLERANCE_DB) {
+    const sections: VolumeFixSection[] = [];
+    let current: VolumeFixSection | null = null;
+    let weighted = 0;
+    let weight = 0;
+    for (let index = 0; index < smoothed.length; index++) {
+      const gain = round4(smoothed[index]);
+      const start = blockStartFrames[index] / sampleRate;
+      const isLast = index === smoothed.length - 1;
+      const end = isLast ? totalSeconds : Math.min(totalSeconds, start + hopSeconds);
+      if (current && Math.abs(decibels(gain / current.gain)) <= toleranceDb) {
+        weighted += gain * hopSeconds;
+        weight += hopSeconds;
+        current.gain = round4(weighted / weight);
+        current.end = round2(end);
+        continue;
+      }
+      if (current && Math.abs(decibels(current.gain)) >= MIN_GAIN_DELTA_DB) sections.push(current);
+      current = { start: round2(start), end: round2(end), gain };
+      weighted = gain * hopSeconds;
+      weight = hopSeconds;
+    }
+    if (current && Math.abs(decibels(current.gain)) >= MIN_GAIN_DELTA_DB) sections.push(current);
+    if (sections.length <= MAX_SECTIONS) return sections;
+  }
+  return [];
+}
+
+export function sectionGainAt(sections: VolumeFixSection[], time: number): number {
+  for (const section of sections) {
+    if (time >= section.start && time < section.end) return section.gain;
+  }
+  return 1;
 }

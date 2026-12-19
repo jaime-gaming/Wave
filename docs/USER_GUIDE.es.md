@@ -62,13 +62,15 @@ Puedes añadir una copia a una biblioteca web sin reemplazar su música. Si ya e
 
 Las aplicaciones no pueden abrir todavía la copia de la web. No borres tu biblioteca anterior hasta comprobar que puedes recuperar lo que necesitas.
 
+Con dos dispositivos enlazados, envía la copia directamente desde Ajustes → Dispositivos: elige Enviar una copia de tu biblioteca y selecciona el archivo de la copia. El otro dispositivo pregunta antes de guardarla en sus descargas, desde donde puedes abrirla como siempre. Las copias por el enlace están limitadas a 200 MB; para las más grandes, usa un archivo.
+
 ## Pasar música a otro dispositivo
 
 Abre Ajustes y después Dispositivos en la app de Wave de cada dispositivo. Elige Empezar a vincular en cada uno. En uno, muestra el código; en el otro, escribe sus seis cifras — o escanéalo, en la web. Mantén abiertas ambas apps. El mismo proceso funciona en la web, en la app de Windows, en la de Android y en la de iOS.
 
 Si aparecen otras seis cifras de seguridad, compáralas en ambas pantallas y confirma solo si coinciden y confías en el otro dispositivo. El código de conexión caduca pronto. Si el servicio no está disponible, Wave ofrece conectar mediante enlaces.
 
-Selecciona las canciones que quieras llevar. Ambos dispositivos necesitan estar disponibles y la conexión puede fallar según la red. Las bibliotecas siguen siendo independientes y nada se sincroniza automáticamente. La vinculación está verificada entre navegadores; las apps de Windows, Android e iOS implementan el mismo proceso, y los envíos entre apps se están confirmando en dispositivos reales.
+Selecciona las canciones que quieras llevar, o elige Sincronizar bibliotecas para combinar ambas en la web: títulos, ediciones, favoritos y listas se mueven en los dos sentidos y no se borra nada. Las canciones que faltan en un dispositivo aún necesitan su audio, que puedes pedir al otro dispositivo. La sincronización en la web es nueva en 0.3.0. Ambos dispositivos necesitan estar disponibles a la vez y la conexión puede fallar según la red. La vinculación y la sincronización se han probado entre navegadores; las apps de Windows, Android e iOS implementan el mismo proceso, y los envíos entre apps se están confirmando en dispositivos reales.
 
 ## Usar Wave con teclado o lector de pantalla
 

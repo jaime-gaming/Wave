@@ -62,13 +62,15 @@ You can add a copy to an existing web library without replacing its music. If th
 
 The apps cannot yet open a web copy. Do not erase your old library until you have checked you can recover what you need.
 
+With two linked devices, send the copy straight from Settings → Devices: choose Send a copy of your library and pick the backup file. The other device asks before saving it to its downloads, where you can open it the usual way. Copies over the link are limited to 200 MB; move larger copies as files.
+
 ## Bring music to another device
 
 Open Settings and then Devices in the Wave app on each device. Choose Start linking on each. On one device, show the code; on the other, enter its six digits — or scan it, on the web. Keep both apps open. The same flow works on the web, in the Windows app, in the Android app and in the iOS app.
 
 If a separate six-digit security check appears, compare both screens and confirm only if they match and you trust the other device. The connection code expires soon. If the service is unavailable, Wave offers a link exchange.
 
-Choose the songs you want to bring over. Both devices need to be available and the connection can fail depending on the network. Libraries stay independent and nothing syncs automatically. Linking is verified between browsers; the Windows, Android and iOS apps implement the same flow, and cross-app transfers are being confirmed on real devices.
+Choose the songs you want to bring over, or choose Sync libraries now to merge both libraries on the web: titles, edits, favourites and playlists move in both directions and nothing is deleted. Songs missing on one device still need their audio, which you can request from the other device. Syncing on the web is new in 0.3.0. Both devices need to be available at the same time and the connection can fail depending on the network. Linking and syncing are verified between browsers; the Windows, Android and iOS apps implement the same flow, and cross-app transfers are being confirmed on real devices.
 
 ## Use Wave with a keyboard or screen reader
 

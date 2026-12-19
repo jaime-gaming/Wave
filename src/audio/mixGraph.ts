@@ -1,3 +1,5 @@
+import type { VolumeFixSection } from './volumeAnalysis';
+
 export interface DeckChain {
   gain: GainNode;
   bass: BiquadFilterNode;
@@ -37,6 +39,10 @@ export class MixGraph {
   private readonly context: AudioContext;
   private readonly chains = new Map<HTMLAudioElement, Chain>();
   private readonly sources = new Set<MediaElementAudioSourceNode>();
+  private readonly envelopes = new WeakMap<
+    HTMLAudioElement,
+    { gain: number; sections: VolumeFixSection[] }
+  >();
 
   private constructor(context: AudioContext) {
     this.context = context;
@@ -125,6 +131,10 @@ export class MixGraph {
           ...(pan ? { pan: pan.pan } : {}),
         };
         this.chains.set(element, chain);
+        element.addEventListener('seeked', () => {
+          const envelope = this.envelopes.get(element);
+          if (envelope) this.setNormalization(element, envelope.gain, false, envelope.sections);
+        });
       } catch {
         return null;
       }
@@ -136,12 +146,63 @@ export class MixGraph {
     };
   }
 
-  setNormalization(element: HTMLAudioElement, gain: number, immediate = false): void {
+  private envelopeCurve(
+    element: HTMLAudioElement,
+    sections: VolumeFixSection[],
+  ): { values: Float32Array; startPosition: number; lengthSeconds: number } | null {
+    const lastEnd = sections.length ? sections[sections.length - 1].end : 0;
+    const duration =
+      Number.isFinite(element.duration) && element.duration > 0
+        ? element.duration
+        : lastEnd + 1;
+    const startPosition = Math.min(Math.max(0, element.currentTime || 0), duration);
+    const step = 0.05;
+    const count = Math.max(1, Math.ceil((duration - startPosition) / step));
+    const values = new Float32Array(count);
+    let sectionIndex = 0;
+    for (let i = 0; i < count; i++) {
+      const time = startPosition + i * step;
+      while (
+        sectionIndex < sections.length - 1 &&
+        time >= sections[sectionIndex].end
+      )
+        sectionIndex++;
+      const section = sections[sectionIndex];
+      values[i] = time >= section.start && time < section.end ? section.gain : 1;
+    }
+    return { values, startPosition, lengthSeconds: duration - startPosition };
+  }
+
+  setNormalization(
+    element: HTMLAudioElement,
+    gain: number,
+    immediate = false,
+    sections?: VolumeFixSection[],
+  ): void {
     const chain = this.chains.get(element);
     if (!chain) return;
+    const useEnvelope = Array.isArray(sections) && sections.length > 0;
+    if (useEnvelope) this.envelopes.set(element, { gain, sections: sections! });
+    else this.envelopes.delete(element);
     const safe = Number.isFinite(gain) ? Math.max(0.01, Math.min(8, gain)) : 1;
-    const threshold = safe > 1 ? -1.5 : 0;
-    const knee = safe > 1 ? 6 : 0;
+    const envelopePeak = useEnvelope
+      ? sections!.reduce((max, section) => Math.max(max, section.gain), 1)
+      : safe;
+    const threshold = envelopePeak > 1 ? -1.5 : 0;
+    const knee = envelopePeak > 1 ? 6 : 0;
+    if (immediate && useEnvelope) {
+      chain.normalization.cancelScheduledValues?.(this.context.currentTime);
+      if (chain.limiter) {
+        chain.limiter.cancelScheduledValues?.(this.context.currentTime);
+        chain.limiter.value = threshold;
+      }
+      if (chain.limiterKnee) {
+        chain.limiterKnee.cancelScheduledValues?.(this.context.currentTime);
+        chain.limiterKnee.value = knee;
+      }
+      this.scheduleEnvelope(chain, element, sections!, true);
+      return;
+    }
     if (immediate) {
       chain.normalization.cancelScheduledValues?.(this.context.currentTime);
       chain.normalization.value = safe;
@@ -153,10 +214,33 @@ export class MixGraph {
         chain.limiterKnee.cancelScheduledValues?.(this.context.currentTime);
         chain.limiterKnee.value = knee;
       }
+    } else if (useEnvelope) {
+      chain.limiter?.setTargetAtTime(threshold, this.context.currentTime, 0.02);
+      chain.limiterKnee?.setTargetAtTime(knee, this.context.currentTime, 0.02);
+      this.scheduleEnvelope(chain, element, sections!, immediate);
     } else {
       chain.limiter?.setTargetAtTime(threshold, this.context.currentTime, 0.02);
       chain.limiterKnee?.setTargetAtTime(knee, this.context.currentTime, 0.02);
       chain.normalization.setTargetAtTime(safe, this.context.currentTime, 0.12);
+    }
+  }
+
+  private scheduleEnvelope(
+    chain: Chain,
+    element: HTMLAudioElement,
+    sections: VolumeFixSection[],
+    immediate: boolean,
+  ): void {
+    const curve = this.envelopeCurve(element, sections);
+    if (!curve) return;
+    const now = this.context.currentTime;
+    chain.normalization.cancelScheduledValues?.(now);
+    if (immediate) {
+      chain.normalization.value = curve.values[0];
+      chain.normalization.setValueCurveAtTime?.(curve.values, now, curve.lengthSeconds);
+    } else {
+      chain.normalization.setTargetAtTime(curve.values[0], now, 0.05);
+      chain.normalization.setValueCurveAtTime?.(curve.values, now + 0.2, curve.lengthSeconds);
     }
   }
   setGain(element: HTMLAudioElement, value: number, at = 0): void {

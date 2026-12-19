@@ -58,15 +58,41 @@ private fun parseVolumeFix(o: JSONObject?): VolumeFix? {
         action = o.optString("action", "balanced"),
         algorithmVersion = o.optInt("algorithmVersion", VOLUME_FIX_VERSION),
         measuredAt = o.optLong("measuredAt", 0L),
+        sections = o.optJSONArray("sections")?.let { array ->
+            (0 until array.length()).mapNotNull { i ->
+                array.optJSONObject(i)?.let { section ->
+                    val start = section.optDouble("start", Double.NaN)
+                    val end = section.optDouble("end", Double.NaN)
+                    val gain = section.optDouble("gain", Double.NaN)
+                    if (start.isFinite() && end.isFinite() && gain.isFinite() && end > start) {
+                        VolumeFixSection(start, end, gain)
+                    } else null
+                }
+            }.ifEmpty { null }
+        },
     )
 }
 
-private fun encodeVolumeFix(fix: VolumeFix): JSONObject =
-    JSONObject()
+private fun encodeVolumeFix(fix: VolumeFix): JSONObject {
+    val json = JSONObject()
         .put("gain", fix.gain).put("rmsDb", fix.rmsDb).put("peakDb", fix.peakDb)
         .put("lufs", fix.lufs).put("applied", fix.applied)
         .put("limiterAssisted", fix.limiterAssisted).put("action", fix.action)
         .put("algorithmVersion", fix.algorithmVersion).put("measuredAt", fix.measuredAt)
+    fix.sections?.let { sections ->
+        val array = org.json.JSONArray()
+        sections.forEach { section ->
+            array.put(
+                JSONObject()
+                    .put("start", section.start)
+                    .put("end", section.end)
+                    .put("gain", section.gain),
+            )
+        }
+        json.put("sections", array)
+    }
+    return json
+}
 
 data class Playlist(
     val id: String,
