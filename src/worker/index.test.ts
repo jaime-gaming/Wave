@@ -269,7 +269,7 @@ it('never offers an incompatible test-only Android build as an update', async ()
   );
 });
 
-it('uses a known official fallback when release lookup fails or returns an unsafe link', async () => {
+it('fails loudly instead of redirecting to a stale build when the lookup fails or is unsafe', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(
@@ -284,10 +284,23 @@ it('uses a known official fallback when release lookup fails or returns an unsaf
     ),
   );
   const response = await worker.fetch(new Request('https://wave.test/api/download/android'), env);
-  expect(response.status).toBe(302);
-  expect(response.headers.get('location')).toBe(
-    'https://github.com/jaime-gaming/Wave/releases/download/v0.2.2/Wave.apk',
+  expect(response.status).toBe(503);
+  expect(response.headers.get('location')).toBeNull();
+  expect(await response.json()).toMatchObject({
+    error: expect.stringContaining('github.com/jaime-gaming/Wave/releases'),
+  });
+});
+
+it('answers 503 through the whole failure path when the GitHub API is unavailable', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('network down');
+    }),
   );
+  const response = await worker.fetch(new Request('https://wave.test/api/download/windows'), env);
+  expect(response.status).toBe(503);
+  expect(response.headers.get('location')).toBeNull();
 });
 it('ranks provider results before concurrently fetching matching lyrics', async () => {
   const fetch = vi.fn(async (input: RequestInfo | URL) => {

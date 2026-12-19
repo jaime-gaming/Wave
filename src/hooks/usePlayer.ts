@@ -914,7 +914,11 @@ export function usePlayer(
     for (const track of tracks)
       if (track.blob) {
         engine.current?.setBounds(track.blob, track.trim);
-        engine.current?.setVolumeFix(track.blob, volumeFixEnabled ? track.volumeFix?.gain : 1);
+        engine.current?.setVolumeFix(
+          track.blob,
+          volumeFixEnabled ? track.volumeFix?.gain : 1,
+          volumeFixEnabled ? track.volumeFix?.sections : undefined,
+        );
       }
   }, [tracks, volumeFixEnabled]);
 

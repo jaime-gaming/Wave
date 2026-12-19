@@ -329,6 +329,11 @@ final class WaveState: ObservableObject {
         return Float(min(8, max(0.05, gain)))
     }
 
+    private func fixSections(for song: Song?) -> [VolumeFixSection]? {
+        guard fixVolumeEnabled, let fix = song?.volumeFix, let sections = fix.sections, !sections.isEmpty else { return nil }
+        return sections
+    }
+
     // Measures the library in the background, like the web, Android and Windows apps.
     func scanFixVolume() {
         guard fixVolumeEnabled, !fixVolumeBusy else { return }
@@ -393,7 +398,9 @@ final class WaveState: ObservableObject {
     func reapplyFixVolume() {
         player.refreshFixGains(
             currentGain: fixGain(for: current),
-            arrivingGain: fixGain(for: player.arrivingID.flatMap(song(with:)))
+            arrivingGain: fixGain(for: player.arrivingID.flatMap(song(with:))),
+            currentSections: fixSections(for: current),
+            arrivingSections: fixSections(for: player.arrivingID.flatMap(song(with:)))
         )
     }
 
@@ -486,7 +493,7 @@ final class WaveState: ObservableObject {
     func play(_ song: Song) {
         let shouldRebuild = queue.isEmpty || !queue.contains(song.id) || (shuffle && queue.first != song.id)
         let nextQueue = shouldRebuild ? buildQueue(around: song.id) : queue
-        guard player.play(url: persistence.url(for: song), fixGain: fixGain(for: song)) else {
+        guard player.play(url: persistence.url(for: song), fixGain: fixGain(for: song), fixSections: fixSections(for: song)) else {
             playbackError = WaveTheme.loc("This song could not be played.")
             return
         }
@@ -576,7 +583,7 @@ final class WaveState: ObservableObject {
 
         if mixEnabled && !automatic, let outgoing = current {
             let plan = makePlan(from: outgoing, to: nextSong)
-            guard player.startMix(nextURL: persistence.url(for: nextSong), nextID: nextSong.id, plan: plan, fixGain: fixGain(for: nextSong)) else {
+            guard player.startMix(nextURL: persistence.url(for: nextSong), nextID: nextSong.id, plan: plan, fixGain: fixGain(for: nextSong), fixSections: fixSections(for: nextSong)) else {
                 playbackError = WaveTheme.loc("This song could not be played.")
                 armMix()
                 return
@@ -585,7 +592,7 @@ final class WaveState: ObservableObject {
             isPlaying = player.isPlaying
             updateNowPlaying()
         } else {
-            guard player.play(url: persistence.url(for: nextSong), fixGain: fixGain(for: nextSong)) else {
+            guard player.play(url: persistence.url(for: nextSong), fixGain: fixGain(for: nextSong), fixSections: fixSections(for: nextSong)) else {
                 playbackError = WaveTheme.loc("This song could not be played.")
                 if automatic {
                     player.pause()
@@ -615,7 +622,7 @@ final class WaveState: ObservableObject {
             seek(0)
             return
         }
-        guard player.play(url: persistence.url(for: song), fixGain: fixGain(for: song)) else {
+        guard player.play(url: persistence.url(for: song), fixGain: fixGain(for: song), fixSections: fixSections(for: song)) else {
             playbackError = WaveTheme.loc("This song could not be played.")
             return
         }
@@ -718,7 +725,7 @@ final class WaveState: ObservableObject {
                                cue: 0, bars: 0, pulseAligned: false,
                                reason: pending.plan.reason, ending: pending.plan.ending)
         pendingMix = nil
-        guard player.startMix(nextURL: persistence.url(for: incoming), nextID: incoming.id, plan: safePlan, fixGain: fixGain(for: incoming)) else { return }
+        guard player.startMix(nextURL: persistence.url(for: incoming), nextID: incoming.id, plan: safePlan, fixGain: fixGain(for: incoming), fixSections: fixSections(for: incoming)) else { return }
         isPlaying = true
         updateNowPlaying()
     }

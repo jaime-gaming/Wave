@@ -5,12 +5,15 @@ using System.Linq;
 
 namespace Wave.Windows;
 
-// Line-for-line port of src/audio/volumeAnalysis.ts (Fix Volume, version 3).
+// Line-for-line port of src/audio/volumeAnalysis.ts (Fix Volume, version 4).
 // Any change here must land in the TypeScript reference first; the contracts
 // suite compares this implementation's behaviour against the same signals.
 public static class VolumeAnalysis
 {
-    public const int VolumeFixVersion = 3;
+    public const int VolumeFixVersion = 4;
+    public const double SectionAttackSeconds = 0.3;
+    public const double SectionReleaseSeconds = 1.0;
+    public const int MaxSections = 64;
     public const double TargetLufs = -11.0;
     public const double BalancedMinLufs = -13.0;
     public const double BalancedMaxLufs = -7.5;
@@ -154,6 +157,8 @@ public static class VolumeAnalysis
         int hopSize = Math.Max(1, (int)RoundHalfUp(blockSize / 4.0));
         var blockEnergies = new List<double>();
         var rawEnergies = new List<double>();
+        var blockPeaks = new List<double>();
+        var blockStartFrames = new List<int>();
 
         for (int start = 0; start < frames; start += hopSize)
         {
@@ -162,6 +167,7 @@ public static class VolumeAnalysis
             if (count < blockSize / 2.0 && blockEnergies.Count > 0) break;
             double kSum = 0;
             double rawSum = 0;
+            double blockPeak = 0;
             for (int c = 0; c < channels.Count; c++)
             {
                 double[] kCh = weightedChannels[c];
@@ -174,6 +180,8 @@ public static class VolumeAnalysis
                     double rv = rCh[i];
                     chKSum += kv * kv;
                     chRawSum += rv * rv;
+                    double magnitude = Math.Abs(rv);
+                    if (magnitude > blockPeak) blockPeak = magnitude;
                 }
 
                 kSum += chKSum / count;
@@ -273,6 +281,8 @@ public static class VolumeAnalysis
             }
         }
 
+        var sections = BuildLiftSections(blockEnergies, blockPeaks, blockStartFrames, hopSize, sampleRate, frames);
+
         return new VolumeFix(
             Math.Round(gain * 10000, MidpointRounding.AwayFromZero) / 10000,
             Math.Round(rmsDb * 100, MidpointRounding.AwayFromZero) / 100,
@@ -282,9 +292,118 @@ public static class VolumeAnalysis
             limiterAssisted,
             action,
             VolumeFixVersion,
-            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            sections.Count > 0 ? sections : null);
+    }
+
+    private static double RoundTo(double value, int places)
+    {
+        double factor = Math.Pow(10, places);
+        return Math.Round(value * factor, MidpointRounding.AwayFromZero) / factor;
+    }
+
+    private static double Decibels(double gain) => 20 * Math.Log10(Math.Max(1e-9, gain));
+
+    // Gain for a position in seconds; 1 outside every section.
+    public static double SectionGainAt(IReadOnlyList<VolumeFixSection> sections, double time)
+    {
+        foreach (var section in sections)
+            if (time >= section.Start && time < section.End) return section.Gain;
+        return 1.0;
+    }
+
+    private static readonly double[] SectionToleranceDb = { 0.5, 1.5, 3.0 };
+
+    // Per-section lift: the quiet parts of a song are boosted towards the same
+    // target the whole-track correction uses, instead of leaving the average gain
+    // to carry them. Silent blocks are left alone so dead air is never raised,
+    // and every edge is smoothed with attack/release constants so the lift never
+    // arrives with a click. Line-for-line port of the TypeScript reference.
+    private static List<VolumeFixSection> BuildLiftSections(
+        List<double> blockEnergies,
+        List<double> blockPeaks,
+        List<int> blockStartFrames,
+        int hopSize,
+        double sampleRate,
+        int totalFrames)
+    {
+        if (blockEnergies.Count == 0) return new List<VolumeFixSection>();
+        double absGateEnergy = Math.Pow(10.0, (-70 + 0.691) / 10.0);
+        double dt = hopSize / sampleRate;
+        double attack = 1 - Math.Exp(-dt / SectionAttackSeconds);
+        double release = 1 - Math.Exp(-dt / SectionReleaseSeconds);
+
+        var desired = new List<double>(blockEnergies.Count);
+        for (int index = 0; index < blockEnergies.Count; index++)
+        {
+            double energy = blockEnergies[index];
+            if (energy <= absGateEnergy) { desired.Add(1.0); continue; } // dead air stays dead air
+            double stLufs = -0.691 + 10 * Math.Log10(Math.Max(1e-12, energy));
+            if (stLufs < BalancedMinLufs)
+            {
+                double want = Math.Min(MaxBoostLinear, Math.Pow(10.0, (TargetLufs - stLufs) / 20.0));
+                double headroom = Math.Pow(10.0, -1.5 / 20.0) / Math.Max(blockPeaks[index], 0.001);
+                want = Math.Min(want, Math.Max(1.0, Math.Min(MaxBoostLinear, headroom)));
+                desired.Add(want);
+            }
+            else if (stLufs > BalancedMaxLufs)
+            {
+                desired.Add(Math.Min(1.0, Math.Max(MinAttenuationLinear, Math.Pow(10.0, (HotCeilingLufs - stLufs) / 20.0))));
+            }
+            else
+            {
+                desired.Add(1.0);
+            }
+        }
+
+        var smoothed = new List<double>(desired.Count);
+        double prev = desired[0];
+        foreach (double want in desired)
+        {
+            double coefficient = want > prev ? attack : release;
+            prev += (want - prev) * coefficient;
+            smoothed.Add(prev);
+        }
+
+        double hopSeconds = hopSize / sampleRate;
+        double totalSeconds = totalFrames / sampleRate;
+
+        foreach (double toleranceDb in SectionToleranceDb)
+        {
+            var sections = new List<VolumeFixSection>();
+            VolumeFixSection? current = null;
+            double weighted = 0, weight = 0;
+            for (int index = 0; index < smoothed.Count; index++)
+            {
+                double gain = RoundTo(smoothed[index], 4);
+                double start = blockStartFrames[index] / sampleRate;
+                bool isLast = index == smoothed.Count - 1;
+                double end = isLast ? totalSeconds : Math.Min(totalSeconds, start + hopSeconds);
+                if (current is { } open && Math.Abs(Decibels(gain / open.Gain)) <= toleranceDb)
+                {
+                    weighted += gain * hopSeconds;
+                    weight += hopSeconds;
+                    current = open with { Gain = RoundTo(weighted / weight, 4), End = RoundTo(end, 2) };
+                    continue;
+                }
+                if (current is { } done && Math.Abs(Decibels(done.Gain)) >= MinGainDeltaDb) sections.Add(done);
+                current = new VolumeFixSection(RoundTo(start, 2), RoundTo(end, 2), gain);
+                weighted = gain * hopSeconds;
+                weight = hopSeconds;
+            }
+            if (current is { } last && Math.Abs(Decibels(last.Gain)) >= MinGainDeltaDb) sections.Add(last);
+            if (sections.Count <= MaxSections) return sections;
+        }
+        return new List<VolumeFixSection>();
     }
 }
+
+// One lifted (or trimmed) stretch of the song, in seconds and absolute gain.
+// Mirrors the web VolumeFixSection (src/audio/volumeAnalysis.ts).
+public sealed record VolumeFixSection(
+    double Start,
+    double End,
+    double Gain);
 
 // Mirrors the web VolumeFix (src/audio/volumeFix.ts) stored on a track.
 public sealed record VolumeFix(
@@ -296,4 +415,5 @@ public sealed record VolumeFix(
     bool LimiterAssisted,
     string Action,
     int AlgorithmVersion,
-    long MeasuredAt);
+    long MeasuredAt,
+    IReadOnlyList<VolumeFixSection>? Sections = null);

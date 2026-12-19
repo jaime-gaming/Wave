@@ -29,6 +29,8 @@ final class AudioPlayer: ObservableObject {
         var sampleRate: Double = 44_100
         var duration: TimeInterval = 0
         var fixGain: Float = 1
+        var fixSections: [VolumeFixSection]?
+        var envelopeGain: Float = 1
         var anchorPosition: TimeInterval = 0
         var anchorWall: Date = Date()
         var fade: Float = 1
@@ -42,7 +44,7 @@ final class AudioPlayer: ObservableObject {
             return AVAudioFramePosition(clamped * sampleRate)
         }
 
-        func load(file: AVAudioFile, anchor seconds: TimeInterval, fade: Float, fixGain: Float) {
+        func load(file: AVAudioFile, anchor seconds: TimeInterval, fade: Float, fixGain: Float, fixSections: [VolumeFixSection]? = nil) {
             self.file = file
             sampleRate = file.processingFormat.sampleRate
             duration = Double(file.length) / max(1, sampleRate)
@@ -50,7 +52,24 @@ final class AudioPlayer: ObservableObject {
             anchorWall = Date()
             self.fade = fade
             self.fixGain = fixGain
-            eq.globalGain = Self.fixDb(fixGain)
+            self.fixSections = fixSections?.isEmpty == false ? fixSections : nil
+            self.envelopeGain = Float(sectionGainAt(self.fixSections ?? [], time: anchorPosition))
+            self.envelopeGain = max(0.01, min(8, self.envelopeGain))
+            eq.globalGain = Self.fixDb(self.envelopeGain)
+        }
+
+        // Per-section lift, one-pole smoothed so the edges never click. The
+        // envelope replaces the whole-track gain, like the other platforms.
+        func refreshEnvelope() {
+            guard let sections = fixSections else {
+                envelopeGain = fixGain
+                eq.globalGain = Self.fixDb(envelopeGain)
+                return
+            }
+            let target = Float(sectionGainAt(sections, time: position))
+            let clamped = max(0.01, min(8, target.isFinite ? target : 1))
+            envelopeGain += (clamped - envelopeGain) * 0.35
+            eq.globalGain = Self.fixDb(envelopeGain)
         }
 
         func schedule(from seconds: TimeInterval) {
@@ -96,12 +115,12 @@ final class AudioPlayer: ObservableObject {
     var onTick: (@MainActor (TimeInterval) -> Void)?
 
     @discardableResult
-    func play(url: URL, from position: TimeInterval = 0, fixGain: Float = 1) -> Bool {
+    func play(url: URL, from position: TimeInterval = 0, fixGain: Float = 1, fixSections: [VolumeFixSection]? = nil) -> Bool {
         do {
             let file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
             let framePosition = position.isFinite && position > 0 ? position : 0
             let next = makeDeck(file: file)
-            next.load(file: file, anchor: framePosition, fade: 1, fixGain: fixGain)
+            next.load(file: file, anchor: framePosition, fade: 1, fixGain: fixGain, fixSections: fixSections)
             next.schedule(from: next.anchorPosition)
             stopDecks()
             deck = next
@@ -129,16 +148,16 @@ final class AudioPlayer: ObservableObject {
 
 
     @discardableResult
-    func startMix(nextURL: URL, nextID: String, plan: MixPlan, fixGain: Float = 1) -> Bool {
+    func startMix(nextURL: URL, nextID: String, plan: MixPlan, fixGain: Float = 1, fixSections: [VolumeFixSection]? = nil) -> Bool {
         guard isPlaying, plan.mode != .cut, plan.overlap >= 0.5, let outgoing = deck else {
-            guard play(url: nextURL, from: plan.cue, fixGain: fixGain) else { return false }
+            guard play(url: nextURL, from: plan.cue, fixGain: fixGain, fixSections: fixSections) else { return false }
             onMixCompleted?(nextID)
             return true
         }
         do {
             let file = try AVAudioFile(forReading: nextURL, commonFormat: .pcmFormatFloat32, interleaved: false)
             let next = makeDeck(file: file)
-            next.load(file: file, anchor: plan.cue, fade: 0, fixGain: fixGain)
+            next.load(file: file, anchor: plan.cue, fade: 0, fixGain: fixGain, fixSections: fixSections)
             next.schedule(from: plan.cue)
             try? AVAudioSession.sharedInstance().setActive(true)
             if let stale = arriving {
@@ -255,12 +274,14 @@ final class AudioPlayer: ObservableObject {
 
     // Re-registers the Fix Volume gains on the live decks (the track can be
     // boosted after it started playing, when the background scan finishes).
-    func refreshFixGains(currentGain: Float, arrivingGain: Float? = nil) {
+    func refreshFixGains(currentGain: Float, arrivingGain: Float? = nil, currentSections: [VolumeFixSection]? = nil, arrivingSections: [VolumeFixSection]? = nil) {
         deck?.fixGain = currentGain
-        deck?.eq.globalGain = Deck.fixDb(currentGain)
+        deck?.fixSections = currentSections?.isEmpty == false ? currentSections : nil
+        deck?.refreshEnvelope()
         if let arrivingGain, let arriving {
             arriving.fixGain = arrivingGain
-            arriving.eq.globalGain = Deck.fixDb(arrivingGain)
+            arriving.fixSections = arrivingSections?.isEmpty == false ? arrivingSections : nil
+            arriving.refreshEnvelope()
         }
     }
 
@@ -315,6 +336,8 @@ final class AudioPlayer: ObservableObject {
     }
 
     private func tick() {
+        deck?.refreshEnvelope()
+        arriving?.refreshEnvelope()
         if let plan = activePlan, let started = mixStartedAt, let next = arriving {
             let progress = min(1, max(0, Date().timeIntervalSince(started) / plan.overlap))
             let cut = WaveEnding.cut(plan.ending)

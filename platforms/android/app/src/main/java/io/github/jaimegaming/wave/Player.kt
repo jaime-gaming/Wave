@@ -78,6 +78,7 @@ class Player(private val context: Context) {
     var fixVolumeEnabled = false
     private val fixGains = HashMap<MediaPlayer, Float>()
     private val fixEnhancers = HashMap<MediaPlayer, LoudnessEnhancer>()
+    private val fixEnvelopes = HashMap<MediaPlayer, List<VolumeFixSection>>()
     private var fadingSong: Song? = null
 
     // Pulse-aligned mix plan for the spare, computed when it is prepared. Only needs tempo tags or
@@ -85,14 +86,36 @@ class Player(private val context: Context) {
     // iOS, the incoming song is not seeked past its intro. Null falls back to the automatic blend.
     private var pendingPulse: MixPulsePlan? = null
 
-    private fun trimOf(player: MediaPlayer?): Float = (player?.let { fixGains[it] } ?: 1f).coerceAtMost(1f)
+    private fun envelopeGainOf(player: MediaPlayer?): Double? {
+        val sections = player?.let { fixEnvelopes[it] } ?: return null
+        val positionMs = runCatching { player.currentPosition }.getOrNull() ?: return null
+        return sectionGainAt(sections, positionMs / 1000.0)
+    }
+
+    private fun releaseEnhancer(enhancer: LoudnessEnhancer) {
+        runCatching { enhancer.enabled = false }
+        runCatching { enhancer.release() }
+    }
+
+    private fun trimOf(player: MediaPlayer?): Float =
+        (envelopeGainOf(player) ?: (player?.let { fixGains[it] } ?: 1f).toDouble()).coerceAtMost(1.0).toFloat()
+
     private fun gainFor(player: MediaPlayer?): Float = (outputVolume * focusGain * trimOf(player)).coerceIn(0f, 1f)
 
     private fun applyFixTo(player: MediaPlayer?, song: Song?) {
         if (player == null) return
         val fix = if (fixVolumeEnabled) (song?.volumeFix?.gain?.toFloat() ?: 1f).coerceIn(0.01f, 8f) else 1f
         fixGains[player] = fix
-        fixEnhancers.remove(player)?.let { runCatching { it.enabled = false }; runCatching { it.release() } }
+        fixEnhancers.remove(player)?.let { releaseEnhancer(it) }
+        fixEnvelopes.remove(player)
+        val sections = if (fixVolumeEnabled) song?.volumeFix?.sections else null
+        if (!sections.isNullOrEmpty()) {
+            // the envelope drives both the enhancer and the player volume every
+            // tick; creating the enhancer lazily keeps quiet passages at zero
+            fixEnvelopes[player] = sections
+            applyEnvelopeTick(player)
+            return
+        }
         if (fix > 1.0001f) {
             runCatching {
                 val session = player.audioSessionId
@@ -107,10 +130,40 @@ class Player(private val context: Context) {
         }
     }
 
+    // Per-section lift, driven from the playback pulse: evaluates the envelope
+    // at each player's position and keeps the enhancer (boost) in sync. The
+    // volume (trim) half flows through gainFor, which reads the same envelope.
+    private fun applyEnvelopeTick(vararg players: MediaPlayer?) {
+        for (player in players.ifEmptyArray()) {
+            val sections = fixEnvelopes[player] ?: continue
+            val positionMs = runCatching { player.currentPosition }.getOrNull() ?: continue
+            val envelope = sectionGainAt(sections, positionMs / 1000.0)
+            val boost = maxOf(1.0, envelope)
+            if (boost > 1.0001) {
+                val enhancer = fixEnhancers[player] ?: runCatching {
+                    val session = player.audioSessionId
+                    if (session == 0) null
+                    else LoudnessEnhancer(session).also {
+                        it.enabled = true
+                        fixEnhancers[player] = it
+                    }
+                }.getOrNull() ?: continue
+                val millibels = (20.0 * log10(boost) * 100).toInt().coerceIn(0, 2000)
+                runCatching { enhancer.setTargetGain(millibels) }
+            } else {
+                fixEnhancers.remove(player)?.let { releaseEnhancer(it) }
+            }
+        }
+    }
+
+    private fun Array<out MediaPlayer?>.ifEmptyArray(): Array<out MediaPlayer?> =
+        if (isEmpty()) arrayOf(active, spare, outgoing) else this
+
     private fun forgetFix(player: MediaPlayer?) {
         if (player == null) return
         fixGains.remove(player)
-        fixEnhancers.remove(player)?.let { runCatching { it.enabled = false }; runCatching { it.release() } }
+        fixEnvelopes.remove(player)
+        fixEnhancers.remove(player)?.let { releaseEnhancer(it) }
     }
 
     // Re-registers fix gains after the setting or a measurement changes.
@@ -118,6 +171,7 @@ class Player(private val context: Context) {
         applyFixTo(active, current)
         applyFixTo(spare, queue.getOrNull(index + 1))
         applyFixTo(outgoing, fadingSong)
+        applyEnvelopeTick()
         if (outgoing == null) active?.setVolume(gainFor(active), gainFor(active))
     }
 
@@ -199,6 +253,8 @@ class Player(private val context: Context) {
     private fun step() {
         val player = active ?: return
         if (!prepared || !playing) return
+        applyEnvelopeTick()
+        if (outgoing == null) runCatching { player.setVolume(gainFor(player), gainFor(player)) }
         val currentMs = runCatching { player.currentPosition }.getOrNull() ?: return
         val position = currentMs / 1000.0
         if (shouldPublishTime(time, position, outgoing != null)) time = position

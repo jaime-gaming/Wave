@@ -2,10 +2,20 @@ import {
   DEFAULT_CHUNK_BYTES,
   MAX_LIBRARY_ENTRIES,
   MAX_LOAN_TRACK_BYTES,
+  MAX_BACKUP_BYTES,
+  MAX_SYNC_SNAPSHOT_BYTES,
   SYNC_PROTOCOL_VERSION,
+  TransferAssembler,
   paginateLibraryIndex,
+  planBackupTransfer,
+  planLibrarySync,
+  sanitizeBackupName,
+  base64ToBytes,
+  bytesToBase64,
+  sha256Hex,
   SyncError,
   type LibraryEntry,
+  type TransferMetadata,
 } from './protocol';
 import { LoanInbox, PairingSession, type PairingFailure, type PairingState } from './session';
 import type { LocalIdentity } from './pairing';
@@ -14,6 +24,12 @@ import { DEFAULT_LOAN_POLICY, type LoanPolicy, type LoanRequest } from './loan';
 import { commitLoan, getDevices, saveDevice } from './store';
 import type { SyncFrame } from './protocol';
 import type { Transport } from './transport';
+import {
+  fitSnapshot,
+  parseSnapshot,
+  type SyncSnapshot,
+  type SyncSummary,
+} from './librarySync';
 
 export type LinkStatus =
   | { kind: 'idle' }
@@ -35,6 +51,12 @@ export interface LinkTrack {
   duration?: number;
   size: number;
   blob: Blob;
+  contentHash?: string;
+}
+
+export interface LibrarySyncHandlers {
+  snapshot: () => Promise<SyncSnapshot>;
+  apply: (snapshot: SyncSnapshot) => Promise<SyncSummary>;
 }
 
 export interface LoanReceiver {
@@ -52,6 +74,13 @@ export interface DeviceLinkOptions {
   onLoaned: LoanReceiver;
   onDeviceSaved?: () => void;
   onError?: (message: string) => void;
+  sync?: LibrarySyncHandlers;
+  onSyncComplete?: (summary: SyncSummary) => void;
+  onSyncProgress?: (progress: { received: number; total: number } | null) => void;
+  onBackupOffer?: (offer: { backupId: string; name: string; size: number }) => void;
+  onBackupReceived?: (backup: { blob: Blob; name: string }) => void;
+  onBackupProgress?: (progress: { received: number; total: number } | null) => void;
+  onBackupStatus?: (status: { state: 'saved' | 'aborted' }) => void;
 }
 
 export class DeviceLink {
@@ -64,6 +93,12 @@ export class DeviceLink {
   private requested = new Map<string, LoanRequest>();
   private incoming: Promise<void> = Promise.resolve();
   private serving: Promise<void> = Promise.resolve();
+  private syncAssembler?: TransferAssembler;
+  private syncReplyTo?: string;
+  private syncing = false;
+  private backupAssembler?: TransferAssembler;
+  private backupBackupName?: string;
+  private pendingBackupSend?: { backupId: string; file: Blob; name: string };
 
   private constructor(
     private readonly options: DeviceLinkOptions,
@@ -126,6 +161,156 @@ export class DeviceLink {
       });
     }
     return requests.length;
+  }
+
+  // Announces a backup file to the peer. The file only moves after the peer
+  // accepts it, so a linked device can never be pushed a large payload.
+  async sendBackup(file: Blob, name: string): Promise<string> {
+    if (!this.session || this.session.state !== 'paired')
+      throw new SyncError('not-paired', 'Link a device first.');
+    if (this.pendingBackupSend)
+      throw new SyncError('backup-busy', 'A backup is already waiting to be sent.');
+    if (file.size < 1 || file.size > MAX_BACKUP_BYTES)
+      throw new SyncError(
+        'too-large',
+        'Backups sent between devices are limited to 200 MB. Move larger copies by file.',
+      );
+    const backupId = crypto.randomUUID();
+    const safe = sanitizeBackupName(name);
+    this.pendingBackupSend = { backupId, file, name: safe };
+    await this.session.sendFrame({
+      type: 'backup-offer',
+      backupId,
+      name: safe,
+      size: file.size,
+    });
+    this.options.onBackupProgress?.({ received: 0, total: -1 });
+    return backupId;
+  }
+
+  async acceptBackup(backupId: string): Promise<void> {
+    if (!this.session || this.session.state !== 'paired')
+      throw new SyncError('not-paired', 'Link a device first.');
+    await this.session.sendFrame({ type: 'backup-accept', backupId });
+  }
+
+  async declineBackup(backupId: string): Promise<void> {
+    if (!this.session || this.session.state !== 'paired') return;
+    this.clearBackupReceive();
+    await this.session.sendFrame({ type: 'backup-decline', backupId });
+  }
+
+  private clearBackupReceive() {
+    this.backupAssembler = undefined;
+    this.backupBackupName = undefined;
+    this.options.onBackupProgress?.(null);
+  }
+
+  private async deliverBackup() {
+    const assembler = this.backupAssembler;
+    if (!assembler) throw new SyncError('unexpected-backup', 'Unexpected backup marker.');
+    const bytes = await assembler.finish();
+    const name = sanitizeBackupName(this.backupBackupName);
+    this.clearBackupReceive();
+    this.options.onBackupReceived?.({
+      blob: new Blob([bytes.buffer as ArrayBuffer], { type: 'application/octet-stream' }),
+      name,
+    });
+    await this.session?.sendFrame({ type: 'backup-status', backupId: assembler.meta.loanId, state: 'saved' });
+    this.options.onBackupStatus?.({ state: 'saved' });
+  }
+
+  private async transmitAcceptedBackup(backupId: string) {
+    const pending = this.pendingBackupSend;
+    const session = this.session;
+    if (!pending || pending.backupId !== backupId || !session) return;
+    try {
+      const bytes = new Uint8Array(await pending.file.arrayBuffer());
+      const sha256 = await sha256Hex(bytes);
+      const meta = planBackupTransfer(backupId, bytes.byteLength, sha256);
+      await session.sendFrame({
+        type: 'backup-start',
+        backupId,
+        name: pending.name,
+        size: bytes.byteLength,
+        sha256,
+        chunkSize: meta.chunkSize,
+        chunkCount: meta.chunkCount,
+      });
+      this.options.onBackupProgress?.({ received: 0, total: meta.chunkCount });
+      for (let index = 0; index < meta.chunkCount; index++) {
+        const start = index * meta.chunkSize;
+        await session.sendFrame({
+          type: 'backup-chunk',
+          backupId,
+          index,
+          data: bytesToBase64(
+            bytes.subarray(start, Math.min(start + meta.chunkSize, bytes.byteLength)),
+          ),
+        });
+        this.options.onBackupProgress?.({ received: index + 1, total: meta.chunkCount });
+      }
+      await session.sendFrame({ type: 'backup-complete', backupId });
+    } catch (error) {
+      await session
+        .sendFrame({
+          type: 'backup-status',
+          backupId,
+          state: 'aborted',
+          reason: error instanceof Error ? error.message.slice(0, 200) : 'The backup could not be sent.',
+        })
+        .catch(() => undefined);
+      this.pendingBackupSend = undefined;
+      this.options.onBackupProgress?.(null);
+      this.options.onBackupStatus?.({ state: 'aborted' });
+    }
+  }
+
+  async syncLibrary(): Promise<void> {
+    if (!this.session || this.session.state !== 'paired')
+      throw new SyncError('not-paired', 'Link a device first.');
+    if (!this.options.sync)
+      throw new SyncError('sync-unsupported', 'This device cannot sync its library.');
+    if (this.syncing) throw new SyncError('sync-busy', 'A library sync is already running.');
+    this.syncing = true;
+    this.options.onSyncProgress?.(null);
+    try {
+      await this.pushSyncSnapshot(undefined);
+    } finally {
+      this.syncing = false;
+    }
+  }
+
+  private async pushSyncSnapshot(replyTo: string | undefined) {
+    const sync = this.options.sync;
+    const session = this.session;
+    if (!sync || !session) return;
+    const snapshot = fitSnapshot(await sync.snapshot());
+    const bytes = new TextEncoder().encode(JSON.stringify(snapshot));
+    if (bytes.byteLength < 1 || bytes.byteLength > MAX_SYNC_SNAPSHOT_BYTES)
+      throw new SyncError('too-large', 'The library snapshot is too large to sync.');
+    const sha256 = await sha256Hex(bytes);
+    const syncId = crypto.randomUUID();
+    const meta: TransferMetadata = planLibrarySync(syncId, bytes.byteLength, sha256);
+    await session.sendFrame({
+      type: 'library-sync',
+      syncId,
+      size: meta.size,
+      sha256,
+      chunkSize: meta.chunkSize,
+      chunkCount: meta.chunkCount,
+      ...(replyTo ? { replyTo } : {}),
+    });
+    for (let index = 0; index < meta.chunkCount; index++) {
+      const start = index * meta.chunkSize;
+      await session.sendFrame({
+        type: 'library-sync-chunk',
+        syncId,
+        index,
+        data: bytesToBase64(bytes.subarray(start, Math.min(start + meta.chunkSize, bytes.byteLength))),
+      });
+    }
+    await session.sendFrame({ type: 'library-sync-end', syncId });
   }
 
   close() {
@@ -225,6 +410,7 @@ export class DeviceLink {
             ? (track.duration as number)
             : 0,
         size: track.blob.size,
+        ...(track.contentHash ? { contentHash: track.contentHash } : {}),
       }));
     for (const page of paginateLibraryIndex(entries, 30 * 1024)) await session.sendFrame(page);
   }
@@ -237,6 +423,106 @@ export class DeviceLink {
         this.peerEntries.push(...frame.entries);
         this.options.onLibrary?.({ entries: [...this.peerEntries], complete: frame.complete });
         if (frame.complete) this.peerEntries = [];
+      } else if (frame.type === 'library-sync') {
+        if (!this.options.sync)
+          throw new SyncError('sync-unsupported', 'This device cannot apply a library sync.');
+        if (this.syncAssembler)
+          throw new SyncError('sync-busy', 'A library sync is already in progress.');
+        this.syncAssembler = new TransferAssembler(
+          planLibrarySync(frame.syncId, frame.size, frame.sha256, frame.chunkSize),
+        );
+        this.syncReplyTo = frame.replyTo;
+        this.options.onSyncProgress?.({ received: 0, total: frame.chunkCount });
+      } else if (frame.type === 'library-sync-chunk') {
+        const assembler = this.syncAssembler;
+        if (!assembler || assembler.meta.loanId !== frame.syncId)
+          throw new SyncError('unexpected-sync', 'Unexpected sync chunk.');
+        assembler.push(frame.index, base64ToBytes(frame.data));
+        this.options.onSyncProgress?.({
+          received: assembler.receivedChunks,
+          total: assembler.meta.chunkCount,
+        });
+      } else if (frame.type === 'library-sync-end') {
+        const assembler = this.syncAssembler;
+        if (!assembler || assembler.meta.loanId !== frame.syncId)
+          throw new SyncError('unexpected-sync', 'Unexpected sync marker.');
+        const bytes = await assembler.finish();
+        this.syncAssembler = undefined;
+        const replyTo = this.syncReplyTo;
+        this.syncReplyTo = undefined;
+        const snapshot = parseSnapshot(new TextDecoder().decode(bytes));
+        const summary = await this.options.sync?.apply(snapshot);
+        if (!summary) throw new SyncError('sync-unsupported', 'This device cannot apply a library sync.');
+        await this.session?.sendFrame({ type: 'library-sync-result', syncId: frame.syncId, ...summary });
+        this.options.onSyncComplete?.(summary);
+        this.options.onSyncProgress?.(null);
+        const changed =
+          summary.tracksAdded +
+          summary.tracksUpdated +
+          summary.playlistsAdded +
+          summary.playlistsMerged;
+        if (!replyTo && changed > 0) await this.pushSyncSnapshot(frame.syncId);
+      } else if (frame.type === 'library-sync-result') {
+        this.options.onSyncComplete?.({
+          tracksAdded: frame.tracksAdded,
+          tracksUpdated: frame.tracksUpdated,
+          tracksUnchanged: frame.tracksUnchanged,
+          playlistsAdded: frame.playlistsAdded,
+          playlistsMerged: frame.playlistsMerged,
+        });
+        this.options.onSyncProgress?.(null);
+      } else if (frame.type === 'backup-offer') {
+        if (this.backupAssembler)
+          throw new SyncError('backup-busy', 'A backup is already being received.');
+        this.options.onBackupOffer?.({
+          backupId: frame.backupId,
+          name: frame.name,
+          size: frame.size,
+        });
+      } else if (frame.type === 'backup-accept') {
+        await this.transmitAcceptedBackup(frame.backupId);
+      } else if (frame.type === 'backup-decline') {
+        this.pendingBackupSend = undefined;
+        this.options.onBackupProgress?.(null);
+        this.options.onBackupStatus?.({ state: 'aborted' });
+      } else if (frame.type === 'backup-start') {
+        if (this.backupAssembler)
+          throw new SyncError('backup-busy', 'A backup is already being received.');
+        this.backupAssembler = new TransferAssembler(
+          planBackupTransfer(frame.backupId, frame.size, frame.sha256, frame.chunkSize),
+        );
+        this.backupBackupName = frame.name;
+        this.options.onBackupProgress?.({ received: 0, total: frame.chunkCount });
+      } else if (frame.type === 'backup-chunk') {
+        const assembler = this.backupAssembler;
+        if (!assembler || assembler.meta.loanId !== frame.backupId)
+          throw new SyncError('unexpected-backup', 'Unexpected backup chunk.');
+        assembler.push(frame.index, base64ToBytes(frame.data));
+        this.options.onBackupProgress?.({
+          received: assembler.receivedChunks,
+          total: assembler.meta.chunkCount,
+        });
+      } else if (frame.type === 'backup-complete') {
+        if (!this.backupAssembler || this.backupAssembler.meta.loanId !== frame.backupId)
+          throw new SyncError('unexpected-backup', 'Unexpected backup marker.');
+        try {
+          await this.deliverBackup();
+        } catch (error) {
+          this.clearBackupReceive();
+          await this.session
+            ?.sendFrame({
+              type: 'backup-status',
+              backupId: frame.backupId,
+              state: 'aborted',
+              reason: error instanceof Error ? error.message.slice(0, 200) : 'The backup could not be read.',
+            })
+            .catch(() => undefined);
+          throw error;
+        }
+      } else if (frame.type === 'backup-status') {
+        this.pendingBackupSend = undefined;
+        this.options.onBackupProgress?.(null);
+        this.options.onBackupStatus?.({ state: frame.state });
       } else if (frame.type === 'loan-offer') {
         for (const request of frame.requests) await this.serve(request);
       } else if (frame.type === 'transfer-start') {
@@ -291,7 +577,12 @@ export class DeviceLink {
       this.inbox.abortAll();
       this.requested.clear();
       this.peerEntries = [];
+      this.syncAssembler = undefined;
+      this.syncReplyTo = undefined;
+      this.pendingBackupSend = undefined;
+      this.clearBackupReceive();
       this.options.onProgress?.(null);
+      this.options.onSyncProgress?.(null);
       this.options.onError?.(
         error instanceof SyncError ? error.message : 'A song could not be transferred.',
       );

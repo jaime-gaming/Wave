@@ -14,7 +14,10 @@ import Foundation
 // Line-for-line port of src/audio/volumeAnalysis.ts (Fix Volume, version 3).
 // Any change here must land in the TypeScript reference first; the unit tests
 // compare this implementation against the same signals.
-public let VOLUME_FIX_VERSION = 3
+public let VOLUME_FIX_VERSION = 4
+public let VOLUME_FIX_SECTION_ATTACK_SECONDS = 0.3
+public let VOLUME_FIX_SECTION_RELEASE_SECONDS = 1.0
+public let VOLUME_FIX_MAX_SECTIONS = 64
 public let VOLUME_FIX_TARGET_LUFS = -11.0
 public let VOLUME_FIX_BALANCED_MIN_LUFS = -13.0
 public let VOLUME_FIX_BALANCED_MAX_LUFS = -7.5
@@ -23,8 +26,21 @@ public let VOLUME_FIX_MAX_BOOST_LINEAR = 5.0
 public let VOLUME_FIX_MIN_ATTENUATION_LINEAR = 0.55
 public let VOLUME_FIX_MIN_GAIN_DELTA_DB = 0.6
 
+public struct VolumeFixSection: Codable, Equatable, Hashable, Sendable {
+    public var start: Double
+    public var end: Double
+    public var gain: Double
+
+    public init(start: Double, end: Double, gain: Double) {
+        self.start = start
+        self.end = end
+        self.gain = gain
+    }
+}
+
 public struct VolumeFix: Codable, Equatable, Hashable, Sendable {
     public var gain: Double
+    public var sections: [VolumeFixSection]?
     public var rmsDb: Double
     public var peakDb: Double
     public var lufs: Double
@@ -43,9 +59,11 @@ public struct VolumeFix: Codable, Equatable, Hashable, Sendable {
         limiterAssisted: Bool,
         action: String,
         algorithmVersion: Int,
-        measuredAt: Int64
+        measuredAt: Int64,
+        sections: [VolumeFixSection]? = nil
     ) {
         self.gain = gain
+        self.sections = sections
         self.rmsDb = rmsDb
         self.peakDb = peakDb
         self.lufs = lufs
@@ -200,6 +218,8 @@ public enum VolumeFixAnalyzer {
         let hopSize = max(1, Int(roundHalfUp(Double(blockSize) / 4.0)))
         var blockEnergies: [Double] = []
         var rawEnergies: [Double] = []
+        var blockPeaks: [Double] = []
+        var blockStartFrames: [Int] = []
 
         var start = 0
         while start < frames {
@@ -208,6 +228,7 @@ public enum VolumeFixAnalyzer {
             if Double(count) < Double(blockSize) / 2.0 && !blockEnergies.isEmpty { break }
             var kSum = 0.0
             var rawSum = 0.0
+            var blockPeak = 0.0
             for c in channels.indices {
                 let kCh = weightedChannels[c]
                 let rCh = channels[c]
@@ -218,12 +239,16 @@ public enum VolumeFixAnalyzer {
                     let rv = Double(rCh[i])
                     chKSum += kv * kv
                     chRawSum += rv * rv
+                    let magnitude = abs(rv)
+                    if magnitude > blockPeak { blockPeak = magnitude }
                 }
                 kSum += chKSum / Double(count)
                 rawSum += chRawSum / Double(count)
             }
             blockEnergies.append(kSum / Double(channels.count))
             rawEnergies.append(rawSum / Double(channels.count))
+            blockPeaks.append(blockPeak)
+            blockStartFrames.append(start)
             if end >= frames { break }
             start += hopSize
         }
@@ -308,6 +333,15 @@ public enum VolumeFixAnalyzer {
             }
         }
 
+        let sections = buildLiftSections(
+            blockEnergies: blockEnergies,
+            blockPeaks: blockPeaks,
+            blockStartFrames: blockStartFrames,
+            hopSize: hopSize,
+            sampleRate: sampleRate,
+            totalFrames: frames
+        )
+
         return VolumeFix(
             gain: (gain * 10000).rounded(.toNearestOrAwayFromZero) / 10000,
             rmsDb: (rmsDb * 100).rounded(.toNearestOrAwayFromZero) / 100,
@@ -317,7 +351,105 @@ public enum VolumeFixAnalyzer {
             limiterAssisted: limiterAssisted,
             action: action,
             algorithmVersion: VOLUME_FIX_VERSION,
-            measuredAt: Int64(Date().timeIntervalSince1970 * 1000)
+            measuredAt: Int64(Date().timeIntervalSince1970 * 1000),
+            sections: sections.isEmpty ? nil : sections
         )
     }
+}
+
+
+private let kSectionToleranceDb = [0.5, 1.5, 3.0]
+
+private func roundTo(_ value: Double, places: Int) -> Double {
+    let factor = pow(10.0, Double(places))
+    return (value * factor).rounded(.toNearestOrAwayFromZero) / factor
+}
+
+private func decibels(_ gain: Double) -> Double {
+    20 * log10(max(1e-9, gain))
+}
+
+// Per-section lift: the quiet parts of a song are boosted towards the same
+// target the whole-track correction uses, instead of leaving the average gain
+// to carry them. Silent blocks are left alone so dead air is never raised,
+// and every edge is smoothed with attack/release constants so the lift never
+// arrives with a click. Line-for-line port of the TypeScript reference.
+func buildLiftSections(
+    blockEnergies: [Double],
+    blockPeaks: [Double],
+    blockStartFrames: [Int],
+    hopSize: Int,
+    sampleRate: Double,
+    totalFrames: Int
+) -> [VolumeFixSection] {
+    if blockEnergies.isEmpty { return [] }
+    let absGateEnergy = pow(10.0, (-70 + 0.691) / 10.0)
+    let dt = Double(hopSize) / sampleRate
+    let attack = 1 - exp(-dt / VOLUME_FIX_SECTION_ATTACK_SECONDS)
+    let release = 1 - exp(-dt / VOLUME_FIX_SECTION_RELEASE_SECONDS)
+
+    let desired = blockEnergies.enumerated().map { index, energy -> Double in
+        if energy <= absGateEnergy { return 1 } // dead air stays dead air
+        let stLufs = -0.691 + 10 * log10(max(1e-12, energy))
+        if stLufs < VOLUME_FIX_BALANCED_MIN_LUFS {
+            var want = min(VOLUME_FIX_MAX_BOOST_LINEAR, pow(10.0, (VOLUME_FIX_TARGET_LUFS - stLufs) / 20.0))
+            let headroom = pow(10.0, -1.5 / 20.0) / max(blockPeaks[index], 0.001)
+            want = min(want, max(1.0, min(VOLUME_FIX_MAX_BOOST_LINEAR, headroom)))
+            return want
+        }
+        if stLufs > VOLUME_FIX_BALANCED_MAX_LUFS {
+            return min(1.0, max(VOLUME_FIX_MIN_ATTENUATION_LINEAR, pow(10.0, (VOLUME_FIX_HOT_CEILING_LUFS - stLufs) / 20.0)))
+        }
+        return 1
+    }
+
+    var smoothed: [Double] = []
+    var prev = desired[0]
+    for want in desired {
+        let coefficient = want > prev ? attack : release
+        prev += (want - prev) * coefficient
+        smoothed.append(prev)
+    }
+
+    let hopSeconds = Double(hopSize) / sampleRate
+    let totalSeconds = Double(totalFrames) / sampleRate
+
+    for toleranceDb in kSectionToleranceDb {
+        var sections: [VolumeFixSection] = []
+        var current: VolumeFixSection? = nil
+        var weighted = 0.0
+        var weight = 0.0
+        for index in smoothed.indices {
+            let gain = roundTo(smoothed[index], places: 4)
+            let start = Double(blockStartFrames[index]) / sampleRate
+            let isLast = index == smoothed.count - 1
+            let end = isLast ? totalSeconds : min(totalSeconds, start + hopSeconds)
+            if var open = current, abs(decibels(gain / open.gain)) <= toleranceDb {
+                weighted += gain * hopSeconds
+                weight += hopSeconds
+                open.gain = roundTo(weighted / weight, places: 4)
+                open.end = roundTo(end, places: 2)
+                current = open
+                continue
+            }
+            if let open = current, abs(decibels(open.gain)) >= VOLUME_FIX_MIN_GAIN_DELTA_DB {
+                sections.append(open)
+            }
+            current = VolumeFixSection(start: roundTo(start, places: 2), end: roundTo(end, places: 2), gain: gain)
+            weighted = gain * hopSeconds
+            weight = hopSeconds
+        }
+        if let open = current, abs(decibels(open.gain)) >= VOLUME_FIX_MIN_GAIN_DELTA_DB {
+            sections.append(open)
+        }
+        if sections.count <= VOLUME_FIX_MAX_SECTIONS { return sections }
+    }
+    return []
+}
+
+public func sectionGainAt(_ sections: [VolumeFixSection], time: Double) -> Double {
+    for section in sections {
+        if time >= section.start && time < section.end { return section.gain }
+    }
+    return 1
 }

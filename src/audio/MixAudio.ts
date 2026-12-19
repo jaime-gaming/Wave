@@ -76,14 +76,34 @@ export class MixAudio {
 
   private attached = new WeakSet<HTMLAudioElement>();
 
-  private corrections = new WeakMap<Blob, number>();
-  setVolumeFix(blob: Blob, gain = 1) {
+  private corrections = new WeakMap<
+    Blob,
+    { gain: number; sections?: import('./volumeAnalysis').VolumeFixSection[] }
+  >();
+
+  private correctionOf(blob: Blob | undefined) {
+    return blob ? this.corrections.get(blob) : undefined;
+  }
+
+  setVolumeFix(
+    blob: Blob,
+    gain = 1,
+    sections?: import('./volumeAnalysis').VolumeFixSection[],
+  ) {
     const safe = Number.isFinite(gain) ? Math.max(0.01, Math.min(8, gain)) : 1;
-    if (safe === 1) this.corrections.delete(blob);
-    else this.corrections.set(blob, safe);
+    const lifted = sections?.filter((section) => section.gain !== 1);
+    if (safe === 1 && !lifted?.length) this.corrections.delete(blob);
+    else this.corrections.set(blob, { gain: safe, ...(lifted?.length ? { sections: lifted } : {}) });
     for (const deck of [this.active, this.spare])
-      if (deck?.blob === blob && this.attached.has(deck.element))
-        this.graph?.setNormalization(deck.element, this.corrections.get(blob) ?? 1);
+      if (deck?.blob === blob && this.attached.has(deck.element)) {
+        const correction = this.correctionOf(blob);
+        this.graph?.setNormalization(
+          deck.element,
+          correction?.gain ?? 1,
+          false,
+          correction?.sections,
+        );
+      }
   }
   private bounds = new WeakMap<Blob, { start: number; end: number }>();
   private pending = false;
@@ -241,8 +261,9 @@ export class MixAudio {
     this.attached.add(deck.element);
     this.graph.setNormalization(
       deck.element,
-      deck.blob ? (this.corrections.get(deck.blob) ?? 1) : 1,
+      this.correctionOf(deck.blob)?.gain ?? 1,
       true,
+      this.correctionOf(deck.blob)?.sections,
     );
 
     this.graph.setGain(deck.element, this.silenced(deck) ? 0 : 1);
@@ -322,7 +343,12 @@ export class MixAudio {
       this.graph.setMid(deck.element, 0);
     }
     deck.blob = blob;
-    this.graph?.setNormalization(deck.element, this.corrections.get(blob) ?? 1, true);
+    this.graph?.setNormalization(
+      deck.element,
+      this.correctionOf(blob)?.gain ?? 1,
+      true,
+      this.correctionOf(blob)?.sections,
+    );
     deck.url = URL.createObjectURL(blob);
     deck.element.src = deck.url;
     deck.element.load();

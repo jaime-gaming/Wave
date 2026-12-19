@@ -7,10 +7,16 @@ import {
   encodeFrame,
   frameBytes,
   MAX_FRAME_BYTES,
+  MAX_BACKUP_BYTES,
+  MAX_SYNC_SNAPSHOT_BYTES,
   paginateLibraryIndex,
+  planBackupTransfer,
+  planLibrarySync,
+  sanitizeBackupName,
   planTransfer,
   sha256Hex,
   SyncError,
+  SYNC_PROTOCOL_VERSION,
   TransferAssembler,
   TransferSender,
   type LibraryEntry,
@@ -45,6 +51,7 @@ describe('sync protocol frames', () => {
             album: 'Album',
             duration: 200,
             size: 4096,
+            contentHash: SHA,
           },
         ],
       },
@@ -67,6 +74,50 @@ describe('sync protocol frames', () => {
       { type: 'transfer-complete', loanId: 'l1', sha256: SHA },
       { type: 'transfer-abort', loanId: 'l1', reason: 'Cancelled' },
       { type: 'revoke-loan', loanId: 'l1' },
+      {
+        type: 'library-sync',
+        syncId: 'sync-1',
+        size: 100,
+        sha256: SHA,
+        chunkSize: 48,
+        chunkCount: 3,
+      },
+      {
+        type: 'library-sync',
+        syncId: 'sync-2',
+        size: 100,
+        sha256: SHA,
+        chunkSize: 48,
+        chunkCount: 3,
+        replyTo: 'sync-1',
+      },
+      { type: 'library-sync-chunk', syncId: 'sync-1', index: 0, data: 'AAAA' },
+      { type: 'library-sync-end', syncId: 'sync-1' },
+      {
+        type: 'library-sync-result',
+        syncId: 'sync-1',
+        tracksAdded: 1,
+        tracksUpdated: 2,
+        tracksUnchanged: 3,
+        playlistsAdded: 1,
+        playlistsMerged: 1,
+      },
+      { type: 'backup-offer', backupId: 'b1', name: 'Wave-library.wavebackup', size: 1000 },
+      { type: 'backup-accept', backupId: 'b1' },
+      { type: 'backup-decline', backupId: 'b1' },
+      {
+        type: 'backup-start',
+        backupId: 'b1',
+        name: 'Wave-library.wavebackup',
+        size: 100,
+        sha256: SHA,
+        chunkSize: 48,
+        chunkCount: 3,
+      },
+      { type: 'backup-chunk', backupId: 'b1', index: 0, data: 'AAAA' },
+      { type: 'backup-complete', backupId: 'b1' },
+      { type: 'backup-status', backupId: 'b1', state: 'saved' },
+      { type: 'backup-status', backupId: 'b1', state: 'aborted', reason: 'No space' },
       { type: 'ping', at: 5 },
       { type: 'pong', at: 5 },
       { type: 'error', code: 'timeout', message: 'Pairing expired' },
@@ -232,6 +283,73 @@ describe('sender validation', () => {
           chunkCount: 1,
         }),
     ).toThrow(SyncError);
+  });
+});
+
+describe('library sync headers', () => {
+  it('plans a snapshot transfer and refuses impossible sizes', () => {
+    const meta = planLibrarySync('sync-1', 100, SHA, 48);
+    expect(meta.trackId).toBe('wave-library-sync');
+    expect(meta.chunkCount).toBe(3);
+    expect(() => planLibrarySync('sync-1', MAX_SYNC_SNAPSHOT_BYTES + 1, SHA)).toThrow();
+    expect(() => planLibrarySync('sync-1', 0, SHA)).toThrow();
+  });
+
+  it('sanitizes hostile backup names', () => {
+    expect(sanitizeBackupName('../../etc/passwd')).toBe('passwd.wavebackup');
+    expect(sanitizeBackupName('my backup')).toBe('my backup.wavebackup');
+    expect(sanitizeBackupName('archive.wavebackup')).toBe('archive.wavebackup');
+    expect(sanitizeBackupName('a'.repeat(200)).endsWith('.wavebackup')).toBe(true);
+    expect(sanitizeBackupName('$$$')).toBe('___.wavebackup');
+    expect(decodeFrame(JSON.stringify({
+      v: SYNC_PROTOCOL_VERSION,
+      type: 'backup-offer',
+      backupId: 'b1',
+      name: '../../x.wavebackup',
+      size: 10,
+    }))).toMatchObject({ ok: true, frame: { name: 'x.wavebackup' } });
+  });
+
+  it('plans a backup transfer and refuses invalid sizes', () => {
+    const meta = planBackupTransfer('b1', 100, SHA, 48);
+    expect(meta.trackId).toBe('wave-library-backup');
+    expect(meta.chunkCount).toBe(3);
+    expect(() => planBackupTransfer('b1', 0, SHA)).toThrow();
+    expect(() => planBackupTransfer('b1', MAX_BACKUP_BYTES + 1, SHA)).toThrow();
+  });
+
+  it('rejects malformed sync frames', () => {
+    expect(
+      decodeFrame(
+        JSON.stringify({
+          v: SYNC_PROTOCOL_VERSION,
+          type: 'library-sync',
+          syncId: 'sync-1',
+          size: 100,
+          sha256: SHA,
+          chunkSize: 48,
+          chunkCount: 4, // 100/48 -> 3, not 4
+        }),
+      ),
+    ).toMatchObject({ ok: false, code: 'invalid-field' });
+    expect(
+      decodeFrame(
+        JSON.stringify({
+          v: SYNC_PROTOCOL_VERSION,
+          type: 'library-sync',
+          syncId: 'sync-1',
+          size: MAX_SYNC_SNAPSHOT_BYTES + 1,
+          sha256: SHA,
+          chunkSize: 48,
+          chunkCount: 1,
+        }),
+      ),
+    ).toMatchObject({ ok: false });
+    expect(
+      decodeFrame(
+        JSON.stringify({ v: SYNC_PROTOCOL_VERSION, type: 'library-sync-end', syncId: 'bad id!' }),
+      ),
+    ).toMatchObject({ ok: false });
   });
 });
 

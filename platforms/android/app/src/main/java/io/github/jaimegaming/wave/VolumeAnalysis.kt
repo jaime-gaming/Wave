@@ -6,7 +6,10 @@ import kotlin.math.*
 // Any change here must land in the TypeScript reference first; the unit tests
 // compare this implementation against the same signals.
 
-const val VOLUME_FIX_VERSION = 3
+const val VOLUME_FIX_VERSION = 4
+const val VOLUME_FIX_SECTION_ATTACK_SECONDS = 0.3
+const val VOLUME_FIX_SECTION_RELEASE_SECONDS = 1.0
+const val VOLUME_FIX_MAX_SECTIONS = 64
 const val VOLUME_FIX_TARGET_LUFS = -11.0
 const val VOLUME_FIX_BALANCED_MIN_LUFS = -13.0
 const val VOLUME_FIX_BALANCED_MAX_LUFS = -7.5
@@ -14,6 +17,12 @@ const val VOLUME_FIX_HOT_CEILING_LUFS = -8.5
 const val VOLUME_FIX_MAX_BOOST_LINEAR = 5.0
 const val VOLUME_FIX_MIN_ATTENUATION_LINEAR = 0.55
 const val VOLUME_FIX_MIN_GAIN_DELTA_DB = 0.6
+
+data class VolumeFixSection(
+    val start: Double,
+    val end: Double,
+    val gain: Double,
+)
 
 data class VolumeFix(
     val gain: Double,
@@ -25,6 +34,7 @@ data class VolumeFix(
     val action: String,
     val algorithmVersion: Int,
     val measuredAt: Long,
+    val sections: List<VolumeFixSection>? = null,
 )
 
 private data class Biquad(
@@ -158,6 +168,8 @@ fun volumeCorrection(channels: List<FloatArray>, sampleRate: Double): VolumeFix 
     val hopSize = max(1, roundHalfUp(blockSize / 4.0).toInt())
     val blockEnergies = ArrayList<Double>()
     val rawEnergies = ArrayList<Double>()
+    val blockPeaks = ArrayList<Double>()
+    val blockStartFrames = ArrayList<Int>()
 
     var start = 0
     while (start < frames) {
@@ -166,6 +178,7 @@ fun volumeCorrection(channels: List<FloatArray>, sampleRate: Double): VolumeFix 
         if (count < blockSize / 2.0 && blockEnergies.isNotEmpty()) break
         var kSum = 0.0
         var rawSum = 0.0
+        var blockPeak = 0.0
         for (c in channels.indices) {
             val kCh = weightedChannels[c]
             val rCh = channels[c]
@@ -176,12 +189,16 @@ fun volumeCorrection(channels: List<FloatArray>, sampleRate: Double): VolumeFix 
                 val rv = rCh[i].toDouble()
                 chKSum += kv * kv
                 chRawSum += rv * rv
+                val magnitude = abs(rv)
+                if (magnitude > blockPeak) blockPeak = magnitude
             }
             kSum += chKSum / count
             rawSum += chRawSum / count
         }
         blockEnergies.add(kSum / channels.size)
         rawEnergies.add(rawSum / channels.size)
+        blockPeaks.add(blockPeak)
+        blockStartFrames.add(start)
         if (end >= frames) break
         start += hopSize
     }
@@ -264,6 +281,15 @@ fun volumeCorrection(channels: List<FloatArray>, sampleRate: Double): VolumeFix 
         }
     }
 
+    val sections = buildLiftSections(
+        blockEnergies,
+        blockPeaks,
+        blockStartFrames,
+        hopSize,
+        sampleRate,
+        frames,
+    )
+
     return VolumeFix(
         round(gain * 10000) / 10000,
         round(rmsDb * 100) / 100,
@@ -274,5 +300,101 @@ fun volumeCorrection(channels: List<FloatArray>, sampleRate: Double): VolumeFix 
         action,
         VOLUME_FIX_VERSION,
         System.currentTimeMillis(),
+        sections.ifEmpty { null },
     )
+}
+
+
+private val SECTION_TOLERANCE_DB = listOf(0.5, 1.5, 3.0)
+
+private fun roundTo(value: Double, places: Int): Double {
+    val factor = 10.0.pow(places)
+    return round(value * factor) / factor
+}
+
+private fun decibels(gain: Double): Double = 20 * log10(max(1e-9, gain))
+
+// Per-section lift: the quiet parts of a song are boosted towards the same
+// target the whole-track correction uses, instead of leaving the average gain
+// to carry them. Silent blocks are left alone so dead air is never raised,
+// and every edge is smoothed with attack/release constants so the lift never
+// arrives with a click. Line-for-line port of the TypeScript reference.
+internal fun buildLiftSections(
+    blockEnergies: List<Double>,
+    blockPeaks: List<Double>,
+    blockStartFrames: List<Int>,
+    hopSize: Int,
+    sampleRate: Double,
+    totalFrames: Int,
+): List<VolumeFixSection> {
+    if (blockEnergies.isEmpty()) return emptyList()
+    val absGateEnergy = 10.0.pow((-70 + 0.691) / 10.0)
+    val dt = hopSize / sampleRate
+    val attack = 1 - exp(-dt / VOLUME_FIX_SECTION_ATTACK_SECONDS)
+    val release = 1 - exp(-dt / VOLUME_FIX_SECTION_RELEASE_SECONDS)
+
+    val desired = blockEnergies.mapIndexed { index, energy ->
+        if (energy <= absGateEnergy) return@mapIndexed 1.0 // dead air stays dead air
+        val stLufs = -0.691 + 10 * log10(max(1e-12, energy))
+        if (stLufs < VOLUME_FIX_BALANCED_MIN_LUFS) {
+            var want = min(VOLUME_FIX_MAX_BOOST_LINEAR, 10.0.pow((VOLUME_FIX_TARGET_LUFS - stLufs) / 20.0))
+            val headroom = 10.0.pow(-1.5 / 20.0) / max(blockPeaks[index], 0.001)
+            want = min(want, max(1.0, min(VOLUME_FIX_MAX_BOOST_LINEAR, headroom)))
+            want
+        } else if (stLufs > VOLUME_FIX_BALANCED_MAX_LUFS) {
+            min(1.0, max(VOLUME_FIX_MIN_ATTENUATION_LINEAR, 10.0.pow((VOLUME_FIX_HOT_CEILING_LUFS - stLufs) / 20.0)))
+        } else {
+            1.0
+        }
+    }
+
+    val smoothed = ArrayList<Double>(desired.size)
+    var prev = desired[0]
+    for (want in desired) {
+        val coefficient = if (want > prev) attack else release
+        prev += (want - prev) * coefficient
+        smoothed.add(prev)
+    }
+
+    val hopSeconds = hopSize / sampleRate
+    val totalSeconds = totalFrames / sampleRate
+
+    for (toleranceDb in SECTION_TOLERANCE_DB) {
+        val sections = ArrayList<VolumeFixSection>()
+        var current: VolumeFixSection? = null
+        var weighted = 0.0
+        var weight = 0.0
+        for (index in smoothed.indices) {
+            val gain = roundTo(smoothed[index], 4)
+            val start = blockStartFrames[index] / sampleRate
+            val isLast = index == smoothed.size - 1
+            val end = if (isLast) totalSeconds else min(totalSeconds, start + hopSeconds)
+            val open = current
+            if (open != null && abs(decibels(gain / open.gain)) <= toleranceDb) {
+                weighted += gain * hopSeconds
+                weight += hopSeconds
+                current = VolumeFixSection(open.start, roundTo(end, 2), roundTo(weighted / weight, 4))
+                continue
+            }
+            if (open != null && abs(decibels(open.gain)) >= VOLUME_FIX_MIN_GAIN_DELTA_DB) {
+                sections.add(open)
+            }
+            current = VolumeFixSection(roundTo(start, 2), roundTo(end, 2), gain)
+            weighted = gain * hopSeconds
+            weight = hopSeconds
+        }
+        val open = current
+        if (open != null && abs(decibels(open.gain)) >= VOLUME_FIX_MIN_GAIN_DELTA_DB) {
+            sections.add(open)
+        }
+        if (sections.size <= VOLUME_FIX_MAX_SECTIONS) return sections
+    }
+    return emptyList()
+}
+
+fun sectionGainAt(sections: List<VolumeFixSection>, time: Double): Double {
+    for (section in sections) {
+        if (time >= section.start && time < section.end) return section.gain
+    }
+    return 1.0
 }

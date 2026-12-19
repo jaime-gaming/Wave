@@ -1,6 +1,6 @@
 # Web backup format and safety
 
-**Status:** WAVEBK2 is implemented for web only; native applications do not yet read or write it. WAVEBK1 remains readable as a legacy, unencrypted and unsigned archive. Neither format is a cloud service. Keep original files and test recovery before relying on an export.
+**Status:** WAVEBK2 is implemented for web only; native applications do not yet read or write it. Any modern browser — including on phones and tablets — can create and restore a WAVEBK2 in the web app, and two linked web devices can move a copy directly through the encrypted device link (Settings → Devices → Send a copy of your library; limited to 200 MiB; the receiving device saves the `.wavebackup` to its downloads, ready for the restore review). Moving anything larger, moving to a native app, or moving between browser profiles uses the file itself: copy it however you like and restore from Settings → Storage. WAVEBK1 remains readable as a legacy, unencrypted and unsigned archive. Neither format is a cloud service. Keep original files and test recovery before relying on an export.
 
 ## WAVEBK2 layout
 
@@ -21,6 +21,12 @@ Restoration is all-or-nothing in one IndexedDB transaction. The web UI adds a co
 
 Encryption is chunked to limit individual cryptographic buffers, but export and restore create complete Blob representations and duplicate detection hashes a complete song at a time (up to the 200 MiB import limit). Large collections need significant storage/memory and can fail safely; this is not an unbounded streaming archive. Browser WebCrypto and IndexedDB support in a secure context is required. The format has not received an independent cryptographic audit.
 
-## Work needed before claiming cross-platform support
+## Moving a backup between devices
 
-Each native application needs production export and import, mapping of every supported track, playlist, artwork, artist, album, history and settings field (with explicit reporting for unsupported data), safe staging and atomic rollback, the same fingerprint confirmation and duplicate policy, and a usable restore flow. Acceptance requires real round trips in both directions across platforms, wrong-password, tampering, truncation, quota and interrupted-restore tests, plus native UI and device validation. A shared envelope or synthetic fixture is not equivalent to full library interoperability.
+- **Linked web devices:** Settings → Devices → Send a copy of your library. The sending device offers the exact file you pick; the receiving device confirms first, then the copy streams with SHA-256 verification and lands in its downloads. The backup stays encrypted with the password you chose when creating it — the link never carries the password or the plaintext. The receiving device then restores through Settings → Storage like any other copy. Both devices must run the web app on 0.3.0 or later.
+- **Any other combination (native apps, different browsers, offline machines):** copy the `.wavebackup` file itself. On the destination, open the web app, go to Settings → Storage, choose Open a copy and follow the review. A machine that only runs a native app cannot open the copy yet; use the web app there.
+- **Libraries that are too large for the link (over 200 MiB):** move the file itself. The file path is the same review flow.
+
+## Work needed before claiming native support
+
+Each native application needs production export and import, mapping of every supported track, playlist, artwork, artist, album, history and settings field (with explicit reporting for unsupported data), safe staging and atomic rollback, the same fingerprint confirmation and duplicate policy, and a usable restore flow. Acceptance requires real round trips in both directions across platforms, wrong-password, tampering, truncation, quota and interrupted-restore tests. A shared envelope or synthetic fixture is not equivalent to full library interoperability.

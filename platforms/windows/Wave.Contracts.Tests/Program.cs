@@ -1,3 +1,4 @@
+using System.Linq;
 using Wave.Windows;
 using Wave.Windows.Sync;
 using System.Text.Json;
@@ -514,6 +515,27 @@ var fixJson = JsonSerializer.Serialize(new[] { a with { VolumeFix = fixQuiet } }
 var fixBack = JsonSerializer.Deserialize<List<Song>>(fixJson)![0];
 Check(fixBack.VolumeFix?.Action == "boost" && fixBack.VolumeFix?.Gain == fixQuiet.Gain && fixBack.VolumeFix?.AlgorithmVersion == VolumeAnalysis.VolumeFixVersion,
     "fix volume persists on the track");
+
+// Per-section lift: quiet parts of a song are boosted individually.
+var sectionMix = new float[44100 * 2];
+var loudTone = Tone(0.42, 44100);
+var quietTone = Tone(0.02, 44100);
+Array.Copy(loudTone, 0, sectionMix, 0, 44100);
+Array.Copy(quietTone, 0, sectionMix, 44100, 44100);
+var fixSections = VolumeAnalysis.Analyze(new[] { sectionMix }, 44100);
+Check(fixSections.Sections is { Count: > 0 }, "a song with a quiet part yields per-section gains");
+var boostedSections = fixSections.Sections!.Where(section => section.Gain > 1.2).ToList();
+Check(boostedSections.Count > 0 && boostedSections.All(section => section.Start >= 0.6),
+    "every per-section boost lands in the quiet half of the song");
+Check(fixSections.Sections!.Zip(fixSections.Sections!.Skip(1)).All(pair => Math.Abs(pair.First.End - pair.Second.Start) < 1e-9),
+    "per-section gains tile the song without gaps or overlaps");
+Check(VolumeAnalysis.SectionGainAt(fixSections.Sections!, 0.2) == 1.0, "the loud opening stays at unity");
+Check(VolumeAnalysis.SectionGainAt(fixSections.Sections!, 1.5) > 1.0, "the quiet part is lifted");
+var uniform = VolumeAnalysis.Analyze(new[] { Tone(0.42, 44100) }, 44100);
+Check(uniform.Sections == null || uniform.Sections.Count == 0, "a uniform recording carries no sections");
+var sectionJson = JsonSerializer.Serialize(new[] { a with { VolumeFix = fixSections } });
+var sectionBack = JsonSerializer.Deserialize<List<Song>>(sectionJson)![0];
+Check(sectionBack.VolumeFix?.Sections?.Count == fixSections.Sections?.Count, "per-section gains persist on the track");
 
 // Fix volume limiter math and behaviour.
 Check(AudioMath.CompressorGainDb(-20, 0, 0, 12) == 0 && AudioMath.CompressorGainDb(0, 0, 0, 12) == 0, "compressor leaves signals below the threshold untouched");

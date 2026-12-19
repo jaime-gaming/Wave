@@ -64,6 +64,32 @@ final class WaveVolumeFixTests: XCTestCase {
         XCTAssertEqual(restored?.volumeFix, original.volumeFix)
     }
 
+    func testASongWithAQuietPartGetsPerSectionGains() throws {
+        let sampleRate = 44_100.0
+        let frames = Int(sampleRate)
+        let loud = (0..<frames).map { index in
+            Float(0.42 * sin(2.0 * Double.pi * 1_000.0 * Double(index) / sampleRate))
+        }
+        let quiet = (0..<frames).map { index in
+            Float(0.02 * sin(2.0 * Double.pi * 1_000.0 * Double(index) / sampleRate))
+        }
+        let fix = try VolumeFixAnalyzer.analyze(channels: [loud + quiet], sampleRate: sampleRate)
+        let sections = try XCTUnwrap(fix.sections)
+        let boosted = sections.filter { $0.gain > 1.2 }
+        XCTAssertFalse(boosted.isEmpty)
+        for section in boosted {
+            XCTAssertGreaterThanOrEqual(section.start, 0.6)
+        }
+        for pair in zip(sections, sections.dropFirst()) {
+            XCTAssertEqual(pair.0.end, pair.1.start, accuracy: 1e-9)
+        }
+    }
+
+    func testAUniformRecordingCarriesNoSections() throws {
+        let fix = try VolumeFixAnalyzer.analyze(channels: sine(amplitude: 0.43), sampleRate: 44_100)
+        XCTAssertNil(fix.sections)
+    }
+
     func testASongWithoutAFixDecodesFromALegacyLibrary() throws {
         let legacy = """
         [{"id":"legacy","title":"Legacy","artist":"Artist","album":"","duration":42,"fileName":"legacy.mp3","isFavorite":false,"addedAt":"2026-01-01T00:00:00Z"}]

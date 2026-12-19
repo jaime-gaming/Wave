@@ -15,6 +15,13 @@ import {
   getSyncUsage,
   type SyncDevice,
 } from '../sync/store';
+import { getPlaylists, getTracks } from '../data/library';
+import {
+  applyIncomingSnapshot,
+  buildSnapshot,
+  fitSnapshot,
+  type SyncSummary,
+} from '../sync/librarySync';
 import type { DeviceSummary, LoanRecord } from '../sync/loan';
 import type { LibraryEntry } from '../sync/protocol';
 import type { Track } from '../domain/types';
@@ -118,6 +125,22 @@ export function useDevices(tracks: Track[]) {
   const [usedBytes, setUsedBytes] = useState(0);
   const [capacityBytes, setCapacityBytes] = useState(0);
   const [progress, setProgress] = useState<{ received: number; total: number } | null>(null);
+  const [syncProgress, setSyncProgress] = useState<{ received: number; total: number } | null>(
+    null,
+  );
+  const [syncing, setSyncing] = useState(false);
+  const [lastSync, setLastSync] = useState<SyncSummary | null>(null);
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [backupOffer, setBackupOffer] = useState<{
+    backupId: string;
+    name: string;
+    size: number;
+  } | null>(null);
+  const [backupProgress, setBackupProgress] = useState<{
+    received: number;
+    total: number;
+  } | null>(null);
+  const [backupNotice, setBackupNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const linkRef = useRef<DeviceLink | null>(null);
@@ -184,6 +207,16 @@ export function useDevices(tracks: Track[]) {
     setShortCode('');
     setPeerLibrary(null);
     setProgress(null);
+    setSyncProgress(null);
+    setSyncing(false);
+    setLastSync(null);
+    setBackupOffer(null);
+    setBackupProgress(null);
+    setBackupNotice('');
+    if (syncTimer.current) {
+      clearTimeout(syncTimer.current);
+      syncTimer.current = null;
+    }
   }, []);
 
   useEffect(() => () => reset(), [reset]);
@@ -214,6 +247,7 @@ export function useDevices(tracks: Track[]) {
               duration: track.duration,
               size: track.blob?.size ?? 0,
               blob: track.blob ?? new Blob(),
+              contentHash: track.contentHash,
             })),
           name: defaultDeviceName(),
           deviceId: identity.deviceId,
@@ -243,6 +277,53 @@ export function useDevices(tracks: Track[]) {
           },
           onError: (message) => {
             if (generation.current === token) setError(message);
+          },
+          sync: {
+            snapshot: async () => {
+              const [library, playlists] = await Promise.all([getTracks(), getPlaylists()]);
+              return fitSnapshot(buildSnapshot({ tracks: library, playlists, deviceId: deviceId() }));
+            },
+            apply: (snapshot) => applyIncomingSnapshot(snapshot),
+          },
+          onSyncComplete: (summary) => {
+            if (generation.current !== token) return;
+            if (syncTimer.current) {
+              clearTimeout(syncTimer.current);
+              syncTimer.current = null;
+            }
+            setLastSync(summary);
+            setSyncing(false);
+            setSyncProgress(null);
+          },
+          onSyncProgress: (value) => {
+            if (generation.current === token) setSyncProgress(value);
+          },
+          onBackupOffer: (offer) => {
+            if (generation.current === token) setBackupOffer(offer);
+          },
+          onBackupReceived: ({ blob, name }) => {
+            if (generation.current !== token) return;
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = name;
+            anchor.click();
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            setBackupOffer(null);
+            setBackupNotice('The copy was saved to your downloads.');
+          },
+          onBackupProgress: (value) => {
+            if (generation.current === token) setBackupProgress(value);
+          },
+          onBackupStatus: ({ state }) => {
+            if (generation.current !== token) return;
+            setBackupProgress(null);
+            setBackupOffer(null);
+            setBackupNotice(
+              state === 'saved'
+                ? 'The copy was sent to the other device.'
+                : 'The backup was not sent.',
+            );
           },
         },
         identity,
@@ -422,6 +503,61 @@ export function useDevices(tracks: Track[]) {
     }
   }, []);
 
+  const sendBackupFile = useCallback(async (file: File) => {
+    setError('');
+    setBackupNotice('');
+    try {
+      await linkRef.current?.sendBackup(file, file.name);
+    } catch (reason) {
+      setBackupProgress(null);
+      setError(reason instanceof Error ? reason.message : 'The copy could not be sent.');
+    }
+  }, []);
+
+  const acceptBackup = useCallback(async () => {
+    const offer = backupOffer;
+    setBackupOffer(null);
+    if (!offer) return;
+    setBackupNotice('');
+    await linkRef.current?.acceptBackup(offer.backupId).catch(() => {
+      setError('The copy could not be received.');
+      setBackupProgress(null);
+    });
+  }, [backupOffer]);
+
+  const declineBackup = useCallback(async () => {
+    const offer = backupOffer;
+    setBackupOffer(null);
+    if (!offer) return;
+    await linkRef.current?.declineBackup(offer.backupId);
+  }, [backupOffer]);
+
+  const syncNow = useCallback(async () => {
+    setError('');
+    setSyncing(true);
+    setSyncProgress(null);
+    if (syncTimer.current) clearTimeout(syncTimer.current);
+    syncTimer.current = setTimeout(() => {
+      syncTimer.current = null;
+      setSyncing(false);
+      setSyncProgress(null);
+      setError('The other device did not answer. Make sure both devices run the same Wave.');
+    }, 45_000);
+    try {
+      await linkRef.current?.syncLibrary();
+    } catch (reason) {
+      if (syncTimer.current) {
+        clearTimeout(syncTimer.current);
+        syncTimer.current = null;
+      }
+      setSyncing(false);
+      setSyncProgress(null);
+      setError(
+        reason instanceof Error ? reason.message : 'The libraries could not be synced.',
+      );
+    }
+  }, []);
+
   const removeLoan = useCallback(
     async (loanId: string) => {
       await deleteLoan(loanId);
@@ -452,6 +588,16 @@ export function useDevices(tracks: Track[]) {
     usedBytes,
     capacityBytes,
     progress,
+    syncProgress,
+    syncing,
+    lastSync,
+    syncNow,
+    backupOffer,
+    backupProgress,
+    backupNotice,
+    sendBackupFile,
+    acceptBackup,
+    declineBackup,
     error,
     busy,
     connected: status.kind === 'connected',

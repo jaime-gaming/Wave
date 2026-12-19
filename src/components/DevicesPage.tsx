@@ -1,6 +1,6 @@
 import { useOnlineFeatures } from '../ui/network';
 import { PairingDigits } from './PairingDigits';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Camera, Check, Copy, Link2, QrCode, RotateCcw, Trash2 } from './Glyphs';
 import { motion } from 'motion/react';
 import { useWaveMotion } from '../ui/motion';
@@ -38,9 +38,11 @@ const failureText = (reason: string) =>
 export function DevicesPage({
   tracks,
   onAddLoaned,
+  onSynced,
 }: {
   tracks: Track[];
   onAddLoaned: (blob: Blob, name: string) => Promise<void>;
+  onSynced?: () => void | Promise<void>;
 }) {
   const t = useT();
   const devices = useDevices(tracks);
@@ -61,6 +63,14 @@ export function DevicesPage({
       setSelected(new Set());
     }
   }, [devices.connected]);
+
+  const lastHandledSync = useRef<import('../sync/librarySync').SyncSummary | null>(null);
+  useEffect(() => {
+    if (devices.lastSync && devices.lastSync !== lastHandledSync.current) {
+      lastHandledSync.current = devices.lastSync;
+      void onSynced?.();
+    }
+  }, [devices.lastSync, onSynced]);
 
   const [pasted, setPasted] = useState('');
   const [digits, setDigits] = useState('      ');
@@ -569,6 +579,91 @@ export function DevicesPage({
                   })
                 : t('Preparing the songs…')}
             </p>
+          )}
+          <div className="devices-sync">
+            <button
+              className="primary-button"
+              type="button"
+              disabled={devices.syncing || devices.busy}
+              onClick={() => void devices.syncNow()}
+            >
+              {devices.syncing ? t('Syncing libraries…') : t('Sync libraries now')}
+            </button>
+            <p className="devices-note">
+              {t('Merges songs, edits and playlists in both directions. Nothing is deleted.')}
+            </p>
+            {devices.syncProgress && devices.syncProgress.total > 0 && (
+              <p className="devices-note" role="status">
+                {t('Syncing… {received} of {total}', {
+                  received: devices.syncProgress.received,
+                  total: devices.syncProgress.total,
+                })}
+              </p>
+            )}
+            {devices.lastSync && !devices.syncing && (
+              <p className="devices-note" role="status">
+                {t(
+                  'Libraries synced. {added} added, {updated} updated, {playlists} playlists merged or created.',
+                  {
+                    added: devices.lastSync.tracksAdded,
+                    updated: devices.lastSync.tracksUpdated,
+                    playlists: devices.lastSync.playlistsAdded + devices.lastSync.playlistsMerged,
+                  },
+                )}
+              </p>
+            )}
+          </div>
+          <div className="devices-backup">
+            <label className="tonal-button">
+              {t('Send a copy of your library')}
+              <input
+                type="file"
+                accept=".wavebackup"
+                hidden
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (file) void devices.sendBackupFile(file);
+                }}
+              />
+            </label>
+            <p className="devices-note">
+              {t('Backups over the link are limited to 200 MB. Move larger copies with a file.')}
+            </p>
+            {devices.backupProgress && devices.backupProgress.total === -1 && (
+              <p className="devices-note" role="status">
+                {t('Waiting for the other device to accept…')}
+              </p>
+            )}
+            {devices.backupProgress && devices.backupProgress.total > 0 && (
+              <p className="devices-note" role="status">
+                {t('Moving the copy… {received} of {total}', {
+                  received: devices.backupProgress.received,
+                  total: devices.backupProgress.total,
+                })}
+              </p>
+            )}
+            {devices.backupNotice && (
+              <p className="devices-note" role="status">
+                {t(devices.backupNotice)}
+              </p>
+            )}
+          </div>
+          {devices.backupOffer && (
+            <div className="devices-backup-offer" role="alertdialog" aria-label={t('Backup from the other device')}>
+              <p className="devices-note">
+                {t('The other device wants to send you {name} ({size}).', {
+                  name: devices.backupOffer.name,
+                  size: kb(devices.backupOffer.size),
+                })}
+              </p>
+              <button className="primary-button" onClick={() => void devices.acceptBackup()}>
+                {t('Save to this device')}
+              </button>
+              <button className="text-button" onClick={() => void devices.declineBackup()}>
+                {t('Decline')}
+              </button>
+            </div>
           )}
           <p className="devices-note">{t('Connected now')}</p>
           <button
