@@ -70,7 +70,7 @@ Open Settings and then Devices in the Wave app on each device. Choose Start link
 
 If a separate six-digit security check appears, compare both screens and confirm only if they match and you trust the other device. The connection code expires soon. If the service is unavailable, Wave offers a link exchange.
 
-Choose the songs you want to bring over, or choose Sync libraries now to merge both libraries on the web: titles, edits, favourites and playlists move in both directions and nothing is deleted. Songs missing on one device still need their audio, which you can request from the other device. Syncing on the web is new in 0.3.0. Both devices need to be available at the same time and the connection can fail depending on the network. Linking and syncing are verified between browsers; the Windows, Android and iOS apps implement the same flow, and cross-app transfers are being confirmed on real devices.
+Choose the songs you want to bring over, or choose Sync libraries now to merge both libraries on the web: titles, edits, favourites and playlists move in both directions and nothing is deleted. Songs missing on one device still need their audio, which you can request from the other device. Both devices need to be available at the same time and the connection can fail depending on the network. Syncing on the web is new in 0.3.0 and has not yet been tested widely; linking is verified between browsers. The Windows, Android and iOS apps implement the same flow, and cross-app transfers are being confirmed on real devices.
 
 ## Use Wave with a keyboard or screen reader
 
