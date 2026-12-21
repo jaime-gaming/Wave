@@ -281,7 +281,7 @@ public enum BackupArchive {
             throw WaveBackupError.invalidBackup
         }
 
-        let (tracks, unsupported) = parseTracks(tracksArray, stagingLength: stagingLength, headerSize: headerSize)
+        let (tracks, unsupported) = try parseTracks(tracksArray, stagingLength: stagingLength, headerSize: headerSize)
         let playlists = parsePlaylists(playlistArray)
         let plays = parsePlays(playsArray)
 
@@ -691,9 +691,9 @@ public final class PreparedBackup: Identifiable {
             }
             let finalSongsList = merge ? existing.songs + finalSongs : finalSongs
             let finalPlaylists = merge ? existing.playlists + newPlaylists : newPlaylists
-            try Self.writeJSON(finalSongsList, to: libraryURL)
-            try Self.writeJSON(finalPlaylists, to: playlistsURL)
-            try Self.writeJSON(Array(allPlays), to: historyURL)
+            try BackupArchive.writeJSON(finalSongsList, to: libraryURL)
+            try BackupArchive.writeJSON(finalPlaylists, to: playlistsURL)
+            try BackupArchive.writeJSON(Array(allPlays), to: historyURL)
             return (
                 BackupRestoreReport(
                     tracks: finalSongs.count,

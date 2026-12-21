@@ -25,7 +25,7 @@ public struct BackupIdentityKey: BackupIdentity {
     public func privateKey() throws -> P256.Signing.PrivateKey { key }
 
     public func publicKeyBytes() throws -> Data {
-        Data(key.publicKey.rawRepresentation)
+        Data(key.publicKey.x963Representation)
     }
 }
 
@@ -56,7 +56,7 @@ public final class KeychainBackupIdentity: BackupIdentity {
     }
 
     public func publicKeyBytes() throws -> Data {
-        Data(try privateKey().publicKey.rawRepresentation)
+        Data(try privateKey().publicKey.x963Representation)
     }
 
     private func load() throws -> P256.Signing.PrivateKey {
@@ -258,7 +258,7 @@ public enum WaveBackup {
             if !(try verify(publicKeyBytes: publicKey, data: Data(canonical.utf8), signature: try WaveBackupFormat.unhex(signatureHex, length: 64))) {
                 throw WaveBackupError.invalidSignature
             }
-            if Int64(sourceSize) != 12 + Int64(headerLength) + size + Int64(chunkCount) * 16 {
+            if sourceSize != 12 + Int64(headerLength) + size + Int64(chunkCount) * 16 {
                 throw WaveBackupError.corruptBackup
             }
             let salt = try WaveBackupFormat.unhex(saltHex, length: 16)
@@ -294,7 +294,7 @@ public enum WaveBackup {
                 remaining -= Int64(plainLength)
                 progress(Double(size - remaining) / Double(size))
             }
-            if try input.read(upToCount: 1)?.isEmpty == false {
+            if let trailing = try input.read(upToCount: 1), !trailing.isEmpty {
                 throw WaveBackupError.corruptBackup
             }
             return WaveBackupFormat.sha256Hex(publicKey)
@@ -313,7 +313,7 @@ public enum WaveBackup {
     }
 
     public static func verify(publicKeyBytes: Data, data: Data, signature: Data) throws -> Bool {
-        let key = try P256.Signing.PublicKey(rawRepresentation: publicKeyBytes)
+        let key = try P256.Signing.PublicKey(x963Representation: publicKeyBytes)
         let value = try P256.Signing.ECDSASignature(rawRepresentation: signature)
         return key.isValidSignature(value, for: data)
     }
