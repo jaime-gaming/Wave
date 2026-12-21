@@ -135,6 +135,7 @@ class Player(private val context: Context) {
     // volume (trim) half flows through gainFor, which reads the same envelope.
     private fun applyEnvelopeTick(vararg players: MediaPlayer?) {
         for (player in players.ifEmptyArray()) {
+            player ?: continue
             val sections = fixEnvelopes[player] ?: continue
             val positionMs = runCatching { player.currentPosition }.getOrNull() ?: continue
             val envelope = sectionGainAt(sections, positionMs / 1000.0)

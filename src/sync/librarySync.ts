@@ -157,7 +157,11 @@ export function fitSnapshot(snapshot: SyncSnapshot): SyncSnapshot {
   if (snapshotBytes(snapshot) <= MAX_SNAPSHOT_BYTES) return snapshot;
   const noArt = {
     ...snapshot,
-    tracks: snapshot.tracks.map(({ artwork: _artwork, ...rest }) => rest),
+    tracks: snapshot.tracks.map((track) => {
+      const rest = { ...track };
+      delete rest.artwork;
+      return rest;
+    }),
   };
   if (snapshotBytes(noArt) <= MAX_SNAPSHOT_BYTES) return noArt;
   const ordered = [...noArt.tracks].sort((a, b) => b.addedAt - a.addedAt);

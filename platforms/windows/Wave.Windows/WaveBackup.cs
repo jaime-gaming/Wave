@@ -218,11 +218,11 @@ public static class WaveBackup
                     int plainLength = (int)Math.Min(ChunkBytes, size - (long)index * ChunkBytes);
                     byte[] plain = new byte[plainLength];
                     hashing.ReadExactly(plain);
-                    byte[] sealed = new byte[plainLength + 16];
-                    try { aes.Encrypt(IvFor(nonce.ToArray(), index), plain, sealed.AsSpan(0, plainLength), sealed.AsSpan(plainLength, 16)); }
+                    byte[] sealedChunk = new byte[plainLength + 16];
+                    try { aes.Encrypt(IvFor(nonce.ToArray(), index), plain, sealedChunk.AsSpan(0, plainLength), sealedChunk.AsSpan(plainLength, 16)); }
                     finally { CryptographicOperations.ZeroMemory(plain); }
-                    hashes[index] = Convert.ToHexStringLower(SHA256.HashData(sealed));
-                    CryptographicOperations.ZeroMemory(sealed);
+                    hashes[index] = Convert.ToHexStringLower(SHA256.HashData(sealedChunk));
+                    CryptographicOperations.ZeroMemory(sealedChunk);
                 }
             }
             string signed = CanonicalSigned(
