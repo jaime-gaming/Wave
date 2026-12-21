@@ -231,6 +231,50 @@ using (var vector = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.
     Check(rejected, "Windows rejects corrupted backup bytes");
 }
 
+// WAVEBK1 export + restore round trip: bytes, metadata, playlists and history survive.
+var exportFolder = Path.Combine(Path.GetTempPath(), "wave-export-" + Guid.NewGuid());
+var importFolder = Path.Combine(Path.GetTempPath(), "wave-import-" + Guid.NewGuid());
+try {
+    Directory.CreateDirectory(exportFolder);
+    var srcAudio = Path.Combine(exportFolder, "source-a.wav");
+    byte[] audioBytes = Enumerable.Range(0, 4096).Select(i => (byte)(i % 251)).ToArray();
+    File.WriteAllBytes(srcAudio, audioBytes);
+    var artFile = Path.Combine(exportFolder, "cover.png");
+    byte[] artBytes = new byte[] { 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4 };
+    File.WriteAllBytes(artFile, artBytes);
+    var fixMeasure = new VolumeFix(1.4, -20, -1, -14, true, false, "boost", VolumeAnalysis.VolumeFixVersion, 1234, null);
+    var srcSong = new Song("export-id-a", "Song A", "Artist A", "Album", "a.wav", srcAudio, 123.5, true, "lyrics a", 777, artFile, "Rock", 0, 0, false, null, null, fixMeasure);
+    var exportPlaylists = new List<NativePlaylist> { new NativePlaylist("pl-a", "Backup mix", "round trip", new() { "export-id-a" }) };
+    var exportPlays = new List<Play> { new Play("export-id-a", 1000, 90, true) };
+    string destination = Path.Combine(exportFolder, "library.wavebk2");
+    var export = BackupArchive.Export(exportFolder, exportFolder, new List<Song> { srcSong }, exportPlaylists, exportPlays, destination, "correct horse battery staple");
+    Check(export.Tracks == 1 && File.Exists(destination), "Windows builds a signed encrypted backup");
+
+    using var prepared = BackupArchive.Prepare(destination, "correct horse battery staple", importFolder, Path.Combine(importFolder, "audio"));
+    Check(prepared.TrackCount == 1 && prepared.PlaylistCount == 1 && prepared.YouTubeCount == 0, "Windows verifies and parses the backup before touching the library");
+    var restored = prepared.Apply(false, merge: true);
+    var restoredSongs = new Library(importFolder).Load();
+    Check(restored.Tracks == 1 && restoredSongs.Count == 1, "restore materializes the song");
+    Check(restoredSongs[0].Path.StartsWith(Path.Combine(importFolder, "audio"), StringComparison.OrdinalIgnoreCase)
+        && File.ReadAllBytes(restoredSongs[0].Path).SequenceEqual(audioBytes), "restored audio is byte for byte identical");
+    Check(restoredSongs[0].Title == "Song A" && restoredSongs[0].Favorite && restoredSongs[0].Lyrics == "lyrics a" && restoredSongs[0].CheckedAt == 777, "restored metadata survives the round trip");
+    Check(restoredSongs[0].VolumeFix?.Gain == 1.4 && restoredSongs[0].Genre == "Rock", "fix-volume measurement and genre round trip");
+    Check(restoredSongs[0].Artwork != null && File.Exists(restoredSongs[0].Artwork) && File.ReadAllBytes(restoredSongs[0].Artwork!).SequenceEqual(artBytes), "restored artwork is written alongside the song");
+    Check(NativeCollections.Load<List<NativePlaylist>>(importFolder, "playlists.json")!.Single().TrackIds.Contains(restoredSongs[0].Id), "restored playlists point at the restored song");
+    Check(Listening.Load(importFolder).Single().Seconds == 90, "listening history round trips");
+
+    using var again = BackupArchive.Prepare(destination, "correct horse battery staple", importFolder, Path.Combine(importFolder, "audio"));
+    var skipped = again.Apply(skipDuplicates: true, merge: true);
+    Check(skipped.Tracks == 0 && skipped.Duplicates == 1 && new Library(importFolder).Load().Count == 1, "restoring into a populated library skips songs that are already present");
+
+    try { using var bad = BackupArchive.Prepare(destination, "wrong password", importFolder, Path.Combine(importFolder, "audio2")); Check(false, "restore accepts a wrong password"); }
+    catch (InvalidDataException) { Check(true, "restore rejects a wrong password before touching the library"); }
+    Check(new Library(importFolder).Load().Count == 1, "a failed restore leaves the library untouched");
+} finally {
+    if (Directory.Exists(exportFolder)) Directory.Delete(exportFolder, true);
+    if (Directory.Exists(importFolder)) Directory.Delete(importFolder, true);
+}
+
 Check(NativeMood.DwellWeight(3, 240, true) < 0, "seeking to the end is not evidence of enjoying a whole song");
 
 // wave-sync-v2 cross-platform conformance vector, pinned with byte-identical
