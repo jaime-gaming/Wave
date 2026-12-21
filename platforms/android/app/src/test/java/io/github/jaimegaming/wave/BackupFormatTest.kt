@@ -65,7 +65,8 @@ class BackupFormatTest {
         assertThrows(IllegalArgumentException::class.java) { BackupFormat.unhex("abcd", 3) }
         assertTrue(BackupFormat.isHex("00ff", 2))
         assertFalse(BackupFormat.isHex("00FF", 2))
-        assertFalse(BackupFormat.isHex("0f", 1))
+        // isHex checks byte length and lowercase-hex-only; "0f" is exactly one byte.
+        assertTrue(BackupFormat.isHex("0f", 1))
     }
 
     @Test
@@ -98,7 +99,7 @@ class BackupFormatTest {
     @Test
     fun p1363RoundTripWithMixedScalars() {
         val p1363 = BackupFormat.unhex(
-            "7ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff" +
+            "7f" + "f".repeat(62) +
                 "8000000000000000000000000000000000000000000000000000000000000001",
             64,
         )
