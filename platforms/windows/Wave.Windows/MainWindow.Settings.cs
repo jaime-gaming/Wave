@@ -392,7 +392,7 @@ public partial class MainWindow
             var currentPlays = Listening.Load(repository.Folder);
             string folder = repository.Folder;
             string audioFolder = repository.ResolveAudioFolder(preferences);
-            var progress = new Progress<double>(p => SetBackupStatus(p, Localization.T("Saving the backup… {percent}%", new Dictionary<string, string> { ["percent"] = ((int)(p * 100)).ToString() })));
+            IProgress<double> progress = new Progress<double>(p => SetBackupStatus(p, Localization.T("Saving the backup… {percent}%", new Dictionary<string, string> { ["percent"] = ((int)(p * 100)).ToString() })));
             var report = await Task.Run(() => BackupArchive.Export(folder, audioFolder, songs, currentPlaylists, currentPlays, destination, password, progress.Report));
             SetBackupStatus(1, Localization.T("Your library backup is ready. Keep it somewhere safe."));
             Notify(Localization.T("Backup created with {tracks} songs. {skipped} songs without local files were skipped.", new Dictionary<string, string> { ["tracks"] = report.Tracks.ToString(), ["skipped"] = report.SkippedMissing.ToString() }));
@@ -451,7 +451,7 @@ public partial class MainWindow
         bool skipDuplicates = restore.Value;
         try
         {
-            var progress = new Progress<double>(p => SetBackupStatus(p, Localization.T("Restoring… {percent}%", new Dictionary<string, string> { ["percent"] = ((int)(p * 100)).ToString() })));
+            IProgress<double> progress = new Progress<double>(p => SetBackupStatus(p, Localization.T("Restoring… {percent}%", new Dictionary<string, string> { ["percent"] = ((int)(p * 100)).ToString() })));
             var result = await Task.Run(() => prepared.Apply(skipDuplicates, merge: true, progress.Report));
             tracks = repository.Load();
             playlists = NativeCollections.Load<List<NativePlaylist>>(repository.Folder, "playlists.json") ?? [];
