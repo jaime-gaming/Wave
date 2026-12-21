@@ -77,7 +77,8 @@ not automatically move your music. See [platform support and build steps](docs/P
 - **Link your devices:** pairing and song transfer are explicit, not continuous sync. Every app
   (web, Windows, Android, iOS) carries the same v2 protocol in Settings → Devices. Password-encrypted, device-signed backups can replace or add to a web library; adding may
   create duplicates. Check the device fingerprint independently and keep your password and
-  original files safe. Native apps do not yet support the web backup format.
+  original files safe. The Windows, Android and iOS apps export and restore the same backup format
+  into the existing library.
   [Backup details](docs/BACKUP_FORMAT.md).
 
 There is no Wave account or automatic cloud library sync. Optional lookups and YouTube contact
@@ -97,7 +98,7 @@ its behaviour and depth can differ. For the public downloads, check the release 
 | Optional online song details        | Smart Fill and editor               | Not yet | Not yet          | Explicit search        |
 | YouTube                             | Search, links and embedded playback | Not yet | Separate preview | Separate preview       |
 | Pair devices and transfer songs     | Yes, in Settings → Devices          | Yes     | Yes              | Yes                    |
-| Encrypted web backup and restore    | Yes                                 | Not yet | Not yet          | Not yet                |
+| Encrypted web backup and restore    | Yes                                 | Yes     | Yes              | Yes                    |
 
 The native YouTube previews do not add videos to the native library or queue. The libraries are
 independent; there is no automatic sync. For differences in Mix, file handling, system controls
