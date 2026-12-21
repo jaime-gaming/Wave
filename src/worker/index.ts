@@ -6,6 +6,7 @@ import {
   parseNetEaseSongs,
   rankProviderSongs,
 } from '../domain/wordProviders';
+import { wikiLanguages, wikipediaSummaryImage } from '../domain/artistImages';
 import { parseImportLink } from '../domain/linkImport';
 import {
   parseYouTubeLink,
@@ -884,6 +885,70 @@ async function handleDeezerSearch(request: Request, url: URL): Promise<Response>
   }
 }
 
+
+async function handleArtistImage(request: Request, url: URL): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+  if (!isSameOrigin(request, url)) {
+    return json({ error: 'Cross-origin requests are not allowed.' }, 403);
+  }
+  let name: string;
+  let lang: string | undefined;
+  try {
+    const body = (await request.json()) as { name?: unknown; lang?: unknown };
+    name = clean(body.name);
+    if (typeof body.lang === 'string') lang = body.lang.slice(0, 10);
+  } catch {
+    return json({ error: 'Send an artist name.' }, 400);
+  }
+  if (name.length < 2) return json({ results: [] });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6_000);
+  try {
+    for (const wiki of wikiLanguages(lang)) {
+      if (controller.signal.aborted) break;
+      const target = `https://${wiki}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name)}`;
+      try {
+        const response = await fetch(target, {
+          redirect: 'error',
+          signal: controller.signal,
+          headers: {
+            accept: 'application/json',
+            // Wikimedia blocks generic agents; identify the app plainly.
+            'user-agent': 'Wave/0.3.0 (+https://wave.jaime-gaming.com)',
+          },
+        });
+        if (!response.ok) {
+          await response.body?.cancel().catch(() => {});
+          continue;
+        }
+        let payload: unknown;
+        try {
+          payload = JSON.parse(await readBoundedText(response)) as unknown;
+        } catch {
+          continue;
+        }
+        const match = wikipediaSummaryImage(payload, name);
+        if (match)
+          return json({
+            results: [
+              {
+                artist: match.artist,
+                title: match.title,
+                imageUrl: match.imageUrl,
+                provider: 'Wikipedia',
+              },
+            ],
+          });
+      } catch {
+        // Try the next wiki.
+      }
+    }
+    return json({ results: [] });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function handleArtistPhoto(request: Request, url: URL): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
   if (!isSameOrigin(request, url))
@@ -892,26 +957,30 @@ async function handleArtistPhoto(request: Request, url: URL): Promise<Response> 
     const body = await request.text();
     if (body.length > 4096) return json({ error: 'Invalid image.' }, 400);
     const image = new URL((JSON.parse(body) as { url: string }).url);
+    const deezer =
+      ['cdns-images.dzcdn.net', 'e-cdns-images.dzcdn.net'].includes(image.hostname) &&
+      image.pathname.startsWith('/images/artist/');
+    const wikimedia =
+      image.hostname === 'upload.wikimedia.org' && image.pathname.startsWith('/wikipedia/');
     if (
       image.protocol !== 'https:' ||
-      !['cdns-images.dzcdn.net', 'e-cdns-images.dzcdn.net'].includes(image.hostname) ||
+      !(deezer || wikimedia) ||
       image.port ||
       image.username ||
-      image.password ||
-      !image.pathname.startsWith('/images/artist/')
+      image.password
     )
       return json({ error: 'Invalid image.' }, 400);
     const source = await fetch(image.href, {
       redirect: 'error',
       signal: AbortSignal.timeout(6000),
-      headers: { accept: 'image/jpeg,image/png,image/webp' },
+      headers: { accept: 'image/jpeg,image/png,image/webp,image/gif' },
     });
     const type = source.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
     const max = 5 * 1024 * 1024;
     if (
       !source.ok ||
       !type ||
-      !['image/jpeg', 'image/png', 'image/webp'].includes(type) ||
+      !['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(type) ||
       Number(source.headers.get('content-length') ?? 0) > max ||
       !source.body
     )
@@ -1036,6 +1105,7 @@ export default {
     if (url.pathname === '/api/youtube-playlist') return handleYouTubePlaylist(request, url);
     if (url.pathname === '/api/youtube-search') return handleYouTubeSearch(request, url);
     if (url.pathname === '/api/artist-photo') return handleArtistPhoto(request, url);
+    if (url.pathname === '/api/artist-image') return handleArtistImage(request, url);
     if (url.pathname === '/api/deezer-search') return handleDeezerSearch(request, url);
     if (url.pathname === '/api/word-lyrics') return handleWordLyrics(request, url);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);

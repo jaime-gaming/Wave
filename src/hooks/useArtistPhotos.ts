@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { artistCaseKey, artistCredits } from '../domain/collections';
+import { canonical, mainArtist } from '../domain/lyricsMatch';
 import { downloadArtistPhoto } from '../services/artistPhoto';
+import { searchWikipediaArtistImage } from '../services/artistImages';
 import { searchDeezer } from '../services/musicBrainz';
 import { readArtwork } from '../data/artwork';
 import type { ArtistProfile, Track } from '../domain/types';
@@ -51,38 +53,56 @@ export function useArtistPhotos(
         found = 0;
       setProgress({ done, total: all.length, found });
       try {
+        const trySave = async (artist: string, url: string): Promise<boolean> => {
+          const image = await downloadArtistPhoto(url, abort.signal);
+          if (!image || abort.signal.aborted) return false;
+          try {
+            const artwork = await readArtwork(image);
+            return !abort.signal.aborted && (await save(artist, artwork));
+          } catch {
+            return false;
+          }
+        };
         for (const name of all) {
           if (abort.signal.aborted) break;
           const key = artistCaseKey(name);
           attempted.current.add(key);
           const tried = new Set<string>();
+          const nameKey = canonical(mainArtist(name));
           let saved = false;
           for (const artistsOnly of [true, false]) {
             const results = await searchDeezer(name, abort.signal, undefined, artistsOnly);
             for (const item of results) {
               const url = item.artistArtworkUrl;
+              const itemKey = canonical(mainArtist(item.artist));
               if (
                 abort.signal.aborted ||
                 !url ||
                 tried.has(url) ||
-                artistCaseKey(item.artist) !== key
+                (itemKey !== nameKey && artistCaseKey(item.artist) !== key)
               )
                 continue;
               tried.add(url);
-              const image = await downloadArtistPhoto(url, abort.signal);
-              if (!image || abort.signal.aborted) continue;
-              try {
-                const artwork = await readArtwork(image);
-                if (!abort.signal.aborted && (await save(name, artwork))) {
-                  found++;
-                  saved = true;
-                  break;
-                }
-              } catch {
-                /* Try another matching photo. */
+              if (await trySave(name, url)) {
+                found++;
+                saved = true;
+                break;
               }
             }
             if (saved || abort.signal.aborted) break;
+          }
+          // Deezer has no picture for this artist; try Wikipedia's lead image.
+          if (!saved && !abort.signal.aborted) {
+            for (const item of await searchWikipediaArtistImage(name, abort.signal)) {
+              if (abort.signal.aborted) break;
+              if (tried.has(item.imageUrl)) continue;
+              tried.add(item.imageUrl);
+              if (await trySave(name, item.imageUrl)) {
+                found++;
+                saved = true;
+                break;
+              }
+            }
           }
           if (abort.signal.aborted) {
             attempted.current.delete(key);
