@@ -1049,7 +1049,7 @@ object Loc {
             "Create playlist with {count}" to "Crear playlist con {count}",
             "Artist photos" to "Fotos de artistas",
             "Find artist photos" to "Buscar fotos de artistas",
-            "Search Deezer for missing artist photos. Artist names are sent for this search. Your own photos are never replaced." to "Busca en Deezer las fotos de artistas que faltan. Se envían los nombres de los artistas para esta búsqueda. Tus propias fotos nunca se sustituyen.",
+            "Search online for missing artist photos. Artist names are sent to Deezer and Wikipedia for this search. Your own photos are never replaced." to "Busca en internet las fotos de artistas que faltan. Se envían los nombres de los artistas a Deezer y Wikipedia para esta búsqueda. Tus propias fotos nunca se sustituyen.",
             "{done} of {total} artists checked · {found} photos found" to "{done} de {total} artistas revisados · {found} fotos encontradas",
             "Brought over from another app with YouTube songs." to "Importada desde otra aplicación con canciones de YouTube.",
             "Playlist, song list or link" to "Playlist, lista de canciones o enlace",

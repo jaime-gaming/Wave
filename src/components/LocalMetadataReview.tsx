@@ -123,7 +123,7 @@ export function LocalMetadataReview({
             <strong>{t('Artist photos')}</strong>
             <p>
               {t(
-                'Search Deezer for missing artist photos. Artist names are sent for this search. Your own photos are never replaced.',
+                'Search online for missing artist photos. Artist names are sent to Deezer and Wikipedia for this search. Your own photos are never replaced.',
               )}
             </p>
             <button

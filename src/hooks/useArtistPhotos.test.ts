@@ -5,11 +5,16 @@ import { makeTrack } from '../test/fixtures';
 import { searchDeezer } from '../services/musicBrainz';
 import { downloadArtistPhoto } from '../services/artistPhoto';
 import { readArtwork } from '../data/artwork';
+import { searchWikipediaArtistImage } from '../services/artistImages';
 
+vi.mock('../services/artistImages', () => ({ searchWikipediaArtistImage: vi.fn() }));
 vi.mock('../services/musicBrainz', () => ({ searchDeezer: vi.fn() }));
 vi.mock('../services/artistPhoto', () => ({ downloadArtistPhoto: vi.fn() }));
 vi.mock('../data/artwork', () => ({ readArtwork: vi.fn() }));
-afterEach(() => vi.resetAllMocks());
+afterEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(searchWikipediaArtistImage).mockResolvedValue([]);
+});
 
 it('only saves a matching artist without an existing photo', async () => {
   vi.mocked(searchDeezer).mockResolvedValue([
@@ -43,6 +48,49 @@ it('only saves a matching artist without an existing photo', async () => {
   );
   expect(save).toHaveBeenCalledWith('New Artist', 'data:image/jpeg;base64,aW1hZ2U=');
   expect(result.current.progress).toEqual({ done: 1, total: 1, found: 1 });
+});
+
+it('falls back to Wikipedia when Deezer has no matching photo', async () => {
+  vi.mocked(searchDeezer).mockResolvedValue([]);
+  vi.mocked(searchWikipediaArtistImage).mockResolvedValue([
+    {
+      artist: 'New Artist',
+      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/x.jpg',
+      provider: 'Wikipedia',
+    },
+  ]);
+  vi.mocked(downloadArtistPhoto).mockResolvedValue(new File(['image'], 'cover.jpg'));
+  vi.mocked(readArtwork).mockResolvedValue('data:image/jpeg;base64,aW1hZ2U=');
+  const save = vi.fn().mockResolvedValue(true);
+  const { result } = renderHook(() =>
+    useArtistPhotos([makeTrack({ artist: 'New Artist' })], [], save),
+  );
+  await act(async () => result.current.find());
+  expect(downloadArtistPhoto).toHaveBeenCalledWith(
+    'https://upload.wikimedia.org/wikipedia/commons/x.jpg',
+    expect.any(AbortSignal),
+  );
+  expect(save).toHaveBeenCalledWith('New Artist', 'data:image/jpeg;base64,aW1hZ2U=');
+});
+
+it('does not ask Wikipedia when Deezer already had a matching photo', async () => {
+  vi.mocked(searchDeezer).mockResolvedValue([
+    {
+      title: 'Song',
+      artist: 'New Artist',
+      album: '',
+      provider: 'Deezer',
+      artistArtworkUrl: 'https://example.test/right.jpg',
+    },
+  ]);
+  vi.mocked(downloadArtistPhoto).mockResolvedValue(new File(['image'], 'cover.jpg'));
+  vi.mocked(readArtwork).mockResolvedValue('data:image/jpeg;base64,aW1hZ2U=');
+  const save = vi.fn().mockResolvedValue(true);
+  const { result } = renderHook(() =>
+    useArtistPhotos([makeTrack({ artist: 'New Artist' })], [], save),
+  );
+  await act(async () => result.current.find());
+  expect(searchWikipediaArtistImage).not.toHaveBeenCalled();
 });
 
 it('does not save a late result after the search is cancelled on unmount', async () => {
