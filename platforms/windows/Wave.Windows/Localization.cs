@@ -71,6 +71,7 @@ public static partial class Localization {
             ["Lyrics"] = "Letras",
             ["Optional automatic lyric search"] = "Búsqueda automática de letras, opcional",
             ["Song information and cover editing"] = "Información de las canciones y portadas",
+            ["Details"] = "Detalles",
             ["Devices"] = "Dispositivos",
             ["Link a phone, a desktop or a tab"] = "Enlaza un móvil, un ordenador o una pestaña",
             ["Storage"] = "Almacenamiento",

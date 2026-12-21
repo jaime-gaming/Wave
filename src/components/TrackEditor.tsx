@@ -2,8 +2,8 @@ import { AudioTrimEditor } from './AudioTrimEditor';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Save, Search, SlidersHorizontal, AudioLines } from './Glyphs';
 import { formatTime, type Track, type TrackMetadata } from '../domain/types';
-import { artistCredits } from '../domain/collections';
-import { AlbumArtistsField } from './AlbumArtistsField';
+import { artistCaseKey, artistCredits } from '../domain/collections';
+import { AlbumArtistsField, type AlbumArtistSuggestion } from './AlbumArtistsField';
 import { catalogueQuery, scoreRelease, type CatalogueRelease } from '../domain/catalogue';
 import { downloadCover, preferredCountry, searchCatalogue } from '../services/catalogue';
 import { searchDeezer, searchMusicBrainz } from '../services/musicBrainz';
@@ -26,6 +26,7 @@ export function TrackEditor({
   previewVolume,
   onBalance,
   balanceSupported = true,
+  artistPhotos,
 }: {
   onPreview?: () => void;
   onBalance?: () => void;
@@ -35,6 +36,8 @@ export function TrackEditor({
   track: Track;
   /** The library, used to suggest the artists credited on the same album. */
   tracks?: Track[];
+  /** Locally known profile photos by artist name (or its case-insensitive key). */
+  artistPhotos?: Map<string, string | undefined>;
   onClose: () => void;
   onSave: (id: string, metadata: TrackMetadata) => Promise<boolean>;
   onRestore: (id: string) => Promise<boolean>;
@@ -51,7 +54,7 @@ export function TrackEditor({
     artwork: track.artwork,
   });
   const albumArtistFieldId = useId();
-  const albumArtistSuggestions = useMemo(() => {
+  const albumArtistSuggestions = useMemo<AlbumArtistSuggestion[]>(() => {
     if (!tracks) return [];
     const album = metadata.album.trim().toLocaleLowerCase();
     if (!album) return [];
@@ -60,12 +63,20 @@ export function TrackEditor({
       if (song.album.trim().toLocaleLowerCase() !== album) continue;
       for (const credit of artistCredits(song.artist)) {
         if (!credit.trim()) continue;
-        const key = credit.toLocaleLowerCase();
+        const key = artistCaseKey(credit);
         if (!names.has(key)) names.set(key, credit);
       }
     }
-    return [...names.values()].sort((a, b) => a.localeCompare(b));
-  }, [tracks, metadata.album]);
+    return [...names.values()]
+      .sort((a, b) => a.localeCompare(b))
+      .map((name) => ({
+        name,
+        photo:
+          artistPhotos?.get(artistCaseKey(name)) ??
+          artistPhotos?.get(name) ??
+          artistPhotos?.get(name.trim().toLocaleLowerCase()),
+      }));
+  }, [tracks, metadata.album, artistPhotos]);
   const [trimming, setTrimming] = useState(false);
   const [balanceRequested, setBalanceRequested] = useState(false);
   const [bounds, setBounds] = useState<{ start: number; end: number } | null>(null);

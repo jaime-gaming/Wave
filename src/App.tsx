@@ -630,11 +630,9 @@ function WaveApp({
     } catch {}
   }, [listenerName]);
   const [startupDone, setStartupDone] = useState(false);
-  const [setupActive, setSetupActive] = useState(() => initialRoute.start === true);
+  const [setupActive, setSetupActive] = useState(false);
   const routeSyncReady = useRef(false);
   useEffect(() => {
-    // The onboarding URL is owned by the setup flow; never rewrite it here.
-    if (setupActive) return;
     if (pairLink && page === 'settings') return;
     const overlay = playerOpen ? 'current' : queueOpen ? 'queue' : undefined;
     const nextUrl = formatAppRoute({
@@ -676,18 +674,7 @@ function WaveApp({
     playerOpen,
     queueOpen,
     pairLink,
-    setupActive,
   ]);
-  // /start is the onboarding route: entering it opens the onboarding and
-  // leaving it (browser back/forward) abandons it without marking it done.
-  useEffect(() => {
-    const onStartPopState = () => {
-      setSetupActive(parseAppRoute(location.pathname).start === true);
-    };
-    window.addEventListener('popstate', onStartPopState);
-    return () => window.removeEventListener('popstate', onStartPopState);
-  }, []);
-
   const [setupLeaving, setSetupLeaving] = useState(false);
   // Which onboarding option produced the library message, so the status can
   // render fused to that option instead of as a separate surface.
@@ -708,12 +695,6 @@ function WaveApp({
         try {
           localStorage.setItem('wave-welcome-started', 'true');
         } catch {}
-        if (!location.pathname.endsWith('/start'))
-          history.pushState(
-            null,
-            '',
-            `${import.meta.env.BASE_URL.replace(/\/+$/u, '')}/start${location.hash}`,
-          );
         setSetupActive(true);
       }
     }, 0);
@@ -727,13 +708,6 @@ function WaveApp({
     } catch {}
     setupFocusPending.current = true;
     if (!animation.enabled) {
-      try {
-        history.pushState(
-          null,
-          '',
-          `${import.meta.env.BASE_URL.replace(/\/+$/u, '')}/${location.hash}`,
-        );
-      } catch {}
       setSetupActive(false);
       return;
     }
@@ -2528,6 +2502,7 @@ function WaveApp({
                         onMore={setTrackOptions}
                         onArtist={openArtist}
                         onSave={(ids) => customizations.saveOrder(albumReorderGroup, ids)}
+                        card
                       />
                     ) : selectedPlaylist && sort === 'playlist' && !query && visible.length ? (
                       <PlaylistSongs
@@ -2646,13 +2621,6 @@ function WaveApp({
           }}
           leaving={setupLeaving}
           onLeaveComplete={() => {
-            try {
-              history.pushState(
-                null,
-                '',
-                `${import.meta.env.BASE_URL.replace(/\/+$/u, '')}/${location.hash}`,
-              );
-            } catch {}
             setSetupActive(false);
             setSetupLeaving(false);
           }}
@@ -2979,6 +2947,7 @@ function WaveApp({
             <TrackEditor
               track={editingTrack}
               tracks={library.tracks}
+              artistPhotos={artistPhotos}
               onClose={() => setEditingTrack(null)}
               onSave={library.editMetadata}
               onRestore={library.restoreMetadata}

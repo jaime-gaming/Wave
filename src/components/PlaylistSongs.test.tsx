@@ -29,6 +29,13 @@ it('moves a song with the keyboard and saves its order', async () => {
   expect(screen.getByText('A, position 2 of 3', { selector: '[aria-live]' })).toBeInTheDocument();
 });
 
+it('renders album rows with the card background while keeping drag reorder', () => {
+  const options = props();
+  const { container } = render(<PlaylistSongs {...options} card />);
+  expect(container.querySelectorAll('.playlist-song-card')).toHaveLength(3);
+  expect(container.querySelectorAll('[data-track-id]')).toHaveLength(3);
+});
+
 it('restores the previous order if saving fails', async () => {
   const options = props();
   options.onSave.mockResolvedValue(false);

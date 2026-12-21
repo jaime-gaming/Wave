@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Plus, Search, X } from './Glyphs';
+import { ArrowRight, Check, Plus, Search, X } from './Glyphs';
 import { Modal } from './Modal';
 import { ArtworkPicker } from './ArtworkPicker';
 import { PlaylistArtwork } from './PlaylistArtwork';
@@ -33,9 +33,12 @@ export function PlaylistDialog({
   const [saving, setSaving] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
   const [error, setError] = useState('');
+  const [step, setStep] = useState<'details' | 'songs'>('details');
   const busy = saving || imageBusy;
   const pickerTracks = creating ? (tracks ?? []) : [];
-  const visible = rankTracks(pickerTracks, songQuery);
+  // The song picker is a sub-step of creating a playlist, not a separate flow.
+  const twoStep = creating && pickerTracks.length > 0;
+  const visible = rankTracks(twoStep ? pickerTracks : [], songQuery);
   return (
     <Modal
       title={playlist ? t('Edit playlist') : t('Create playlist')}
@@ -52,43 +55,77 @@ export function PlaylistDialog({
           setSaving(true);
           setError('');
           if (
-            await onSave({ name, description, artwork }, pickerTracks.length ? [...selected] : [])
+            await onSave({ name, description, artwork }, twoStep ? [...selected] : [])
           )
             onClose();
           else setError(t('This playlist could not be saved. Please try again.'));
           setSaving(false);
         }}
       >
-        <ArtworkPicker
-          value={artwork}
-          onChange={setArtwork}
-          onBusy={setImageBusy}
-          disabled={saving}
-        />
-        <label className="form-field">
-          {t('Playlist name')}
-          <input
-            autoFocus
-            value={name}
-            required
-            maxLength={100}
-            disabled={saving}
-            placeholder={t('Name your playlist')}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-        <label className="form-field">
-          {t('Description')}
-          <textarea
-            value={description}
-            maxLength={1000}
-            rows={3}
-            disabled={saving}
-            placeholder={t('Optional')}
-            onChange={(event) => setDescription(event.target.value)}
-          />
-        </label>
-        {creating && pickerTracks.length > 0 && (
+        {twoStep && (
+          <ol
+            className="wizard-steps"
+            aria-label={t('Step {current} of {total}', {
+              current: step === 'details' ? 1 : 2,
+              total: 2,
+            })}
+          >
+            <li className={step === 'details' ? 'current' : 'done'}>
+              <span className="wizard-step-dot" aria-hidden="true">
+                1
+              </span>
+              {t('Details')}
+            </li>
+            <li
+              className={step === 'songs' ? 'current' : ''}
+              aria-current={step === 'songs' ? 'step' : undefined}
+            >
+              <span className="wizard-step-dot" aria-hidden="true">
+                2
+              </span>
+              {t('Add songs')}
+              {selected.size > 0 && (
+                <span className="wizard-step-count" aria-hidden="true">
+                  {selected.size}
+                </span>
+              )}
+            </li>
+          </ol>
+        )}
+        {(!twoStep || step === 'details') && (
+          <>
+            <ArtworkPicker
+              value={artwork}
+              onChange={setArtwork}
+              onBusy={setImageBusy}
+              disabled={saving}
+            />
+            <label className="form-field">
+              {t('Playlist name')}
+              <input
+                autoFocus
+                value={name}
+                required
+                maxLength={100}
+                disabled={saving}
+                placeholder={t('Name your playlist')}
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+            <label className="form-field">
+              {t('Description')}
+              <textarea
+                value={description}
+                maxLength={1000}
+                rows={3}
+                disabled={saving}
+                placeholder={t('Optional')}
+                onChange={(event) => setDescription(event.target.value)}
+              />
+            </label>
+          </>
+        )}
+        {twoStep && step === 'songs' && (
           <fieldset className="playlist-song-picker" disabled={saving}>
             <legend>
               {t('Add songs')} <span className="playlist-song-picker-hint">{t('Optional')}</span>
@@ -99,6 +136,9 @@ export function PlaylistDialog({
                 aria-label={t('Search songs to add')}
                 placeholder={t('Search your library')}
                 value={songQuery}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') event.preventDefault();
+                }}
                 onChange={(event) => setSongQuery(event.target.value)}
               />
               {songQuery && (
@@ -161,13 +201,36 @@ export function PlaylistDialog({
           </p>
         )}
         <div className="modal-actions">
-          <button type="button" className="tonal-button" disabled={busy} onClick={onClose}>
-            {t('Cancel')}
-          </button>
-          <button type="submit" className="filled-button" disabled={busy || !name.trim()}>
-            <Check size={19} />
-            {saving ? t('Saving…') : playlist ? t('Save playlist') : t('Create playlist')}
-          </button>
+          {twoStep && step === 'songs' ? (
+            <button
+              type="button"
+              className="tonal-button"
+              disabled={busy}
+              onClick={() => setStep('details')}
+            >
+              {t('Back')}
+            </button>
+          ) : (
+            <button type="button" className="tonal-button" disabled={busy} onClick={onClose}>
+              {t('Cancel')}
+            </button>
+          )}
+          {twoStep && step === 'details' ? (
+            <button
+              type="button"
+              className="filled-button"
+              disabled={busy || !name.trim()}
+              onClick={() => setStep('songs')}
+            >
+              {t('Continue')}
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="submit" className="filled-button" disabled={busy || !name.trim()}>
+              <Check size={19} />
+              {saving ? t('Saving…') : playlist ? t('Save playlist') : t('Create playlist')}
+            </button>
+          )}
         </div>
       </form>
     </Modal>

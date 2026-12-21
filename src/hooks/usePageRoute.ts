@@ -24,8 +24,6 @@ export interface AppRoute {
   playlistId?: string | null;
   settingsSection?: SettingsSection | null;
   query?: string;
-  /** The onboarding lives at its own route so it can be reopened. */
-  start?: boolean;
 }
 
 const cap = (value: string) =>
@@ -48,6 +46,7 @@ export function parseAppRoute(path: string, search = ''): AppRoute {
     .split('/')
     .filter(Boolean);
 
+  // 'start' is kept as a vanity alias of the home page; it has no behaviour.
   const roots = new Set<string>([...pages, 'current', 'queue', 'start']);
   const rootIndex = rawSegments.findIndex((segment) => roots.has(segment.toLowerCase()));
   if (rootIndex < 0) return { page: 'home' };
@@ -57,7 +56,7 @@ export function parseAppRoute(path: string, search = ''): AppRoute {
 
   if (headLower === 'current') return { page: 'home', overlay: 'current' };
   if (headLower === 'queue') return { page: 'home', overlay: 'queue' };
-  if (headLower === 'start') return { page: 'home', start: true };
+  if (headLower === 'start') return { page: 'home' };
 
   if (headLower === 'settings') {
     const matched = second
@@ -90,7 +89,6 @@ export function parseAppRoute(path: string, search = ''): AppRoute {
 
 export function formatAppRoute(route: AppRoute, baseUrl = import.meta.env.BASE_URL): string {
   const base = baseUrl.replace(/\/+$/u, '');
-  if (route.start) return `${base}/start`;
   if (route.overlay === 'current') return `${base}/Current`;
   if (route.overlay === 'queue') return `${base}/Queue`;
   if (route.page === 'home') return `${base}/`;
