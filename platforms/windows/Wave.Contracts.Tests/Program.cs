@@ -2,6 +2,12 @@ using System.Linq;
 using Wave.Windows;
 using Wave.Windows.Sync;
 using System.Text.Json;
+// The Windows CI job asks why this process dies mid-run without printing
+// anything. Mark any unhandled exception with a unique, short prefix so the
+// workflow can grep it out of the log.
+AppDomain.CurrentDomain.UnhandledException += (_, args) => {
+    try { Console.WriteLine("CONTRACT-CRASH: " + (args.ExceptionObject?.ToString() ?? "unknown")); Console.Out.Flush(); } catch { }
+};
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); Console.WriteLine("PASS " + name); }
 var sleep = new SleepTimer();
 var sleepStart = new DateTimeOffset(2026, 11, 16, 12, 0, 0, TimeSpan.Zero);

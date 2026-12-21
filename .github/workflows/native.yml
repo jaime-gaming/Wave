@@ -188,15 +188,27 @@ jobs:
           # A pipe, not a file redirect: when the runner dies abruptly,
           # .NET's buffered stdout to a file is lost with the process, which
           # emptied the log. The pipe delivers every line to the log file.
+          #
+          # CA1416 (Windows-only APIs reachable on off-Windows TFMs) prints
+          # seven warnings here and GitHub keeps only the first ten
+          # annotations of the job, which crowded out the crash diagnostics.
+          # The test project links Windows-only sources into net10.0 on
+          # purpose; silence the analyzer so failures stay visible.
+          $env:NoWarn = 'CA1416'
           dotnet run --project platforms/windows/Wave.Contracts.Tests -c Release 2>&1 |
             Tee-Object -FilePath contracts.log
           $code = $LASTEXITCODE
           $size = if (Test-Path contracts.log) { (Get-Item contracts.log).Length } else { -1 }
           Write-Host "::notice::contract runner exit code: $code; log bytes: $size"
           # GitHub keeps only the first few annotations per step, so print
-          # the newest lines first: the crash text sits at the end.
+          # the newest context first: the crash text sits at the end of the
+          # log (e.g. "Unhandled exception. ..." or, for a managed abort, the
+          # CONTRACT-CRASH marker the test program prints itself).
           if ($code -ne 0) {
-            Get-Content contracts.log -Tail 40 | Select-Object -Reverse |
+            $grep = Select-String -Path contracts.log -Pattern 'Unhandled exception|CONTRACT-CRASH|terminated due to' |
+              Select-Object -Last 4
+            foreach ($hit in $grep) { Write-Host "::error::$($hit.Line -replace '%', '%25')" }
+            Get-Content contracts.log -Tail 10 | Select-Object -Reverse |
               ForEach-Object { Write-Host "::error::$($_ -replace '%', '%25')" }
             exit 1
           }
