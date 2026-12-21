@@ -491,7 +491,12 @@ class PreparedBackup internal constructor(
                 }
                 val newId = if (usedSongIds.add(item.id)) item.id else UUID.randomUUID().toString()
                 val ext = extensionForMime(item.audioType)
-                val staged = File(tempDir, "song-" + newId.take(8) + ext)
+                // newId.take(8) is not unique on its own: songs exported from
+                // the same library can share the first eight characters
+                // ("backupTestOne"/"backupTestTwo"), and the second copyRange
+                // would overwrite the first staged file, leaving the final
+                // move step with a missing source.
+                val staged = File(tempDir, "song-" + index + "-" + newId.take(8) + ext)
                 copyRange(staging, headerSize + item.audioOffset, item.audioSize, staged)
                 tempFiles.add(staged)
                 newSongs.add(
