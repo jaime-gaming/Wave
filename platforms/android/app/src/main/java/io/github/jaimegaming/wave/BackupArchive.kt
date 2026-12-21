@@ -41,7 +41,7 @@ object BackupArchive {
         val songs = library.load()
         val playlists = library.loadPlaylists()
         val plays = library.loadPlays()
-        val staging = File(context.cacheDir, "backup-export-" + UUID.randomUUID().toString(36) + ".wbk1")
+        val staging = File(context.cacheDir, "backup-export-" + UUID.randomUUID().toString().replace("-", "") + ".wbk1")
         try {
             val entries = ArrayList<ExportEntry>()
             val trackNodes = ArrayList<JSONObject>()
@@ -76,7 +76,7 @@ object BackupArchive {
             }
             val playlistNodes = JSONArray()
             for (playlist in playlists) {
-                val id = BackupFormat.safeId(playlist.id).ifEmpty { "pl-" + UUID.randomUUID().toString(36) }
+                val id = BackupFormat.safeId(playlist.id).ifEmpty { "pl-" + UUID.randomUUID().toString().replace("-", "") }
                 playlistNodes.put(
                     JSONObject()
                         .put("id", id)
@@ -216,7 +216,7 @@ object BackupArchive {
         password: CharArray,
         progress: (Float) -> Unit,
     ): PreparedBackup {
-        val staging = File(context.cacheDir, "backup-restore-" + UUID.randomUUID().toString(36) + ".wbk1")
+        val staging = File(context.cacheDir, "backup-restore-" + UUID.randomUUID().toString().replace("-", "") + ".wbk1")
         val fingerprint: String
         try {
             val stream = open()
@@ -469,7 +469,7 @@ class PreparedBackup internal constructor(
         val usedPlaylistIds = existingPlaylists.mapTo(HashSet()) { it.id }
         val skip = if (skipDuplicates) duplicateIndexes.toHashSet() else HashSet()
 
-        val tempDir = File(context.cacheDir, "restore-" + UUID.randomUUID().toString(36)).apply { mkdirs() }
+        val tempDir = File(context.cacheDir, "restore-" + UUID.randomUUID().toString().replace("-", "")).apply { mkdirs() }
         val tempFiles = ArrayList<File>()
         val copiedFinal = ArrayList<File>()
         val idMap = HashMap<String, String>()
@@ -551,7 +551,7 @@ class PreparedBackup internal constructor(
                 val audioDir = library.audioDirectory().apply { mkdirs() }
                 val finalSongs = newSongs.map { song ->
                     var target = File(audioDir, File(song.path).name)
-                    if (target.exists()) target = File(audioDir, "song-" + UUID.randomUUID().toString(36) + extensionForMime(null, File(song.path).extension))
+                    if (target.exists()) target = File(audioDir, "song-" + UUID.randomUUID().toString().replace("-", "") + extensionForMime(null, File(song.path).extension))
                     val stagedSource = File(song.path)
                     if (!stagedSource.renameTo(target)) {
                         stagedSource.copyTo(target, overwrite = false)
@@ -625,7 +625,7 @@ class PreparedBackup internal constructor(
     }
 
     private fun writeAtomic(target: File, bytes: ByteArray) {
-        val temp = File(target.parentFile, target.name + ".tmp-" + UUID.randomUUID().toString(36))
+        val temp = File(target.parentFile, target.name + ".tmp-" + UUID.randomUUID().toString().replace("-", ""))
         temp.writeBytes(bytes)
         runCatching { Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING) }
             .onFailure { runCatching { target.writeBytes(bytes) } }
