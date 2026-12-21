@@ -22,7 +22,6 @@ const documents = [
   'PRIVACY.md',
   'SECURITY.md',
   '.github/CONTRIBUTING.md',
-  'docs/GITHUB_METADATA.md',
   'docs/RELEASE_NOTES_0.3.0.md',
   'platforms/android/README.md',
   'platforms/windows/README.md',
