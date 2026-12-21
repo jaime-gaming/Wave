@@ -85,15 +85,12 @@ export class MixAudio {
     return blob ? this.corrections.get(blob) : undefined;
   }
 
-  setVolumeFix(
-    blob: Blob,
-    gain = 1,
-    sections?: import('./volumeAnalysis').VolumeFixSection[],
-  ) {
+  setVolumeFix(blob: Blob, gain = 1, sections?: import('./volumeAnalysis').VolumeFixSection[]) {
     const safe = Number.isFinite(gain) ? Math.max(0.01, Math.min(8, gain)) : 1;
     const lifted = sections?.filter((section) => section.gain !== 1);
     if (safe === 1 && !lifted?.length) this.corrections.delete(blob);
-    else this.corrections.set(blob, { gain: safe, ...(lifted?.length ? { sections: lifted } : {}) });
+    else
+      this.corrections.set(blob, { gain: safe, ...(lifted?.length ? { sections: lifted } : {}) });
     for (const deck of [this.active, this.spare])
       if (deck?.blob === blob && this.attached.has(deck.element)) {
         const correction = this.correctionOf(blob);

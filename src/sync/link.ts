@@ -24,12 +24,7 @@ import { DEFAULT_LOAN_POLICY, type LoanPolicy, type LoanRequest } from './loan';
 import { commitLoan, getDevices, saveDevice } from './store';
 import type { SyncFrame } from './protocol';
 import type { Transport } from './transport';
-import {
-  fitSnapshot,
-  parseSnapshot,
-  type SyncSnapshot,
-  type SyncSummary,
-} from './librarySync';
+import { fitSnapshot, parseSnapshot, type SyncSnapshot, type SyncSummary } from './librarySync';
 
 export type LinkStatus =
   | { kind: 'idle' }
@@ -216,7 +211,11 @@ export class DeviceLink {
       blob: new Blob([bytes.buffer as ArrayBuffer], { type: 'application/octet-stream' }),
       name,
     });
-    await this.session?.sendFrame({ type: 'backup-status', backupId: assembler.meta.loanId, state: 'saved' });
+    await this.session?.sendFrame({
+      type: 'backup-status',
+      backupId: assembler.meta.loanId,
+      state: 'saved',
+    });
     this.options.onBackupStatus?.({ state: 'saved' });
   }
 
@@ -257,7 +256,8 @@ export class DeviceLink {
           type: 'backup-status',
           backupId,
           state: 'aborted',
-          reason: error instanceof Error ? error.message.slice(0, 200) : 'The backup could not be sent.',
+          reason:
+            error instanceof Error ? error.message.slice(0, 200) : 'The backup could not be sent.',
         })
         .catch(() => undefined);
       this.pendingBackupSend = undefined;
@@ -307,7 +307,9 @@ export class DeviceLink {
         type: 'library-sync-chunk',
         syncId,
         index,
-        data: bytesToBase64(bytes.subarray(start, Math.min(start + meta.chunkSize, bytes.byteLength))),
+        data: bytesToBase64(
+          bytes.subarray(start, Math.min(start + meta.chunkSize, bytes.byteLength)),
+        ),
       });
     }
     await session.sendFrame({ type: 'library-sync-end', syncId });
@@ -452,8 +454,13 @@ export class DeviceLink {
         this.syncReplyTo = undefined;
         const snapshot = parseSnapshot(new TextDecoder().decode(bytes));
         const summary = await this.options.sync?.apply(snapshot);
-        if (!summary) throw new SyncError('sync-unsupported', 'This device cannot apply a library sync.');
-        await this.session?.sendFrame({ type: 'library-sync-result', syncId: frame.syncId, ...summary });
+        if (!summary)
+          throw new SyncError('sync-unsupported', 'This device cannot apply a library sync.');
+        await this.session?.sendFrame({
+          type: 'library-sync-result',
+          syncId: frame.syncId,
+          ...summary,
+        });
         this.options.onSyncComplete?.(summary);
         this.options.onSyncProgress?.(null);
         const changed =
@@ -514,7 +521,10 @@ export class DeviceLink {
               type: 'backup-status',
               backupId: frame.backupId,
               state: 'aborted',
-              reason: error instanceof Error ? error.message.slice(0, 200) : 'The backup could not be read.',
+              reason:
+                error instanceof Error
+                  ? error.message.slice(0, 200)
+                  : 'The backup could not be read.',
             })
             .catch(() => undefined);
           throw error;

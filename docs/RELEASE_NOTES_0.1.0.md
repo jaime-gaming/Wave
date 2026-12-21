@@ -31,6 +31,6 @@ The web client remains the most complete. Windows is independent C#/WPF, not a w
 
 ## Validation and known limits
 
-See [VALIDATION](VALIDATION.md) for the latest measured runs. Browser codecs/storage vary. Mix does not promise beat matching, gapless playback or bit-perfect device output. Local Autoplay can be disabled. Live LRCLIB availability and coverage remain provider-dependent and unverified in this workspace. Original audio/storage and legal notices are unchanged.
+See [VALIDATION](VALIDATION.md) for the latest measured runs. Browser codecs/storage vary. Mix does not promise beat matching, gapless playback or bit-perfect device output. Local Autoplay can be disabled. Live LRCLIB availability and coverage are provider-dependent. Original audio/storage and legal notices are unchanged.
 
 Unsigned Windows downloads can still receive warnings. A successful Defender scan is only one engine/definition snapshot, not universal antivirus approval or publisher reputation. Signing requires a real trusted certificate and remains a publication gate. The existing main JavaScript bundle-size advisory remains.

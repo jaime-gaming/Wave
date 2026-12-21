@@ -174,7 +174,15 @@ function readEntries(value: unknown): LibraryEntry[] | null {
     const contentHash = item.contentHash === undefined ? undefined : string(item.contentHash, 64);
     if (contentHash !== undefined && (contentHash === null || !SHA256.test(contentHash)))
       return null;
-    entries.push({ trackId, title, artist, album, duration, size, ...(contentHash ? { contentHash } : {}) });
+    entries.push({
+      trackId,
+      title,
+      artist,
+      album,
+      duration,
+      size,
+      ...(contentHash ? { contentHash } : {}),
+    });
   }
   return entries;
 }
@@ -329,7 +337,13 @@ export function decodeFrame(raw: string): DecodeResult {
     case 'backup-complete': {
       const backupId = id(frame.backupId);
       return backupId
-        ? { ok: true, frame: { type: type as 'backup-accept' | 'backup-decline' | 'backup-complete', backupId } }
+        ? {
+            ok: true,
+            frame: {
+              type: type as 'backup-accept' | 'backup-decline' | 'backup-complete',
+              backupId,
+            },
+          }
         : fail('invalid-field', 'Malformed backup marker.');
     }
     case 'backup-start': {
@@ -565,7 +579,10 @@ export function planBackupTransfer(
 export function sanitizeBackupName(value: unknown): string {
   if (typeof value !== 'string') return 'Wave-library.wavebackup';
   const base = value.split(/[\\/]/u).pop() ?? '';
-  const cleaned = base.replace(/[^A-Za-z0-9._ -]/gu, '_').trim().slice(0, 120);
+  const cleaned = base
+    .replace(/[^A-Za-z0-9._ -]/gu, '_')
+    .trim()
+    .slice(0, 120);
   if (!cleaned || cleaned === '.' || cleaned === '..') return 'Wave-library.wavebackup';
   return cleaned.endsWith('.wavebackup') ? cleaned : `${cleaned}.wavebackup`;
 }

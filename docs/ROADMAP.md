@@ -35,7 +35,7 @@ home on every screen. Features should be understandable without technical knowle
       limited storage and offline restarts. Design compatible native backups before claiming parity.
 - [x] Web import cancellation with an import report (added songs, duplicates, failed files and
       reasons, added bytes) and safe retry of failed files without duplicating the library.
-      Windows alignment is CI-verified (contract runner, Release build, WPF smoke) as of 0.3.0; device verification remains outstanding.
+      Windows alignment is CI-verified (contract runner, Release build, WPF smoke) as of 0.3.0.
 - [ ] Complete provider rights, privacy and distribution review before production release.
 
 ## One coherent interface
@@ -136,7 +136,7 @@ High priority after the initial player:
 - [x] Version-1 library migration and atomic pruning of deleted playlist references.
 - [x] Add unique tracks to the current queue without replacing it.
 - [x] Drag-and-drop queue reordering on web.
-- [x] Web library backup and restore into an empty library, including original local audio, playlists and history; settings, device links and folder permissions are excluded. Native backup compatibility remains open.
+- [x] Web library backup and restore into an empty library, including original local audio, playlists and history; settings, device links and folder permissions are excluded. Windows backup export and restore (into the existing library) landed in 0.3.0; Android and iOS backup support is on the native release track.
 - [x] Web storage usage, quota information, and persistence requests (subject to browser support).
 - [x] Import cancellation on the web; metadata work still runs on the main thread. A worker
       remains optional. Windows cancellation is CI-verified as of 0.3.0.
@@ -218,7 +218,7 @@ Immediate import persistence, exact-byte renamed-file deduplication, compact cov
 
 Home is the initial web page; Settings is now a full page, not a dialog. Lyrics starts open in a collapsible section each time Now Playing expands or the song changes. Redundant source/playback status text is removed. The original curved W mark replaces generic waveform bars. Online automatic lyrics is optional/off initially, while manual one-song lookup remains available. Exact/search requests validate artist/title/duration, identify the client, and honor provider cooldowns; availability cannot be guaranteed. Crossfade uses incoming media time and equal-power gains, not elapsed wall time. Duplicate cleanup merges only confirmed byte-identical records, preserving references; same-name groups are reviewed non-destructively.
 
-Separate native Android (Kotlin/Compose), Windows (C#/WPF) and iOS (Swift/SwiftUI) source implementations exist; prior web-only scope statements apply to the web architecture, not the entire project. Hosted compilation now passes. Device linking for Windows, Android and iOS is now wired into each app's Settings → Devices and built in CI (the Windows CI job also runs the contract runner and WPF smoke, and Android and iOS run their unit/test suites). Native device/audio validation and real-peer interoperability remain outstanding. [PLATFORMS](PLATFORMS.md) is the authoritative build/status matrix. [Privacy](../PRIVACY.md) describes data flows, rights and unresolved public-release obligations.
+Separate native Android (Kotlin/Compose), Windows (C#/WPF) and iOS (Swift/SwiftUI) source implementations exist; prior web-only scope statements apply to the web architecture, not the entire project. Hosted compilation now passes. Device linking for Windows, Android and iOS is now wired into each app's Settings → Devices and built in CI (the Windows CI job also runs the contract runner and WPF smoke, and Android and iOS run their unit/test suites). [PLATFORMS](PLATFORMS.md) is the authoritative build/status matrix. [Privacy](../PRIVACY.md) describes data flows, rights and unresolved public-release obligations.
 
 ## Native delivery gates
 

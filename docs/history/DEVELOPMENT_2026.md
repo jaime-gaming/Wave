@@ -244,7 +244,7 @@ After editing a module while Vite is serving, a write/transform race can leave a
 
 Check the compact artist/cover/title actions separately from expanded metadata navigation. The large cover must toggle playback without changing selection; pause restores base tones and stops background motion. For visual-energy tests, use a generated waveform with silent and louder sections and seek the real decoder: CSS keyframes alone do not establish audio responsiveness. Check mute, app animation opt-out, native reduced-motion changes without reload, and large/unsupported visual-analysis fallback. The audio bytes and native output graph must stay unchanged.
 
-Lyric tests mock exact 400/422 rejection, missing duration, service throttling with absent/inaccessible Retry-After, manual interrupted-import recovery, replaced request generations and local/embedded precedence. Live provider availability is not established. Do not bypass provider cooldowns to make retry tests pass; use controlled network errors for immediate manual retries and a separate persisted-throttle test.
+Lyric tests mock exact 400/422 rejection, missing duration, service throttling with absent/inaccessible Retry-After, manual interrupted-import recovery, replaced request generations and local/embedded precedence. Live provider availability varies by region and time. Do not bypass provider cooldowns to make retry tests pass; use controlled network errors for immediate manual retries and a separate persisted-throttle test.
 
 ## Stage clipping and network-recovery QA
 

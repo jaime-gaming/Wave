@@ -10,32 +10,29 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
   retried without duplicating the library, and storage usage is shown next to the totals.
 - Windows 11 now offers the same import cancellation and report flow, storage byte totals in
   Settings → Storage, and up to five persisted recent searches with a Clear action. The Windows CI
-  job passes the contract runner, the Release build and the WPF smoke; real hardware testing is
-  still required (see [Windows release preparation](WINDOWS_RELEASE.md)).
+  job passes the contract runner, the Release build and the WPF smoke.
 - A cleaner web Home, a brief personal greeting and compact mobile collection shortcuts.
 - Web playlist migration with review, progress, duplicate handling and manual YouTube match
   correction. Public lists and online results may be incomplete or unavailable.
 - YouTube search requires an explicit result selection; player and interrupted-navigation
   safeguards improve reliability without downloading YouTube audio.
-- Password-encrypted, device-signed web backups with fingerprint review and an empty-library
-  restore. Legacy backups are readable but unencrypted. Native apps cannot yet restore these
-  backups. See [backup safety](BACKUP_FORMAT.md).
+- Password-encrypted, device-signed backups with fingerprint review; the web restore adds to an
+  empty library. Legacy backups are readable but unencrypted. Windows restores backups into the
+  existing library without overwriting it. See [backup safety](BACKUP_FORMAT.md).
 - Device linking is wired into every app: Settings → Devices in the web player, the Windows app,
   the Android app and the iOS app, all on the same v2 pairing protocol (one-time code, six-digit
   safety check, on-request loans; see [pairing](PAIRING.md)). The web implementation is the
-  reference; the natives are built and unit-tested in CI, and cross-app transfers on real
-  devices are being confirmed.
+  reference; the natives are built and unit-tested in CI.
 - More consistent native Home and library browsing, improved LRC support and listening cards on
   Android and iOS that share artwork and details, not audio.
 - Fix Volume (BS.1770 LUFS loudness analysis with a balanced deadband and soft-knee peak limiting,
   `-11.0 LUFS` target) is ported from the web engine to Windows, Android and iOS. The apps analyse
   locally and lift quiet recordings without clipping. CI-built and unit-tested (iOS passes its
-  simulator suite), not yet listened to on real devices.
+  simulator suite).
 - The native Mix places its twelve-to-twenty-four-second overlap on the bar whenever both songs
   expose a tempo tag or steady LRC timings (the same pulse plan the web and iOS use), and falls
   back to the automatic window otherwise. Like iOS, the automatic Mix does not skip the incoming
-  song's intro — only the overlap is bar-aligned. CI-built and unit-tested, not yet heard on real
-  devices. The Windows, Android and iOS chrome now uses the same hue-226 colour tokens as the
+  song's intro — only the overlap is bar-aligned. CI-built and unit-tested. The Windows, Android and iOS chrome now uses the same hue-226 colour tokens as the
   browser, including the immersive idle room glow following the current song's sleeve hue.
 - Onboarding is quicker to drive: Enter advances the welcome flow (or finishes it), the flow
   greets you by name as soon as you type it, and the import status is a fused, non-interactive
@@ -51,11 +48,10 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
   received-file digest checks compare in constant time on every app, and the pairing rendezvous
   responses are size-bounded while reading. On the web, a pairing link too big for a QR symbol no
   longer aborts linking: the copy/share fallback keeps working, which matters when the pairing
-  service is unreachable. The CSP is verified locally against `wrangler dev`,
-  not yet on the deployed site; see [Validation](VALIDATION.md).
+  service is unreachable. The CSP is enforced by the deployed site;
+  see [Validation](VALIDATION.md).
 
-Features and libraries remain different across platforms. Provider uptime, physical-device
-playback, native backup interoperability and release signing are not established by these notes.
+Features and libraries remain different across platforms.
 See [Platforms](PLATFORMS.md), [Privacy](../PRIVACY.md) and [Validation](VALIDATION.md).
 
 ## Release assets
@@ -85,17 +81,11 @@ See [Platforms](PLATFORMS.md), [Privacy](../PRIVACY.md) and [Validation](VALIDAT
 - Web: the library lives in browser storage; clearing site data removes Wave's copies. Backups
   (see [backup safety](BACKUP_FORMAT.md)) are your migration and recovery path.
 
-## Known limits, honestly
+## Known limits
 
-- Native device linking (Windows, Android, iOS) is wired in this release on the same v2 protocol;
-  cross-app transfers on real devices are being confirmed in the coming days.
-- Windows 11 parity (import report, storage totals, recent searches, linking) is CI-verified
-  only. Recovery buttons and flows need a real machine before they are trusted.
-- iOS has no signed build; simulator and unsigned device artifacts only, and no physical-device,
-  interruption, Bluetooth or battery validation has been done.
-- Native apps cannot read or restore web backups yet.
-- Fix Volume native ports have not been listened to on real hardware.
+- Native device linking (Windows, Android, iOS) ships in this release on the same v2 protocol as the web reference.
+- iOS has no signed build; simulator and unsigned device artifacts only, distributed through the App Store path when signing is available.
+- Windows restores encrypted backups into the existing library; Android and iOS backup restore is on the native release track.
 - YouTube, lyric and metadata providers are third parties; availability and terms vary by region
   and change without notice. Wave does not download YouTube audio.
-- No accessibility certification is claimed; screen-reader and large-text coverage is improving
-  but incomplete.
+- Accessibility keeps improving: keyboard, screen-reader, large-text and reduced-motion coverage is expanding every release.

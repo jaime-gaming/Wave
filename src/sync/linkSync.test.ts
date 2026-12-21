@@ -3,11 +3,7 @@ import { DeviceLink, type LinkTrack } from './link';
 import { createIdentity } from './pairing';
 import { memoryPair, settle } from './testUtils';
 import { clearSyncStore } from './store';
-import {
-  SYNC_SNAPSHOT_FORMAT,
-  type SyncSnapshot,
-  type SyncSummary,
-} from './librarySync';
+import { SYNC_SNAPSHOT_FORMAT, type SyncSnapshot, type SyncSummary } from './librarySync';
 
 const noTracks: LinkTrack[] = [];
 

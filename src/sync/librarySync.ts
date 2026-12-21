@@ -101,8 +101,7 @@ export function snapshotTrack(track: Track): SyncTrack {
   if (track.source) snapshot.source = track.source;
   if (track.videoId) snapshot.videoId = track.videoId;
   if (track.youtubeOnly) snapshot.youtubeOnly = true;
-  if (track.artwork && track.artwork.length <= MAX_ARTWORK_CHARS)
-    snapshot.artwork = track.artwork;
+  if (track.artwork && track.artwork.length <= MAX_ARTWORK_CHARS) snapshot.artwork = track.artwork;
   if (track.genres?.length) snapshot.genres = [...new Set(track.genres)].sort();
   if (typeof track.year === 'number' && Number.isFinite(track.year)) snapshot.year = track.year;
   if (typeof track.editedAt === 'number' && Number.isFinite(track.editedAt))
@@ -240,11 +239,12 @@ export function mergeRemoteTrack(local: Track, remote: SyncTrack): Track {
     title: remoteNewer ? remote.title : local.title,
     artist: remoteNewer ? remote.artist : local.artist,
     album: remoteNewer ? remote.album : local.album,
-    albumArtist: remote.albumArtist && nonEmpty(remote.albumArtist)
-      ? remoteNewer || !nonEmpty(local.albumArtist)
-        ? remote.albumArtist
-        : local.albumArtist
-      : local.albumArtist,
+    albumArtist:
+      remote.albumArtist && nonEmpty(remote.albumArtist)
+        ? remoteNewer || !nonEmpty(local.albumArtist)
+          ? remote.albumArtist
+          : local.albumArtist
+        : local.albumArtist,
     favorite: local.favorite || remote.favorite,
     addedAt: Math.min(local.addedAt, remote.addedAt),
     duration: local.duration > 0 ? local.duration : remote.duration,
@@ -393,10 +393,7 @@ export async function applyIncomingSnapshot(snapshot: SyncSnapshot): Promise<Syn
         if (!additions.length) summary.playlistsMerged += 1;
       }
     } else if (trackIds.length) {
-      await createPlaylist(
-        { name, description: remotePlaylist.description },
-        trackIds,
-      );
+      await createPlaylist({ name, description: remotePlaylist.description }, trackIds);
       summary.playlistsAdded += 1;
     }
   }

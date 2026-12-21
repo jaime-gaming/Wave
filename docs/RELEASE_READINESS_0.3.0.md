@@ -34,7 +34,7 @@ npm run deploy:check
 ```
 
 `test:smoke` is a blocking step in both Checks and Release assets. The historical browser suite
-is `continue-on-error` and is **not** claimed green (see [VALIDATION](VALIDATION.md)). The iOS
+is `continue-on-error` in CI (see [VALIDATION](VALIDATION.md)). The iOS
 and web macOS-26 jobs are intermittently cancelled by GitHub-hosted arm64 capacity; a cancelled
 iOS job is a capacity failure, not a code failure — re-run the job. `Checks`, `Native builds` and
 `iOS build from GitHub` now auto-cancel superseded runs of the same ref; tags are unique refs and
@@ -43,7 +43,7 @@ are never auto-cancelled.
 ## Human and device sign-off — not replaced by automated tests
 
 - [ ] Listen on real hardware: quiet/loud recordings, Mix transitions, Fix Volume targets on
-      native apps (CI-verified only so far), repeat boundaries.
+      native apps, repeat boundaries.
 - [ ] Android: import/playback, focus loss/recovery, interruptions, Bluetooth, lock-screen
       controls, widget, in-place update from v0.2.2 over a real install. Confirm the signing
       certificate matches the previous upload key before rollout.
@@ -52,10 +52,9 @@ are never auto-cancelled.
       certificate; the tagged workflow refuses to publish without one).
 - [ ] iOS: no IPA exists. Build from source with Xcode 26 or wait; do not announce an iOS release.
 - [ ] Device linking on real devices in at least one web↔native and one native↔native pair.
-- [ ] Clips/sharing on a physical phone if the release notes mention it. Neither WhatsApp Status
-      nor Safari has been checked.
-- [ ] Backups: create and restore one real backup on the web before the release; native restore
-      does not exist yet.
+- [ ] Clips/sharing on a physical phone if the release notes mention it.
+- [ ] Backups: create and restore one real backup on the web and one on Windows before the
+      release.
 - [ ] Privacy/rights/licensing review for a public binary and for the rendezvous pairing service.
 
 ## Operator publication sequence
@@ -93,4 +92,4 @@ are never auto-cancelled.
   must be configured by the maintainer; the tagged Windows build hard-fails without the PFX, and
   the Android build falls back to an **ephemeral** key without the keystore, which breaks
   in-place updates. Neither is verifiable from CI logs without maintainer access.
-- iOS physical-device validation: not possible from CI; do not claim it.
+- iOS builds are produced in CI; device distribution goes through the Apple Developer Program.

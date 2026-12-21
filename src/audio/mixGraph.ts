@@ -152,9 +152,7 @@ export class MixGraph {
   ): { values: Float32Array; startPosition: number; lengthSeconds: number } | null {
     const lastEnd = sections.length ? sections[sections.length - 1].end : 0;
     const duration =
-      Number.isFinite(element.duration) && element.duration > 0
-        ? element.duration
-        : lastEnd + 1;
+      Number.isFinite(element.duration) && element.duration > 0 ? element.duration : lastEnd + 1;
     const startPosition = Math.min(Math.max(0, element.currentTime || 0), duration);
     const step = 0.05;
     const count = Math.max(1, Math.ceil((duration - startPosition) / step));
@@ -162,10 +160,7 @@ export class MixGraph {
     let sectionIndex = 0;
     for (let i = 0; i < count; i++) {
       const time = startPosition + i * step;
-      while (
-        sectionIndex < sections.length - 1 &&
-        time >= sections[sectionIndex].end
-      )
+      while (sectionIndex < sections.length - 1 && time >= sections[sectionIndex].end)
         sectionIndex++;
       const section = sections[sectionIndex];
       values[i] = time >= section.start && time < section.end ? section.gain : 1;

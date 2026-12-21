@@ -650,7 +650,11 @@ export function DevicesPage({
             )}
           </div>
           {devices.backupOffer && (
-            <div className="devices-backup-offer" role="alertdialog" aria-label={t('Backup from the other device')}>
+            <div
+              className="devices-backup-offer"
+              role="alertdialog"
+              aria-label={t('Backup from the other device')}
+            >
               <p className="devices-note">
                 {t('The other device wants to send you {name} ({size}).', {
                   name: devices.backupOffer.name,

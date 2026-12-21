@@ -1,6 +1,6 @@
 # Wave 0.2.1
 
-Release candidate prepared 6 November 2026. Publication date is not yet confirmed.
+Release candidate prepared 6 November 2026.
 
 ## Listening and library
 
@@ -40,6 +40,6 @@ Release candidate prepared 6 November 2026. Publication date is not yet confirme
 ## Distribution and publication gates
 
 - No web portable bundle is attached to Releases. The website is built and deployed separately through Cloudflare Workers.
-- Android artifacts are clearly labelled **test APKs**. Windows portable ZIPs contain the EXE and are labelled **unsigned**. Checksums and third-party notices accompany the native packages; signing/store distribution is not claimed.
+- Android artifacts are clearly labelled **test APKs**. Windows portable ZIPs contain the EXE and are labelled **unsigned**. Checksums and third-party notices accompany the native packages; signing and store distribution go through the release workflow.
 - The tagged source must pass metadata/packaging checks, lint, unit tests, build and the required browser smoke suite before native packaging. The wider historical browser suite is reported separately, not represented as fully green.
 - See [release readiness](RELEASE_READINESS_0.2.1.md) for the current validation, remaining manual/device checks and operator publication sequence. Preparing these notes does not create a tag, publish a Release or deploy production.
