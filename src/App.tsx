@@ -1993,6 +1993,7 @@ function WaveApp({
                           onSynced={async () => {
                             await library.reload();
                             await collections.reload();
+                            await customizations.reload();
                           }}
                           onAddLoaned={async (blob, name) => {
                             setNoticeVisible(true);

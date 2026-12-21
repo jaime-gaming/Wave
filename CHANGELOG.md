@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 — 19 December 2026
+## 0.3.0 — 23 December 2026
 
 - Harden the release across the apps: the Android widget receiver now requires
   the system `BIND_APPWIDGET` permission, a force-unwrapped safety-code read was removed

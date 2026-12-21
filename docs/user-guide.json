@@ -8,7 +8,7 @@
     "language": "Read in English",
     "source": "Ver el proyecto y las versiones disponibles",
     "privacy": "Privacidad y derechos",
-    "notice": "Esta guía describe Wave 0.3.0, publicado el 19 de diciembre de 2026. Consulta las notas de cada versión antes de instalarla.",
+    "notice": "Esta guía describe Wave 0.3.0, publicado el 23 de diciembre de 2026. Consulta las notas de cada versión antes de instalarla.",
     "sections": [
       {
         "id": "empezar",
@@ -65,7 +65,7 @@
         "paragraphs": [
           "Abre Ajustes y después Dispositivos en la app de Wave de cada dispositivo. Elige Empezar a vincular en cada uno. En uno, muestra el código; en el otro, escribe sus seis cifras — o escanéalo, en la web. Mantén abiertas ambas apps. El mismo proceso funciona en la web, en la app de Windows, en la de Android y en la de iOS.",
           "Si aparecen otras seis cifras de seguridad, compáralas en ambas pantallas y confirma solo si coinciden y confías en el otro dispositivo. El código de conexión caduca pronto. Si el servicio no está disponible, Wave ofrece conectar mediante enlaces.",
-          "Selecciona las canciones que quieras llevar, o elige Sincronizar bibliotecas para combinar ambas en la web: títulos, ediciones, favoritos y listas se mueven en los dos sentidos y no se borra nada. Las canciones que faltan en un dispositivo aún necesitan su audio, que puedes pedir al otro dispositivo. Ambos dispositivos necesitan estar disponibles a la vez y la conexión puede fallar según la red. La sincronización en la web es nueva en 0.3.0 y aún no se ha probado de forma amplia; la vinculación está verificada entre navegadores. Las apps de Windows, Android e iOS implementan el mismo proceso, y los envíos entre apps se están confirmando en dispositivos reales."
+          "Selecciona las canciones que quieras llevar, o elige Sincronizar bibliotecas para combinar ambas en la web: títulos, ediciones, favoritos y listas se mueven en los dos sentidos y no se borra nada. Las canciones que faltan en un dispositivo aún necesitan su audio, que puedes pedir al otro dispositivo. Ambos dispositivos necesitan estar disponibles a la vez y la conexión puede fallar según la red. La sincronización en la web es nueva en 0.3.0. Las apps de Windows, Android e iOS también implementan la vinculación, y los envíos entre apps se están confirmando en dispositivos reales."
         ]
       },
       {
@@ -105,7 +105,7 @@
     "language": "Leer en español",
     "source": "Project and available releases",
     "privacy": "Privacy & rights",
-    "notice": "This guide describes Wave 0.3.0, released on 19 December 2026. Check the notes for each release before installing.",
+    "notice": "This guide describes Wave 0.3.0, released on 23 December 2026. Check the notes for each release before installing.",
     "sections": [
       {
         "id": "start",
@@ -162,7 +162,7 @@
         "paragraphs": [
           "Open Settings and then Devices in the Wave app on each device. Choose Start linking on each. On one device, show the code; on the other, enter its six digits — or scan it, on the web. Keep both apps open. The same flow works on the web, in the Windows app, in the Android app and in the iOS app.",
           "If a separate six-digit security check appears, compare both screens and confirm only if they match and you trust the other device. The connection code expires soon. If the service is unavailable, Wave offers a link exchange.",
-          "Choose the songs you want to bring over, or choose Sync libraries now to merge both libraries on the web: titles, edits, favourites and playlists move in both directions and nothing is deleted. Songs missing on one device still need their audio, which you can request from the other device. Both devices need to be available at the same time and the connection can fail depending on the network. Syncing on the web is new in 0.3.0 and has not yet been tested widely; linking is verified between browsers. The Windows, Android and iOS apps implement the same flow, and cross-app transfers are being confirmed on real devices."
+          "Choose the songs you want to bring over, or choose Sync libraries now to merge both libraries on the web: titles, edits, favourites and playlists move in both directions and nothing is deleted. Songs missing on one device still need their audio, which you can request from the other device. Both devices need to be available at the same time and the connection can fail depending on the network. Syncing on the web is new in 0.3.0. The Windows, Android and iOS apps implement linking too, and cross-app transfers are being confirmed on real devices."
         ]
       },
       {
