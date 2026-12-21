@@ -70,9 +70,7 @@ public static class WaveBackup
             var properties = signed.EnumerateObject().Select(p => p.Name).ToArray();
             if (!properties.SequenceEqual(new[] { "version", "publicKey", "salt", "nonce", "size", "hashes" }))
                 throw new InvalidDataException("Unsupported signed header");
-            string canonical = "{\"version\":2,\"publicKey\":\"" + publicHex + "\",\"salt\":\"" + saltHex +
-                "\",\"nonce\":\"" + nonceHex + "\",\"size\":" + size.ToString(CultureInfo.InvariantCulture) +
-                ",\"hashes\":[" + string.Join(",", hashes.Select(h => "\"" + h + "\"")) + "]}";
+            string canonical = CanonicalSigned(publicHex, saltHex, nonceHex, size, hashes);
             using var signer = ECDsa.Create(new ECParameters {
                 Curve = ECCurve.NamedCurves.nistP256,
                 Q = new ECPoint { X = publicKey[1..33], Y = publicKey[33..65] }
@@ -114,6 +112,159 @@ public static class WaveBackup
         }
     }
 
+    internal static string CanonicalSigned(string publicHex, string saltHex, string nonceHex, long size, IReadOnlyList<string> hashes) =>
+        "{\"version\":2,\"publicKey\":\"" + publicHex + "\",\"salt\":\"" + saltHex +
+        "\",\"nonce\":\"" + nonceHex + "\",\"size\":" + size.ToString(CultureInfo.InvariantCulture) +
+        ",\"hashes\":[" + string.Join(",", hashes.Select(h => "\"" + h + "\"")) + "]}";
+
+    internal static byte[] IvFor(byte[] nonce, int index)
+    {
+        byte[] iv = new byte[12];
+        nonce.CopyTo(iv, 0);
+        BinaryPrimitives.WriteUInt32BigEndian(iv.AsSpan(8), (uint)index);
+        return iv;
+    }
+
+    /// <summary>
+    /// Loads the per-device backup identity or creates one. The private key signs new exports so the
+    /// fingerprint stays stable for this device; the public half is all a backup reveals.
+    /// </summary>
+    public static (ECDsa Key, byte[] PublicKey) LoadOrCreateIdentity(string folder)
+    {
+        ArgumentNullException.ThrowIfNull(folder);
+        string path = Path.Combine(folder, "backup-identity.json");
+        if (File.Exists(path))
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { MaxDepth = 4 });
+            var root = document.RootElement;
+            byte[] privateKey = Convert.FromBase64String(root.GetProperty("privateKey").GetString()!);
+            byte[] publicKey = Convert.FromBase64String(root.GetProperty("publicKey").GetString()!);
+            if (publicKey.Length != 65 || publicKey[0] != 4 || privateKey.Length != 32)
+                throw new InvalidDataException("Invalid backup identity");
+            var loaded = ECDsa.Create();
+            loaded.ImportECParameters(new ECParameters
+            {
+                Curve = ECCurve.NamedCurves.nistP256,
+                Q = new ECPoint { X = publicKey[1..33], Y = publicKey[33..65] },
+                D = privateKey,
+            });
+            return (loaded, publicKey);
+        }
+        var creator = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var parameters = creator.ExportParameters(true);
+        byte[] d = parameters.D!;
+        byte[] createdPublic = new byte[65];
+        createdPublic[0] = 4;
+        parameters.Q.X.CopyTo(createdPublic, 1);
+        parameters.Q.Y.CopyTo(createdPublic, 33);
+        Directory.CreateDirectory(folder);
+        string temporary = path + ".tmp";
+        var payload = new Dictionary<string, string>
+        {
+            ["privateKey"] = Convert.ToBase64String(d),
+            ["publicKey"] = Convert.ToBase64String(createdPublic),
+        };
+        File.WriteAllText(temporary, JsonSerializer.Serialize(payload));
+        try
+        {
+            var security = new System.Security.AccessControl.FileSecurity();
+            security.SetAccessRuleProtection(true, false);
+            security.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
+                Environment.UserName, System.Security.AccessControl.FileSystemRights.FullControl,
+                System.Security.AccessControl.AccessControlType.Allow));
+            new FileInfo(temporary).SetAccessControl(security);
+        }
+        catch (Exception) { /* best effort on file systems without ACLs */ }
+        File.Move(temporary, path, true);
+        CryptographicOperations.ZeroMemory(d);
+        return (creator, createdPublic);
+    }
+
+    public static string Fingerprint(byte[] publicKey) =>
+        Convert.ToHexStringLower(SHA256.HashData(publicKey));
+
+    public static string DeviceFingerprint(string folder) =>
+        Fingerprint(LoadOrCreateIdentity(folder).PublicKey);
+
+    /// <summary>
+    /// Encrypts a WAVEBK1 archive file into a WAVEBK2 file, signing with the device identity.
+    /// Returns the signing key's fingerprint. The archive is read twice; the output is written once.
+    /// </summary>
+    public static string EncryptToFile(string archivePath, string outputPath, string password, string identityFolder)
+    {
+        ArgumentNullException.ThrowIfNull(archivePath);
+        ArgumentNullException.ThrowIfNull(outputPath);
+        ArgumentNullException.ThrowIfNull(password);
+        var passwordBytes = Encoding.UTF8.GetBytes(password);
+        if (passwordBytes.Length is 0 or > 1024) throw new InvalidDataException("Invalid password");
+        long size = new FileInfo(archivePath).Length;
+        if (size < 1 || size > (long)ChunkBytes * MaxChunks) throw new InvalidDataException("Backup too large");
+        var (ecdsa, publicKey) = LoadOrCreateIdentity(identityFolder);
+        byte[] key = Array.Empty<byte>();
+        try
+        {
+            Span<byte> salt = stackalloc byte[16];
+            RandomNumberGenerator.Fill(salt);
+            Span<byte> nonce = stackalloc byte[8];
+            RandomNumberGenerator.Fill(nonce);
+            key = Rfc2898DeriveBytes.Pbkdf2(passwordBytes, salt.ToArray(), Iterations, HashAlgorithmName.SHA256, 32);
+            int chunkCount = checked((int)((size + ChunkBytes - 1) / ChunkBytes));
+            var hashes = new string[chunkCount];
+            using (var hashing = File.OpenRead(archivePath))
+            {
+                using var aes = new AesGcm(key, 16);
+                for (int index = 0; index < chunkCount; index++)
+                {
+                    int plainLength = (int)Math.Min(ChunkBytes, size - (long)index * ChunkBytes);
+                    byte[] plain = new byte[plainLength];
+                    hashing.ReadExactly(plain);
+                    byte[] sealed = new byte[plainLength + 16];
+                    try { aes.Encrypt(IvFor(nonce.ToArray(), index), plain, sealed.AsSpan(0, plainLength), sealed.AsSpan(plainLength, 16)); }
+                    finally { CryptographicOperations.ZeroMemory(plain); }
+                    hashes[index] = Convert.ToHexStringLower(SHA256.HashData(sealed));
+                    CryptographicOperations.ZeroMemory(sealed);
+                }
+            }
+            string signed = CanonicalSigned(
+                Convert.ToHexStringLower(publicKey), Convert.ToHexStringLower(salt.ToArray()),
+                Convert.ToHexStringLower(nonce.ToArray()), size, hashes);
+            byte[] signature = ecdsa.SignData(Encoding.UTF8.GetBytes(signed), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+            string header = "{\"signed\":" + signed + ",\"signature\":\"" + Convert.ToHexStringLower(signature) + "\"}";
+            byte[] headerBytes = Encoding.UTF8.GetBytes(header);
+            if (headerBytes.Length > MaxHeader) throw new InvalidDataException("Backup too large");
+            using (var output = File.Create(outputPath))
+            {
+                output.Write(Magic);
+                Span<byte> length = stackalloc byte[4];
+                BinaryPrimitives.WriteUInt32LittleEndian(length, (uint)headerBytes.Length);
+                output.Write(length);
+                output.Write(headerBytes);
+                using var archive = File.OpenRead(archivePath);
+                using var aes = new AesGcm(key, 16);
+                for (int index = 0; index < chunkCount; index++)
+                {
+                    int plainLength = (int)Math.Min(ChunkBytes, size - (long)index * ChunkBytes);
+                    byte[] plain = new byte[plainLength];
+                    archive.ReadExactly(plain);
+                    byte[] cipher = new byte[plainLength];
+                    byte[] tag = new byte[16];
+                    aes.Encrypt(IvFor(nonce.ToArray(), index), plain, cipher, tag);
+                    output.Write(cipher);
+                    output.Write(tag);
+                    CryptographicOperations.ZeroMemory(plain);
+                    CryptographicOperations.ZeroMemory(cipher);
+                }
+            }
+            return Fingerprint(publicKey);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(passwordBytes);
+            CryptographicOperations.ZeroMemory(key);
+            ecdsa.Dispose();
+        }
+    }
+
     private static byte[] ReadHex(string value, int bytes)
     {
         if (value == null || value.Length != bytes * 2 || value.Any(c => !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))))
@@ -121,3 +272,21 @@ public static class WaveBackup
         return Convert.FromHexString(value);
     }
 }
+
+    /// <summary>Decrypts a WAVEBK2 file into a staging file, verifying every signature and chunk hash.</summary>
+    public static string DecryptToFile(string backupPath, string stagingPath, string password)
+    {
+        ArgumentNullException.ThrowIfNull(backupPath);
+        ArgumentNullException.ThrowIfNull(stagingPath);
+        using var source = File.OpenRead(backupPath);
+        try
+        {
+            using var staging = File.Create(stagingPath);
+            return Decrypt(source, staging, password);
+        }
+        catch
+        {
+            try { File.Delete(stagingPath); } catch (Exception) { }
+            throw;
+        }
+    }

@@ -10,6 +10,9 @@ namespace Wave.Windows;
 
 public partial class MainWindow
 {
+    private ProgressBar backupProgress = null!;
+    private TextBlock backupStatus = null!;
+    private bool backupBusy;
     private void ApplyTheme()
     {
         App.ApplyBrushes(preferences.Theme == "light");
@@ -35,7 +38,7 @@ public partial class MainWindow
             back.Content = Iconography.With("chevron-left", Localization.T("Back"), 16, 6);
             back.Click += (_, _) => Safe(() => ShowPage(previousPage));
             SettingsBody.Children.Add(back);
-            foreach (var item in new[] { ("Appearance", "Theme, larger text and motion"), ("Playback", "Mix and local Autoplay"), ("Lyrics", "Optional automatic lyric search"), ("Library", "Song information and cover editing"), ("Privacy", "Online lyrics and documentation"), ("Devices", "Link devices and lend songs on request"), ("Storage", "Your original local files"), ("About", "Version, source and privacy") }) {
+            foreach (var item in new[] { ("Appearance", "Theme, larger text and motion"), ("Playback", "Mix and local Autoplay"), ("Lyrics", "Optional automatic lyric search"), ("Library", "Song information and cover editing"), ("Privacy", "Online lyrics and documentation"), ("Devices", "Link devices and lend songs on request"), ("Backup", "Export and restore your Wave backup"), ("Storage", "Your original local files"), ("About", "Version, source and privacy") }) {
                 var row = new Grid { Margin = new Thickness(0) };
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -60,6 +63,7 @@ public partial class MainWindow
         backToAll.Click += (_, _) => { linkSection = null; Safe(() => RenderSettings()); };
         SettingsBody.Children.Add(backToAll);
         if (section == "Devices") { linkSection = "Devices"; RenderDevices(); return; }
+        if (section == "Backup") { RenderBackup(); return; }
         linkSection = null;
         void Toggle(string text, bool value, Action<bool> changed) {
             bool state = value;
@@ -301,6 +305,198 @@ public partial class MainWindow
         DockPanel.SetDock(actions, Dock.Bottom); root.Children.Add(actions);
         root.Children.Add(new ScrollViewer { Content = fields, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }); window.Content = root; window.ShowDialog();
     }
+    private void RenderBackup()
+    {
+        SettingsBody.Children.Add(Label(Localization.T("Library backup"), 17));
+        SettingsBody.Children.Add(Label(Localization.T("Exports a single encrypted file with your songs, artwork, playlists and listening history. Settings, linked devices and folder locations are never part of a backup.")));
+        string fingerprint = WaveBackup.DeviceFingerprint(repository.Folder);
+        SettingsBody.Children.Add(Label(Localization.T("This device fingerprint")));
+        var fingerprintBlock = new TextBox { Text = FormatFingerprint(fingerprint), IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Foreground = (Brush)Application.Current.Resources["MutedBrush"], FontSize = 13, Margin = new Thickness(0, 0, 0, 10) };
+        SettingsBody.Children.Add(fingerprintBlock);
+        SettingsBody.Children.Add(Label(Localization.T("Wave cannot recover a forgotten backup password. Keep the password and the fingerprint somewhere safe.")));
+
+        var actions = new WrapPanel();
+        var exportButton = ActionButton(Localization.T("Export backup"), () => _ = ExportBackupAsync());
+        var restoreButton = ActionButton(Localization.T("Restore backup"), () => _ = RestoreBackupAsync());
+        actions.Children.Add(exportButton);
+        actions.Children.Add(restoreButton);
+        SettingsBody.Children.Add(actions);
+
+        backupProgress = new ProgressBar { Minimum = 0, Maximum = 100, Height = 6, Value = 0, Margin = new Thickness(0, 12, 0, 6), Visibility = Visibility.Collapsed };
+        SettingsBody.Children.Add(backupProgress);
+        backupStatus = Label("");
+        backupStatus.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        backupStatus.FontSize = 13;
+        SettingsBody.Children.Add(backupStatus);
+    }
+
+    private static string FormatFingerprint(string fingerprint) =>
+        string.Join(" ", Enumerable.Range(0, (fingerprint.Length + 7) / 8).Select(i => fingerprint.Substring(i * 8, Math.Min(8, fingerprint.Length - i * 8))));
+
+    private void SetBackupBusy(bool busy, string status)
+    {
+        backupProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        backupProgress.Value = 0;
+        backupStatus.Text = status;
+    }
+
+    private void SetBackupStatus(double fraction, string status)
+    {
+        backupProgress.Value = Math.Clamp(fraction, 0, 1) * 100;
+        backupStatus.Text = status;
+    }
+
+    private string? PromptBackupPassword(bool confirm)
+    {
+        var window = Dialog(Localization.T("Backup password"), 280);
+        var root = new StackPanel { Margin = new Thickness(24) };
+        root.Children.Add(Label(Localization.T("Encrypted backups use a password and a device signature. Save the password: Wave cannot recover it.")));
+        var first = new PasswordBox { MaxLength = 1024, Margin = new Thickness(0, 6, 0, 6) };
+        root.Children.Add(first);
+        PasswordBox? second = null;
+        if (confirm)
+        {
+            root.Children.Add(Label(Localization.T("Repeat password")));
+            second = new PasswordBox { MaxLength = 1024, Margin = new Thickness(0, 6, 0, 6) };
+            root.Children.Add(second);
+        }
+        string? result = null;
+        var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        buttons.Children.Add(ActionButton(Localization.T("Cancel"), window.Close));
+        buttons.Children.Add(ActionButton(Localization.T("Continue"), () => Safe(() => {
+            if (first.Password.Length < 10) { Notify(Localization.T("Enter matching backup passwords of at least 10 characters.")); return; }
+            if (confirm && first.Password != second!.Password) { Notify(Localization.T("Enter matching backup passwords of at least 10 characters.")); return; }
+            result = first.Password;
+            window.Close();
+        })));
+        root.Children.Add(buttons);
+        window.Content = root;
+        window.ShowDialog();
+        return result;
+    }
+
+    private async Task ExportBackupAsync()
+    {
+        if (backupBusy) return;
+        string? password = PromptBackupPassword(true);
+        if (password is null) return;
+        var picker = new SaveFileDialog { Title = Localization.T("Choose where to save the backup"), Filter = Localization.T("Wave backup (*.wavebk2)|*.wavebk2"), FileName = $"Wave-{DateTime.Now:yyyy-MM-dd}.wavebk2", AddExtension = true, DefaultExt = ".wavebk2" };
+        if (picker.ShowDialog() != true) return;
+        string destination = picker.FileName;
+        backupBusy = true;
+        SetBackupBusy(true, Localization.T("Saving the backup…"));
+        try
+        {
+            var songs = tracks.ToList();
+            var currentPlaylists = NativeCollections.Load<List<NativePlaylist>>(repository.Folder, "playlists.json") ?? playlists;
+            var currentPlays = Listening.Load(repository.Folder);
+            string folder = repository.Folder;
+            string audioFolder = repository.ResolveAudioFolder(preferences);
+            var progress = new Progress<double>(p => SetBackupStatus(p, Localization.T("Saving the backup… {percent}%", new Dictionary<string, string> { ["percent"] = ((int)(p * 100)).ToString() })));
+            var report = await Task.Run(() => BackupArchive.Export(folder, audioFolder, songs, currentPlaylists, currentPlays, destination, password, progress.Report));
+            SetBackupStatus(1, Localization.T("Your library backup is ready. Keep it somewhere safe."));
+            Notify(Localization.T("Backup created with {tracks} songs. {skipped} songs without local files were skipped.", new Dictionary<string, string> { ["tracks"] = report.Tracks.ToString(), ["skipped"] = report.SkippedMissing.ToString() }));
+        }
+        catch (Exception error)
+        {
+            SetBackupBusy(false, "");
+            Notify(Localization.T("Could not create this backup. {message}", new Dictionary<string, string> { ["message"] = error.Message }));
+        }
+        finally
+        {
+            backupBusy = false;
+        }
+    }
+
+    private async Task RestoreBackupAsync()
+    {
+        if (backupBusy) return;
+        var picker = new OpenFileDialog { Title = Localization.T("Choose a backup file"), Filter = Localization.T("Wave backup (*.wavebk2)|*.wavebk2|All files (*.*)|*.*") };
+        if (picker.ShowDialog() != true) return;
+        string? password = PromptBackupPassword(false);
+        if (password is null) return;
+        backupBusy = true;
+        SetBackupBusy(true, Localization.T("Unlocking and verifying the backup…"));
+        PreparedRestore? prepared = null;
+        try
+        {
+            string folder = repository.Folder;
+            string audioFolder = repository.ResolveAudioFolder(preferences);
+            prepared = await Task.Run(() => BackupArchive.Prepare(picker.FileName, password, folder, audioFolder));
+        }
+        catch (InvalidDataException)
+        {
+            backupBusy = false;
+            SetBackupBusy(false, "");
+            Notify(Localization.T("Wrong password or damaged backup. Nothing was restored."));
+            return;
+        }
+        catch (Exception error)
+        {
+            backupBusy = false;
+            SetBackupBusy(false, "");
+            Notify(Localization.T("The backup is invalid or contains conflicting records. Nothing was restored."));
+            _ = error;
+            return;
+        }
+
+        bool? restore = ReviewRestore(prepared);
+        if (restore is null)
+        {
+            prepared.Dispose();
+            backupBusy = false;
+            SetBackupBusy(false, "");
+            return;
+        }
+        bool skipDuplicates = restore.Value;
+        try
+        {
+            var progress = new Progress<double>(p => SetBackupStatus(p, Localization.T("Restoring… {percent}%", new Dictionary<string, string> { ["percent"] = ((int)(p * 100)).ToString() })));
+            var result = await Task.Run(() => prepared.Apply(skipDuplicates, merge: true, progress.Report));
+            tracks = repository.Load();
+            playlists = NativeCollections.Load<List<NativePlaylist>>(repository.Folder, "playlists.json") ?? [];
+            Refresh();
+            SetBackupStatus(1, Localization.T("Restore complete. {tracks} songs added.", new Dictionary<string, string> { ["tracks"] = result.Tracks.ToString() }));
+            Notify(Localization.T("Restore complete: {tracks} songs added, {duplicates} duplicates skipped, {youtube} streaming entries skipped.", new Dictionary<string, string> { ["tracks"] = result.Tracks.ToString(), ["duplicates"] = result.Duplicates.ToString(), ["youtube"] = result.YouTubeSkipped.ToString() }));
+        }
+        catch (Exception error)
+        {
+            SetBackupBusy(false, "");
+            Notify(Localization.T("Could not restore this backup. {message}", new Dictionary<string, string> { ["message"] = error.Message }));
+        }
+        finally
+        {
+            prepared.Dispose();
+            backupBusy = false;
+        }
+    }
+
+    private bool? ReviewRestore(PreparedRestore prepared)
+    {
+        var window = Dialog(Localization.T("Review backup"), 430);
+        var root = new StackPanel { Margin = new Thickness(24) };
+        root.Children.Add(Label(Localization.T("This backup contains {tracks} songs and {playlists} playlists.", new Dictionary<string, string> { ["tracks"] = prepared.TrackCount.ToString(), ["playlists"] = prepared.PlaylistCount.ToString() }), 17));
+        root.Children.Add(Label(Localization.T("Fingerprint: {fingerprint}", new Dictionary<string, string> { ["fingerprint"] = FormatFingerprint(prepared.Fingerprint) })));
+        if (prepared.DuplicateCount > 0)
+            root.Children.Add(Label(Localization.T("{duplicates} of these songs are already in your library.", new Dictionary<string, string> { ["duplicates"] = prepared.DuplicateCount.ToString() })));
+        if (prepared.YouTubeCount > 0)
+            root.Children.Add(Label(Localization.T("{youtube} streaming entries cannot be restored as files and will be skipped.", new Dictionary<string, string> { ["youtube"] = prepared.YouTubeCount.ToString() })));
+        if (prepared.UnsupportedCount > 0)
+            root.Children.Add(Label(Localization.T("{unsupported} records are not supported by this version of Wave and will be skipped.", new Dictionary<string, string> { ["unsupported"] = prepared.UnsupportedCount.ToString() })));
+        root.Children.Add(Label(Localization.T("Your existing library will not be overwritten. Restored songs are added to it.")));
+
+        bool? result = null;
+        var buttons = new WrapPanel();
+        if (prepared.DuplicateCount > 0)
+            buttons.Children.Add(ActionButton(Localization.T("Restore, skipping duplicates"), () => { result = true; window.Close(); }));
+        buttons.Children.Add(ActionButton(prepared.DuplicateCount > 0 ? Localization.T("Restore everything") : Localization.T("Restore"), () => { result = prepared.DuplicateCount > 0 ? false : true; window.Close(); }));
+        buttons.Children.Add(ActionButton(Localization.T("Cancel"), () => { result = null; window.Close(); }));
+        root.Children.Add(buttons);
+        window.Content = root;
+        window.ShowDialog();
+        return result;
+    }
+
     private string SaveCover(string path)
     {
         if (new FileInfo(path).Length > 10 * 1024 * 1024) throw new IOException(Localization.T("Choose a cover smaller than 10 MB."));
