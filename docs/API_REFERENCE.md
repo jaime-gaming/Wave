@@ -21,7 +21,7 @@
 
 `src/data/backup/index.ts` exports `exportLibrary`, `importLibrary`, `prepareLibrary`, `encryptBackup`, `decryptBackup`, `deviceFingerprint` and `isEncryptedBackup`. `prepareLibrary` validates an archive and reports counts; `restore(skipDuplicates?, merge?)` writes in one transaction. The default requires an empty database; the web UI explicitly opts into non-destructive merge. Duplicate detection is within the copy, not against existing songs; colliding IDs are remapped and existing artist profiles and album order take priority. Settings, remembered folders and device links are not included. See [backup format](BACKUP_FORMAT.md) for authentication, limits and caveats.
 
-WAVEBK2/WAVEBK1 is the backup format shared by the web and Windows clients: both export a device-signed archive (the web restores into an empty library; Windows restores into the existing library without overwriting). Android and iOS backup restore is on the native release track. Backup is not cross-platform synchronization.
+WAVEBK2/WAVEBK1 is the backup format shared by the web, Windows and Android clients: all export a device-signed archive (the web restores into an empty library; Windows and Android restore into the existing library without overwriting, skipping duplicates on request). iOS backup restore is on the native release track. Backup is not cross-platform synchronization.
 
 ## Worker routes
 

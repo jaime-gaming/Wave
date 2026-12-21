@@ -1505,6 +1505,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                 Triple("Library", "Song information and cover editing", "library"),
                 Triple("Privacy", "Online lyrics and documentation", "info"),
                 Triple("Storage", "Your original local files", "storage"),
+                Triple("Library backup", "Export and restore your Wave backup", "storage"),
                 Triple("Link devices", "Pair with another Wave device", "link"),
                 Triple("About", "Version, source and privacy", "info"),
             )
@@ -1608,6 +1609,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                         Text(Loc.t("Add music"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable(onClick = onAddMusic).padding(vertical = 14.dp))
                     }
                     "Link devices" -> LinkDevicesSection(state)
+                    "Library backup" -> BackupSection(state)
                     "Storage" -> {
                         Body("Your music and listening history stay on this device.")
                         Text(Loc.t("Manage listening history"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { state.destination = Destination.Remix }.padding(vertical = 14.dp))

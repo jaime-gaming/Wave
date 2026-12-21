@@ -136,7 +136,7 @@ High priority after the initial player:
 - [x] Version-1 library migration and atomic pruning of deleted playlist references.
 - [x] Add unique tracks to the current queue without replacing it.
 - [x] Drag-and-drop queue reordering on web.
-- [x] Web library backup and restore into an empty library, including original local audio, playlists and history; settings, device links and folder permissions are excluded. Windows backup export and restore (into the existing library) landed in 0.3.0; Android and iOS backup support is on the native release track.
+- [x] Web library backup and restore into an empty library, including original local audio, playlists and history; settings, device links and folder permissions are excluded. Windows backup export and restore (into the existing library) landed in 0.3.0; Android backup export and restore is implemented on the same format (the native workflows run its unit tests on each push); iOS backup support remains on the native release track.
 - [x] Web storage usage, quota information, and persistence requests (subject to browser support).
 - [x] Import cancellation on the web; metadata work still runs on the main thread. A worker
       remains optional. Windows cancellation is CI-verified as of 0.3.0.

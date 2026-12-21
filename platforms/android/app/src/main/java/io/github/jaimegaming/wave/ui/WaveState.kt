@@ -557,6 +557,14 @@ class WaveState(
         }
     }
 
+    /** Reloads the library views after an external change (backup restore). */
+    fun reloadAfterBackup() {
+        songs = repository.load()
+        playlists = repository.loadPlaylists()
+        plays = repository.loadPlays()
+        refreshAnalytics()
+    }
+
     fun toggleFavorite(song: Song) = update(song.copy(favorite = !song.favorite))
 
     fun delete(song: Song) {

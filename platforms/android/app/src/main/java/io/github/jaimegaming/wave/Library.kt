@@ -45,7 +45,7 @@ data class Song(
 )
 
 
-private fun parseVolumeFix(o: JSONObject?): VolumeFix? {
+internal fun parseVolumeFix(o: JSONObject?): VolumeFix? {
     if (o == null) return null
     val gain = o.optDouble("gain", Double.NaN).takeIf { it.isFinite() } ?: return null
     return VolumeFix(
@@ -73,7 +73,7 @@ private fun parseVolumeFix(o: JSONObject?): VolumeFix? {
     )
 }
 
-private fun encodeVolumeFix(fix: VolumeFix): JSONObject {
+internal fun encodeVolumeFix(fix: VolumeFix): JSONObject {
     val json = JSONObject()
         .put("gain", fix.gain).put("rmsDb", fix.rmsDb).put("peakDb", fix.peakDb)
         .put("lufs", fix.lufs).put("applied", fix.applied)
@@ -280,6 +280,19 @@ class Library(private val context: Context) {
     @Synchronized
     fun clearPlays() {
         write(history, JSONArray())
+    }
+
+    /** Replaces the listening history wholesale. Used by backup restore so a failed restore can roll back atomically. */
+    @Synchronized
+    fun savePlays(plays: List<Play>) {
+        val array = JSONArray()
+        plays.sortedBy { it.at }.forEach { p ->
+            array.put(
+                JSONObject().put("songId", p.songId).put("at", p.at)
+                    .put("seconds", p.seconds).put("completed", p.completed),
+            )
+        }
+        write(history, array)
     }
 
 
