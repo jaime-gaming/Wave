@@ -40,6 +40,20 @@
   next step (or finishes, on the last one) from anywhere a text field, textarea or button does not
   claim it, and the flow greets you by name as soon as you type it. The online step is titled "Song
   details & lyrics" and the final step tells you linking works in every app.
+- Put the web welcome flow at `/start` so it can be reopened directly: entering it opens the
+  onboarding, Back leaves without marking it complete, and finishing clears the route. The import
+  report does not cover the setup while it is open.
+- Make web playlist covers directly frameable after choosing or dropping an image: drag to pan,
+  wheel or pinch to zoom, and arrows, plus, minus and 0 on the keyboard. Creating a playlist can
+  include songs inline through the same search-and-tick picker used elsewhere, and creating it
+  from a song starts with that song ticked.
+- Let web album views reorder songs in place when Album order is selected and the search is
+  clear, with the same direct drag or Alt+Up/Down keyboard control as playlists. The saved album
+  order is used for later listings and backups.
+- Replace the web Album artist single-line field with a multi-artist combobox: artists are shown
+  as removable chips, suggestions come from artists credited on songs in the same album, and
+  commas or semicolons can delimit entries. Songs still store credits in the established
+  semicolon-separated format.
 - Port the web's line-art icon set into the Windows (`App.xaml`) and Android (`ui/WaveIcons.kt`)
   apps, glyph for glyph on the same grid: the natives now draw the same home, search, library,
   player, editing, folder, QR-code, device and status icons as the web, with identical stroke data.

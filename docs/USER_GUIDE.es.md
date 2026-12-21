@@ -12,6 +12,8 @@ Wave no incluye un catálogo de canciones. Añade música que ya tengas o escuch
 
 Abre Wave, elige Añadir música y selecciona tus canciones. También puedes elegir una carpeta si tu navegador o aplicación ofrece esa opción. Las carpetas grandes pueden tardar; mantén Wave abierto mientras termina.
 
+La configuración de bienvenida tiene su propia dirección, /start. Abrirla inicia de nuevo el recorrido; salir con Atrás antes de terminar no marca la configuración como completada. Termina el recorrido para volver a Inicio.
+
 Mientras se añade música puedes pulsar Cancelar importación. Wave conserva las canciones que ya guardó, deja de leer archivos nuevos y abre el resultado de la importación.
 
 El resultado de la importación lista las canciones añadidas, los archivos que ya estaban en tu biblioteca, los archivos que no se pudieron importar y el motivo, y los bytes de audio que ocupan las canciones nuevas. Si algún archivo falló, pulsa Reintentar los archivos con error para repetir solo esos; las canciones ya guardadas se reconocen, así que reintentarlo nunca duplica tu biblioteca.
@@ -36,7 +38,7 @@ Puedes cancelar una importación y leer qué se añadió y qué falló. En la we
 
 Selecciona una canción para reproducirla. Puedes buscar en tu biblioteca, guardar favoritos, crear listas y ordenar las próximas canciones.
 
-En la web, abre una playlist y pulsa el lápiz para cambiar su nombre o descripción directamente. Pulsa su portada para elegir una imagen, o arrastra una imagen sobre ella; guarda para conservar los cambios. Sin imagen propia, las playlists personales muestran las portadas de sus canciones cuando están disponibles. Al añadir canciones, busca por título, artista o álbum y pulsa cualquier parte de una fila para seleccionarla.
+En la web, abre una playlist y pulsa el lápiz para cambiar su nombre o descripción directamente. Pulsa su portada para elegir una imagen, o arrastra una imagen sobre ella; después enmarca la imagen en el editor: arrástrala para reencuadrarla, usa la rueda o pellizca para acercarla y las teclas de flecha, +, - y 0 para controlar el encuadre desde el teclado. Guarda para conservar los cambios. Sin imagen propia, las playlists personales muestran las portadas de sus canciones cuando están disponibles. Al crear una playlist, usa Añadir canciones para buscar por título, artista o álbum y marcar canciones; las canciones marcadas se añaden al crearla. Si creas la playlist desde una canción, esa canción empieza seleccionada. Al añadir canciones a una playlist existente, busca y marca las filas que quieras y confírmalo.
 
 En el mismo perfil del navegador, al reproducir música en otra pestaña de Wave se pausa la primera. Pulsa reproducir en la pestaña donde quieras escuchar.
 
@@ -44,7 +46,9 @@ Daily Mix reúne canciones de tu colección; Remix muestra un resumen de lo que 
 
 En la web puedes añadir vídeos públicos de YouTube. Necesitan conexión y se reproducen mediante YouTube; Wave no descarga su audio. En Android y iPhone o iPad la experiencia de YouTube es independiente de la biblioteca y la cola; Windows aún no la incluye.
 
-Para reunir canciones de distintos artistas en un álbum, edita cada canción y usa el mismo artista del álbum y el mismo nombre de álbum. Las canciones sin un artista del álbum coincidente permanecen separadas para no juntar álbumes distintos.
+En una vista de álbum, elige Orden del álbum y borra la búsqueda para arrastrar las canciones directamente y cambiar su orden. Wave guarda ese orden para las próximas veces.
+
+Para reunir canciones de distintos artistas en un álbum, edita cada canción y usa el mismo nombre de álbum y los mismos artistas del álbum. En el campo Artista del álbum puedes añadir varios artistas como etiquetas: las sugerencias proceden de los artistas acreditados en otras canciones de ese álbum; escribe un nombre y pulsa Intro o una coma o punto y coma para añadirlo, o elige una sugerencia. Usa las flechas arriba y abajo para recorrer las sugerencias, Retroceso para quitar la última etiqueta o la X de cada etiqueta para quitarla. Las canciones sin un artista del álbum coincidente permanecen separadas para no juntar álbumes distintos.
 
 En la web puedes crear un vídeo de una canción local desde sus opciones: 20 segundos de canción y un cierre Wave de 5 segundos con música. La canción debe durar al menos 25 segundos. En un ordenador Wave lo descarga; en un teléfono también puedes intentar compartirlo. Puede tardar más en algunos dispositivos. Comparte solo música que tengas derecho a compartir. El fondo sigue los colores de la portada y la música termina con un fundido. La barra muestra el avance de la creación.
 
@@ -76,7 +80,7 @@ Selecciona las canciones que quieras llevar, o elige Sincronizar bibliotecas par
 
 En la web, usa Tabulador para avanzar y Mayús + Tabulador para volver. Pulsa Intro o Espacio para activar un control y Esc para cerrar una ventana cuando esté disponible. El enlace Saltar a la biblioteca aparece al empezar a navegar con el teclado.
 
-En la cola de la web, selecciona una canción y usa Alt + flecha arriba o abajo para cambiar su posición. También puedes usar los controles disponibles en la pantalla.
+En la cola de la web y en las listas de playlists y álbumes que muestran filas de reordenación directa, selecciona una canción y usa Alt + flecha arriba o abajo para cambiar su posición. También puedes arrastrar la propia canción.
 
 En Ajustes puedes cambiar el tamaño del texto y reducir las animaciones. Wave también sigue la preferencia de movimiento reducido del dispositivo. Algunas funciones aún necesitan revisión con lectores de pantalla y dispositivos reales.
 

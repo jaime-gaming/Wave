@@ -37,6 +37,15 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
 - Onboarding is quicker to drive: Enter advances the welcome flow (or finishes it), the flow
   greets you by name as soon as you type it, and the import status is a fused, non-interactive
   live region on the option that produced the result.
+- The welcome flow now lives at `/start` on the web, so it can be reopened; leaving it with Back
+  before finishing does not mark setup complete, and an import report does not cover it while open.
+- Web playlist covers can be framed directly in the adjuster after choosing or dropping an image
+  (drag to pan, wheel or pinch to zoom, keyboard shortcuts), and a new playlist can include songs
+  inline. Creating one from a song starts with that song ticked.
+- Album songs can be reordered in place on the web when Album order is selected and the search is
+  clear. The saved album order is kept for later listings and backups.
+- The web Album artist editor accepts multiple artists as chips, with suggestions from artists
+  credited on other songs from the same album.
 - The idle listening scene morphs from the ordinary player instead of cutting in: on every
   platform the cover, credits, Mix cue, timeline, lyrics surface and ambient background travel
   between the expanded layout and the immersive room (web ghost morph, SwiftUI
