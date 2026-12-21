@@ -303,9 +303,12 @@ it('answers 503 through the whole failure path when the GitHub API is unavailabl
   expect(response.headers.get('location')).toBeNull();
 });
 it('ranks provider results before concurrently fetching matching lyrics', async () => {
-  const fetch = vi.fn(async (input: RequestInfo | URL) => {
+  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.includes('music.163.com/api/search'))
+    if (url.includes('music.163.com/weapi/search/get')) {
+      expect(init?.method).toBe('POST');
+      expect(String(init?.body)).toContain('params=');
+      expect(String(init?.body)).toContain('encSecKey=');
       return new Response(
         JSON.stringify({
           result: {
@@ -321,6 +324,7 @@ it('ranks provider results before concurrently fetching matching lyrics', async 
           },
         }),
       );
+    }
     if (url.includes('music.163.com/api/song/lyric'))
       return new Response(JSON.stringify({ yrc: { lyric: '[0,1000](0,500,0)Hello' } }));
     return new Response(JSON.stringify({ candidates: [] }));
