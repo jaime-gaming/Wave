@@ -49,6 +49,7 @@
 		AA0000000000000000000081 /* WaveSyncTransport.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000082 /* WaveSyncTransport.swift */; };
 		AA0000000000000000000083 /* WaveSyncEngine.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000084 /* WaveSyncEngine.swift */; };
 		AA0000000000000000000085 /* LinkDevicesSettings.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000086 /* LinkDevicesSettings.swift */; };
+		AA00000000000000000000B1 /* BackupSection.swift in Sources */ = { isa = PBXBuildFile; fileRef = AA00000000000000000000B2 /* BackupSection.swift */; };
 		AA0000000000000000000088 /* PrivacyInfo.xcprivacy in Resources */ = { isa = PBXBuildFile; fileRef = AA0000000000000000000089 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 /* Begin PBXContainerItemProxy section */
@@ -101,6 +102,7 @@
 		AA0000000000000000000082 /* WaveSyncTransport.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveSyncTransport.swift; sourceTree = "<group>"; };
 		AA0000000000000000000084 /* WaveSyncEngine.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveSyncEngine.swift; sourceTree = "<group>"; };
 		AA0000000000000000000086 /* LinkDevicesSettings.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkDevicesSettings.swift; sourceTree = "<group>"; };
+		AA00000000000000000000B2 /* BackupSection.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupSection.swift; sourceTree = "<group>"; };
 		AA0000000000000000000044 /* WaveApp.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveApp.swift; sourceTree = "<group>"; };
 		AA0000000000000000000046 /* WaveState.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveState.swift; sourceTree = "<group>"; };
 		AA000000000000000000000D /* WaveCoreTests.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveCoreTests.swift; sourceTree = "<group>"; };
@@ -211,6 +213,7 @@
 				AA0000000000000000000065 /* RemixView.swift */,
 				AA0000000000000000000066 /* ImmersiveIdleView.swift */,
 				AA0000000000000000000086 /* LinkDevicesSettings.swift */,
+				AA00000000000000000000B2 /* BackupSection.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -427,6 +430,7 @@
 				AA0000000000000000000081 /* WaveSyncTransport.swift in Sources */,
 				AA0000000000000000000083 /* WaveSyncEngine.swift in Sources */,
 				AA0000000000000000000085 /* LinkDevicesSettings.swift in Sources */,
+				AA00000000000000000000B1 /* BackupSection.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

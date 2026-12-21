@@ -87,6 +87,7 @@ struct SettingsView: View {
                     .tint(WaveTheme.accent)
                 }
                 LinkDevicesSection()
+                BackupSection()
                 Section(WaveTheme.loc("Privacy")) {
                     Text(WaveTheme.loc("The automatic lyrics switch lives in the Lyrics section and controls the same setting."))
                         .font(.footnote)

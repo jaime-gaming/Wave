@@ -297,6 +297,12 @@ final class WaveState: ObservableObject {
         system.reloadWidgets()
     }
 
+    /// Re-read the library, playlists and history from disk after a restore.
+    func reloadAfterBackup() {
+        snapshot = persistence.load()
+        system.reloadWidgets()
+    }
+
     func song(with id: String) -> Song? {
         snapshot.songs.first { $0.id == id }
     }
