@@ -26,7 +26,7 @@ struct BackupSection: View {
         case idle, exporting, unlocking, restoring
     }
 
-    private struct ExportedBackup: Identifiable {
+    struct ExportedBackup: Identifiable {
         let id = UUID()
         let url: URL
         let tracks: Int
@@ -249,7 +249,7 @@ struct BackupSection: View {
 }
 
 /** Snapshot of the library storage needed by the backup flow, fetched from disk-facing state. */
-private struct ExportStorage: Sendable {
+struct ExportStorage: Sendable {
     let songs: [Song]
     let playlists: [Playlist]
     let history: [HistoryEntry]
