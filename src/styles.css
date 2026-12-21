@@ -1774,6 +1774,55 @@ kbd {
   display: grid;
   gap: 10px;
 }
+.wizard-steps {
+  display: flex;
+  gap: 18px;
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.wizard-steps li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.wizard-steps li.current {
+  color: var(--primary);
+}
+.wizard-step-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 750;
+  background: var(--container);
+  color: var(--muted);
+  border: 1px solid var(--outline);
+}
+.wizard-steps li.current .wizard-step-dot {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
+.wizard-steps li.done .wizard-step-dot {
+  background: var(--primary-container);
+  border-color: transparent;
+  color: var(--primary);
+}
+.wizard-step-count {
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--primary-container);
+  color: var(--primary);
+  font-size: 12px;
+  text-align: center;
+}
 .playlist-song-picker legend {
   padding: 0;
   margin-bottom: 2px;
@@ -14335,6 +14384,18 @@ select option {
 .playlist-song.current {
   background: var(--container);
 }
+/* Album rows keep the card background they had before in-place reordering. */
+.playlist-song-card {
+  background: var(--container);
+  border-radius: 20px;
+  margin: 6px 0;
+  padding: 0 6px;
+  transition: background-color 0.18s ease;
+}
+.playlist-song-card:hover,
+.playlist-song-card.current {
+  background: var(--container-high);
+}
 .playlist-song-main {
   min-width: 0;
   flex: 1;
@@ -14892,12 +14953,36 @@ select option {
   box-shadow: 0 12px 34px rgb(0 0 0 / 35%);
 }
 .album-artist-suggestion {
-  padding: 9px 12px;
-  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
   background: transparent;
   color: var(--text);
   text-align: left;
   font-size: 15px;
+}
+.album-artist-suggestion-photo,
+.album-artist-suggestion-letter {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex: none;
+  object-fit: cover;
+}
+.album-artist-suggestion-letter {
+  display: grid;
+  place-items: center;
+  background: var(--container-high);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 750;
+}
+.album-artist-suggestion-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .album-artist-suggestion:hover,
 .album-artist-suggestion.active {

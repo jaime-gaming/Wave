@@ -73,6 +73,7 @@ object Loc {
             "Lyrics" to "Letras",
             "Optional automatic lyric search" to "Búsqueda automática de letras, opcional",
             "Song information and cover editing" to "Información de las canciones y portadas",
+            "Details" to "Detalles",
             "Devices" to "Dispositivos",
             "Link a phone, a desktop or a tab" to "Enlaza un móvil, un ordenador o una pestaña",
             "Storage" to "Almacenamiento",

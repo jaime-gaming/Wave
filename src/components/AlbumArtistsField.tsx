@@ -10,6 +10,12 @@ import { useT } from '../i18n';
  * the same album, so a compilation album can be assigned its real owners
  * without retyping them.
  */
+export interface AlbumArtistSuggestion {
+  name: string;
+  /** A locally known profile photo for the artist, when there is one. */
+  photo?: string;
+}
+
 export function AlbumArtistsField({
   id,
   value,
@@ -19,7 +25,7 @@ export function AlbumArtistsField({
 }: {
   id: string;
   value: string;
-  suggestions: string[];
+  suggestions: AlbumArtistSuggestion[];
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
@@ -34,8 +40,8 @@ export function AlbumArtistsField({
     const chosen = new Set(chips.map((name) => name.toLocaleLowerCase()));
     const needle = query.trim().toLocaleLowerCase();
     return suggestions
-      .filter((name) => !chosen.has(name.toLocaleLowerCase()))
-      .filter((name) => !needle || name.toLocaleLowerCase().includes(needle))
+      .filter((artist) => !chosen.has(artist.name.toLocaleLowerCase()))
+      .filter((artist) => !needle || artist.name.toLocaleLowerCase().includes(needle))
       .slice(0, 8);
   }, [suggestions, chips, query]);
   // The highlighted index is clamped at read time so a shrinking suggestion
@@ -77,7 +83,7 @@ export function AlbumArtistsField({
     if (event.key === 'Enter') {
       if (open && filtered[highlighted]) {
         event.preventDefault();
-        commit(filtered[highlighted]);
+        commit(filtered[highlighted].name);
       } else if (open && query.trim()) {
         event.preventDefault();
         commit(query);
@@ -142,18 +148,25 @@ export function AlbumArtistsField({
       />
       {showSuggestions && (
         <div className="album-artists-suggestions" role="listbox" id={listId}>
-          {filtered.map((name, index) => (
+          {filtered.map((artist, index) => (
             <button
-              key={name}
+              key={artist.name}
               type="button"
               id={`${listId}-${index}`}
               role="option"
               aria-selected={index === highlighted}
               className={`album-artist-suggestion${index === highlighted ? ' active' : ''}`}
               onMouseDown={(event) => event.preventDefault()}
-              onClick={() => commit(name)}
+              onClick={() => commit(artist.name)}
             >
-              {name}
+              {artist.photo ? (
+                <img className="album-artist-suggestion-photo" src={artist.photo} alt="" />
+              ) : (
+                <span className="album-artist-suggestion-letter" aria-hidden="true">
+                  {(Array.from(artist.name.trim())[0] ?? '?').toLocaleUpperCase()}
+                </span>
+              )}
+              <span className="album-artist-suggestion-name">{artist.name}</span>
             </button>
           ))}
         </div>

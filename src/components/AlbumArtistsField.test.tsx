@@ -13,7 +13,7 @@ it('adds the highlighted suggestion with the keyboard', async () => {
     <AlbumArtistsField
       id="album-artist"
       value=""
-      suggestions={['Alpha', 'Beta']}
+      suggestions={[{ name: 'Alpha' }, { name: 'Beta' }]}
       onChange={(value) => changes.push(value)}
     />,
   );
@@ -24,6 +24,26 @@ it('adds the highlighted suggestion with the keyboard', async () => {
   expect(changes).toEqual(['Alpha']);
 });
 
+it('shows the artist photo next to the suggestion name when one is known', async () => {
+  const user = userEvent.setup();
+  render(
+    <AlbumArtistsField
+      id="album-artist"
+      value=""
+      suggestions={[
+        { name: 'Alpha', photo: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>' },
+        { name: 'Beta' },
+      ]}
+      onChange={vi.fn()}
+    />,
+  );
+  await user.click(screen.getByRole('combobox'));
+  const alpha = screen.getByRole('option', { name: 'Alpha' });
+  expect(alpha.querySelector('img.album-artist-suggestion-photo')).not.toBeNull();
+  const beta = screen.getByRole('option', { name: 'Beta' });
+  expect(beta.querySelector('.album-artist-suggestion-letter')).not.toBeNull();
+});
+
 it('adds several artists as separate chips', async () => {
   const user = userEvent.setup();
   const changes: string[] = [];
@@ -31,7 +51,7 @@ it('adds several artists as separate chips', async () => {
     <AlbumArtistsField
       id="album-artist"
       value="Alpha"
-      suggestions={['Alpha', 'Beta']}
+      suggestions={[{ name: 'Alpha' }, { name: 'Beta' }]}
       onChange={(value) => changes.push(value)}
     />,
   );
@@ -73,6 +93,7 @@ it('offers the artists of the same album in the song editor and saves them toget
     <TrackEditor
       track={edited}
       tracks={tracks}
+      artistPhotos={new Map([['alpha', 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>']])}
       onClose={vi.fn()}
       onSave={onSave}
       onRestore={vi.fn()}
@@ -82,6 +103,9 @@ it('offers the artists of the same album in the song editor and saves them toget
   for (const name of ['Alpha', 'Beta', 'Gamma']) {
     expect(screen.getByRole('option', { name })).toBeVisible();
   }
+  expect(
+    screen.getByRole('option', { name: 'Alpha' }).querySelector('img.album-artist-suggestion-photo'),
+  ).not.toBeNull();
   expect(screen.queryByRole('option', { name: 'Delta' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('option', { name: 'Alpha' }));
   await user.click(screen.getByRole('option', { name: 'Beta' }));

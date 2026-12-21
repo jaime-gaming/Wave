@@ -20,6 +20,7 @@ function PlaylistSong({
   currentId,
   playing,
   busy,
+  card,
   onPlay,
   onFavorite,
   onMore,
@@ -35,6 +36,7 @@ function PlaylistSong({
   currentId?: string;
   playing: boolean;
   busy: boolean;
+  card?: boolean;
   onPlay: () => void;
   onFavorite: () => void;
   onMore: () => void;
@@ -69,7 +71,7 @@ function PlaylistSong({
           dragging.current = false;
         }, 0);
       }}
-      className={`playlist-song${currentId === track.id ? ' current' : ''}${offline ? ' is-offline-track' : ''}`}
+      className={`playlist-song${card ? ' playlist-song-card' : ''}${currentId === track.id ? ' current' : ''}${offline ? ' is-offline-track' : ''}`}
       data-track-id={track.id}
     >
       <button
@@ -154,6 +156,7 @@ export function PlaylistSongs({
   tracks,
   currentId,
   playing,
+  card,
   onPlay,
   onFavorite,
   onMore,
@@ -164,6 +167,8 @@ export function PlaylistSongs({
   tracks: Track[];
   currentId?: string;
   playing: boolean;
+  /** Restore the card background the album rows used to have, keeping drag-to-reorder. */
+  card?: boolean;
   onPlay: (tracks: Track[], id: string) => void;
   onFavorite: (track: Track) => void;
   onMore: (track: Track) => void;
@@ -268,6 +273,7 @@ export function PlaylistSongs({
             currentId={currentId}
             playing={playing}
             busy={busy}
+            card={card}
             onPlay={() => onPlay(ordered, track.id)}
             onFavorite={() => onFavorite(track)}
             onMore={() => onMore(track)}
