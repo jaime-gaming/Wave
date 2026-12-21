@@ -185,9 +185,12 @@ jobs:
       - name: Run the Windows contract runner
         shell: pwsh
         run: |
-          dotnet run --project platforms/windows/Wave.Contracts.Tests -c Release 2>&1 | Tee-Object -FilePath contracts.log
+          # No pipeline: pwsh stops on native stderr records and silently drops
+          # the exception text the runner prints there. Write to the log file
+          # instead, then dump the tail on failure so CI shows why.
+          dotnet run --project platforms/windows/Wave.Contracts.Tests -c Release > contracts.log 2>&1
           if ($LASTEXITCODE -ne 0) {
-            Get-Content contracts.log | Select-Object -Last 30 |
+            Get-Content contracts.log -Tail 120 |
               ForEach-Object { Write-Host "::error::$($_ -replace '%', '%25')" }
             exit 1
           }
