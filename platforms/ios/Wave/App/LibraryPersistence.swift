@@ -58,6 +58,11 @@ final class LibraryPersistence {
         music
     }
 
+    var libraryFileURL: URL { libraryURL }
+    var playlistFileURL: URL { playlistsURL }
+    var historyFileURL: URL { historyURL }
+    var artworkDirectoryURL: URL { artwork }
+
     func url(for song: Song) -> URL {
         music.appendingPathComponent(song.fileName)
     }
