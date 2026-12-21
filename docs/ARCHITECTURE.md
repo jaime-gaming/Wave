@@ -1,6 +1,6 @@
 # Wave architecture
 
-**Version: 0.3.0 · Updated 23 December 2026.** This describes the current source, not a promise of feature parity or release readiness. [Platforms](PLATFORMS.md) is the capability matrix; [Validation](VALIDATION.md) records evidence. Older design notes are [archived](history/ARCHITECTURE_2026.md).
+**Version: 0.3.0 · Updated 23 December 2026.** This describes the current source, not a promise of feature parity or release readiness. [Platforms](PLATFORMS.md) is the capability matrix; [Validation](VALIDATION.md) records evidence.
 
 ## Product boundaries
 

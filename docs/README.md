@@ -22,7 +22,6 @@ Start with the guide that matches your goal. The web documentation hub is built 
 - [Screenshot capture](SCREENSHOTS.md) — demo data, reproducible captures and CI publication.
 - Native guides: [Android](../platforms/android/README.md), [Windows](../platforms/windows/README.md) and [iOS](../platforms/ios/README.md).
 - [Development](DEVELOPMENT.md) — setup, checks and contribution workflow.
-- [GitHub metadata review](GITHUB_METADATA.md) — proposed descriptions and topics for the public repositories.
 - [Security policy](../SECURITY.md) — privately report a vulnerability.
 - [Architecture](ARCHITECTURE.md) and [API reference](API_REFERENCE.md) — implementation and contracts.
 - [Backup format](BACKUP_FORMAT.md) — encryption, device fingerprints, limits and restore.
