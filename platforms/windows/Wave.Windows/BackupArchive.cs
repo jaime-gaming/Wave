@@ -70,7 +70,7 @@ public static class BackupArchive
             foreach (var (item, _) in items)
             {
                 item.AudioOffset = offset;
-                item.AudioSize = item.Size;
+                item.AudioSize = (long)item.Size;
                 offset += item.AudioSize;
             }
             byte[] manifestBytes = BuildManifest(items.Select(x => x.Item).ToList(), playlists, plays);
@@ -289,7 +289,7 @@ public static class BackupArchive
         public int YouTubeCount => tracks.Count(t => !t.HasAudio);
         public int UnsupportedCount { get; }
 
-        PreparedRestore(
+        internal PreparedRestore(
             string staging, string folder, string audioDirectory, long headerSize, string fingerprint,
             List<TrackRecord> tracks, List<PlaylistRecord> playlists, List<PlayRecord> plays,
             List<int> duplicateIndexes, Dictionary<string, string> duplicateOf, int unsupported)
@@ -342,7 +342,7 @@ public static class BackupArchive
                     tempFiles.Add(stagedPath);
                     string? artworkPath = WriteArtwork(tempDir, item.Artwork);
                     if (artworkPath != null) tempFiles.Add(artworkPath);
-                    string genre = item.Genres is { Count: > 0 } genres ? genres[0] : null;
+                    string? genre = item.Genres is { Count: > 0 } genres ? genres[0] : null;
                     var song = new Song(
                         newId, item.Title, item.Artist, item.Album,
                         string.IsNullOrWhiteSpace(item.FileName) ? fileName : item.FileName,
