@@ -1580,5 +1580,6 @@
   "Backup from the other device": "Copia del otro dispositivo",
   "The other device wants to send you {name} ({size}).": "El otro dispositivo quiere enviarte {name} ({size}).",
   "Save to this device": "Guardar en este dispositivo",
-  "Decline": "Rechazar"
+  "Decline": "Rechazar",
+  "{unsupported} records could not be read and were skipped.": "{unsupported} registros no se pudieron leer y se omitieron."
 }

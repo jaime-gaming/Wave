@@ -1591,6 +1591,7 @@ object Loc {
             "The other device wants to send you {name} ({size})." to "El otro dispositivo quiere enviarte {name} ({size}).",
             "Save to this device" to "Guardar en este dispositivo",
             "Decline" to "Rechazar",
+            "{unsupported} records could not be read and were skipped." to "{unsupported} registros no se pudieron leer y se omitieron.",
         )
 
         var choice: String by mutableStateOf("system")

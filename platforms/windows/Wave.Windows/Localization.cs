@@ -1589,6 +1589,7 @@ public static partial class Localization {
             ["The other device wants to send you {name} ({size})."] = "El otro dispositivo quiere enviarte {name} ({size}).",
             ["Save to this device"] = "Guardar en este dispositivo",
             ["Decline"] = "Rechazar",
+            ["{unsupported} records could not be read and were skipped."] = "{unsupported} registros no se pudieron leer y se omitieron.",
         };
 
     public static string Choice { get; private set; } = "system";
