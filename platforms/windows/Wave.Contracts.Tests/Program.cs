@@ -6,7 +6,25 @@ using System.Text.Json;
 // anything. Mark any unhandled exception with a unique, short prefix so the
 // workflow can grep it out of the log.
 AppDomain.CurrentDomain.UnhandledException += (_, args) => {
-    try { Console.WriteLine("CONTRACT-CRASH: " + (args.ExceptionObject?.ToString() ?? "unknown")); Console.Out.Flush(); } catch { }
+    // GitHub keeps only the first few annotations per step, so print the
+    // frames as ::error:: lines as well: they name the method, file and line
+    // of the crash even when everything else is crowded out.
+    try {
+        var ex = args.ExceptionObject as Exception;
+        string text = ex?.ToString() ?? "unknown";
+        string first = text.Split('\n')[0].Trim();
+        Console.WriteLine("CONTRACT-CRASH: " + first);
+        Console.Out.Flush();
+        int shown = 0;
+        foreach (var raw in text.Split('\n')) {
+            string line = raw.Trim();
+            if (line.StartsWith("at ", StringComparison.Ordinal) && shown < 5) {
+                Console.WriteLine("::error::" + line);
+                Console.Out.Flush();
+                shown++;
+            }
+        }
+    } catch { }
 };
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); Console.WriteLine("PASS " + name); }
 var sleep = new SleepTimer();
