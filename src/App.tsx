@@ -46,7 +46,6 @@ import { useAutomaticLyrics } from './hooks/useAutomaticLyrics';
 import { StorageSettings } from './components/StorageSettings';
 import { useCustomizations } from './hooks/useCustomizations';
 import { ArtistEditor } from './components/ArtistEditor';
-import { ReorderSongs } from './components/ReorderSongs';
 import { orderedTracks } from './domain/order';
 import type { ArtistProfile } from './domain/types';
 import { LibrarySurface } from './components/LibrarySurface';
@@ -241,12 +240,6 @@ function WaveApp({
   }, [customizations.artists, library.tracks]);
   const [editingArtist, setEditingArtist] = useState<ArtistProfile | null>(null);
   const [editingLyrics, setEditingLyrics] = useState<Track | null>(null);
-  const [reordering, setReordering] = useState<{
-    kind: 'album' | 'playlist';
-    id: string;
-    name: string;
-    tracks: Track[];
-  } | null>(null);
   const [addingQueue, setAddingQueue] = useState(false);
   const animation = useWaveMotion();
   useInteractionRipples();
@@ -552,41 +545,6 @@ function WaveApp({
     () => initialRoute.playlistId ?? null,
   );
 
-  const routeSyncReady = useRef(false);
-  useEffect(() => {
-    if (pairLink && page === 'settings') return;
-    const overlay = playerOpen ? 'current' : queueOpen ? 'queue' : undefined;
-    const nextUrl = formatAppRoute({
-      page,
-      overlay,
-      view,
-      group,
-      playlistId,
-      settingsSection,
-      query,
-    });
-    const currentUrl = location.pathname + location.search;
-    if (!routeSyncReady.current) {
-      routeSyncReady.current = true;
-      if (currentUrl !== nextUrl) {
-        history.replaceState(null, '', nextUrl + location.hash);
-      }
-      return;
-    }
-    if (currentUrl !== nextUrl) {
-      const isOverlayToggle =
-        nextUrl.endsWith('/Current') ||
-        nextUrl.endsWith('/Queue') ||
-        location.pathname.endsWith('/Current') ||
-        location.pathname.endsWith('/Queue');
-      if (isOverlayToggle) {
-        history.pushState(null, '', nextUrl + location.hash);
-      } else {
-        history.replaceState(null, '', nextUrl + location.hash);
-      }
-    }
-  }, [page, view, group, playlistId, settingsSection, query, playerOpen, queueOpen, pairLink]);
-
   useEffect(() => {
     const onPopState = () => {
       const parsed = parseAppRoute(location.pathname, location.search);
@@ -672,7 +630,64 @@ function WaveApp({
     } catch {}
   }, [listenerName]);
   const [startupDone, setStartupDone] = useState(false);
-  const [setupActive, setSetupActive] = useState(false);
+  const [setupActive, setSetupActive] = useState(() => initialRoute.start === true);
+  const routeSyncReady = useRef(false);
+  useEffect(() => {
+    // The onboarding URL is owned by the setup flow; never rewrite it here.
+    if (setupActive) return;
+    if (pairLink && page === 'settings') return;
+    const overlay = playerOpen ? 'current' : queueOpen ? 'queue' : undefined;
+    const nextUrl = formatAppRoute({
+      page,
+      overlay,
+      view,
+      group,
+      playlistId,
+      settingsSection,
+      query,
+    });
+    const currentUrl = location.pathname + location.search;
+    if (!routeSyncReady.current) {
+      routeSyncReady.current = true;
+      if (currentUrl !== nextUrl) {
+        history.replaceState(null, '', nextUrl + location.hash);
+      }
+      return;
+    }
+    if (currentUrl !== nextUrl) {
+      const isOverlayToggle =
+        nextUrl.endsWith('/Current') ||
+        nextUrl.endsWith('/Queue') ||
+        location.pathname.endsWith('/Current') ||
+        location.pathname.endsWith('/Queue');
+      if (isOverlayToggle) {
+        history.pushState(null, '', nextUrl + location.hash);
+      } else {
+        history.replaceState(null, '', nextUrl + location.hash);
+      }
+    }
+  }, [
+    page,
+    view,
+    group,
+    playlistId,
+    settingsSection,
+    query,
+    playerOpen,
+    queueOpen,
+    pairLink,
+    setupActive,
+  ]);
+  // /start is the onboarding route: entering it opens the onboarding and
+  // leaving it (browser back/forward) abandons it without marking it done.
+  useEffect(() => {
+    const onStartPopState = () => {
+      setSetupActive(parseAppRoute(location.pathname).start === true);
+    };
+    window.addEventListener('popstate', onStartPopState);
+    return () => window.removeEventListener('popstate', onStartPopState);
+  }, []);
+
   const [setupLeaving, setSetupLeaving] = useState(false);
   // Which onboarding option produced the library message, so the status can
   // render fused to that option instead of as a separate surface.
@@ -693,6 +708,12 @@ function WaveApp({
         try {
           localStorage.setItem('wave-welcome-started', 'true');
         } catch {}
+        if (!location.pathname.endsWith('/start'))
+          history.pushState(
+            null,
+            '',
+            `${import.meta.env.BASE_URL.replace(/\/+$/u, '')}/start${location.hash}`,
+          );
         setSetupActive(true);
       }
     }, 0);
@@ -706,6 +727,13 @@ function WaveApp({
     } catch {}
     setupFocusPending.current = true;
     if (!animation.enabled) {
+      try {
+        history.pushState(
+          null,
+          '',
+          `${import.meta.env.BASE_URL.replace(/\/+$/u, '')}/${location.hash}`,
+        );
+      } catch {}
       setSetupActive(false);
       return;
     }
@@ -915,6 +943,12 @@ function WaveApp({
         })
       : undefined;
   const favoriteCount = library.tracks.filter((track) => track.favorite).length;
+  // Albums reorder in place, exactly like playlists and the queue: drag the
+  // rows themselves once the album order is selected, no separate editor.
+  const albumReorderGroup =
+    !selectedPlaylist && view === 'albums' && group && sort === 'album' && !query && visible.length
+      ? group
+      : null;
 
   const settingsSectionLabels: Record<SettingsSection, string> = {
     appearance: t('Appearance'),
@@ -2449,26 +2483,6 @@ function WaveApp({
                               : `${visible.length} ${visible.length === 1 ? 'song' : 'songs'}`}
                         </span>
                       </div>
-                      {view === 'albums' && group && !selectedPlaylist && (
-                        <button
-                          className="tonal-button reorder-collection"
-                          onClick={() => {
-                            const album = albums.find((item) => item.id === group);
-                            const tracks = orderedTracks(
-                              album?.tracks ?? [],
-                              customizations.albums.find((order) => order.id === group)?.trackIds,
-                            );
-                            setReordering({
-                              kind: 'album',
-                              id: group,
-                              name: album?.name ?? t('Album'),
-                              tracks,
-                            });
-                          }}
-                        >
-                          {t('Reorder songs')}
-                        </button>
-                      )}
                       <div className="sort-control">
                         <SlidersHorizontal size={20} />
                         <WaveSelect
@@ -2494,7 +2508,28 @@ function WaveApp({
                         {t('To move songs, choose Playlist order and clear the search.')}
                       </p>
                     )}
-                    {selectedPlaylist && sort === 'playlist' && !query && visible.length ? (
+                    {!selectedPlaylist &&
+                      view === 'albums' &&
+                      group &&
+                      visible.length > 0 &&
+                      (sort !== 'album' || query) && (
+                        <p className="playlist-order-hint">
+                          {t('To move songs, choose Album order and clear the search.')}
+                        </p>
+                      )}
+                    {albumReorderGroup ? (
+                      <PlaylistSongs
+                        key={`album:${albumReorderGroup}`}
+                        tracks={visible}
+                        currentId={player.current?.id}
+                        playing={player.state.playing}
+                        onPlay={(tracks, id) => playGeneral(tracks, id)}
+                        onFavorite={favoriteTrack}
+                        onMore={setTrackOptions}
+                        onArtist={openArtist}
+                        onSave={(ids) => customizations.saveOrder(albumReorderGroup, ids)}
+                      />
+                    ) : selectedPlaylist && sort === 'playlist' && !query && visible.length ? (
                       <PlaylistSongs
                         key={`songs:${selectedPlaylist.id}`}
                         tracks={visible}
@@ -2611,6 +2646,13 @@ function WaveApp({
           }}
           leaving={setupLeaving}
           onLeaveComplete={() => {
+            try {
+              history.pushState(
+                null,
+                '',
+                `${import.meta.env.BASE_URL.replace(/\/+$/u, '')}/${location.hash}`,
+              );
+            } catch {}
             setSetupActive(false);
             setSetupLeaving(false);
           }}
@@ -2918,26 +2960,6 @@ function WaveApp({
             />
           </Suspense>
         )}
-        {reordering && (
-          <ReorderSongs
-            key={`order-${reordering.id}`}
-            onArtist={(name) => {
-              setReordering(null);
-              openArtist(name);
-            }}
-            tracks={reordering.tracks}
-            name={reordering.name}
-            onClose={() => setReordering(null)}
-            onSave={async (ids) => {
-              const success =
-                reordering.kind === 'playlist'
-                  ? await collections.update(reordering.id, { type: 'reorder', ids })
-                  : await customizations.saveOrder(reordering.id, ids);
-              if (success) setSort(reordering.kind === 'playlist' ? 'playlist' : 'album');
-              return success;
-            }}
-          />
-        )}
         {addingQueue && (
           <AddSongsDialog
             key="add-queue"
@@ -2956,6 +2978,7 @@ function WaveApp({
           <Suspense key={`edit-${editingTrack.id}`} fallback={null}>
             <TrackEditor
               track={editingTrack}
+              tracks={library.tracks}
               onClose={() => setEditingTrack(null)}
               onSave={library.editMetadata}
               onRestore={library.restoreMetadata}
@@ -2976,25 +2999,20 @@ function WaveApp({
           <PlaylistDialog
             key="playlist-form"
             playlist={playlistForm === 'edit' ? selectedPlaylist : undefined}
+            tracks={library.tracks}
+            preselectedIds={
+              playlistForm === 'new' && pendingPlaylistTrack ? [pendingPlaylistTrack.id] : undefined
+            }
             onClose={() => {
               setPlaylistForm(null);
               setPendingPlaylistTrack(null);
             }}
-            onSave={async (details) => {
+            onSave={async (details, trackIds) => {
               if (playlistForm === 'edit' && selectedPlaylist)
                 return collections.update(selectedPlaylist.id, { type: 'details', details });
-              const saved = await collections.create(details);
+              const saved = await collections.create(details, trackIds);
               if (!saved) return false;
-              if (
-                pendingPlaylistTrack &&
-                !(await collections.update(saved.id, {
-                  type: 'add',
-                  ids: [pendingPlaylistTrack.id],
-                }))
-              ) {
-                openPlaylist(saved.id);
-                return true;
-              }
+              setPendingPlaylistTrack(null);
               openPlaylist(saved.id);
               return true;
             }}
@@ -3123,7 +3141,7 @@ function WaveApp({
           </div>
         </div>
       )}
-      {library.importReport && importReportShown && (
+      {library.importReport && importReportShown && !setupActive && (
         <ImportReportDialog
           report={library.importReport}
           tracks={library.tracks}

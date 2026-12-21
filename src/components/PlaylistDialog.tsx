@@ -11,21 +11,31 @@ import type { PlaylistDetails } from '../domain/playlists';
 import { useT } from '../i18n';
 export function PlaylistDialog({
   playlist,
+  tracks,
+  preselectedIds,
   onSave,
   onClose,
 }: {
   playlist?: Playlist;
-  onSave: (details: PlaylistDetails) => Promise<boolean>;
+  /** Library tracks offered in the song picker; only used when creating. */
+  tracks?: Track[];
+  preselectedIds?: string[];
+  onSave: (details: PlaylistDetails, trackIds: string[]) => Promise<boolean>;
   onClose: () => void;
 }) {
   const t = useT();
+  const creating = !playlist;
   const [name, setName] = useState(playlist?.name ?? '');
   const [description, setDescription] = useState(playlist?.description ?? '');
   const [artwork, setArtwork] = useState(playlist?.artwork);
+  const [songQuery, setSongQuery] = useState('');
+  const [selected, setSelected] = useState(() => new Set(preselectedIds ?? []));
   const [saving, setSaving] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
   const [error, setError] = useState('');
   const busy = saving || imageBusy;
+  const pickerTracks = creating ? (tracks ?? []) : [];
+  const visible = rankTracks(pickerTracks, songQuery);
   return (
     <Modal
       title={playlist ? t('Edit playlist') : t('Create playlist')}
@@ -41,7 +51,10 @@ export function PlaylistDialog({
           if (busy) return;
           setSaving(true);
           setError('');
-          if (await onSave({ name, description, artwork })) onClose();
+          if (
+            await onSave({ name, description, artwork }, pickerTracks.length ? [...selected] : [])
+          )
+            onClose();
           else setError(t('This playlist could not be saved. Please try again.'));
           setSaving(false);
         }}
@@ -75,6 +88,73 @@ export function PlaylistDialog({
             onChange={(event) => setDescription(event.target.value)}
           />
         </label>
+        {creating && pickerTracks.length > 0 && (
+          <fieldset className="playlist-song-picker" disabled={saving}>
+            <legend>
+              {t('Add songs')} <span className="playlist-song-picker-hint">{t('Optional')}</span>
+            </legend>
+            <div className="search-box picker-search playlist-song-picker-search">
+              <Search size={20} />
+              <input
+                aria-label={t('Search songs to add')}
+                placeholder={t('Search your library')}
+                value={songQuery}
+                onChange={(event) => setSongQuery(event.target.value)}
+              />
+              {songQuery && (
+                <button
+                  type="button"
+                  className="icon-button picker-clear"
+                  aria-label={t('Clear search')}
+                  onClick={() => setSongQuery('')}
+                >
+                  <X size={18} />
+                </button>
+              )}
+            </div>
+            <div className="picker-summary playlist-song-picker-summary">
+              <span>{t('Your library')}</span>
+              <span aria-live="polite">{t('{count} selected', { count: selected.size })}</span>
+            </div>
+            <div className="song-picker playlist-song-picker-list">
+              {visible.map((track) => (
+                <label
+                  key={track.id}
+                  className={`picker-row picker-row-select ${selected.has(track.id) ? 'selected' : ''}`}
+                >
+                  <input
+                    type="checkbox"
+                    aria-label={`${track.title} ${track.artist}`}
+                    checked={selected.has(track.id)}
+                    onChange={(event) =>
+                      setSelected((current) => {
+                        const next = new Set(current);
+                        if (event.target.checked) next.add(track.id);
+                        else next.delete(track.id);
+                        return next;
+                      })
+                    }
+                  />
+                  <Artwork track={track} />
+                  <span className="track-info">
+                    <strong>{track.title}</strong>
+                    <span>
+                      {track.artist}
+                      {track.album ? ` · ${track.album}` : ''}
+                    </span>
+                  </span>
+                </label>
+              ))}
+              {!visible.length && (
+                <p className="picker-empty">
+                  {songQuery
+                    ? t('No songs match your search.')
+                    : t('Import audio files into your library first.')}
+                </p>
+              )}
+            </div>
+          </fieldset>
+        )}
         {error && (
           <p className="form-error" role="alert">
             {error}

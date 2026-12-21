@@ -50,6 +50,9 @@ it('parses and formats deep routes for /Current, /Queue, /Library/*, /Settings/*
     page: 'search',
     query: 'radiohead',
   });
+  expect(parseAppRoute('/start')).toEqual({ page: 'home', start: true });
+  expect(parseAppRoute('/Start/')).toEqual({ page: 'home', start: true });
+  expect(formatAppRoute({ page: 'home', start: true }, '/')).toBe('/start');
   expect(formatAppRoute({ page: 'home', overlay: 'current' }, '/')).toBe('/Current');
   expect(formatAppRoute({ page: 'settings', settingsSection: 'playback' }, '/')).toBe(
     '/Settings/Playback',
