@@ -271,7 +271,6 @@ public static class WaveBackup
             throw new InvalidDataException("Invalid hexadecimal field");
         return Convert.FromHexString(value);
     }
-}
 
     /// <summary>Decrypts a WAVEBK2 file into a staging file, verifying every signature and chunk hash.</summary>
     public static string DecryptToFile(string backupPath, string stagingPath, string password)
@@ -290,3 +289,4 @@ public static class WaveBackup
             throw;
         }
     }
+}
