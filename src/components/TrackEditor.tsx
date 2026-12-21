@@ -1,7 +1,9 @@
 import { AudioTrimEditor } from './AudioTrimEditor';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Save, Search, SlidersHorizontal, AudioLines } from './Glyphs';
 import { formatTime, type Track, type TrackMetadata } from '../domain/types';
+import { artistCredits } from '../domain/collections';
+import { AlbumArtistsField } from './AlbumArtistsField';
 import { catalogueQuery, scoreRelease, type CatalogueRelease } from '../domain/catalogue';
 import { downloadCover, preferredCountry, searchCatalogue } from '../services/catalogue';
 import { searchDeezer, searchMusicBrainz } from '../services/musicBrainz';
@@ -14,6 +16,7 @@ import { ClipSection } from './ClipSection';
 import { useT } from '../i18n';
 export function TrackEditor({
   track,
+  tracks,
   onClose,
   onSave,
   onRestore,
@@ -30,6 +33,8 @@ export function TrackEditor({
   previewVolume?: number;
   onTrim?: (bounds: { start: number; end: number }) => Promise<void>;
   track: Track;
+  /** The library, used to suggest the artists credited on the same album. */
+  tracks?: Track[];
   onClose: () => void;
   onSave: (id: string, metadata: TrackMetadata) => Promise<boolean>;
   onRestore: (id: string) => Promise<boolean>;
@@ -45,6 +50,22 @@ export function TrackEditor({
     albumArtist: track.albumArtist,
     artwork: track.artwork,
   });
+  const albumArtistFieldId = useId();
+  const albumArtistSuggestions = useMemo(() => {
+    if (!tracks) return [];
+    const album = metadata.album.trim().toLocaleLowerCase();
+    if (!album) return [];
+    const names = new Map<string, string>();
+    for (const song of tracks) {
+      if (song.album.trim().toLocaleLowerCase() !== album) continue;
+      for (const credit of artistCredits(song.artist)) {
+        if (!credit.trim()) continue;
+        const key = credit.toLocaleLowerCase();
+        if (!names.has(key)) names.set(key, credit);
+      }
+    }
+    return [...names.values()].sort((a, b) => a.localeCompare(b));
+  }, [tracks, metadata.album]);
   const [trimming, setTrimming] = useState(false);
   const [balanceRequested, setBalanceRequested] = useState(false);
   const [bounds, setBounds] = useState<{ start: number; end: number } | null>(null);
@@ -198,20 +219,19 @@ export function TrackEditor({
                 />
               </label>
             ))}
-            <label className="form-field">
-              {t('Album artist (optional)')}
-              <input
+            <div className="form-field album-artists-field-wrapper">
+              <span id={`${albumArtistFieldId}-label`}>{t('Album artist (optional)')}</span>
+              <AlbumArtistsField
+                id={albumArtistFieldId}
                 value={metadata.albumArtist ?? ''}
-                maxLength={200}
+                suggestions={albumArtistSuggestions}
                 disabled={busy}
-                onChange={(event) =>
-                  setMetadata((current) => ({ ...current, albumArtist: event.target.value }))
-                }
+                onChange={(albumArtist) => setMetadata((current) => ({ ...current, albumArtist }))}
               />
               <small>
                 {t('Use the same album artist for songs by different artists on the same album.')}
               </small>
-            </label>
+            </div>
             <div className="metadata-matcher">
               <button
                 type="button"

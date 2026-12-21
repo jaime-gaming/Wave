@@ -822,6 +822,12 @@
 
 .welcome-library-choice-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+.welcome-library-choice-group .welcome-import-status {
+  width: 100%;
+  box-sizing: border-box;
 }
 .welcome-library-choice-group.has-status .welcome-library-choice {
   border-radius: 18px 18px 0 0;

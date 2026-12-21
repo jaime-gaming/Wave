@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { AddSongsDialog } from './PlaylistDialog';
-import { ReorderSongs } from './ReorderSongs';
+import { PlaylistSongs } from './PlaylistSongs';
 import { makeTrack } from '../test/fixtures';
 
 it('selects a song when clicking its artist text', async () => {
@@ -13,15 +13,17 @@ it('selects a song when clicking its artist text', async () => {
   expect(screen.getByRole('checkbox')).toBeChecked();
 });
 
-it('opens an artist from the order dialog without changing the order', async () => {
+it('opens an artist from a reorderable song list without changing the order', async () => {
   const onArtist = vi.fn();
   render(
-    <ReorderSongs
-      name="List"
+    <PlaylistSongs
       tracks={[makeTrack({ artist: 'A, B' })]}
-      onSave={vi.fn()}
-      onClose={vi.fn()}
+      playing={false}
+      onPlay={vi.fn()}
+      onFavorite={vi.fn()}
+      onMore={vi.fn()}
       onArtist={onArtist}
+      onSave={vi.fn()}
     />,
   );
   await userEvent.click(screen.getByRole('button', { name: 'Open artist B' }));

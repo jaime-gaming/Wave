@@ -1,10 +1,26 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from 'react';
 import { Modal } from './Modal';
 import { Check, RotateCcw } from './Glyphs';
 import { adjustArtwork, readArtwork, type ArtworkAdjustment } from '../data/artwork';
 import { useT } from '../i18n';
 
 type Source = File | string;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 4;
+const clampZoom = (value: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
+const midpoint = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
+  x: (a.x + b.x) / 2,
+  y: (a.y + b.y) / 2,
+});
+const pointDistance = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.hypot(a.x - b.x, a.y - b.y);
 
 export function ArtworkAdjuster({
   source,
@@ -29,13 +45,21 @@ export function ArtworkAdjuster({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const frame = useRef<HTMLDivElement>(null);
-  const drag = useRef<{
-    id: number;
-    startX: number;
-    startY: number;
-    x: number;
-    y: number;
-  } | null>(null);
+  // One entry per active pointer; the gesture (pan or pinch) is derived from it.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<
+    | { mode: 'pan'; id: number; startX: number; startY: number; x: number; y: number }
+    | {
+        mode: 'pinch';
+        startDistance: number;
+        startZoom: number;
+        x: number;
+        y: number;
+        midX: number;
+        midY: number;
+      }
+    | null
+  >(null);
   useEffect(() => {
     if (typeof source === 'string') return undefined;
     let active = true;
@@ -67,34 +91,147 @@ export function ArtworkAdjuster({
       }
     : undefined;
 
+  const clampAxis = (value: number, axis: 'x' | 'y', forZoom = zoom) => {
+    if (!natural) return value;
+    const side = Math.min(natural.width, natural.height) / forZoom;
+    const spare = (axis === 'x' ? natural.width : natural.height) - side;
+    return spare > 0 ? Math.max(-100, Math.min(100, value)) : 0;
+  };
+  // Range in normalized [-100, 100] units for a pointer/midpoint delta measured
+  // in CSS pixels. Panning is only possible while the spare room is positive.
+  const axisUnits = (axis: 'x' | 'y', forZoom = zoom) => {
+    if (!natural) return 0;
+    const side = Math.min(natural.width, natural.height) / forZoom;
+    const spare = (axis === 'x' ? natural.width : natural.height) - side;
+    return spare > 0 ? 200 / spare : 0;
+  };
+
   const beginDrag = (event: PointerEvent<HTMLDivElement>) => {
-    if (!natural || busy || event.button !== 0) return;
+    if (!natural || busy) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    drag.current = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x, y };
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.current.size === 1) {
+      gesture.current = {
+        mode: 'pan',
+        id: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        x,
+        y,
+      };
+    } else if (pointers.current.size === 2) {
+      const [first, second] = [...pointers.current.values()];
+      const mid = midpoint(first, second);
+      gesture.current = {
+        mode: 'pinch',
+        startDistance: Math.max(1, pointDistance(first, second)),
+        startZoom: zoom,
+        x,
+        y,
+        midX: mid.x,
+        midY: mid.y,
+      };
+    }
   };
   const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
-    const start = drag.current;
+    if (!pointers.current.has(event.pointerId)) return;
     const bounds = frame.current?.getBoundingClientRect();
-    if (!start || start.id !== event.pointerId || !natural || !bounds) return;
+    const active = gesture.current;
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (!natural || !bounds || !active) return;
     event.preventDefault();
+    if (active.mode === 'pinch') {
+      if (pointers.current.size < 2) return;
+      const [first, second] = [...pointers.current.values()];
+      const mid = midpoint(first, second);
+      const nextZoom = clampZoom(
+        active.startZoom * (pointDistance(first, second) / active.startDistance),
+      );
+      setZoom(nextZoom);
+      const side = Math.min(natural.width, natural.height) / nextZoom;
+      const unitsX = axisUnits('x', nextZoom);
+      const unitsY = axisUnits('y', nextZoom);
+      const dx = ((mid.x - active.midX) / bounds.width) * side * unitsX;
+      const dy = ((mid.y - active.midY) / bounds.height) * side * unitsY;
+      setX(clampAxis(active.x + dx, 'x', nextZoom));
+      setY(clampAxis(active.y + dy, 'y', nextZoom));
+      return;
+    }
+    if (pointers.current.size !== 1 || active.id !== event.pointerId) return;
     const side = Math.min(natural.width, natural.height) / zoom;
-    const spareW = natural.width - side;
-    const spareH = natural.height - side;
-    const dx = ((event.clientX - start.startX) / bounds.width) * side;
-    const dy = ((event.clientY - start.startY) / bounds.height) * side;
-    if (spareW > 0) setX(Math.max(-100, Math.min(100, start.x + (dx / (spareW / 2)) * 100)));
-    if (spareH > 0) setY(Math.max(-100, Math.min(100, start.y + (dy / (spareH / 2)) * 100)));
+    const dx = ((event.clientX - active.startX) / bounds.width) * side * axisUnits('x');
+    const dy = ((event.clientY - active.startY) / bounds.height) * side * axisUnits('y');
+    setX(clampAxis(active.x + dx, 'x'));
+    setY(clampAxis(active.y + dy, 'y'));
   };
   const endDrag = (event: PointerEvent<HTMLDivElement>) => {
-    if (drag.current?.id === event.pointerId) drag.current = null;
+    pointers.current.delete(event.pointerId);
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId);
+    const remaining = [...pointers.current.entries()];
+    if (remaining.length === 0) {
+      gesture.current = null;
+      return;
+    }
+    // Dropping one finger of a pinch promotes the other to a fresh pan so the
+    // image does not jump.
+    const [id, point] = remaining[remaining.length - 1];
+    gesture.current = { mode: 'pan', id, startX: point.x, startY: point.y, x, y };
   };
   const reset = () => {
     setZoom(1);
     setX(0);
     setY(0);
   };
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (busy) return;
+    const step = event.shiftKey ? 1 : 6;
+    let handled = true;
+    switch (event.key) {
+      case 'ArrowLeft':
+        setX((value) => clampAxis(value - step, 'x'));
+        break;
+      case 'ArrowRight':
+        setX((value) => clampAxis(value + step, 'x'));
+        break;
+      case 'ArrowUp':
+        setY((value) => clampAxis(value - step, 'y'));
+        break;
+      case 'ArrowDown':
+        setY((value) => clampAxis(value + step, 'y'));
+        break;
+      case '+':
+      case '=':
+        setZoom((value) => clampZoom(value * 1.2));
+        break;
+      case '-':
+      case '_':
+        setZoom((value) => clampZoom(value / 1.2));
+        break;
+      case '0':
+        reset();
+        break;
+      default:
+        handled = false;
+    }
+    if (handled) event.preventDefault();
+  };
+  // Wheel zoom is attached natively with passive: false so the page does not
+  // scroll while the cover zooms.
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return undefined;
+    const onWheel = (event: WheelEvent) => {
+      if (busy || !natural) return;
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1;
+      const factor = Math.exp(-event.deltaY * unit * 0.0016);
+      setZoom((value) => clampZoom(value * factor));
+    };
+    element.addEventListener('wheel', onWheel, { passive: false });
+    return () => element.removeEventListener('wheel', onWheel);
+  }, [busy, natural]);
   return (
     <Modal
       title={t('Adjust cover')}
@@ -103,7 +240,7 @@ export function ArtworkAdjuster({
       closeDisabled={busy}
     >
       <p className="modal-description">
-        {t('Drag the image or use the controls to choose the part shown on the playlist.')}
+        {t('Drag the image to frame the cover. Pinch or scroll to zoom.')}
       </p>
       <div
         ref={frame}
@@ -116,6 +253,8 @@ export function ArtworkAdjuster({
           x: Math.round(x),
           y: Math.round(y),
         })}
+        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + - 0"
+        onKeyDown={handleKeyDown}
         onPointerDown={beginDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
@@ -136,53 +275,6 @@ export function ArtworkAdjuster({
           />
         )}
         <span className="artwork-adjuster-grid" aria-hidden="true" />
-      </div>
-      <div className="artwork-adjuster-controls">
-        <label>
-          <span>
-            {t('Zoom')} <output>{zoom.toFixed(1)}×</output>
-          </span>
-          <input
-            type="range"
-            min="1"
-            max="4"
-            step="0.01"
-            value={zoom}
-            disabled={busy}
-            onChange={(event) => setZoom(Number(event.currentTarget.value))}
-            aria-label={t('Cover zoom')}
-          />
-        </label>
-        <label>
-          <span>
-            {t('Horizontal position')} <output>{Math.round(x)}</output>
-          </span>
-          <input
-            type="range"
-            min="-100"
-            max="100"
-            step="1"
-            value={x}
-            disabled={busy || spareX === 0}
-            onChange={(event) => setX(Number(event.currentTarget.value))}
-            aria-label={t('Horizontal cover position')}
-          />
-        </label>
-        <label>
-          <span>
-            {t('Vertical position')} <output>{Math.round(y)}</output>
-          </span>
-          <input
-            type="range"
-            min="-100"
-            max="100"
-            step="1"
-            value={y}
-            disabled={busy || spareY === 0}
-            onChange={(event) => setY(Number(event.currentTarget.value))}
-            aria-label={t('Vertical cover position')}
-          />
-        </label>
       </div>
       {error && (
         <p className="form-error" role="alert">
