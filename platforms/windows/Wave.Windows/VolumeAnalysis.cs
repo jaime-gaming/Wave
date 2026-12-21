@@ -189,6 +189,8 @@ public static class VolumeAnalysis
             }
             blockEnergies.Add(kSum / channels.Count);
             rawEnergies.Add(rawSum / channels.Count);
+            blockPeaks.Add(blockPeak);
+            blockStartFrames.Add(start);
             if (end >= frames) break;
         }
 
