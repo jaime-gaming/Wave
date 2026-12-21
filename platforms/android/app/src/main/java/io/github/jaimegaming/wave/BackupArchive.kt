@@ -554,9 +554,15 @@ class PreparedBackup internal constructor(
                     if (target.exists()) target = File(audioDir, "song-" + UUID.randomUUID().toString().replace("-", "") + extensionForMime(null, File(song.path).extension))
                     val stagedSource = File(song.path)
                     if (!stagedSource.renameTo(target)) {
-                        stagedSource.copyTo(target, overwrite = false)
-                        stagedSource.delete()
+                        // Some file systems move the file and then report the
+                        // rename as failed; copy only when the source really
+                        // stayed behind instead of crashing on a missing file.
+                        if (stagedSource.exists()) {
+                            stagedSource.copyTo(target, overwrite = false)
+                            stagedSource.delete()
+                        }
                     }
+                    if (!target.exists()) throw IOException("The restored audio file is missing.")
                     copiedFinal.add(target)
                     song.copy(path = target.absolutePath)
                 }
