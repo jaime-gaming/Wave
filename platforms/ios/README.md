@@ -38,6 +38,11 @@ App Store upload.
   remain separate, and playing from a collection preserves its queue.
 - Offers system, light and dark appearance choices. The selected appearance is saved
   locally, and the interface follows the system when that option is selected.
+- Settings → Library backup exports and restores a single password-encrypted `.wavebk2`
+  copy of the library (songs, playlists and listening history), byte-compatible with the web,
+  Windows and Android backups. Restoring merges into the existing library, skips duplicates on
+  your choice and rolls back if anything fails mid-restore. Artwork bytes are not carried by
+  native exports, and artwork stored in a web backup is dropped on restore.
 - Keeps the mini-player in the tab's safe area so scrollable content remains reachable.
   Full library, local search and Remix lists are no longer capped by the performance profile.
 - Plays or saves the weekly, monthly or yearly Remix currently selected on screen.

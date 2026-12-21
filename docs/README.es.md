@@ -61,7 +61,8 @@ música automáticamente. Las funciones no son idénticas: consulta la [comparat
   visibles pueden requerir una exportación; no se garantiza encontrar todas las canciones.
 - En la web, enlazar dispositivos de forma explícita y exportar copias cifradas. La restauración
   requiere una biblioteca web vacía; comprueba la huella del dispositivo por otra vía y conserva
-  la contraseña y los archivos originales. Las apps nativas aún no son compatibles con ese formato.
+  la contraseña y los archivos originales. Las apps de Windows, Android e iOS exportan y restauran
+  el mismo formato de copia fusionando con la biblioteca existente.
   [Más sobre las copias](BACKUP_FORMAT.md).
 
 Wave no requiere una cuenta ni sincroniza automáticamente la biblioteca en la nube. Algunas
@@ -81,7 +82,7 @@ no que sea idéntica en todas las plataformas ni que esté en la última descarg
 | Datos de canciones en línea opcionales      | Smart Fill y editor                       | Aún no  | Aún no                     | Búsqueda explícita         |
 | YouTube                                     | Búsqueda, enlaces y reproductor integrado | Aún no  | Vista previa independiente | Vista previa independiente |
 | Enlazar dispositivos y transferir canciones | Sí, en Ajustes → Dispositivos             | Sí      | Sí                         | Sí                         |
-| Copia web cifrada y restauración            | Sí                                        | Aún no  | Aún no                     | Aún no                     |
+| Copia web cifrada y restauración            | Sí                                        | Sí      | Sí                         | Sí                         |
 
 Las vistas previas nativas de YouTube no añaden vídeos a la biblioteca ni a la cola nativas. Las
 bibliotecas son independientes y no se sincronizan automáticamente. Consulta las diferencias de

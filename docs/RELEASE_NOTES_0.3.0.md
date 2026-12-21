@@ -18,7 +18,7 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
   safeguards improve reliability without downloading YouTube audio.
 - Password-encrypted, device-signed backups with fingerprint review; the web restore adds to an
   empty library. Legacy backups are readable but unencrypted. Windows restores backups into the
-  existing library without overwriting it. Android exports and restores the same format into the existing library, with duplicate skipping and rollback on failure. See [backup safety](BACKUP_FORMAT.md).
+  existing library without overwriting it. Android and iOS export and restore the same format into the existing library, with duplicate skipping and rollback on failure. See [backup safety](BACKUP_FORMAT.md).
 - Device linking is wired into every app: Settings → Devices in the web player, the Windows app,
   the Android app and the iOS app, all on the same v2 pairing protocol (one-time code, six-digit
   safety check, on-request loans; see [pairing](PAIRING.md)). The web implementation is the
@@ -85,7 +85,7 @@ See [Platforms](PLATFORMS.md), [Privacy](../PRIVACY.md) and [Validation](VALIDAT
 
 - Native device linking (Windows, Android, iOS) ships in this release on the same v2 protocol as the web reference.
 - iOS has no signed build; simulator and unsigned device artifacts only, distributed through the App Store path when signing is available.
-- Windows restores encrypted backups into the existing library; Android backup export and restore ships on the same format; iOS backup restore remains on the native release track. Cross-platform round trips between the web and the native apps have not been verified end-to-end.
+- Windows, Android and iOS restore encrypted backups into the existing library with duplicate skipping and rollback on failure. Cross-platform round trips between the web and the native apps have not been verified end-to-end.
 - YouTube, lyric and metadata providers are third parties; availability and terms vary by region
   and change without notice. Wave does not download YouTube audio.
 - Accessibility keeps improving: keyboard, screen-reader, large-text and reduced-motion coverage is expanding every release.
