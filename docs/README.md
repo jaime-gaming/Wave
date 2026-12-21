@@ -35,7 +35,7 @@ Start with the guide that matches your goal. The web documentation hub is built 
 
 - [Windows release](WINDOWS_RELEASE.md) — packaging and distribution.
 - [Safe distribution](SAFE_DISTRIBUTION.md) — manual steps for signed, reputation-safe apps on Windows, Android and iOS.
-- [Release notes 0.3.0](RELEASE_NOTES_0.3.0.md) — the 0.3.0 release (19 December 2026).
+- [Release notes 0.3.0](RELEASE_NOTES_0.3.0.md) — the 0.3.0 release (23 December 2026).
 - [Release readiness 0.3.0](RELEASE_READINESS_0.3.0.md) — publication checklist and current status.
 - [Changelog](../CHANGELOG.md) — release history; older release notes and readiness reports remain alongside these guides for stable links.
 - [Specification 1.1](SPEC_1.1.md) — historical specification, not a claim of current parity.

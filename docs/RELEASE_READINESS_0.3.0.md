@@ -1,11 +1,11 @@
 # Wave 0.3.0 — release readiness
 
-Status: **release candidate; launch 19 December 2026.** Prepared 14 December 2026; launch-day date
-is 19 December 2026. Not published. Publication is explicit and separate from this document.
+Status: **release candidate; launch 23 December 2026.** Prepared 14 December 2026; launch-day date
+is 23 December 2026. Not published. Publication is explicit and separate from this document.
 
 ## Scope being released
 
-Everything under `## 0.3.0 — 19 December 2026` in [CHANGELOG](../CHANGELOG.md): import
+Everything under `## 0.3.0 — 23 December 2026` in [CHANGELOG](../CHANGELOG.md): import
 cancellation and report (web, Windows 11), Windows 11 Settings → Devices (v2 linking) and
 storage totals, web playlist migration, explicit YouTube selection, encrypted web backups,
 onboarding polish (Enter to advance, fused import status, personal greeting), AutoPlay and

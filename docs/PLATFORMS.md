@@ -1,6 +1,6 @@
 # Wave platforms
 
-Wave 0.3.0 is the current release (19 December 2026). The web, Windows, Android and iOS clients have independent
+Wave 0.3.0 is the current release (23 December 2026). The web, Windows, Android and iOS clients have independent
 implementations and local libraries; they are **not yet functionally equivalent**, and installing
 an app does not automatically synchronize its library with the others. The web remains the
 reference for capabilities not yet implemented natively.

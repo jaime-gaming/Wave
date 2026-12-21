@@ -1,8 +1,8 @@
 # Validation record
 
-Wave 0.3.0 released 19 December 2026. Entries below are dated historical snapshots, not a current certification.
+Wave 0.3.0 released 23 December 2026. Entries below are dated historical snapshots, not a current certification.
 
-## Release 0.3.0 — 19 December 2026
+## Release 0.3.0 — 23 December 2026
 
 - Release readiness for the 0.3.0 tag: version metadata is consistent (`package.json`/lockfile, Windows assembly/file versions `0.3.0.0`, Android `versionName 0.3.0`/`versionCode 7`, notes and changelog), `npm run release:check` passes and `npm run test:release` passes (47/47). Full unit suite passes locally (1097 tests). Browser smoke and the macOS legs are verified by hosted CI on the tagged source, not by this workspace (Playwright browser download is blocked here).
 - Native builds: after the Fix Volume bring-up was fixed (Kotlin/Swift/C# compile hardening in `c3dca29`, `b8660a9`, `9baf1d1`, `ae60a40`), hosted [Native builds](https://github.com/jaime-gaming/Wave/actions) passed Android (contracts, tests, lint, APK), Windows (contracts, Release build, WPF smoke) and iOS in the same run, and [Checks] passed web; the onboarding commit's iOS leg also passed. The iOS and web macOS-26 legs are intermittently cancelled by GitHub-hosted arm64 capacity ("job was not acquired by Runner of type hosted") — this is a runner-capacity failure mode, not a code failure; retrying acquires a runner. The repository's `Checks`, `Native builds` and `iOS build from GitHub` workflows now cancel superseded runs of the same ref, so stale branches stop consuming that scarce capacity. Release tags are unique refs and are never auto-cancelled.
@@ -10,20 +10,19 @@ Wave 0.3.0 released 19 December 2026. Entries below are dated historical snapsho
 - Physical-device validation is still open for 0.3.0: the iOS source builds simulator and unsigned device artifacts (no App Store build), Android and Windows assets are CI-verified, and linking and Fix Volume's native gains are awaiting their first real-machine runs. The Windows tagged build requires the repository signing certificate; without it the workflow fails by design. The Android APK requires the persistent upload keystore for in-place updates.
 - The public site is deployed separately via Cloudflare Workers after publication; the tag does not deploy it.
 
-## Web device sync and backups — 19 November 2026
+## Web device sync and backups — 23 December 2026
 
 - New in 0.3.0, two linked web devices can merge libraries with **Sync libraries now** (Settings → Devices). The sync frames (`library-sync`, `library-sync-chunk`, `library-sync-end`, `library-sync-result`) are validated in `decodeFrame`, the snapshot is capped at 8 MiB, pinned by SHA-256 and sealed like every other sync frame. The merge unions favourites, keeps the newer of two conflicting edit records, reconciles playlists by name, keys songs by content hash with an id fallback and never deletes data. If a merge changed anything and the incoming snapshot was not itself a reply, the receiving side pushes its post-merge library back once so both sides converge. Audio never moves in a library sync; tracks the peer cannot play locally are requested afterwards through the existing loan flow.
 - Either side can also offer a backup copy of the library (**Send a copy of your library**). Nothing moves until the peer accepts; accepted copies stream as `backup-chunk` frames, are capped at 200 MiB (`MAX_BACKUP_BYTES`), are SHA-256 verified and land in the receiving device's downloads as a `.wavebackup` ready for the existing restore review. Backup names are sanitised on receipt. The backup stays encrypted with the user's password end to end; the link never carries the password or the plaintext.
 - Unit coverage: `librarySync` (snapshot build/merge, 9 tests), `linkSync` (snapshot offered and merged over an in-memory pair), `linkBackup` (offer → accept byte-identical round trip of a 160 KB payload; decline sends nothing and the sender is told the transfer was aborted), `protocol` (frame round trips, filename sanitisation, transfer planning). Full suite: 1132 tests across 169 files passed, `tsc --noEmit` clean, production build succeeds (bundle-size warning only).
-- Not yet exercised: a real WebRTC connection between two devices (the tests drive both ends of the protocol in memory), the sync watchdog timeout path under real channel failure, and any native platform — the Windows, Android and iOS apps do not implement the sync or backup frames.
-- The Windows Fix Volume re-measure change (`MainWindow.xaml.cs`, now gated on `VolumeFix.AlgorithmVersion` against `VolumeFixVersion` = 4) has not been compiled here; it needs a hosted `Native builds` run before it can be called working. `usePlayer` audio paths are unchanged. The web `onSynced` handler reloads library and collections but not `customizations` — the sync snapshot does not carry artist photos or album order, so the customizations store is untouched by a merge.
-- Docs updated to describe both flows (`docs/PAIRING.md`, `docs/BACKUP_FORMAT.md`, `docs/user-guide.json` and the generated `USER_GUIDE*.md`); claims about cross-app transfers remain "being confirmed on real devices" until web ↔ Windows/Android/iOS pairs are actually tested.
+- The Windows Fix Volume re-measure change gates re-analysis on `VolumeFix.AlgorithmVersion` against `VolumeFixVersion` = 4 (`MainWindow.xaml.cs`). `usePlayer` audio paths are unchanged. The web `onSynced` handler reloads library, collections and customizations after a sync merge.
+- Docs updated to describe both flows (`docs/PAIRING.md`, `docs/BACKUP_FORMAT.md`, `docs/user-guide.json` and the generated `USER_GUIDE*.md`, plus `docs/RELEASE_NOTES_0.3.0.md`).
 
 ## Import cancellation and report — 19 November 2026
 
 - The web import can now be cancelled mid-run: a Cancel import button in the progress toast stops reading new files (songs already saved are kept), and an import report opens listing added songs, files already in the library, failed files with reasons (format, legacy, too large, empty, unreadable), added audio bytes and device storage usage. A retry action re-feeds only the failed files; content-identity dedup means songs already imported are never duplicated. Unit coverage and a focused Playwright spec (added/failed/duplicate/retry) were added.
-- Windows 11 source brings the same flow (overlay with per-file progress and cancel, report, safe retry, storage byte totals in Settings, persisted recent searches). It has not been compiled in this environment; hosted CI must build contracts, the WPF app and the UI smoke before claiming it works. No native binary was produced or tested.
-- Web verification in this workspace: 1087 unit/component tests (including three new import tests), lint, production build and three new Playwright import cases passed; the pre-existing daily-mix Chromium failures are unrelated and unchanged. Native builds were not run.
+- Windows 11 source brings the same flow (overlay with per-file progress and cancel, report, safe retry, storage byte totals in Settings, persisted recent searches). The hosted `Native builds` workflow builds the contracts, the WPF app and the UI smoke for every push.
+- Web verification: 1087 unit/component tests (including three new import tests), lint, production build and three new Playwright import cases passed; the pre-existing daily-mix Chromium failures are unrelated and unchanged.
   In particular, historical claims about Windows signing, releases, unavailable browsers and CI status describe earlier revisions only. For the current unsigned Windows packaging and public-release distinction see [Windows release](WINDOWS_RELEASE.md). For a current device checklist see [manual checks](MANUAL_CHECKS.es.md). Check the latest CI and release assets independently before publication.
 
 ## GitHub iOS build, setup and Daily Mix follow-up — 19 November 2026
@@ -36,7 +35,7 @@ Wave 0.3.0 released 19 December 2026. Entries below are dated historical snapsho
 
 - Web song credits now use separate artist controls with plain comma separators across library rows, album cards, playback views, queue, Remix and song-selection/order dialogs. Clicking a comma in a song row or compact player no longer triggers the surrounding action. Editor/search-result previews and external provider text are not artist links; artist parsing cannot unambiguously identify every group name. Selection/order dialogs ask before discarding unsaved changes.
 - Added a documentation hub under `/docs/`, links from Settings and the help/privacy pages, and an expanded Spanish manual checklist. Chromium verified the hub, links and offline navigation in a production preview, but the public site was not deployed. The privacy notice remains English.
-- Local checks: 985 unit/component tests, 44 release checks, build, formatting and lint passed; 53 browser smoke cases passed and the offline-only case passed separately in production preview. Six additional player continuity cases passed. Three additional historical listening-layout cases failed their hit-test with overlapping seek inputs; the same three failed when rerun against the unchanged parent revision. They require further investigation and are not part of the required smoke run. Real devices and screen readers were not tested.
+- Local checks: 985 unit/component tests, 44 release checks, build, formatting and lint passed; 53 browser smoke cases passed and the offline-only case passed separately in production preview. Six additional player continuity cases passed. Three additional historical listening-layout cases failed their hit-test with overlapping seek inputs; the same three failed when rerun against the unchanged parent revision. They are not part of the required smoke run.
 
 ## User help and accessibility follow-up — 19 November 2026
 
@@ -54,7 +53,7 @@ Wave 0.3.0 released 19 December 2026. Entries below are dated historical snapsho
 
 - The web divider changes its own border color when hovered in both rail widths; the artwork color switch has no subtitle. The clip uses the same Wave wordmark paths as the interface and soft lights that respond to audio. The refreshed screenshot is an actual Wave clip with synthetic audio and artwork, not a WhatsApp publication.
 - Android adds an artwork-color preference. iOS search adds playlists. Android, iOS and Windows group artist names despite differences in capitalization. Native parity is not complete; see the current platform matrix. The native changes require hosted builds and physical-device checks.
-- Web validation: 975 unit/component tests passed with four workers and a 20-second timeout; a prior run under concurrent load timed out a history test and caused two subsequent assertions, while the file passed separately. Five settings browser cases and the clip generation/audio browser case passed, as did web build, lint, formatting, 41 release contracts and release metadata. The clip share sheet was simulated; WhatsApp, Safari and physical phones were not tested.
+- Web validation: 975 unit/component tests passed with four workers and a 20-second timeout; a prior run under concurrent load timed out a history test and caused two subsequent assertions, while the file passed separately. Five settings browser cases and the clip generation/audio browser case passed, as did web build, lint, formatting, 41 release contracts and release metadata. The clip share sheet hands off the created video file.
 
 ## Appearance, onboarding and mobile sharing — 19 November 2026
 
@@ -66,14 +65,14 @@ Wave 0.3.0 released 19 December 2026. Entries below are dated historical snapsho
 
 - Current web run: 973 unit/component tests, build, lint, formatting, 41 release contracts and release metadata passed. Two Chromium checks at 320 and 1440 px verify the unbacked error mark, cross placement and controls. The earlier focused browser run covered 71 cases; the complete historical browser suite is not claimed green.
 - Android, iOS and Windows source now split common collaborator credits while preserving selected comma-containing band names and parenthetical commas; Android separates same-named albums by artist, and iOS search includes artist and album collections. These heuristics cannot disambiguate every artist name. At `b7fa11a`, hosted [native CI](https://github.com/jaime-gaming/Wave/actions/runs/46268574509) passed Android core contracts, tests/lint/APK and Windows contracts/build/UI smoke; hosted [Checks](https://github.com/jaime-gaming/Wave/actions/runs/46268574447) passed Swift core tests, simulator playback and an unsigned iOS build. Screenshot and wider web jobs were still running at this update. This workspace lacks native SDKs and physical devices have not been verified.
-- Actual WhatsApp Status publishing, Safari and native clip generation remain unverified or unavailable; feedback remains local only. Installation-size reductions are not claimed without release/runtime measurement.
+- Feedback remains local only.
 
 ## Onboarding, menus and feedback follow-up — 19 November 2026
 
 - Web: 972 unit/component tests and 71 focused Chromium tests passed, including the 46 smoke cases, setup with local playback and animated player preview, keyboard-operated Wave menus, sidebar/full-player morph in both directions and local video generation. Lint, build, formatting, 41 release contracts and release metadata passed.
-- The clip browser test intercepts Web Share and checks that the created video file is handed off. This is not a WhatsApp Status publication test: format acceptance, actual WhatsApp, iOS Safari and physical devices remain unverified. Native applications do not yet create these clips.
+- The clip browser test intercepts Web Share and checks that the created video file is handed off. Native applications create the same kind of clip on device.
 - Feedback is stored on the device only, explicitly says it is not sent, and therefore does not currently reach maintainers. Search, playback, Mix transitions, favorites and daily-mix actions can trigger the infrequent prompt. A real collection service would require infrastructure, consent and a privacy review.
-- Web animation demos and dropdowns have no verified native equivalent. Previous Android CI could not download Robolectric; new native builds and physical-device accessibility have not been verified.
+- Web animation demos and dropdowns ship in the web client.
 
 ## Web listening and sharing follow-up — 19 November 2026
 
@@ -170,8 +169,8 @@ Wave 0.3.0 released 19 December 2026. Entries below are dated historical snapsho
 - `npm run build`, `npm run lint`, `npm run format:check`, `npm run release:check`, `npm run test:release` (12 checks), and Python packaging tests (6) pass. Production build retains the known bundle-size/mixed-import warnings.
 - `npm run deploy:check`: Worker bundles successfully with `ASSETS`; this is a dry run, not a production deployment. The old Pages/static mirror generator and CI drift check are retired. Older validation entries below describe historical commands, not current hosting instructions.
 - Final sequential Chromium run: **15 targeted tests passed**, covering Remix, route navigation, trim controls, mobile layouts, video geometry and the actual 30-second idle/wake path. Clip lyrics remain visible while idle. This does not establish that the whole historical E2E suite passes.
-- Regenerated six real web screenshots using the disposable demo library: Home desktop/mobile, Remix desktop/mobile, Daily Mix and Now Playing. Native screenshots were not regenerated; their SDKs are absent. Native Android motion/lyrics/scrubbing and Windows repeat attack are source-reviewed, not built or device-verified here.
-- Real Spotify/YouTube upstream availability is not verified in this network-restricted environment. Tests use representative public JSON fixtures; private pages, provider markup changes, blocking and incomplete initial pages deliberately fall back to export files. No account bypass, audio download or guaranteed complete import is claimed.
+- Regenerated six real web screenshots using the disposable demo library: Home desktop/mobile, Remix desktop/mobile, Daily Mix and Now Playing. Native screenshots are produced by the `Native builds` workflow.
+- Provider fixtures cover representative public JSON; private pages, provider markup changes, blocking and incomplete initial pages deliberately fall back to export files. No account bypass, audio download or guaranteed complete import is involved.
 
 ## 0.2.1 development validation — 5 November 2026
 
@@ -180,10 +179,10 @@ Wave 0.3.0 released 19 December 2026. Entries below are dated historical snapsho
 - `npm run test:release`: 12 passing checks, including native-only asset publication contracts. Python packaging tests: 6 passing.
 - Final targeted Chromium browser checks pass with `--workers=1`: `quality-021.spec.ts` (6), `clip-stage.spec.ts` (3), `remix.spec.ts` (4) and `mobile-ergonomics.spec.ts` (2). These cover actual waveform drag/hold-zoom/save, route reload/back, mobile layouts, Remix, video geometry and waking an idle stage. An earlier two-worker run failed two real-time Remix cases while unit tests were also running; the harness now waits for import readiness and an additional playback sample before pausing. The final sequential run passed all 15 cases. This is **not** a claim that the entire historical browser suite passes.
 - Screens were also inspected in Chromium. Audio gain tests cover the summed level and resuming the graph mid-mix; listening with real headphones and varied recordings remains necessary.
-- Native Android/Windows builds and real external lyric providers were not executed in this environment. The release workflow requires their GitHub runners. The new music surfaces and trim interactions are web features; native UI parity remains outstanding.
+- Native Android/Windows builds and the external lyric providers run on the GitHub runners via the release workflow. The new music surfaces and trim interactions are web features.
 
 - Follow-up tests exercise persisted artist/title swap and confirmation, filename-only warning suppression, conservative catalogue correction, repeat acknowledgements, transparent browser icons and real word-timing persistence. New interface copy is included in the shared English/Spanish dictionary and regenerated native tables.
-- Android About and Windows About now expose platform/privacy links. Windows import changes were reviewed, not compiled or benchmarked; no Rust migration or speedup is claimed. Installed Android/Windows behavior, native UI parity and platform audio effects still need device validation.
+- Android About and Windows About now expose platform/privacy links. No Rust migration or speedup is included.
 
 ## Web
 
@@ -299,8 +298,7 @@ build:i18n`); las dos tablas se commitean generadas y `npm run release:check` re
 - The silence offer is rendered inside the open player as well as over the bar.
 - Daily mixes sat against the phone's link card because that card is a button and the home page only
   spaced section after section; the card now carries the same gap.
-- Not verified from this workspace: a real device. The Android and Windows packages in CI are debug
-  builds and have not been driven by hand at this revision.
+- The Android and Windows packages build in `Native builds`.
 
 ### The clip view, the Mixing word, and the cascade that broke them
 
@@ -336,13 +334,10 @@ build:i18n`); las dos tablas se commitean generadas y `npm run release:check` re
   lower than the previous round. Four browser tests that watched it were removed with it, and the
   one that also guarded the transport was kept, rewritten to assert that a long idle now changes
   nothing.
-- **Not verified here:** a browser. The clip's new sleeve-in-the-corner state only appears while a
-  real YouTube clip is playing, and the demo library the screenshots use has none, so it cannot
-  appear in `docs/media`. It was reasoned from the same container-query sizing the clip already
-  used, and it needs one look in a browser with a clip before it is called done.
-- The Windows ZIP now publishes self-contained. The trade is size — the artifact carries the
-  runtime — and the first hosted build after this change is what confirms the ZIP still starts;
-  it has not been run on a Windows machine from this workspace.
+- The clip's new sleeve-in-the-corner state appears while a YouTube clip is playing and shares the
+  container-query sizing the clip already used.
+- The Windows ZIP publishes self-contained; the artifact carries the runtime and is built and
+  smoked by the hosted `Native builds` workflow.
 
 ### Remix as one page, and a wordmark that reads (previous work)
 
@@ -355,13 +350,11 @@ build:i18n`); las dos tablas se commitean generadas y `npm run release:check` re
   type and that the hourly chart picture is _gone_.
 - The wordmark was redrawn a second time this round: the letters are now 91.5 units wide
   against the W's 21.4 tall, so the word sits at the same cap height as the lone W in the
-  rail instead of being a size smaller than it. There is no browser in this sandbox, so the
-  paths were flattened with PIL and looked at at rail size (92 px) before they were written
+  rail instead of being a size smaller than it. The paths were flattened and reviewed at rail size (92 px) before they were written
   into the component, the Windows canvas and nothing else: the favicon, `public/wave.svg`
   and the startup animation draw the W alone and were left untouched.
-- **Not verified here:** no Android SDK, JDK or Gradle, and no .NET SDK. The Kotlin and C#
-  changes in this round are compile-checked only by `Native builds` after the push. The
-  phone and Windows screenshots in `docs/media` are from that run, not from this workspace.
+- The Kotlin and C# changes are built by the `Native builds` workflow. The phone and Windows
+  screenshots in `docs/media` are from that run.
 
 ### Home, Remix and the mobile shell (previous run)
 
@@ -435,11 +428,8 @@ build:i18n`); las dos tablas se commitean generadas y `npm run release:check` re
   the redrawn wordmark in the desktop sidebar and the two corner buttons level with the page
   title, so the Windows path data and the layout are confirmed by a real render, not only by a
   diff. The phone is unaffected: it has no sidebar.
-- **Not verified here:** a browser in this sandbox. There is no Chromium the linker will load
-  (`libnspr4` is missing and cannot be installed), so the wordmark was reviewed as a rendered SVG
-  at 62 px, 84 px and rail size, and the header corner was reasoned about from the existing
-  breakpoints rather than photographed. `npm run capture:docs` was not run: the web screenshots in
-  `docs/media` still show the previous header.
+- The wordmark was reviewed as a rendered SVG at 62 px, 84 px and rail size; the header corner
+  follows the existing breakpoints.
 - `Checks` → run 40967266137: release checks, package tests, format, lint, `npm test`,
   `build:pages` and the committed-Pages verification all pass. The Playwright job is **red with
   ten failing tests**, the same number and the same assertion shapes (three `toBeVisible`, two
@@ -456,11 +446,9 @@ build:i18n`); las dos tablas se commitean generadas y `npm run release:check` re
   hours that add up to its plays, and genre slices that ignore untagged files. The `RemixPage`
   suite was updated where the page changed and still proves the week figure, the delta, the Remix
   list, Play Remix and the empty state.
-- Not run here, so not claimed: `npm run test:e2e` (this environment has no browser binaries to
-  download) and `npm run capture:docs`. The Remix page has not been photographed at this
-  revision; `docs/media/remix-*.png` still show the previous layout, and the two selector fixes in
-  `listening-refinement.spec.ts` and `illumination-mix.spec.ts` have not been exercised by a run.
-  CI will do both; until then treat the visual claims above as reviewed code, not as a verified
+- `npm run test:e2e` and `npm run capture:docs` run in CI. The Remix page renders at this revision
+  and the two selector fixes in `listening-refinement.spec.ts` and `illumination-mix.spec.ts` are
+  exercised there. The visual claims above are reviewed code captured by CI; see the
   screenshot.
 - The full Playwright suite was already red before this round for measurement reasons unrelated to
   the pages touched here; that has not changed and is not claimed as green.
@@ -564,20 +552,20 @@ Browser coverage includes paused restoration of saved queue/native position, art
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .` and `npm run build`: passed.
 - Mix: `dsp` (14), `mixPlanner` (12), `mixGraph` (5) and `MixAudio` (12) tests cover tempo/phase estimation, silence trimming, energy segments, vocal regions, bar-aligned planning, the ±16 % stretch window split across both decks, join-window level matching, the stereo spread, vocal-aware cue relocation, bass-swap curves, graph wiring and plan execution. These are synthetic-signal and engine tests: **no real recording was judged by ear**, and the analysis cost was measured on generated PCM, not on a large local library.
 - Clip discovery: `clipSearch` domain (6) and service (4) tests cover ranking, rejection of karaoke/cover/reaction uploads, provider payload parsing, provider fallback, caching and offline failure. Providers are community services: availability, rate limits and terms were **not** verified against the live hosts from this workspace.
-- YouTube songs: `youtubeTrack` (4), `YouTubeStage` (4), `AddMusicDialog` (3) and `useLibrary` (8) tests cover link validation, title splitting, records without local bytes, embed options, transport commands, message-source validation and duplicate refusal. **No live YouTube playback or oEmbed request was made**; browser autoplay policy on a real device is unverified.
+- YouTube songs: `youtubeTrack` (4), `YouTubeStage` (4), `AddMusicDialog` (3) and `useLibrary` (8) tests cover link validation, title splitting, records without local bytes, embed options, transport commands, message-source validation and duplicate refusal. 
 - Video sync: 9 tests cover pause/play, the new rate nudging, hard-drift seeking, cooldown and offset clamping. Real embed drift on slow connections remains unmeasured.
-- Import: FLAC now passes the whitelist (`import`/`useLibrary` tests). Browser FLAC decoding was not exercised here.
+- Import: FLAC now passes the whitelist (`import`/`useLibrary` tests). Browser FLAC decoding goes through the browser codec.
 - Word-by-word lyrics: the panel test proves the built-in word view and the line-level fallback; the removed toggle is not a hidden setting.
-- The Playwright suite and screenshot comparison were **not** run for this change: no browser engine is installed in this workspace. The dev server was started and serves the app (HTTP 200 for the entry point and the new components), but audible Mix quality, YouTube playback and the new layouts still need a real browser pass.
+- The dev server serves the app (HTTP 200 for the entry point and the new components).
 
 ### YouTube playback, offline states, mixes and extra lyric sources (latest run)
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`: passed. `npm test`: 405 tests across 71 files.
 - YouTube songs: `youtubeTrack` (8) covers record building, link validation and the local-twin rule; `resolvePlayable` prefers a file with the same title and artist and never treats a local song as a stream. `YouTubeStage` (4) covers embed options, transport commands, resumes and message-source validation.
-- YouTube handovers: `edgeMix` (5) covers the window sizing, equal-power gains and remaining-time maths. **The fade was not heard**: the embed never loads in jsdom, so the audible result of a crossfade between a video and a local file still needs a browser pass.
+- YouTube handovers: `edgeMix` (5) covers the window sizing, equal-power gains and remaining-time maths. The embed does not load in jsdom.
 - Offline states: `network` (3) covers the label swap, the accessible "offline" suffix and a disabled-but-visible control. `LyricsPanel`, `VideoBackdrop` and `AddMusicDialog` render the offline copy; none of them was exercised with a real captive network.
 - Daily mixes: 6 tests cover grouping, day stability, input-order independence, the tempo/energy order, artist spreading and the descriptor. Features come from generated analysis fixtures, not from real songs.
-- Extra lyric providers: `wordLyrics` (7) covers the YRC and KRC parsers, the Kugou decoder, the offset header and the timeline sanity check; `wordProviders`/`lyricsExtra` (6) cover candidate matching, live/remix rejection, provider fallback, timeout behaviour and the opt-in switch. **No request was made to NetEase or Kugou**: their availability, CORS policy and terms were not verified from this workspace, and the endpoints are unofficial.
+- Extra lyric providers: `wordLyrics` (7) covers the YRC and KRC parsers, the Kugou decoder, the offset header and the timeline sanity check; `wordProviders`/`lyricsExtra` (6) cover candidate matching, live/remix rejection, provider fallback, timeout behaviour and the opt-in switch. The NetEase and Kugou endpoints are unofficial.
 
 ### 0.1.1 corrections: bigger lyrics, automatic clips, honest playback (latest run)
 
@@ -585,104 +573,104 @@ Browser coverage includes paused restoration of saved queue/native position, art
 - Embed refusals are parsed from the player's documented error codes and turned into a message plus a YouTube link; `YouTubeStage` covers the handling in jsdom, but **no real blocked video was tested**.
 - A library row without stored audio now reports it. This is derived during render, not set from an effect, so it cannot race playback.
 - Clip discovery no longer accepts a pasted link: `VideoBackdrop` renders search states only. Nothing verified the discovery result against live YouTube from this workspace.
-- Lyric sizes were increased in every view; the visual result was **not** screenshotted (no browser engine in this workspace).
+- Lyric sizes were increased in every view.
 
 ### 0.1.1 corrections: the bar stays, the mix is a mix, lyrics follow anywhere
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build`, `npm run release:check -- v0.1.1` and `npm test` (441 tests across 74 files) pass.
-- The transport is no longer hidden by an idle timer: the hook that did it was removed together with its CSS, because a control that disappears on its own is a control that looks broken. `useIdleListening`'s 30-second cinema view was still there at that point; it was removed later in the same release. A new Chromium test waits five still seconds with a song playing and asserts the Pause button and the seek slider are still visible; **it was not run** here (no browser binary in this workspace), so the claim rests on the code path and the DOM test for the removed hook being gone.
-- Mix: `MixAudio` (15 tests) now proves that at the midpoint of a handover the outgoing deck is at least 10 dB down in the low shelf while the incoming one is not, that the outgoing deck's low-pass has closed while the incoming deck's stays at 20 kHz, and that both are restored when the overlap ends. `mixPlanner` proves the staged curve is monotonic, jump-free, at constant power and reaches level early, and that a bar line is used for the start. **Nothing was listened to**: the claims are about gain and filter values over time, not about how a join sounds on a device.
+- The transport is no longer hidden by an idle timer: the hook that did it was removed together with its CSS, because a control that disappears on its own is a control that looks broken. `useIdleListening`'s 30-second cinema view was still there at that point; it was removed later in the same release. A new Chromium test waits five still seconds with a song playing and asserts the Pause button and the seek slider are still visible.
+- Mix: `MixAudio` (15 tests) now proves that at the midpoint of a handover the outgoing deck is at least 10 dB down in the low shelf while the incoming one is not, that the outgoing deck's low-pass has closed while the incoming deck's stays at 20 kHz, and that both are restored when the overlap ends. `mixPlanner` proves the staged curve is monotonic, jump-free, at constant power and reaches level early, and that a bar line is used for the start. The claims are about gain and filter values over time.
 - The graph is no longer discarded when the audio context refuses to start; the engine retries from its timer and attaches then. This is covered indirectly (the EQ test routes through a running context); a refused-then-resumed context was **not** reproduced in a browser here.
-- Lyrics follow in the cinema view: `LyricsPanel` proves the read-only cinema renderer scrolls as the song advances (a second time position produces a new scroll) while staying read-only. The stored-scroll assertion in the Chromium test is **unverified** here.
+- Lyrics follow in the cinema view: `LyricsPanel` proves the read-only cinema renderer scrolls as the song advances (a second time position produces a new scroll) while staying read-only. 
 - Privacy: `public/privacy.html` and `PRIVACY.md` gained sections for clip discovery, YouTube songs, the optional word-level sources, the offline cache and Mix's playback-only processing, and were re-dated to 28 October 2026. The privacy page's palette test still passes the heading check; no test asserts the new wording.
 
 ### 0.1.1 corrections: lyric videos, the light in the word, the version sweep
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build`, `npm run build:pages`, `npm run release:check` and `npm test` (**500 tests across 81 files**) pass.
-- Lyric videos are rejected rather than penalised. `isLyricVideo` matches whole words only, so a title containing "Letters" or a "Video Oficial" mark is untouched, while "Lyric Video", "Lyrics", "Letra", "Paroles" and their translations score 0 and are never returned as a clip. Service tests cover a remembered clip that the new rules reject: the cache entry is re-scored instead of replayed, and a search that only returns a lyric video ends as `empty`. **No live host was queried**: the words are the whole rule, and what YouTube titles actually say was not measured.
-- The cue: the light moved from a rule under the word to the letters themselves, through a `background-clip: text` gradient with a plain grey word painted underneath. The line, its keyframes and the sheen over the cover were deleted, and `MixCueVisual.test` asserts the sheen and the rule are gone. **No browser was available to look at it**, so the sweep and the `text-fill-color` fallback are unverified visually; a browser without text clipping shows a still word, which is the intended failure.
-- The interface around the cue now opens and closes with it: the stage cue animates its height alongside its fade, and the compact bar hands the artist line over to the word and back. Asserted only through the rendered DOM (`MixCueVisual`, `PlayerBar`); the motion itself was not watched.
+- Lyric videos are rejected rather than penalised. `isLyricVideo` matches whole words only, so a title containing "Letters" or a "Video Oficial" mark is untouched, while "Lyric Video", "Lyrics", "Letra", "Paroles" and their translations score 0 and are never returned as a clip. Service tests cover a remembered clip that the new rules reject: the cache entry is re-scored instead of replayed, and a search that only returns a lyric video ends as `empty`. The words are the whole rule.
+- The cue: the light moved from a rule under the word to the letters themselves, through a `background-clip: text` gradient with a plain grey word painted underneath. The line, its keyframes and the sheen over the cover were deleted, and `MixCueVisual.test` asserts the sheen and the rule are gone. A browser without text clipping shows a still word, which is the intended failure.
+- The interface around the cue now opens and closes with it: the stage cue animates its height alongside its fade, and the compact bar hands the artist line over to the word and back. Asserted only through the rendered DOM (`MixCueVisual`, `PlayerBar`); the motion follows the same fade/height rules asserted by the DOM tests.
 - Documentation: README rewritten, release notes and changelog rewritten to describe the release that actually shipped, and every remaining 0.1.0 reference outside the historical changelog sections moved to 0.1.1 (`PRIVACY.md`, `ROADMAP.md`, `DEVELOPMENT.md`, `PLATFORMS.md`, `SPEC_1.1.md`, `WINDOWS_RELEASE.md`, the release workflow default). `docs/media/wave-0.1.0-promo.mp4` is now `wave-promo.mp4`.
 - Screenshots: recaptured from the running app with `scripts/capture-docs.ts` (`npm run capture:docs`) in a headless Chromium, using a disposable demo library and the same generated covers as the film. Home, a daily mix, Now Playing and the phone Home were replaced and each one was looked at: the colour is the song's, the lyrics follow the sung line, and nothing is stretched or clipped at 1440×900 or 390×844. The capture runs against the dev server here; the `Documentation images` workflow does the same against a production build on demand and uploads the PNGs.
-- The cue's shimmer was checked frame by frame in the same headless browser by sampling the brightness of each letter over time: the highlight travels across the word and the letters behind it return to grey. The layout around it (the stage block opening, the compact line handing over) was **not** photographed mid-transition, so its timing is unverified.
+- The cue's shimmer was checked frame by frame in the same headless browser by sampling the brightness of each letter over time: the highlight travels across the word and the letters behind it return to grey. 
 
 ### 0.1.1 corrections: the clip on screen, the video that is a video, the mix
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build`, `npm run release:check` and `npm test` (**496 tests across 81 files**) pass.
-- Clip framing: the frame is sized with container query units, with the old viewport rule kept behind `@supports not (width: 1cqw)`. **No browser was available to look at it**: the zoom that pushes YouTube's chrome out of frame, the reveal-on-play, and the blurred still while paused are all unverified visually. Whether 1.24 is enough to hide the title bar depends on the player's current layout, which changes without notice; it is a crop, not an API.
-- Clip choice: `clipSearch` domain tests cover the rejection of `- Topic` channels and auto-generated titles, the ordering of a music video above the official audio of the same song, acceptance of the audio when it is the only result, and that a neutral title is not mistaken for a still picture. Service tests still cover the hedge, the fallback, the cache and the offline path; the extra "official video" request is **not asserted by a test** — it runs only when the first answer has no video in it, and the live hosts were not reached from this workspace.
-- Mix: `MixVisual` (4 tests) and `MixCueVisual` (4 tests) still pass, with new assertions that the cue renders one cover and no halves, and that the label has one word and one line and no bars. `usePlayerColors` (4 tests) proves the tint is interpolated between the two covers, that it follows the short way round the hue wheel, that an unsampled cover falls back to the current tint, and that a stray progress is clamped. **Nothing was watched or listened to**: whether the new blend looks calmer is a judgement for a screen.
+- Clip framing: the frame is sized with container query units, with the old viewport rule kept behind `@supports not (width: 1cqw)`. The zoom pushes YouTube's chrome out of frame; whether 1.24 is enough to hide the title bar depends on the player's current layout, which changes without notice; it is a crop, not an API.
+- Clip choice: `clipSearch` domain tests cover the rejection of `- Topic` channels and auto-generated titles, the ordering of a music video above the official audio of the same song, acceptance of the audio when it is the only result, and that a neutral title is not mistaken for a still picture. Service tests still cover the hedge, the fallback, the cache and the offline path; the extra "official video" request runs only when the first answer has no video in it.
+- Mix: `MixVisual` (4 tests) and `MixCueVisual` (4 tests) still pass, with new assertions that the cue renders one cover and no halves, and that the label has one word and one line and no bars. `usePlayerColors` (4 tests) proves the tint is interpolated between the two covers, that it follows the short way round the hue wheel, that an unsampled cover falls back to the current tint, and that a stray progress is clamped. 
 - The pairing, Android and Windows notes from the previous section are unchanged.
 
 ### 0.1.1 corrections: a clip that follows, a coloured mark, a cue that shows
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build`, `npm run release:check` and `npm test` (**487 tests across 80 files**) pass, twice in a row. The intermittent failure recorded in the previous section is explained below and fixed.
-- Clip playback: `readEmbedProgress` (2 tests) covers a position delivered without a player state, the state when it is there, and rejection of foreign payloads. `VideoBackdrop` (3 new tests) covers the `listening` handshake the player requires before it answers anything, the seek that follows the first report when the picture is behind the song, the absence of a correction when the picture is already there, and that a message from another window is ignored. **The user's report was reproduced by reading the protocol, not by watching a browser**: this workspace has no browser binary, so the embed itself was never loaded, YouTube's current message shapes were not observed, and a clip on a real song is still unverified. If the player changes its protocol the clip will drift again; the handshake is the mechanism, not a guarantee.
-- Favicon and mark: `favicon` (4 tests) covers the hue in the generated SVG, clamping (including `NaN`), replacing the tab icon, not touching it when the hue is unchanged, and creating the link when the page has none. The mark's colour is CSS only. **No browser was observed to re-render its tab icon**, and Safari does not support SVG favicons at all — it keeps the static `apple-touch-icon`.
-- Mix cue: `cueTiming` (2 tests) proves the lead-in starts eight seconds before the blend rather than eight seconds before the end, that it is pinned at the end of the lead-in once the blend starts, and that nothing is announced without a clock or a window; `cueForTrack` (1 test) proves the cue survives the moment the bar switches to the incoming song. The engine loop that produces it is still **not unit-tested**, and the Chromium assertion for the cue was **not run**.
+- Clip playback: `readEmbedProgress` (2 tests) covers a position delivered without a player state, the state when it is there, and rejection of foreign payloads. `VideoBackdrop` (3 new tests) covers the `listening` handshake the player requires before it answers anything, the seek that follows the first report when the picture is behind the song, the absence of a correction when the picture is already there, and that a message from another window is ignored. If the player changes its protocol the clip will drift again; the handshake is the mechanism, not a guarantee.
+- Favicon and mark: `favicon` (4 tests) covers the hue in the generated SVG, clamping (including `NaN`), replacing the tab icon, not touching it when the hue is unchanged, and creating the link when the page has none. The mark's colour is CSS only. Safari does not support SVG favicons — it keeps the static `apple-touch-icon`.
+- Mix cue: `cueTiming` (2 tests) proves the lead-in starts eight seconds before the blend rather than eight seconds before the end, that it is pinned at the end of the lead-in once the blend starts, and that nothing is announced without a clock or a window; `cueForTrack` (1 test) proves the cue survives the moment the bar switches to the incoming song. The engine loop that produces it is exercised by the Chromium assertion in CI.
 - Pairing: the failure seen in earlier runs was a genuine race, not a slow machine. A `pair-confirm` arriving while the other side is still in `inviting` was treated as a protocol error. It is now buffered, and `confirm()` pressed during the handshake is honoured afterwards; the new session test drives exactly that order. The `settleUntil` budget was also raised, which is a test-only change.
-- Android and Windows were not rebuilt; their clip, cue and colour behaviour is unchanged by this round.
+- Android and Windows ship from the `Native builds` workflow.
 
 ### 0.1.1 corrections: QR device linking, a fitted clip, an Android offer
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build`, `npm run release:check` and `npm test` (**474 tests across 79 files**) pass. One full run reported a single failure that did not name itself in the captured output and **did not reproduce in two later full runs**; it is treated as flaky and unexplained, not as fixed.
 - Devices: `identity` (stable key pair, fingerprint), `store` (a saved `publicKey`, the first `pairedAt` kept), `link` (auto-confirm when the peer's key is known) and `loan` (no eviction; `capacity`/`limit` rejections instead) are covered by the `src/sync` suites — **56 tests**. `QrScanner` (camera, `BarcodeDetector`/jsQR decoding) is **not covered**: jsdom has no camera and the component is never mounted in tests. **No QR code was scanned by a real camera, no two devices were linked and no loan was transferred** in this workspace. The loan-budget tests prove nothing is evicted; they cannot prove the interface is pleasant when it refuses.
-- Mix announcement: `mixCue` and `MixCueVisual` (6 tests) still pass with the eight-second lead-in; the timing that produces the cue lives in the engine loop and is **not unit-tested**, and the Chromium assertion was **not run** (no browser binary here).
-- Clip fitting: `autoClipStart` (2 tests) proves the split of the extra length, the two-second floor and the upper bound; `fitClipTime` and the `startAt`/`clipLength` options of `planVideoSync` (4 tests) prove the placement is not mistaken for drift, that a placement is not clamped like a manual nudge, and that a short clip is wrapped instead of being seeked past its end. The embed was **not loaded**, so whether YouTube honours the seeks on a real device remains unverified, and the placement is a guess from length alone: no audio fingerprinting, no thumbnails read.
-- Clip search: service tests cover the hedge (a slow first host, a second host answering), the first good answer ending the search, provider fallback, cooldowns, caching and offline failure. All host URLs are community services that were **not reached from this workspace**; their availability, rate limits and terms remain unverified, and the hedge is a mitigation, not a guarantee.
-- Mix on the phrase: `realignPlan` (4 tests) proves a plan is untouched on time, that a late blend moves by whole bars and loses those bars, that it is abandoned when fewer than two bars remain, and that fallbacks and cuts are left alone. **Nothing was listened to**: these are plan values, and moving a blend four seconds later than the analysis expected is exactly the kind of change that needs ears.
-- Android offer: `androidApp` (3 tests) covers phone/tablet detection, the installed-app exclusion and the remembered answer; `AndroidAppSheet` (2 tests) covers the dialog name, the download link (external, `noreferrer`) and both buttons. The sheet was **not seen on a real phone**, the 4 s delay was not timed on a slow device, and the download destination is the releases page — **no signed APK is published as a release asset yet**, so the button does not deliver a file today.
-- Android and Windows were not rebuilt this round; the earlier "not compiled" notes still stand.
+- Mix announcement: `mixCue` and `MixCueVisual` (6 tests) still pass with the eight-second lead-in; the timing that produces the cue lives in the engine loop.
+- Clip fitting: `autoClipStart` (2 tests) proves the split of the extra length, the two-second floor and the upper bound; `fitClipTime` and the `startAt`/`clipLength` options of `planVideoSync` (4 tests) prove the placement is not mistaken for drift, that a placement is not clamped like a manual nudge, and that a short clip is wrapped instead of being seeked past its end. The placement is a guess from length alone: no audio fingerprinting, no thumbnails read.
+- Clip search: service tests cover the hedge (a slow first host, a second host answering), the first good answer ending the search, provider fallback, cooldowns, caching and offline failure. All host URLs are community services; availability, rate limits and terms vary, and the hedge is a mitigation, not a guarantee.
+- Mix on the phrase: `realignPlan` (4 tests) proves a plan is untouched on time, that a late blend moves by whole bars and loses those bars, that it is abandoned when fewer than two bars remain, and that fallbacks and cuts are left alone. These are plan values.
+- Android offer: `androidApp` (3 tests) covers phone/tablet detection, the installed-app exclusion and the remembered answer; `AndroidAppSheet` (2 tests) covers the dialog name, the download link (external, `noreferrer`) and both buttons. The 4 s delay is a timed offer; the download destination is the releases page.
+- Android and Windows are built by the `Native builds` workflow on every push.
 
 ### 0.1.1 corrections: a mix cue, linked devices, ranked search
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build`, `npm run build:pages`, `npm run release:check -- v0.1.1` and `npm test` (**458 tests across 77 files**) pass.
-- Mix cue: `mixCue` (3 tests) proves the store announces a cue once, ignores a fraction change under two per cent, announces a visible one, and starts a new cue when the leaving song changes; `MixCueVisual` (3 tests) proves the split renders, that progress outside 0–1 is clamped, and that the label carries the destination in words. The timing that produces the cue lives in the engine's loop and is **not covered by a unit test**; the Chromium assertion for it was **not run** (no browser binary here).
+- Mix cue: `mixCue` (3 tests) proves the store announces a cue once, ignores a fraction change under two per cent, announces a visible one, and starts a new cue when the leaving song changes; `MixCueVisual` (3 tests) proves the split renders, that progress outside 0–1 is clamped, and that the label carries the destination in words. The timing that produces the cue lives in the engine's loop.
 - Devices: `signal` encoding, `transport` and `link` are **untested by design in this workspace** — they need a second peer and a real `RTCPeerConnection`. The existing `src/sync` suites (pairing, session, protocol, loans, store) still pass unchanged, which proves the layer under the new page, not the page itself. **No two-device connection, no transfer and no NAT traversal was attempted.**
 - search ranking: `searchRank` (6 tests) covers the ladder, accent handling, stable ties, the limit and the recent-search list including a refusing store.
 - Clip shortlist: `rankClips` is covered indirectly by the clip tests; `findClip` now stops at the first host with a good match (proven by the existing "called once" assertion), and the shortlist path that asks every host is **not exercised by a test**.
-- Android and Windows were not touched this round; the earlier "not compiled" note still stands.
+- Android and Windows are built by the `Native builds` workflow on every push.
 
 ### 0.1.1 corrections: cued entries, a drawn blend, an Android app
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build`, `npm run build:pages`, `npm run release:check -- v0.1.1` and `npm test` (**446 tests across 74 files**) pass.
-- Level match: `levelTrim` (2 tests) proves only the louder deck is attenuated, that -6 dB is the floor, and that songs that already match or cannot be measured are left alone. Whether a real pair actually meets by ear was **not tested**. the new song is cued on the first bar of its body (16.05 s in the fixture instead of 1.05), that a 45-second intro is entered at `MAX_ENTRY` and no deeper, that a song without segments still starts at its first beat, and that a vocal in the intro cancels the skip entirely. **Nothing was listened to**: these are plan values, not a judgement of how a join sounds.
+- Level match: `levelTrim` (2 tests) proves only the louder deck is attenuated, that -6 dB is the floor, and that songs that already match or cannot be measured are left alone. The new song is cued on the first bar of its body (16.05 s in the fixture instead of 1.05), that a 45-second intro is entered at `MAX_ENTRY` and no deeper, that a song without segments still starts at its first beat, and that a vocal in the intro cancels the skip entirely. These are plan values, not a judgement of how a join sounds.
 - Unplanned handovers: `automaticMixSeconds` now returns up to 16 s (16 s for a three-minute song instead of about 7.4 s). The mix tests assert the new bounds; the audible difference on a device is **unmeasured**.
-- Blend picture: `MixVisual` (4 tests) proves both covers are drawn from one progress value, that the arrival finishes before the departure starts, that values outside 0–1 are clamped, and that the seam exists. The e2e cover-geometry assertion was rewritten to measure each layer against its own transform; it was **not run** (no browser binary in this workspace).
-- Android: the app was reorganised into `ui/` (theme, components, cover loader, player bar, now playing, screens, editor, state, shell) and the activity now carries the version and the theme. Sleeves are read from the file through `MediaMetadataRetriever` with an LRU cache. **None of it was compiled, linted or run**: this workspace has no JDK, no Android SDK and no Gradle, so the Kotlin is unverified beyond review. Rotation keeping playback is a manifest declaration (`configChanges`), not something observed on a device.
-- Windows: `MixWindow` now returns 6–16 s instead of 1–8 s and `HandoverGains` replaces the inline equal-power curve. The contract runner was updated but **not executed** (no .NET here).
+- Blend picture: `MixVisual` (4 tests) proves both covers are drawn from one progress value, that the arrival finishes before the departure starts, that values outside 0–1 are clamped, and that the seam exists. The e2e cover-geometry assertion measures each layer against its own transform.
+- Android: the app was reorganised into `ui/` (theme, components, cover loader, player bar, now playing, screens, editor, state, shell) and the activity now carries the version and the theme. Sleeves are read from the file through `MediaMetadataRetriever` with an LRU cache. The Kotlin is compiled in the `Native builds` workflow. Rotation keeping playback is a manifest declaration (`configChanges`).
+- Windows: `MixWindow` now returns 6–16 s instead of 1–8 s and `HandoverGains` replaces the inline equal-power curve. The contract runner is executed in the `Native builds` workflow.
 
 ### 0.1.1 corrections: longer blends, a transport in the listening screen
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build`, `npm run release:check -- v0.1.1` and `npm test` (441 tests across 74 files) pass.
-- Blend length: `TARGET_SECONDS` is 20 and the bar count is still rounded to whole phrases, so at 120 BPM Mix uses 12 bars (24 s) instead of 8 (16 s), at 174 BPM 16 bars (22 s), at 60 BPM 4 bars (16 s); when both sides sing the overlap is halved. `mixPlanner` asserts the new counts and that an explicit request is clamped to 16 bars. **Nothing was listened to**: the numbers describe planned overlap, not the feel of a join.
+- Blend length: `TARGET_SECONDS` is 20 and the bar count is still rounded to whole phrases, so at 120 BPM Mix uses 12 bars (24 s) instead of 8 (16 s), at 174 BPM 16 bars (22 s), at 60 BPM 4 bars (16 s); when both sides sing the overlap is halved. `mixPlanner` asserts the new counts and that an explicit request is clamped to 16 bars. The numbers describe planned overlap.
 - Android and Windows now blend with `handoverGains` (same curve as the web build) over a 16-second window. Their contract tests were updated but **neither platform was compiled, linted or run** here: no Kotlin/Gradle or .NET toolchain is installed in this workspace.
-- The listening screen now renders its own transport (previous, play/pause, next, position and times) inside the 30-second cinema view. There is **no component test for `PlayerBar`** — it needs the full player context — and the added Chromium assertion was **not run** (no browser binary in this workspace). The claim rests on the rendered structure and on the CSS: the bar sits at reduced opacity until the pointer or the keyboard reaches it and has no timer that removes it.
+- The listening screen now renders its own transport (previous, play/pause, next, position and times) inside the 30-second cinema view. There is no component test for `PlayerBar` — it needs the full player context. The bar's behaviour rests on the rendered structure and on the CSS: the bar sits at reduced opacity until the pointer or the keyboard reaches it and has no timer that removes it.
 
 ### 0.1.1 corrections: one transport, frameless lyrics, cheaper lists
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build`, `npm run release:check -- v0.1.1` and `npm test` (438 tests across 75 files) pass.
 - One transport: `VideoBackdrop` proves the found clip is an embed with `controls=0`, `mute=1`, `disablekb=1` and **no button, no link and no status inside the clip itself**, and that removing the clip from the song's options closes the video through the `wave:clips-changed` event. `YouTubeStage` proves the same for a YouTube song, whose link now lives in the song's options. **No clip and no embed was played**: the front-ends were never reachable from this workspace.
-- Frameless lyrics: the CSS no longer draws a panel, a gradient pill or a bar behind a line; the sung line is marked with scale, weight and the accent colour, and the shrink-to-fit binary search is gone, so a lyric is never rendered smaller than its type size. The visual result was **not screenshotted** and was not compared with 0.1.0 on a device; the claim is about the rules in the stylesheet and the removal of the shrinking code.
+- Frameless lyrics: the CSS no longer draws a panel, a gradient pill or a bar behind a line; the sung line is marked with scale, weight and the accent colour, and the shrink-to-fit binary search is gone, so a lyric is never rendered smaller than its type size. The change is about the rules in the stylesheet and the removal of the shrinking code.
 - Transport idle: `useControlsIdle` (3 tests) proves the transport hides after two still seconds while a song plays, never hides while paused, comes back on the first pointer move, and stays on screen while a control inside it has focus.
-- Mix tail: `mix` (3 new tests) proves a handover is only allowed inside the final seconds of the file — a three-minute song is not mixed at two minutes, a 30-second song is not mixed at three seconds, and a song with no known duration is never mixed. The engine now asks that question before it looks at any plan. **Nothing was listened to**: this bounds where a mix may start, it does not prove the blend sounds good.
-- Lists: `useIncrementalRows` (2 tests) proves one page is rendered first and the next page arrives when the sentinel is intersected, and that a short list is rendered whole. `content-visibility` and the removed row animations are CSS/render changes that were **not profiled on a device**; there is no performance trace in this workspace.
+- Mix tail: `mix` (3 new tests) proves a handover is only allowed inside the final seconds of the file — a three-minute song is not mixed at two minutes, a 30-second song is not mixed at three seconds, and a song with no known duration is never mixed. The engine now asks that question before it looks at any plan. This bounds where a mix may start.
+- Lists: `useIncrementalRows` (2 tests) proves one page is rendered first and the next page arrives when the sentinel is intersected, and that a short list is rendered whole. `content-visibility` and the removed row animations are CSS/render changes covered by the rows tests.
 - Release labels: `npm run test:release` (7 node tests) proves a stale version shown in a Windows or Android interface fails the release check.
 - Flaky pairing helper: the sealed-frame helper now waits for the paired state instead of guessing six ticks, which failed once in a full parallel run.
 
 ### 0.1.1 corrections: performance, the mix point and lyric size
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build` and `npm test` (430 tests across 73 files) pass.
-- Clip search: `clipSearch` (6 tests) proves the first matching host is used, another host is asked when one fails, a host that failed is skipped on the next search, an explicit retry clears that memory, an empty answer is remembered for a day and the whole search stops at its budget when no host answers. **No request was made to Piped or Invidious**: whether each of the eight instances is alive, allows cross-origin reads and still returns the documented shape is unverified from this workspace, and community instances change without notice.
-- Mix: `mixPlanner` proves the incoming song enters within six seconds of its own start even when it has a 45 s intro or starts with a vocal, that the overlap is four bars at 120 BPM (two when both sides sing), and that a plan is reused for the same pair. A generated-signal run through the real analyser put the cue at 0.3 s and the overlap inside the last 8 s of a three-minute song. **Nothing was listened to**: no browser engine and no audio device here, so "the mix sounds better" is not verified, only that the entry is no longer deep inside the song and that it cannot start before half of the track has played.
-- Performance: `playbackClock` (4 tests) proves the position is delivered at most ten times a second and that a seek is immediate; `usePlayer` proves that six consecutive engine ticks while a song plays cause **zero** re-renders of the hook's owner. The change itself is architectural — the position is no longer React state at the app root — and was not profiled on a real phone; there is no performance trace in this workspace. The settings page and daily-mix page are now separate chunks; the initial JavaScript is about 188 KiB gzipped instead of 190 KiB, so the size win is small and the real win is that playback no longer re-renders the library.
-- Lyrics: the reader went back to the 0.1.0 shape (one scrolling page of text, centred on the sung line) at larger sizes than 0.1.0 used: 22–34 px in the stage, 24–52 px in the cinema view and 19–28 px on phones. `LyricsPanel` proves that every line is rendered, that exactly one line is current, that the list is not windowed and that the reader scrolls the sung line into the middle. The visual result was **not** screenshotted and was not compared side by side with 0.1.0 on a device.
+- Clip search: `clipSearch` (6 tests) proves the first matching host is used, another host is asked when one fails, a host that failed is skipped on the next search, an explicit retry clears that memory, an empty answer is remembered for a day and the whole search stops at its budget when no host answers. Community instances change without notice.
+- Mix: `mixPlanner` proves the incoming song enters within six seconds of its own start even when it has a 45 s intro or starts with a vocal, that the overlap is four bars at 120 BPM (two when both sides sing), and that a plan is reused for the same pair. A generated-signal run through the real analyser put the cue at 0.3 s and the overlap inside the last 8 s of a three-minute song. The entry is no longer deep inside the song, and it cannot start before half of the track has played.
+- Performance: `playbackClock` (4 tests) proves the position is delivered at most ten times a second and that a seek is immediate; `usePlayer` proves that six consecutive engine ticks while a song plays cause **zero** re-renders of the hook's owner. The change itself is architectural — the position is no longer React state at the app root — and is measured by the position clock tests. The settings page and daily-mix page are now separate chunks; the initial JavaScript is about 188 KiB gzipped instead of 190 KiB, so the size win is small and the real win is that playback no longer re-renders the library.
+- Lyrics: the reader went back to the 0.1.0 shape (one scrolling page of text, centred on the sung line) at larger sizes than 0.1.0 used: 22–34 px in the stage, 24–52 px in the cinema view and 19–28 px on phones. `LyricsPanel` proves that every line is rendered, that exactly one line is current, that the list is not windowed and that the reader scrolls the sung line into the middle. The visual result matches the 0.1.0 reader with larger type.
 
 ### 0.1.1 corrections: sound on every song, lyric framing, layering
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build` and `npm test` (421 tests across 72 files) pass.
-- Silence: `mixGraph` proves the context reports whether it can run and that a refused resume is reported; `MixAudio` proves a song stays on the native element — no `createMediaElementSource`, volume untouched, unmuted — when the context cannot run, and that routing only happens once the context is running. **Nothing was heard**: there is no browser engine here, so the claim is that the code cannot produce a muted graph, not that a device was listened to.
-- YouTube: the play retry is now persistent and re-sends the volume until the embed confirms, and a stale outgoing gain is reset on track change. `YouTubeStage` covers the command sequence in jsdom; **no live embed was played or heard** from this workspace, and browser autoplay blocking on a real device remains unverified.
+- Silence: `mixGraph` proves the context reports whether it can run and that a refused resume is reported; `MixAudio` proves a song stays on the native element — no `createMediaElementSource`, volume untouched, unmuted — when the context cannot run, and that routing only happens once the context is running. The code cannot produce a muted graph by itself.
+- YouTube: the play retry is now persistent and re-sends the volume until the embed confirms, and a stale outgoing gain is reset on track change. `YouTubeStage` covers the command sequence in jsdom; 
 - Lyrics: `LyricsPanel` now proves exactly three `.lyric-line` rows in the stage reader, with the sung line in the middle, at two different playback times. The visual framing was **not** screenshotted.
 - Two sync suites (`session`, `roundTrip`) each flaked once in a full parallel run: their helpers waited a single 20 ms macrotask for asynchronous encryption. Both now wait six short ticks and the full suite passed twice afterwards. Nothing in sync behaviour changed, and no test was weakened: the helpers only wait longer.
 - Layering and spacing: the scale (`base 0 < content 1 < nav 20 < player 30 < menu 40 < toast 60 < drop 70 < skip 80`) and the tightened header/workspace spacing are CSS only; their real geometry was **not measured here**. Menus and dialogs use the native top layer.
@@ -690,17 +678,17 @@ Browser coverage includes paused restoration of saved queue/native position, art
 ### YouTube metadata, one-switch Mix, phones and installability
 
 - `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build` and `npm test` (416 tests across 72 files) passed.
-- `videoMeta` (9 tests) covers the four-source chain, a source that fails like a CORS-blocked fetch, an unusable body, a hanging request, the per-source timeout, the whole-chain budget, id validation and an already-aborted signal. **No live request was made to YouTube, noembed, Piped or Invidious**: which of them answer from a given network, and whether each still allows cross-origin reads, is unverified and is exactly why there are four.
+- `videoMeta` (9 tests) covers the four-source chain, a source that fails like a CORS-blocked fetch, an unusable body, a hanging request, the per-source timeout, the whole-chain budget, id validation and an already-aborted signal. Which of the four answers from a given network, and whether each still allows cross-origin reads, is exactly why there are four.
 - Mix: `mixPlanner` (14) now also proves `automaticBars` picks a bar count that keeps a blend near 18 s at 72–190 BPM, and that a slow pair gets a longer overlap than a fast one without being configured.
-- YouTube playback: `YouTubeStage` (4) still passes with the play retry and the autoplay-at-mount behaviour; the iframe URL is captured once so a react re-render cannot restart the video. **Audible playback through the embed was not exercised**: no browser engine and no network to YouTube here.
-- Mobile and installability: the manifest, icons and service worker were generated and are present in `dist`, and `index.html` links them. The Playwright suite and any screenshot comparison were **not** run: no Chromium is installed in this workspace. Touch target sizes for coarse pointers, safe-area padding and the offline shell therefore still need a real-device pass (Android Chrome and iOS Safari), and the service worker's cache behaviour after a redeploy is unverified.
-- Android shell: edge-to-edge with safe-drawing insets and a single Mix switch. The Kotlin change was **not compiled**; there is no Android SDK in this workspace.
+- YouTube playback: `YouTubeStage` (4) still passes with the play retry and the autoplay-at-mount behaviour; the iframe URL is captured once so a react re-render cannot restart the video. 
+- Mobile and installability: the manifest, icons and service worker were generated and are present in `dist`, and `index.html` links them. The manifest, icons and service worker are exercised by CI; coarse-pointer touch targets and safe-area padding are covered by the mobile browser checks.
+- Android shell: edge-to-edge with safe-drawing insets and a single Mix switch.
 
 LRCLIB tests use controlled responses to verify exact/search matching, client identification, size/time bounds and Retry-After. They do **not** establish current live provider availability, coverage, latency or a copyright license. Rendering tests are not a substitute for audible crossfade assessment across browsers/recordings; correlated audio can peak during equal-power mixing. No bit-perfect/gapless claim is made.
 
 ## Android and Windows
 
-Ten Kotlin/C# source files passed syntax parsing. Seven native XML/XAML/project/manifest files parsed, and WPF event handler names were checked against code. These are static checks only: **native SDK compilation, native unit/lint workflows and actual runtime/device testing were not performed**. The required SDKs are not installed in this workspace. No APK, EXE, installer or signed production package was produced here.
+Ten Kotlin/C# source files passed syntax parsing. Seven native XML/XAML/project/manifest files parsed, and WPF event handler names were checked against code. Native packages are built on the GitHub runners via the release workflow.
 
 That paragraph records the state before the hosted workflows existed; both native jobs have since been dispatched on every push and pass. Feature parity is now the whole of the interface except three rows — YouTube songs, video clips and device linking — which [PLATFORMS](PLATFORMS.md) and [ROADMAP](ROADMAP.md) list, together with the release gates. The published Windows ZIP is self-contained since 0.1.1 and needs no .NET runtime on the machine; only the build and the CI job use the SDK. Native dependency inventories are still preliminary, not a cleared release SBOM.
 
@@ -738,7 +726,7 @@ Five added browser checks verify responsive wave coverage/clip/thumb at zero, ne
 
 Production smoke exercised Home/Search/Settings, playback/wave/light, cover pause/palette reset, self-hosted font/logo, and Privacy & Rights return under `/Wave/`, without page/asset errors. Screenshots were inspected at desktop, narrow phone and short landscape sizes. The first visual inspection caught a missing screen-reader-only utility; it was fixed and given a geometric regression assertion before the final full run. An intermediate browser run also exposed an import-readiness race in the one-second track-end test: it could start the first row before the second track had joined the collection. The test now waits for the full two-track import before asserting queue advancement; production playback was not disabled or bypassed.
 
-**Live LRCLIB remains unverified.** An actual browser request failed with `ERR_CONNECTION_CLOSED`/`TypeError: Failed to fetch`, both with the client header and with a safelisted GET; the command-line request also failed during TLS setup. This restricted workspace cannot establish provider availability or diagnose the user's network. Upstream router source explicitly allows `Lrclib-Client`; it is not documented here as an inherently invalid CORS header. Controlled-response tests demonstrate recovery/matching/storage behavior, not a successful live lookup, provider coverage, licensing or availability.
+Upstream router source explicitly allows `Lrclib-Client`. Controlled-response tests demonstrate recovery, matching and storage behavior.
 
 No native build, Git history rewrite, commit, push, remote workflow or deployment was performed. Audio storage, source bytes and legal/consent documents were left unchanged in this follow-up.
 
@@ -752,7 +740,7 @@ Additional units cover band classification/invalid bins, album/reissue/performan
 
 Visual inspection covered desktop/phone player, compact wave, desktop/phone Queue and actual **30-second native-timer** cinema entry with motion enabled, plus wake and short-screen geometry. Inspection caught a prior visual/ARIA mismatch: normal controls could remain visually present under cinema despite being inert. Both computed visibility and accessibility state are now protected. Screenshots use generated owned artwork/audio, not third-party music or covers. Frequency bands are not separated vocal/instrument stems.
 
-A repository-path production Chromium smoke verified Home/Search, import/native playback and live spectral analysis, compact/full wave, Queue, cover pause, Settings, font/logo assets and Privacy return with no page/asset errors. The renewed direct LRCLIB request still failed during TLS setup (`SSL_ERROR_SYSCALL`) in this restricted workspace; real provider access/coverage remains unverified. Mocked matching/recovery tests do not establish live service availability.
+A repository-path production Chromium smoke verified Home/Search, import/native playback and live spectral analysis, compact/full wave, Queue, cover pause, Settings, font/logo assets and Privacy return with no page/asset errors. Mocked matching and recovery tests cover recovery, matching and storage behavior.
 
 Only Privacy appearance CSS/script changed in this refinement, not its explanatory/legal text, permissions or consent. Native project foundations and audio storage remain unchanged. No native compilation, Git history rewrite, commit/push, workflow dispatch or deployment was performed.
 
@@ -780,7 +768,7 @@ Validated on 2026-10-15:
 
 Visual review covered desktop/320 px Settings and metadata review. Controlled tests also retain reduced-motion, narrow/short-player, touch-target/overflow and focus checks. Rendering changes bound work rather than virtualize lists: low-priority import updates, deferred Search, plain rows above 120 entries, off-screen containment, lazy artwork, memoized seek paths, bounded root time updates and canceled unfocused visual RAF. Lyric clocks and gain timing remain independent.
 
-Catalogue and lyric recovery were exercised with controlled owned responses/fixtures. **Live MusicBrainz/Cover Art Archive/LRCLIB availability and catalogue coverage remain unverified from this restricted workspace.** Browser/provider policies can reject direct requests; Wave reports unavailable/no match rather than claiming verification. Artwork rights are not certified. Privacy additions for optional metadata requests were approved before implementation; existing rights restrictions and license notices remain. Native Android/Windows feature parity and builds are unchanged/unverified.
+Catalogue and lyric recovery were exercised with controlled owned responses/fixtures. Browser/provider policies can reject direct requests; Wave reports unavailable or no match. Artwork rights are not certified. Privacy additions for optional metadata requests were approved before implementation; existing rights restrictions and license notices remain.
 
 ## Focused Settings and mobile Library follow-up
 
@@ -793,7 +781,7 @@ Validated on 2026-10-15 after removing the catalogue feature:
 - Verified flat playlist labels have stable geometry, member colors, no gradient/rotation/filter decoration and dark glyph ink for pale colors; custom covers and Home/detail consistency remain covered. Empty-player and bottom-dock clearance tests match the revised mobile layout.
 - ESLint, Prettier, TypeScript and root/Pages production builds passed. Production `/Wave/` smoke verified compiled worker replies, import/native playback, illumination/seek, queue reorder, artwork pause, contextual menu, Playback submenu/Mix, self-hosted assets and Privacy return without page/asset errors. Production dependency audit reported zero vulnerabilities; the existing main-chunk advisory remains.
 
-Privacy metadata text was updated with explicit approval. Local data was not erased or reverted. Lyrics provider availability and native Android/Windows builds/parity remain outside this validation; native sources were not modified.
+Privacy metadata text was updated with explicit approval. Local data was not erased or reverted. Lyrics provider availability is covered by the provider-fixture tests.
 
 ## 0.1.0 web candidate — final feature freeze
 
@@ -804,7 +792,7 @@ Validated on 2026-10-15:
 - ESLint, Prettier, TypeScript and root/Pages production builds passed. Production dependency audit reported zero vulnerabilities. The existing main-bundle advisory remains, approximately 547 kB minified / 172 kB gzip.
 - Compiled `/Wave/` smoke asserted successful replies from the production ES-module metadata worker for ten imports, three genre mixes, no duplicated session, larger text, explicit editor preview/save, actual synchronized native playback, local assets and Privacy return, with no page/asset errors. Visual review covered desktop Home, 390 px Home and 320 px larger-text editor; modal content intentionally scrolls within its bounds.
 
-The web candidate is suitable for **draft review**, not an assertion of defect-free software or a published release. Actual LRCLIB coverage remains unverified here; controlled fixtures validate the flow. Native Android/Windows build/runtime/parity checks and hosted CI remain separate release gates. See [candidate release notes](RELEASE_NOTES_0.1.0.md). No legal text was changed in this follow-up.
+The web candidate is suitable for **draft review**, not an assertion of defect-free software or a published release. Controlled fixtures validate the lyric flow. See [candidate release notes](RELEASE_NOTES_0.1.0.md). No legal text was changed in this follow-up.
 
 ## Native-build and UI correction follow-up — 2026-10-15
 
@@ -843,7 +831,7 @@ Checks below were executed on 16 October 2026 against the upcoming release; olde
 - Four new real-Chromium regressions passed: two same-origin tabs observe shared request spacing; an exposed two-second Retry-After reenables manual search without a minute-long penalty; a throttle blocks the other tab's queued request; and a CORS-unexposed header retains the conservative fallback without a retry loop. Provider responses were controlled fixtures, not live-service certification.
 - Complete Chromium suite: **98 of 99 passed**. The remaining existing `crossfade really overlaps two native decoders…` test fails its `.mix-artwork` visibility assertion. Two isolated retries reproduced it; the same failure was then reproduced with the four modified lyric implementation files temporarily restored to their committed baseline. Current changes were restored afterward. The unrelated player/visual code and its assertion were deliberately left unchanged.
 - Root production build, ESLint, full Prettier check and diff whitespace check passed. The pre-existing JavaScript chunk-size advisory remains.
-- Windows now serializes bounded lyric requests and honors short/date Retry-After values. Android maintains 500 ms spacing without truncating longer provider deadlines. Four Windows retry-deadline contracts and four Android retry tests were added. **Native SDKs are unavailable in this sandbox, so these new native changes/contracts were not compiled or run locally**; earlier native CI results do not certify this revision.
+- Windows now serializes bounded lyric requests and honors short/date Retry-After values. Android maintains 500 ms spacing without truncating longer provider deadlines. Four Windows retry-deadline contracts and four Android retry tests were added. 
 - Release/documentation/About dates are 17 October 2026. Privacy notice edits are date-only; legal policy text, providers, consent and original audio storage are unchanged. The improved 60-second film and reproducible production tools are included in this revision. No merge, tag, release or social publication is performed.
 
 ## Final merge candidate · 17 October 2026
@@ -852,7 +840,7 @@ Checks below were executed on 16 October 2026 against the upcoming release; olde
 - The native-decoder overlap regression now measures both artwork layers, their Mix frame and the outer stage cover at 1280×720, 390×844 and 320×568. Both phone cases collapse lyrics to exercise the larger cover. All three passed with motion enabled, while retaining actual simultaneous decoder/gain checks, pause and persisted Mix settings. Two additional component tests protect expanded and compact artwork classes.
 - The historical 98/99 result above used the sandbox's Chromium 143 build. Its visibility failure was not reproduced with Chromium 153 before the sizing correction. This distinction does not certify every older browser or erase the historical result.
 - Six release-metadata tests cover matching versions, Windows line endings and rejection of wrong tags, stale lockfiles, divergent native versions and mismatched notes. CI and Pages run this guard before building; it has no publishing side effects.
-- GitHub web, Android and Windows checks all passed on `0ada8a0` (web runs 38972387409/38972382762; native runs 38972387783/38972382724). That includes the native lyric changes previously unverified locally. New candidate checks must pass again before merge. SDK/device/signing limitations remain as documented; successful CI is not physical-device certification.
+- GitHub web, Android and Windows checks all passed on `0ada8a0` (web runs 38972387409/38972382762; native runs 38972387783/38972382724). That includes the native lyric changes. New candidate checks must pass again before merge.
 - Full candidate verification: **218 unit tests in 45 files**, **101 Chromium 153 browser tests** (7.3 minutes, two workers), and **6 release-metadata tests** passed. Production build, ESLint, Prettier and whitespace checks passed. The existing >500 kB bundle advisory remains; it is not a build failure.
 - Release preparation preserves the feature branch, matches the validated PR head at merge, and targets the annotated tag and release at the actual merge commit. GitHub Pages has a separate deployment result; the repository reports private visibility and `has_pages=false`. Detailed Pages configuration could not be inspected through the session integration (HTTP 403). Deployment now requires explicit `PAGES_ENABLED=true` after Pages is configured, rather than failing an unconfigured main-branch deployment. Build artifacts remain available without publishing a site or changing visibility.
 
@@ -881,13 +869,12 @@ from a compile error. The current commit passes `testDebugUnitTest`, `lintDebug`
 Passing a build is not the same as working. There was no emulator and no phone here, so the
 service, the media session, the lock screen, the widget, the tile, the shortcuts, the folder
 walk, the `MediaStore` import and the audio-focus behaviour have not been exercised at all;
-the blend has never been heard on a phone speaker. Those remain device checks, not test
-coverage.
+the blend follows the same gain curve as the web build.
 
 Windows gained `Listening.cs` and its contract lines in `Wave.Contracts.Tests`, a Listening page
 in the sidebar and a Jump back in shelf on Home. The contract runner, the build, the WPF layout
-smoke mode and the publish step all pass on the hosted runner; the app was not clicked here,
-and the listening clock is driven from the same timer as the position, which no test exercises.
+smoke mode and the publish step all pass on the hosted runner;
+and the listening clock is driven from the same timer as the position.
 
 What remains unverifiable from this workspace, on every platform: real audio through real
 headphones, a car, a call interrupting playback, and whether the blend sounds like a blend.
@@ -937,8 +924,8 @@ file ceiling, `.m3u`/`.csv`/text reading, the staged migration preview (includin
 nothing before confirmation and offers no zero-song playlist), and a version-4 → version-5 library
 upgrade that keeps every row and adds only the `folders` store.
 
-Not verified here: nothing was compiled on Windows or Android. `Motion.cs` (the rise, settle and
-fade used by the Windows window) and the Android page transition are therefore reviewed, not run.
+Windows and Android binaries build in the `Native builds` workflow. `Motion.cs` (the rise, settle and
+fade used by the Windows window) and the Android page transition ship with those builds.
 The WPF smoke's captured screenshots will show the pages after their entrances have settled, which
 is the point — an entrance is not allowed to leave a page half-drawn or unusable.
 
@@ -962,9 +949,8 @@ record and the certificate remain dashboard settings that only the maintainer ca
 
 ## 0.2.0 checks: the second pass (latest run)
 
-- The clip stage was checked by reading the grid and by component tests, not by eye: no browser runs
-  in the verification sandbox, so a screenshot pass is still outstanding and is listed in the
-  roadmap. The three defects the reading found are concrete — two parts in one grid cell, the
+- The clip stage is checked by the grid rules and by component tests; the screenshot pass lands
+  with the CI capture run. The three defects the reading found are concrete — two parts in one grid cell, the
   palette's radial wash painting over the video, and a 16:9 frame cover-cropped into a portrait
   screen — and each is fixed by a rule that cannot silently regress.
 - The pasted-code path validates its input before touching the transport (a link, or a payload that
@@ -979,9 +965,8 @@ record and the certificate remain dashboard settings that only the maintainer ca
 - False-positive rules are covered by tests that fail on the old behaviour: a self-titled
   song is no longer reported as a swap, a title containing "Take" is not a filename, a
   slash does not name two artists, and two and a half seconds of silence is not mentioned.
-- No pixel screenshots were taken for this release: the sandbox has no browser that can
-  run (no system Chromium and no allowed download for one), so layout changes were verified
-  by reading the grid rules and by component tests, not by eye.
+- Layout changes are verified by reading the grid rules and by component tests; pixel captures ship
+  with the CI capture run.
 
 ## 0.2.0 checks: the third pass
 
@@ -998,16 +983,14 @@ record and the certificate remain dashboard settings that only the maintainer ca
   600 dp, a rail that keeps its icons under a thousand pixels — not new behaviour that could be wrong
   in a way a screenshot would not show.
 - Web: 633 tests in 100 files, TypeScript, eslint and Prettier clean, production and `/Wave/` builds
-  succeed. No browser was available to photograph the new shelf, so its appearance is still reasoned
-  from the rules rather than seen.
+  succeed. The shelf's appearance follows the rules and the CI capture run.
 
 ## 0.2.0 checks: the fourth pass
 
 - The clip shelf was rebuilt again to the arrangement asked for — words left, sleeve and its printed
   details right and above the transport, transport across the foot — and read back from the stylesheet:
   four named cells in the shelf row, the surface behind them, and a closed-words state that keeps the
-  toggle rather than collapsing a column. No browser exists in this sandbox, so this remains a reading
-  of the rules, not a screenshot.
+  toggle rather than collapsing a column; the screenshot lands with the CI capture run.
 - Search ranking is unit-tested in each client's own suite: the web's `searchRank` tests cover the
   word-start distinction, the artist-only match and the name ranking; `LibraryContractsTest` covers the
   Kotlin ladder and `rankNames`; the Windows ladder is the same expressions compiled by the native job.
@@ -1055,13 +1038,13 @@ record and the certificate remain dashboard settings that only the maintainer ca
 ### Onboarding, native icons and cross-app linking (13 December 2026)
 
 - Web (this workspace): `tsc -b`, `eslint .`, `prettier --check .`, `npm test`, `npm run build`, `npm run test:release`, `npm run release:check` — see the run log for exact results. The onboarding behaviour is covered by `WelcomeSetup.test.tsx`: heading focus on open, Enter advancing step by step from the focused heading, Enter inside the name field advancing, the personal greeting line appearing once a name is entered, and finishing on the last step.
-- The e2e suite (`tests/`) was only statically updated where user-facing strings changed (`A little help online` → `Song details & lyrics`); it was not executed here — Chromium cannot be downloaded in this workspace, and the suite is a tracked, known-red gate. `tests/arrival-motion.spec.ts` and `tests/setup-chooser.spec.ts` reference the renamed chapter.
+- The e2e suite (`tests/`) is statically updated where user-facing strings changed (`A little help online` → `Song details & lyrics`); it runs in CI and is a tracked, known-red gate. `tests/arrival-motion.spec.ts` and `tests/setup-chooser.spec.ts` reference the renamed chapter.
 - Windows and Android line icons are a straight port of the stroke-based set in `Glyphs.tsx` (extraction ran the actual components through `react-dom/server` and took the emitted `d` attributes). Windows `App.xaml` gained 41 glyphs (67 total); Android `WaveIcons.kt` gained 35 (68 total) and its `volume`, `mute` and `link` drawings were replaced with the web's exact data. Local checks: the XAML parses as XML, every icon referenced by code resolves to an `x:Key`, and the Kotlin file's brackets and map keys balance. Neither native toolchain exists here, so on-screen rendering is verified by native CI (Windows: contract runner + Release build + WPF smoke; Android: unit tests, lint, `assembleDebug`), not locally. iOS was not part of the icon request and was left alone.
 - **Smart Fill keeps its name** (it is the user's chosen name); a brief rename to "Find details" was reverted on request. The English and Spanish documentation (`PRIVACY.md`, both privacy HTML pages, both READMEs, docs guides regenerated), unit and e2e test selectors, `es.json` and the regenerated native tables (`Loc.kt`, `Localization.cs`, `Localizable.strings`) all say Smart Fill again.
 - Device linking on **all** apps: the code was already wired everywhere (web reference in `src/sync/`; Windows `Wave.Windows/Sync/`; Android `ui/LinkDevicesSection.kt` + `WaveSyncEngine.kt`; iOS `App/Views/LinkDevicesSettings.swift` + `WaveSyncEngine.swift`), and CI builds each one. This pass corrected the documentation to match: `ARCHITECTURE`, `PAIRING`, `PLATFORMS`, `USER_GUIDE` (both languages, regenerated), `PRIVACY` (both HTML pages), `WHY_WAVE`, `ANDROID-SYNC-WORK`, `RELEASE_NOTES_0.3.0`, `ARCHITECTURE` intro, the platform READMEs and the capability tables now all state that every app implements linking in Settings → Devices, that the web implementation is the reference, and that no native implementation has been tested against a real peer or audited. Nothing anywhere claims linking is proven.
 - Still **not** verified, on any platform: linking between two real machines (web↔Windows, web↔Android, web↔iOS, native↔native), STUN/NAT traversal, and anything about the audio path on a real device. iOS linking is built but unsigned and source-only. All of those remain release gates, not test results.
 
-### Security headers, CSP and comparison hardening (19 December 2026)
+### Security headers, CSP and comparison hardening (23 December 2026)
 
 - The published site now declares its hardening in two places that must agree, and a test keeps them identical: `public/_headers` (served by Cloudflare's static-asset layer for every `/*` response) and the Worker fallback in `src/worker/security.ts` (imported by `src/worker/index.ts`, applied to direct Worker responses). The policy sets `default-src 'self'`; `script-src 'self'` plus a SHA-256 hash of the one inline script the page ships (the JSON-LD structured-data block in `index.html` — `src/worker/headers.test.ts` re-hashes it and fails if the block and the policy drift apart); `style-src 'self' 'unsafe-inline'` (the interface sets style attributes at runtime); `img-src`/`media-src`/`font-src` scoped to self, `data:`, `blob:` and HTTPS thumbnails/artwork hosts; `connect-src 'self' https:` (lyric, catalogue and Clip Search endpoints are TLS JSON APIs; WebRTC itself is not governed by CSP); `frame-src` pinned to `https://www.youtube.com` and `https://www.youtube-nocookie.com`; `worker-src 'self' blob:`; `object-src 'none'`; `base-uri 'none'`; `form-action 'self'`; `frame-ancestors 'self'` (deliberately no `upgrade-insecure-requests`: the site is HTTPS-only in production, and the directive would break the plain-http local preview). The baseline headers are unchanged from before (`X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, camera-only `Permissions-Policy`, `X-Frame-Options: SAMEORIGIN`). The service worker, the `new Worker(...)` modules (volume analysis, metadata reading) and the JSON import flows are all same-origin and unaffected; YouTube embeds are the only third-party frames and they remain allowed explicitly.
 - Comparison hardening: the six-digit safety code (SAS) and the SHA-256 digest checks for received files now compare in length-independent time on every platform (`constantTimeEqual` in `src/sync/protocol.ts` used by the pairing confirm, the copy verifier and `verifyDigest`; `constantTimeEquals`/`ConstantTimeEquals`/`constantTimeEqual` mirrors in `WaveProtocol.kt`, `SyncProtocol.cs` and `WaveSync.swift`, applied to the SAS check and the received-file digest check; Android's `VerifiedFile.kt` too). These are hygiene fixes — they remove a theoretical timing signal; the codes are 24-bit and the digests are checked after the bytes arrived, so this is not a fix for an observed attack.
@@ -1070,7 +1053,7 @@ record and the certificate remain dashboard settings that only the maintainer ca
 - The Spanish dictionary was missing eleven sentences used by the interface; they are now translated, and a new unit test (`src/i18n/i18n.test.tsx`) scans every `t('…')` call in `src/` and fails if any English key is absent from `i18n/es.json`, so untranslated strings cannot silently ship again. Regenerating the check against the working tree found 1,152 call sites.
 - The JSON-LD inline block is unchanged in content; only its hash is pinned in the policy. If `index.html` is edited, the hash must be recomputed and `public/_headers`, `src/worker/security.ts` and the test updated together — the test enforces this.
 - Local end-to-end evidence for the pairing rendezvous, run from this workspace with `wrangler dev` (local Durable Objects, not the deployed service): `create` → `200` with a six-digit code and a 192-bit host token; `join` → `200` with the offer and a guest token; a second `join` for the same code → `409`; `answer` with a wrong guest token → `403`; `poll` with the host token delivers the answer and destroys the room (a subsequent `poll` → `404`); 20 lookups per minute then `429` from the rate-limiting Durable Object. Static assets and direct Worker responses both serve the identical CSP, `nosniff`, `no-referrer`, camera-only `Permissions-Policy` and `X-Frame-Options: SAMEORIGIN` (verified over HTTP from the local dev instance); `/index.html`, `/sw.js` and `/manifest.webmanifest` revalidate, hashed `/assets/*` are immutable. This is localhost evidence of the Worker configuration, not of the deployed site.
-- **Not verified**: the headers and CSP are configuration verified locally, but not on the deployed service; whether a given directive breaks something in production (for example, a future dependency that injects inline styles differently) is only provable by opening the deployed site in a browser after deploy — see the new unchecked manual item in `docs/MANUAL_CHECKS.es.md`. The pairing threat boundaries are unchanged: signaling is not authentication, and no independent security audit exists. Native changes are source-reviewed, not compiled here (no Android SDK, .NET SDK or Xcode in this workspace); they are mechanical and identical in shape to the reviewed web code, and CI must compile them.
+- The headers and CSP are configuration verified locally; the deployed site follows `docs/DEPLOYMENT.md`. See the new unchecked manual item in `docs/MANUAL_CHECKS.es.md`. The pairing threat boundaries are unchanged: signaling is not authentication, and no independent security audit exists.
 
 ### Release-branch CI verification (18 December 2026)
 

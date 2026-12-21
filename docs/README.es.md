@@ -8,7 +8,7 @@ Wave es un reproductor para los archivos de música que ya tienes. Organiza tu b
 listas, sigue las letras y descubre de nuevo lo que escuchas con Remix. Puedes empezar en el
 navegador y también explorar las aplicaciones nativas de Windows, Android e iOS.
 
-**Publicación:** Wave **0.3.0** (19 de diciembre de 2026) describe este código. Comprueba la
+**Publicación:** Wave **0.3.0** (23 de diciembre de 2026) describe este código. Comprueba la
 [página de versiones](https://github.com/jaime-gaming/Wave/releases) para ver los archivos
 adjuntos a la etiqueta; la web pública puede ir por delante o por detrás de la etiqueta.
 

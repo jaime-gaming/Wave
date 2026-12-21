@@ -1,6 +1,6 @@
 # Wave internal API reference
 
-**Reviewed 19 December 2026 · version 0.3.0 (19 December 2026).** This is a source map, not a stable public API. Interfaces can change; use the linked source and tests as the authority. The web and native apps are separate implementations, not interchangeable APIs. For user instructions see [the guide](USER_GUIDE.md); for platform differences see [the matrix](PLATFORMS.md).
+**Reviewed 23 December 2026 · version 0.3.0 (23 December 2026).** This is a source map, not a stable public API. Interfaces can change; use the linked source and tests as the authority. The web and native apps are separate implementations, not interchangeable APIs. For user instructions see [the guide](USER_GUIDE.md); for platform differences see [the matrix](PLATFORMS.md).
 
 ## Web library
 

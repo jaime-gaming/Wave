@@ -14,7 +14,7 @@ reproduce it.
 ## Install
 
 See [GitHub Releases](https://github.com/jaime-gaming/Wave/releases) for available Windows assets
-and their instructions. Wave 0.3.0 (19 December 2026) is the current release; its tagged build
+and their instructions. Wave 0.3.0 (23 December 2026) is the current release; its tagged build
 produces a standalone `Wave.exe`. Whether that asset is signed depends on the repository
 certificate being configured — the tagged workflow refuses to publish an update-incompatible
 executable without it. Older releases contain an unsigned ZIP or no Windows asset at all. Windows

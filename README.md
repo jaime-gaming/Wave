@@ -16,7 +16,7 @@ Wave is a music player for the files you already have. Organize a library, make 
 follow lyrics and rediscover your listening with Remix. Start in a browser, or explore the
 independent native apps for Windows, Android and iOS.
 
-**Released:** Wave **0.3.0** (19 December 2026) describes this source. Check the
+**Released:** Wave **0.3.0** (23 December 2026) describes this source. Check the
 [releases](https://github.com/jaime-gaming/Wave/releases) page for the files attached to the tag;
 the live website may lag or lead the tag.
 
