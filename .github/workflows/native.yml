@@ -190,9 +190,12 @@ jobs:
           # emptied the log. The pipe delivers every line to the log file.
           dotnet run --project platforms/windows/Wave.Contracts.Tests -c Release 2>&1 |
             Tee-Object -FilePath contracts.log
-          # GitHub keeps only the first ten annotations per step, so print
+          $code = $LASTEXITCODE
+          $size = if (Test-Path contracts.log) { (Get-Item contracts.log).Length } else { -1 }
+          Write-Host "::notice::contract runner exit code: $code; log bytes: $size"
+          # GitHub keeps only the first few annotations per step, so print
           # the newest lines first: the crash text sits at the end.
-          if ($LASTEXITCODE -ne 0) {
+          if ($code -ne 0) {
             Get-Content contracts.log -Tail 40 | Select-Object -Reverse |
               ForEach-Object { Write-Host "::error::$($_ -replace '%', '%25')" }
             exit 1
