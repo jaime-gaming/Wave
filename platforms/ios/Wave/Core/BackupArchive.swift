@@ -257,7 +257,7 @@ public enum BackupArchive {
             throw WaveBackupError.invalidBackup
         }
         let lengthBytes = try WaveBackup.readExactly(input, count: 4)
-        let manifestLength = Int64(WaveBackupFormat.leUInt32(lengthBytes, offset: 0))
+        let manifestLength = Int64(WaveBackup.leUInt32(lengthBytes, offset: 0))
         guard manifestLength > 0, manifestLength <= Int64(WaveBackupFormat.maxArchiveManifest), 12 + manifestLength <= stagingLength else {
             throw WaveBackupError.corruptBackup
         }
@@ -315,7 +315,7 @@ public enum BackupArchive {
         )
     }
 
-    private static func parseTracks(_ array: [Any], stagingLength: Int64, headerSize: Int64) -> ([BackupTrackRecord], Int) {
+    private static func parseTracks(_ array: [Any], stagingLength: Int64, headerSize: Int64) throws -> ([BackupTrackRecord], Int) {
         var out: [BackupTrackRecord] = []
         var unsupported = 0
         var offset: Int64 = 0
@@ -612,8 +612,8 @@ public final class PreparedBackup: Identifiable {
                 album: item.album,
                 duration: item.duration.isFinite && item.duration >= 0 ? item.duration : 0,
                 fileName: staged.lastPathComponent,
-                isFavorite: item.favorite,
                 lyrics: item.lyrics,
+                isFavorite: item.favorite,
                 genre: item.genres.first,
                 addedAt: addedAt,
                 volumeFix: item.volumeFix
@@ -691,9 +691,9 @@ public final class PreparedBackup: Identifiable {
             }
             let finalSongsList = merge ? existing.songs + finalSongs : finalSongs
             let finalPlaylists = merge ? existing.playlists + newPlaylists : newPlaylists
-            try BackupArchive.writeJSON(finalSongsList, to: libraryURL)
-            try BackupArchive.writeJSON(finalPlaylists, to: playlistsURL)
-            try BackupArchive.writeJSON(Array(allPlays), to: historyURL)
+            try Self.writeJSON(finalSongsList, to: libraryURL)
+            try Self.writeJSON(finalPlaylists, to: playlistsURL)
+            try Self.writeJSON(Array(allPlays), to: historyURL)
             return (
                 BackupRestoreReport(
                     tracks: finalSongs.count,

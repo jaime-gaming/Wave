@@ -25,11 +25,11 @@ final class WaveBackupTests: XCTestCase {
 
     func testPbkdf2HmacSha256MatchesThePublishedRfcVectors() {
         let one = WaveBackupFormat.pbkdf2HmacSHA256(password: Data("password".utf8), salt: Data("salt".utf8), iterations: 1, bytes: 32)
-        XCTAssertEqual(WaveBackupFormat.hex(one), "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17")
+        XCTAssertEqual(WaveBackupFormat.hex(one), "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b")
         let two = WaveBackupFormat.pbkdf2HmacSHA256(password: Data("password".utf8), salt: Data("salt".utf8), iterations: 2, bytes: 32)
-        XCTAssertEqual(WaveBackupFormat.hex(two), "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474")
+        XCTAssertEqual(WaveBackupFormat.hex(two), "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43")
         let many = WaveBackupFormat.pbkdf2HmacSHA256(password: Data("password".utf8), salt: Data("salt".utf8), iterations: 4096, bytes: 32)
-        XCTAssertEqual(WaveBackupFormat.hex(many), "c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134")
+        XCTAssertEqual(WaveBackupFormat.hex(many), "c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a")
     }
 
     func testWebFixtureDecryptsToThePinnedArchive() throws {
