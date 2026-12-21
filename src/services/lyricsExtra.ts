@@ -1,6 +1,7 @@
 import { onlineFetch } from '../ui/network';
 import { lookupMetadata } from '../domain/lyricsMatch';
 import { searchableTitle } from '../domain/searchText';
+import { weapiParams } from '../domain/neteaseCrypto';
 
 import {
   parseKugouCandidates,
@@ -65,7 +66,11 @@ export function setExtendedLyrics(enabled: boolean): void {
   } catch {}
 }
 
-async function getJson(url: string, context: Context): Promise<unknown> {
+async function getJson(
+  url: string,
+  context: Context,
+  post?: { body: string; contentType: string },
+): Promise<unknown> {
   if (context.signal?.aborted) return undefined;
   const fetcher = context.fetcher ?? (typeof fetch === 'function' ? onlineFetch : undefined);
   if (!fetcher) return undefined;
@@ -82,7 +87,10 @@ async function getJson(url: string, context: Context): Promise<unknown> {
       signal: controller.signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
-      headers: { Accept: 'application/json' },
+      method: post ? 'POST' : 'GET',
+      ...(post
+        ? { body: post.body, headers: { Accept: 'application/json', 'content-type': post.contentType } }
+        : { headers: { Accept: 'application/json' } }),
     }).then(async (response) => {
       if (!response.ok) return undefined;
       return (await response.json()) as unknown;
@@ -94,6 +102,25 @@ async function getJson(url: string, context: Context): Promise<unknown> {
     clearTimeout(timer);
     controller.abort();
     context.signal?.removeEventListener('abort', abort);
+  }
+}
+
+/** NetEase's web search only answers through the encrypted weapi flow now. */
+async function weapiSearch(queryText: string, context: Context): Promise<unknown> {
+  try {
+    const { params, encSecKey } = await weapiParams({
+      s: queryText,
+      type: 1,
+      limit: 10,
+      offset: 0,
+      total: true,
+    });
+    return await getJson('https://music.163.com/weapi/search/get', context, {
+      body: new URLSearchParams({ params, encSecKey }).toString(),
+      contentType: 'application/x-www-form-urlencoded',
+    });
+  } catch {
+    return undefined;
   }
 }
 
@@ -190,10 +217,8 @@ async function fromNetEase(
   context: Context,
 ): Promise<WordLyrics | undefined> {
   track = { ...track, ...lookupMetadata(track) };
-  const search = await getJson(
-    `https://music.163.com/api/search/get/web?s=${encodeURIComponent(
-      query(lookupMetadata(track).title, lookupMetadata(track).artist),
-    )}&type=1&limit=10`,
+  const search = await weapiSearch(
+    query(lookupMetadata(track).title, lookupMetadata(track).artist),
     context,
   );
   for (const song of rankProviderSongs(parseNetEaseSongs(search), track).slice(0, 3)) {

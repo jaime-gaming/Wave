@@ -7,6 +7,7 @@ import {
   rankProviderSongs,
 } from '../domain/wordProviders';
 import { wikiLanguages, wikipediaSummaryImage } from '../domain/artistImages';
+import { weapiParams } from '../domain/neteaseCrypto';
 import { parseImportLink } from '../domain/linkImport';
 import {
   parseYouTubeLink,
@@ -726,6 +727,43 @@ async function fetchJsonSafe(
   }
 }
 
+
+/** NetEase's web search only answers through the encrypted weapi flow now. */
+async function searchNetEaseWeapi(
+  query: string,
+  signal: AbortSignal,
+): Promise<unknown> {
+  const { params, encSecKey } = await weapiParams({
+    s: query,
+    type: 1,
+    limit: 8,
+    offset: 0,
+    total: true,
+  });
+  const response = await fetch('https://music.163.com/weapi/search/get', {
+    method: 'POST',
+    redirect: 'error',
+    signal,
+    headers: {
+      'content-type': 'application/x-www-form-urlencoded',
+      accept: 'application/json',
+      referer: 'https://music.163.com/',
+      origin: 'https://music.163.com',
+      'user-agent': YOUTUBE_HEADERS['user-agent'],
+    },
+    body: new URLSearchParams({ params, encSecKey }).toString(),
+  });
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => {});
+    return null;
+  }
+  try {
+    return JSON.parse(await readBoundedText(response)) as unknown;
+  } catch {
+    return null;
+  }
+}
+
 async function handleWordLyrics(request: Request, url: URL): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
   if (!isSameOrigin(request, url)) {
@@ -755,11 +793,12 @@ async function handleWordLyrics(request: Request, url: URL): Promise<Response> {
   try {
     const wanted = { title, artist, duration };
     const neteaseTask = (async () => {
-      const search = await fetchJsonSafe(
-        `https://music.163.com/api/search/get/web?s=${encodeURIComponent(q)}&type=1&limit=8`,
-        controller.signal,
-        { referer: 'https://music.163.com/' },
-      );
+      let search: unknown = null;
+      try {
+        search = await searchNetEaseWeapi(q, controller.signal);
+      } catch {
+        search = null;
+      }
       const songs = rankProviderSongs(parseNetEaseSongs(search), wanted).slice(0, 3);
       const results = await Promise.all(
         songs.map(async (song) => {
