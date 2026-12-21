@@ -190,10 +190,18 @@ jobs:
           # instead, then dump the tail on failure so CI shows why.
           dotnet run --project platforms/windows/Wave.Contracts.Tests -c Release > contracts.log 2>&1
           if ($LASTEXITCODE -ne 0) {
-            Get-Content contracts.log -Tail 120 |
+            # GitHub keeps only the first ten annotations per step, so print
+            # the newest lines first: the crash text sits at the end.
+            Get-Content contracts.log -Tail 120 | Select-Object -Reverse |
               ForEach-Object { Write-Host "::error::$($_ -replace '%', '%25')" }
             exit 1
           }
+      - name: Upload the contract runner log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-contract-log
+          path: contracts.log
       - run: dotnet build platforms/windows/Wave.Windows/Wave.Windows.csproj -c Release
       - name: Exercise native Windows interface
         shell: pwsh
