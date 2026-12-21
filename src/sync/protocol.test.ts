@@ -301,13 +301,17 @@ describe('library sync headers', () => {
     expect(sanitizeBackupName('archive.wavebackup')).toBe('archive.wavebackup');
     expect(sanitizeBackupName('a'.repeat(200)).endsWith('.wavebackup')).toBe(true);
     expect(sanitizeBackupName('$$$')).toBe('___.wavebackup');
-    expect(decodeFrame(JSON.stringify({
-      v: SYNC_PROTOCOL_VERSION,
-      type: 'backup-offer',
-      backupId: 'b1',
-      name: '../../x.wavebackup',
-      size: 10,
-    }))).toMatchObject({ ok: true, frame: { name: 'x.wavebackup' } });
+    expect(
+      decodeFrame(
+        JSON.stringify({
+          v: SYNC_PROTOCOL_VERSION,
+          type: 'backup-offer',
+          backupId: 'b1',
+          name: '../../x.wavebackup',
+          size: 10,
+        }),
+      ),
+    ).toMatchObject({ ok: true, frame: { name: 'x.wavebackup' } });
   });
 
   it('plans a backup transfer and refuses invalid sizes', () => {

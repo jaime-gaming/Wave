@@ -281,7 +281,9 @@ export function useDevices(tracks: Track[]) {
           sync: {
             snapshot: async () => {
               const [library, playlists] = await Promise.all([getTracks(), getPlaylists()]);
-              return fitSnapshot(buildSnapshot({ tracks: library, playlists, deviceId: deviceId() }));
+              return fitSnapshot(
+                buildSnapshot({ tracks: library, playlists, deviceId: deviceId() }),
+              );
             },
             apply: (snapshot) => applyIncomingSnapshot(snapshot),
           },
@@ -552,9 +554,7 @@ export function useDevices(tracks: Track[]) {
       }
       setSyncing(false);
       setSyncProgress(null);
-      setError(
-        reason instanceof Error ? reason.message : 'The libraries could not be synced.',
-      );
+      setError(reason instanceof Error ? reason.message : 'The libraries could not be synced.');
     }
   }, []);
 

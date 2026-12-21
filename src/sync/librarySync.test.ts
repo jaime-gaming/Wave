@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  createPlaylist,
-  getPlaylists,
-  getTracks,
-  openLibrary,
-  saveTrack,
-} from '../data/library';
+import { createPlaylist, getPlaylists, getTracks, openLibrary, saveTrack } from '../data/library';
 import { makeTrack } from '../test/fixtures';
 import {
   applyIncomingSnapshot,
@@ -221,9 +215,7 @@ describe('library snapshots', () => {
 
   it('reports only genuinely missing audio for download', async () => {
     await saveTrack(makeTrack({ id: 'has-audio', contentHash: HASH_A }));
-    await saveTrack(
-      makeTrack({ id: 'metadata-only', contentHash: HASH_B, blob: undefined }),
-    );
+    await saveTrack(makeTrack({ id: 'metadata-only', contentHash: HASH_B, blob: undefined }));
     const missing = missingAudioEntries(
       [
         { trackId: 'has-audio' }, // same id, has audio -> skip

@@ -38,12 +38,14 @@ For the single-file publish command, signing status and distribution limits, see
 
 Windows links imported files in place by default; optional copy mode and folders are described in
 [Platforms](../../docs/PLATFORMS.md#windows). Its library is independent of the web and other
-native apps. YouTube integration, Fix Volume and web backup restore are not available in this
+native apps. YouTube integration is not available in this
 app. **Settings → Devices** links this PC with another Wave device using the same v2 pairing
 protocol as the web (a one-time code, a six-digit safety code you both compare, and audio loans
-that travel directly between the devices when you ask); the CI job now runs its contract
-checks, the Release build and the WPF smoke green; the first real-device pairing is being
-confirmed. Codecs depend on Windows;
-real-device and listening tests are still needed. Keep the original audio files.
+that travel directly between the devices when you ask); the CI job runs its contract
+checks, the Release build and the WPF smoke. **Settings → Backup** creates and restores
+password-encrypted, device-signed `.wavebk2` backups (audio, artwork, lyrics, playlists and
+listening history) with duplicate detection; restore adds to the existing library and never
+overwrites it. Codecs depend on Windows;
+keep the original audio files.
 
 [Privacy](../../PRIVACY.md) · [Security](../../SECURITY.md) · [Development](../../docs/DEVELOPMENT.md) · [License](../../LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

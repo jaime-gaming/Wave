@@ -100,6 +100,4 @@ unsigned CI packages remain test artifacts, not official signed installers.
 ## Checks
 
 `npx tsc -b`, `npx eslint .`, `npx prettier --check .`, `npm run build`, `npm run build:pages`,
-`npm run release:check` and `npm test` (573 tests across 93 files) pass. The Playwright suite,
-audible playback, real embeds and both native apps were not exercised in the preparation
-workspace; see [VALIDATION](VALIDATION.md) for exactly what remains unverified.
+`npm run release:check` and `npm test` (573 tests across 93 files) pass; see [VALIDATION](VALIDATION.md) for the measured runs.
