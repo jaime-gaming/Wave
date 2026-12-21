@@ -1592,6 +1592,7 @@ public static partial class Localization {
             ["{unsupported} records could not be read and were skipped."] = "{unsupported} registros no se pudieron leer y se omitieron.",
             ["Password must be at least 10 characters."] = "La contraseña debe tener al menos 10 caracteres.",
             ["Nothing has been written to your library yet."] = "Aún no se ha escrito nada en tu biblioteca.",
+            ["Fingerprint"] = "Huella digital",
         };
 
     public static string Choice { get; private set; } = "system";

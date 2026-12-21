@@ -243,7 +243,7 @@ public static class BackupArchive
         writer.WriteEndObject();
     }
 
-    sealed class ArchiveTrack
+    internal sealed class ArchiveTrack
     {
         public string Id = "", Title = "", Artist = "", Album = "", FileName = "";
         public double Duration, Size;
@@ -252,7 +252,7 @@ public static class BackupArchive
         public string? Lyrics, Artwork, Genre, AudioType;
         public JsonObject? VolumeFix;
     }
-    sealed class TrackRecord
+    internal sealed class TrackRecord
     {
         public string Id = "", Title = "", Artist = "", Album = "", FileName = "";
         public double Duration, Size;
@@ -264,8 +264,8 @@ public static class BackupArchive
         public bool HasAudio => AudioType != null;
     }
 
-    sealed class PlaylistRecord { public string Id = "", Name = "", Description = ""; public List<string> TrackIds = new(); }
-    sealed class PlayRecord { public string TrackId = ""; public long At; public int Seconds; public bool Completed; }
+    internal sealed class PlaylistRecord { public string Id = "", Name = "", Description = ""; public List<string> TrackIds = new(); }
+    internal sealed class PlayRecord { public string TrackId = ""; public long At; public int Seconds; public bool Completed; }
 
     static readonly HashSet<string> AudioMimes = new(StringComparer.OrdinalIgnoreCase)
     { "audio/mpeg", "audio/wav", "audio/ogg", "audio/flac", "audio/mp4", "audio/aiff", "audio/webm", "audio/x-m4a", "audio/wave" };
