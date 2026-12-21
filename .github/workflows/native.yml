@@ -208,7 +208,7 @@ jobs:
             $grep = Select-String -Path contracts.log -Pattern 'Unhandled exception|CONTRACT-CRASH|terminated due to' |
               Select-Object -Last 4
             foreach ($hit in $grep) { Write-Host "::error::$($hit.Line -replace '%', '%25')" }
-            Get-Content contracts.log -Tail 10 | Select-Object -Reverse |
+            Get-Content contracts.log -Tail 4 | Select-Object -Reverse |
               ForEach-Object { Write-Host "::error::$($_ -replace '%', '%25')" }
             exit 1
           }
