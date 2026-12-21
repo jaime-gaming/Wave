@@ -417,7 +417,7 @@ public partial class MainWindow
         if (password is null) return;
         backupBusy = true;
         SetBackupBusy(true, Localization.T("Unlocking and verifying the backup…"));
-        PreparedRestore? prepared = null;
+        BackupArchive.PreparedRestore? prepared = null;
         try
         {
             string folder = repository.Folder;
@@ -471,7 +471,7 @@ public partial class MainWindow
         }
     }
 
-    private bool? ReviewRestore(PreparedRestore prepared)
+    private bool? ReviewRestore(BackupArchive.PreparedRestore prepared)
     {
         var window = Dialog(Localization.T("Review backup"), 430);
         var root = new StackPanel { Margin = new Thickness(24) };
