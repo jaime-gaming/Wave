@@ -141,8 +141,7 @@ public static class WaveBackup
             byte[] publicKey = Convert.FromBase64String(root.GetProperty("publicKey").GetString()!);
             if (publicKey.Length != 65 || publicKey[0] != 4 || privateKey.Length != 32)
                 throw new InvalidDataException("Invalid backup identity");
-            var loaded = ECDsa.Create();
-            loaded.ImportECParameters(new ECParameters
+            var loaded = ECDsa.Create(new ECParameters
             {
                 Curve = ECCurve.NamedCurves.nistP256,
                 Q = new ECPoint { X = publicKey[1..33], Y = publicKey[33..65] },
@@ -155,8 +154,8 @@ public static class WaveBackup
         byte[] d = parameters.D!;
         byte[] createdPublic = new byte[65];
         createdPublic[0] = 4;
-        parameters.Q.X.CopyTo(createdPublic, 1);
-        parameters.Q.Y.CopyTo(createdPublic, 33);
+        parameters.Q.X!.CopyTo(createdPublic, 1);
+        parameters.Q.Y!.CopyTo(createdPublic, 33);
         Directory.CreateDirectory(folder);
         string temporary = path + ".tmp";
         var payload = new Dictionary<string, string>
