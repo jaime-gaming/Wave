@@ -121,9 +121,9 @@ struct BackupSection: View {
     }
 
     private func makeProgressHandler() -> (Double) -> Void {
-        { [weak self] value in
+        { value in
             let clamped = min(max(value, 0), 1)
-            Task { @MainActor in self?.progress = clamped }
+            Task { @MainActor in self.progress = clamped }
         }
     }
 
@@ -137,6 +137,7 @@ struct BackupSection: View {
         progress = 0
         result = nil
         failure = nil
+        let progressHandler = makeProgressHandler()
         Task.detached(priority: .userInitiated) {
             do {
                 let report = try BackupArchive.export(
@@ -148,7 +149,7 @@ struct BackupSection: View {
                     identity: KeychainBackupIdentity.shared,
                     stagingURL: staging,
                     outputURL: output,
-                    progress: makeProgressHandler()
+                    progress: progressHandler
                 )
                 try? FileManager.default.removeItem(at: staging)
                 await MainActor.run {
@@ -179,6 +180,7 @@ struct BackupSection: View {
         progress = 0
         result = nil
         failure = nil
+        let progressHandler = makeProgressHandler()
         Task.detached(priority: .userInitiated) {
             do {
                 let prepared = try BackupArchive.prepare(
@@ -186,7 +188,7 @@ struct BackupSection: View {
                     password: password,
                     stagingURL: staging,
                     existingSongs: existingSongs,
-                    progress: makeProgressHandler()
+                    progress: progressHandler
                 )
                 if accessed { source.stopAccessingSecurityScopedResource() }
                 await MainActor.run {
@@ -214,6 +216,7 @@ struct BackupSection: View {
         progress = 0
         result = nil
         failure = nil
+        let progressHandler = makeProgressHandler()
         Task.detached(priority: .userInitiated) {
             do {
                 let outcome = try prepared.apply(
@@ -224,7 +227,7 @@ struct BackupSection: View {
                     playlistsURL: stored.playlistFileURL,
                     historyURL: stored.historyFileURL,
                     existing: persistent,
-                    progress: makeProgressHandler()
+                    progress: progressHandler
                 )
                 prepared.dispose()
                 let report = outcome.0
