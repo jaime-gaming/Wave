@@ -314,7 +314,11 @@ function paintFrame(
   }
 }
 
-/** Encode frames and audio without waiting for playback when the browser supports it. */
+/**
+ * Encode frames and audio without waiting for playback when the browser supports it.
+ * The export is always an MP4 container: H.264/AAC when the platform can encode it,
+ * otherwise VP8/Opus, both of which are legal MP4 sample entries.
+ */
 async function renderFast(
   canvas: HTMLCanvasElement,
   track: Track,
@@ -329,7 +333,6 @@ async function renderFast(
   const {
     Output,
     Mp4OutputFormat,
-    WebMOutputFormat,
     BufferTarget,
     CanvasSource,
     AudioBufferSource,
@@ -340,23 +343,29 @@ async function renderFast(
   const channels = Math.min(2, buffer.numberOfChannels);
   const audioOptions = { numberOfChannels: channels, sampleRate: buffer.sampleRate };
   const videoOptions = { width: canvas.width, height: canvas.height, frameRate: 15 };
-  const mp4 =
-    (await canEncodeVideo('avc', videoOptions)) && (await canEncodeAudio('aac', audioOptions));
-  const webm =
-    !mp4 &&
-    (await canEncodeVideo('vp8', videoOptions)) &&
-    (await canEncodeAudio('opus', audioOptions));
-  if (!mp4 && !webm) return null;
+  const avc = await canEncodeVideo('avc', videoOptions);
+  const aac = await canEncodeAudio('aac', audioOptions);
+  const opus = await canEncodeAudio('opus', audioOptions);
+  const vp8 = await canEncodeVideo('vp8', videoOptions);
+  const combo =
+    avc && aac
+      ? { video: 'avc' as const, audio: 'aac' as const }
+      : avc && opus
+        ? { video: 'avc' as const, audio: 'opus' as const }
+        : vp8 && opus
+          ? { video: 'vp8' as const, audio: 'opus' as const }
+          : null;
+  if (!combo) return null;
   const output = new Output({
-    format: mp4 ? new Mp4OutputFormat() : new WebMOutputFormat(),
+    format: new Mp4OutputFormat(),
     target: new BufferTarget(),
   });
   const video = new CanvasSource(canvas, {
-    codec: mp4 ? 'avc' : 'vp8',
+    codec: combo.video,
     quality: new Quality('medium'),
   });
   const audio = new AudioBufferSource({
-    codec: mp4 ? 'aac' : 'opus',
+    codec: combo.audio,
     quality: new Quality('medium'),
   });
   output.addVideoTrack(video, { frameRate: 15 });
@@ -416,12 +425,35 @@ async function renderFast(
     const bytes = output.target.buffer;
     if (!bytes) throw new Error('recording-failed');
     onProgress(1);
-    return new File([bytes], `wave-clip.${mp4 ? 'mp4' : 'webm'}`, {
-      type: mp4 ? 'video/mp4' : 'video/webm',
-    });
+    return new File([bytes], 'wave-clip.mp4', { type: 'video/mp4' });
   } catch (error) {
     await output.cancel().catch(() => {});
     throw error;
+  }
+}
+
+/**
+ * The recording fallback may only capture WebM; re-mux it into an MP4 container
+ * (a stream copy, no re-encoding) so the download is always an .mp4 file.
+ * Returns null when the platform cannot read the recording, so callers can keep
+ * the original file rather than fail the download.
+ */
+async function muxRecordingAsMp4(recording: Blob): Promise<File | null> {
+  if (recording.type.startsWith('video/mp4'))
+    return new File([recording], 'wave-clip.mp4', { type: 'video/mp4' });
+  try {
+    const { Input, Output, Mp4OutputFormat, BufferTarget, BlobSource, WebMInputFormat, Conversion } =
+      await import('mediabunny');
+    const input = new Input({ formats: [new WebMInputFormat()], source: new BlobSource(recording) });
+    const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
+    const conversion = await Conversion.init({ input, output });
+    if (!conversion.isValid) return null;
+    await conversion.execute();
+    const bytes = output.target.buffer;
+    if (!bytes || !bytes.byteLength) return null;
+    return new File([bytes], 'wave-clip.mp4', { type: 'video/mp4' });
+  } catch {
+    return null;
   }
 }
 
@@ -603,10 +635,12 @@ export async function renderShareClip(
       if (signal.aborted) abort();
     });
     if (!recording.size) throw new Error('recording-failed');
+    const mp4 = await muxRecordingAsMp4(recording);
     onProgress(1);
-    return new File([recording], `wave-clip.${mimeType.startsWith('video/mp4') ? 'mp4' : 'webm'}`, {
-      type: recording.type,
-    });
+    if (mp4) return mp4;
+    // Keep the download working on platforms that cannot re-mux; the file is
+    // still truthfully named after what it contains.
+    return new File([recording], 'wave-clip.webm', { type: recording.type });
   } finally {
     source?.disconnect();
     stream?.getTracks().forEach((item) => item.stop());
