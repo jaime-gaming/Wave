@@ -31,7 +31,10 @@ it('shows the artist photo next to the suggestion name when one is known', async
       id="album-artist"
       value=""
       suggestions={[
-        { name: 'Alpha', photo: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>' },
+        {
+          name: 'Alpha',
+          photo: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>',
+        },
         { name: 'Beta' },
       ]}
       onChange={vi.fn()}
@@ -93,7 +96,9 @@ it('offers the artists of the same album in the song editor and saves them toget
     <TrackEditor
       track={edited}
       tracks={tracks}
-      artistPhotos={new Map([['alpha', 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>']])}
+      artistPhotos={
+        new Map([['alpha', 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg"/>']])
+      }
       onClose={vi.fn()}
       onSave={onSave}
       onRestore={vi.fn()}
@@ -104,7 +109,9 @@ it('offers the artists of the same album in the song editor and saves them toget
     expect(screen.getByRole('option', { name })).toBeVisible();
   }
   expect(
-    screen.getByRole('option', { name: 'Alpha' }).querySelector('img.album-artist-suggestion-photo'),
+    screen
+      .getByRole('option', { name: 'Alpha' })
+      .querySelector('img.album-artist-suggestion-photo'),
   ).not.toBeNull();
   expect(screen.queryByRole('option', { name: 'Delta' })).not.toBeInTheDocument();
   await user.click(screen.getByRole('option', { name: 'Alpha' }));

@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: Wave version or commit
-      description: Web - what wave.jaime-gaming.com serves, or the release/commit you built. Natives: the version name/code shown in Settings or the release tag.
+      description: 'Web: what wave.jaime-gaming.com serves, or the release/commit you built. Natives: the version name/code shown in Settings or the release tag.'
       placeholder: 0.3.0
     validations:
       required: true

@@ -727,12 +727,8 @@ async function fetchJsonSafe(
   }
 }
 
-
 /** NetEase's web search only answers through the encrypted weapi flow now. */
-async function searchNetEaseWeapi(
-  query: string,
-  signal: AbortSignal,
-): Promise<unknown> {
+async function searchNetEaseWeapi(query: string, signal: AbortSignal): Promise<unknown> {
   const { params, encSecKey } = await weapiParams({
     s: query,
     type: 1,
@@ -793,12 +789,7 @@ async function handleWordLyrics(request: Request, url: URL): Promise<Response> {
   try {
     const wanted = { title, artist, duration };
     const neteaseTask = (async () => {
-      let search: unknown = null;
-      try {
-        search = await searchNetEaseWeapi(q, controller.signal);
-      } catch {
-        search = null;
-      }
+      const search = await searchNetEaseWeapi(q, controller.signal).catch(() => null);
       const songs = rankProviderSongs(parseNetEaseSongs(search), wanted).slice(0, 3);
       const results = await Promise.all(
         songs.map(async (song) => {
@@ -923,7 +914,6 @@ async function handleDeezerSearch(request: Request, url: URL): Promise<Response>
     return json({ results: [] });
   }
 }
-
 
 async function handleArtistImage(request: Request, url: URL): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);

@@ -11,7 +11,11 @@ import {
 } from './neteaseCrypto';
 
 const presetEncryptWithNode = (text: string) => {
-  const cipher = createCipheriv('aes-128-cbc', Buffer.from(NETEASE_PRESET_KEY), Buffer.from(NETEASE_IV));
+  const cipher = createCipheriv(
+    'aes-128-cbc',
+    Buffer.from(NETEASE_PRESET_KEY),
+    Buffer.from(NETEASE_IV),
+  );
   return Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]).toString('base64');
 };
 
@@ -53,7 +57,10 @@ it('round-trips the full weapi encryption with the injected random key', async (
   // Decrypt params with the random key, then with the preset key.
   const decrypt = (input: string, key: string) => {
     const decipher = createDecipheriv('aes-128-cbc', Buffer.from(key), Buffer.from(NETEASE_IV));
-    return Buffer.concat([decipher.update(Buffer.from(input, 'base64')), decipher.final()]).toString('utf8');
+    return Buffer.concat([
+      decipher.update(Buffer.from(input, 'base64')),
+      decipher.final(),
+    ]).toString('utf8');
   };
   const presetLayer = decrypt(params, randomKey);
   expect(decrypt(presetLayer, NETEASE_PRESET_KEY)).toBe(json);

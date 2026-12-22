@@ -442,9 +442,19 @@ async function muxRecordingAsMp4(recording: Blob): Promise<File | null> {
   if (recording.type.startsWith('video/mp4'))
     return new File([recording], 'wave-clip.mp4', { type: 'video/mp4' });
   try {
-    const { Input, Output, Mp4OutputFormat, BufferTarget, BlobSource, WebMInputFormat, Conversion } =
-      await import('mediabunny');
-    const input = new Input({ formats: [new WebMInputFormat()], source: new BlobSource(recording) });
+    const {
+      Input,
+      Output,
+      Mp4OutputFormat,
+      BufferTarget,
+      BlobSource,
+      WebMInputFormat,
+      Conversion,
+    } = await import('mediabunny');
+    const input = new Input({
+      formats: [new WebMInputFormat()],
+      source: new BlobSource(recording),
+    });
     const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
     const conversion = await Conversion.init({ input, output });
     if (!conversion.isValid) return null;

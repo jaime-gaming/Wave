@@ -515,7 +515,8 @@ it('serves a Wikipedia artist image when one exists and stays strict otherwise',
     title: 'Shakira',
     description: 'Colombian singer-songwriter',
     thumbnail: {
-      source: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Shakira.jpg/640px-Shakira.jpg',
+      source:
+        'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Shakira.jpg/640px-Shakira.jpg',
     },
   };
   const fetch = vi.fn().mockResolvedValue(
@@ -539,15 +540,17 @@ it('serves a Wikipedia artist image when one exists and stays strict otherwise',
       },
     ],
   });
-  expect(String(fetch.mock.calls[0][0])).toContain('en.wikipedia.org/api/rest_v1/page/summary/Shakira');
+  expect(String(fetch.mock.calls[0][0])).toContain(
+    'en.wikipedia.org/api/rest_v1/page/summary/Shakira',
+  );
   expect(fetch.mock.calls[0][1]).toMatchObject({ redirect: 'error' });
 
   // Disambiguation-style pages and non-Wikimedia thumbnails are refused.
   fetch.mockResolvedValue(
-    new Response(
-      JSON.stringify({ ...summary, type: 'disambiguation' }),
-      { status: 200, headers: { 'content-type': 'application/json' } },
-    ),
+    new Response(JSON.stringify({ ...summary, type: 'disambiguation' }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    }),
   );
   const dab = await worker.fetch(imageRequest('Shakira'), env);
   expect(await dab.json()).toEqual({ results: [] });
@@ -575,16 +578,35 @@ it('proxies bounded Wikimedia artist images without redirects', async () => {
   );
   vi.stubGlobal('fetch', fetch);
   expect(
-    (await worker.fetch(photoRequest('https://upload.wikimedia.org/wikipedia/commons/1/1a/x.png'), env)).status,
+    (
+      await worker.fetch(
+        photoRequest('https://upload.wikimedia.org/wikipedia/commons/1/1a/x.png'),
+        env,
+      )
+    ).status,
   ).toBe(200);
   expect(
-    (await worker.fetch(photoRequest('https://upload.wikimedia.org/en.wikipedia.org/x.png'), env)).status,
+    (await worker.fetch(photoRequest('https://upload.wikimedia.org/en.wikipedia.org/x.png'), env))
+      .status,
   ).toBe(400);
   expect(
-    (await worker.fetch(photoRequest('https://upload.wikimedia.org.evil.test/wikipedia/commons/1/1a/x.png'), env)).status,
+    (
+      await worker.fetch(
+        photoRequest('https://upload.wikimedia.org.evil.test/wikipedia/commons/1/1a/x.png'),
+        env,
+      )
+    ).status,
   ).toBe(400);
   expect(
-    (await worker.fetch(photoRequest('https://upload.wikimedia.org/wikipedia/commons/1/1a/x.png', 'https://evil.test'), env)).status,
+    (
+      await worker.fetch(
+        photoRequest(
+          'https://upload.wikimedia.org/wikipedia/commons/1/1a/x.png',
+          'https://evil.test',
+        ),
+        env,
+      )
+    ).status,
   ).toBe(403);
 });
 

@@ -664,17 +664,7 @@ function WaveApp({
         history.replaceState(null, '', nextUrl + location.hash);
       }
     }
-  }, [
-    page,
-    view,
-    group,
-    playlistId,
-    settingsSection,
-    query,
-    playerOpen,
-    queueOpen,
-    pairLink,
-  ]);
+  }, [page, view, group, playlistId, settingsSection, query, playerOpen, queueOpen, pairLink]);
   const [setupLeaving, setSetupLeaving] = useState(false);
   // Which onboarding option produced the library message, so the status can
   // render fused to that option instead of as a separate surface.

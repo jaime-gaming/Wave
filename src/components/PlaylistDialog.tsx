@@ -43,8 +43,7 @@ export function PlaylistDialog({
     if (busy) return;
     setSaving(true);
     setError('');
-    if (await onSave({ name, description, artwork }, twoStep ? [...selected] : []))
-      onClose();
+    if (await onSave({ name, description, artwork }, twoStep ? [...selected] : [])) onClose();
     else setError(t('This playlist could not be saved. Please try again.'));
     setSaving(false);
   };

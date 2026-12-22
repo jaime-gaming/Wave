@@ -89,7 +89,10 @@ async function getJson(
       referrerPolicy: 'no-referrer',
       method: post ? 'POST' : 'GET',
       ...(post
-        ? { body: post.body, headers: { Accept: 'application/json', 'content-type': post.contentType } }
+        ? {
+            body: post.body,
+            headers: { Accept: 'application/json', 'content-type': post.contentType },
+          }
         : { headers: { Accept: 'application/json' } }),
     }).then(async (response) => {
       if (!response.ok) return undefined;

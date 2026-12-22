@@ -11,7 +11,8 @@ const summary = (overrides: Record<string, unknown> = {}) => ({
   title: 'Shakira',
   description: 'Colombian singer-songwriter',
   thumbnail: {
-    source: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Shakira.jpg/640px-Shakira.jpg',
+    source:
+      'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/Shakira.jpg/640px-Shakira.jpg',
   },
   ...overrides,
 });

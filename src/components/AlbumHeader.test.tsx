@@ -6,8 +6,22 @@ import { collectAlbums } from '../domain/collections';
 import { AlbumHeader } from './AlbumHeader';
 
 const tracks = [
-  makeTrack({ id: 'a', title: 'One', album: 'Night drive', artist: 'M83', duration: 200, addedAt: 3 }),
-  makeTrack({ id: 'b', title: 'Two', album: 'Night drive', artist: 'M83', duration: 240, addedAt: 5 }),
+  makeTrack({
+    id: 'a',
+    title: 'One',
+    album: 'Night drive',
+    artist: 'M83',
+    duration: 200,
+    addedAt: 3,
+  }),
+  makeTrack({
+    id: 'b',
+    title: 'Two',
+    album: 'Night drive',
+    artist: 'M83',
+    duration: 240,
+    addedAt: 5,
+  }),
 ];
 
 function album() {

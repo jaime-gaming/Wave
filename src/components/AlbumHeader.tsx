@@ -24,15 +24,20 @@ export function AlbumHeader({
   const display = albumDisplay(album.name);
   const name = display.name;
   const duration = album.tracks.reduce(
-    (sum, track) => sum + (Number.isFinite(track.duration) && track.duration > 0 ? track.duration : 0),
+    (sum, track) =>
+      sum + (Number.isFinite(track.duration) && track.duration > 0 ? track.duration : 0),
     0,
   );
   const years = album.tracks
     .map((track) => track.year)
     .filter((year): year is number => typeof year === 'number' && Number.isFinite(year));
   const year = years.length
-    ? [...years.reduce((counts, value) => counts.set(value, (counts.get(value) ?? 0) + 1), new Map<number, number>())]
-        .sort((a, b) => b[1] - a[1])[0][0]
+    ? [
+        ...years.reduce(
+          (counts, value) => counts.set(value, (counts.get(value) ?? 0) + 1),
+          new Map<number, number>(),
+        ),
+      ].sort((a, b) => b[1] - a[1])[0][0]
     : undefined;
   const count = album.tracks.length;
   return (

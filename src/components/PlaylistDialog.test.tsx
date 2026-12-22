@@ -29,15 +29,14 @@ it('makes Add songs a sub-step of creating a playlist', async () => {
   expect(screen.getByRole('button', { name: 'Create playlist' })).toBeEnabled();
 
   await user.click(screen.getByRole('button', { name: 'Create playlist' }));
-  expect(onSave).toHaveBeenCalledWith(
-    expect.objectContaining({ name: 'Road trip' }),
-    ['s2'],
-  );
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Road trip' }), ['s2']);
 });
 
 it('keeps the typed details when going back from the songs step', async () => {
   const user = userEvent.setup();
-  render(<PlaylistDialog tracks={songs} onSave={vi.fn().mockResolvedValue(true)} onClose={vi.fn()} />);
+  render(
+    <PlaylistDialog tracks={songs} onSave={vi.fn().mockResolvedValue(true)} onClose={vi.fn()} />,
+  );
   await user.type(screen.getByRole('textbox', { name: /playlist name/i }), 'Keep me');
   await user.click(screen.getByRole('button', { name: /continue/i }));
   await user.click(screen.getByRole('button', { name: /^back$/i }));
