@@ -1,0 +1,68 @@
+name: Bug report
+description: Report something in Wave that does not work as expected
+title: '[Bug]: '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. For possible security vulnerabilities, do not open a public
+        issue — follow the [security reporting policy](https://github.com/jaime-gaming/Wave/blob/main/SECURITY.md) instead.
+
+        Search [existing issues](https://github.com/jaime-gaming/Wave/issues) first; a small,
+        reproducible fixture you are allowed to share is more useful than a large collection.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where does the bug happen?
+      multiple: true
+      options:
+        - Web (wave.jaime-gaming.com)
+        - Web (self-hosted / local build)
+        - Windows app
+        - Android app
+        - iOS / iPadOS app
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Wave version or commit
+      description: Web - what wave.jaime-gaming.com serves, or the release/commit you built. Natives: the version name/code shown in Settings or the release tag.
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: What did you do, and what happened instead of what you expected?
+      placeholder: |
+        1. Open Wave and ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser and version, operating system, audio format/codec for playback problems, device for native builds.
+      placeholder: Chrome 140 on Windows 11; FLAC file
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console output, screenshots or recordings
+      description: Attach anything that helps; remove private music, personal information and credentials first.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues and did not find a duplicate.
+          required: true
+        - label: I removed private music, personal information and credentials from anything I attached.
+          required: true

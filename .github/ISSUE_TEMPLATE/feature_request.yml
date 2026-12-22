@@ -1,0 +1,46 @@
+name: Feature request
+description: Propose an improvement to Wave
+title: '[Feature]: '
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Wave stays a simple, private, pleasant player. Before proposing a feature, skim the
+        [roadmap](https://github.com/jaime-gaming/Wave/blob/main/docs/ROADMAP.md) — significant
+        architecture changes are discussed there first.
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: What are you trying to do, and what makes the current behavior fall short?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe what you would like Wave to do. Note platform differences if any (web, Windows, Android, iOS).
+    validations:
+      required: true
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy and data impact
+      description: Would this feature use the network, new permissions or new storage? What should stay on the device?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve this today (workarounds, other apps), if any.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues and did not find a duplicate.
+          required: true
