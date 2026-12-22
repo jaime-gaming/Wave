@@ -2547,6 +2547,7 @@ function WaveApp({
                         onMore={setTrackOptions}
                         onArtist={openArtist}
                         onAlbum={playAlbumTrack}
+                        activeAlbum={activeAlbum}
                       />
                     )}
                   </>
