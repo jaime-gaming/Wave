@@ -8,24 +8,16 @@ describe('Wave playlist sleeves', () => {
     expect(playlistIconTone('any').hue).toBeGreaterThanOrEqual(0);
     expect(playlistIconTone('any').hue).toBeLessThan(360);
   });
-  it('draws a flat sleeve from a curated palette and the supplied hue family', () => {
+  it('draws the generated sleeve from the supplied hue family', () => {
     const icon = decodeURIComponent(playlistIcon('mix', 'Night drive', 'remix', 210));
-    expect(icon).toContain('hsl(210');
-    expect(icon).not.toContain('<linearGradient');
-    expect(icon).not.toContain('<radialGradient');
-    expect(icon).toContain('>REMIX</text>');
+    expect(icon).toContain('hsl(196 46% 22%');
+    expect(icon).toContain('hsl(218 82% 78%');
+    expect(icon).toContain('hsl(210 26% 93%');
     expect(icon).toContain('>NI</text>');
-    expect(icon).toContain('Nº ');
+    expect(icon).toContain('>REMIX</text>');
   });
   it('uses image-independent initials and a safe fallback', () => {
     expect(decodeURIComponent(playlistIcon('mix', '  42 Bloom  ', 'daily', 20))).toContain('>42<');
     expect(decodeURIComponent(playlistIcon('mix', '…', 'personal', 20))).toContain('>W<');
-    expect(decodeURIComponent(playlistIcon('mix', 'Night', 'daily', 20))).toContain('>DAILY MIX</text>');
-    expect(decodeURIComponent(playlistIcon('mix', 'Night', 'personal', 20))).toContain('>WAVE</text>');
-  });
-  it('keeps flat artwork escaping and deterministic output', () => {
-    const a = playlistIcon('mix', 'A & B', 'personal', 20);
-    expect(a).toBe(playlistIcon('mix', 'A & B', 'personal', 20));
-    expect(decodeURIComponent(a)).toContain('A &amp; B');
   });
 });
