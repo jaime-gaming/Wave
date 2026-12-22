@@ -4,6 +4,7 @@ import { PlayerActionButton } from './PlayerActionButton';
 import { memo } from 'react';
 import { collectAlbums, artistCredits } from '../domain/collections';
 import { AlbumCard } from './CollectionCard';
+import { AlbumHeader } from './AlbumHeader';
 import { AnimatePresence } from 'motion/react';
 import { AnimatedListItem } from './AnimatedListItem';
 import { useIncrementalRows } from '../hooks/useIncrementalRows';
@@ -145,7 +146,16 @@ export const LibraryContent = memo(function LibraryContent({
     );
   return (
     <>
-      {group && !hideGroupHeader && (
+      {view === 'albums' &&
+        group &&
+        !hideGroupHeader &&
+        (() => {
+          const albumGroup = collectAlbums(tracks)[0];
+          return albumGroup ? (
+            <AlbumHeader album={albumGroup} onArtist={onArtist} onBack={() => onGroup(null)} />
+          ) : null;
+        })()}
+      {view !== 'albums' && group && !hideGroupHeader && (
         <div className="group-heading">
           <button
             className="icon-button"
@@ -155,11 +165,8 @@ export const LibraryContent = memo(function LibraryContent({
             <ArrowLeft size={22} />
           </button>
           <div>
-            <h2>{view === 'albums' ? albumDisplay(tracks[0]?.album ?? t('Album')).name : group}</h2>
+            <h2>{group}</h2>
             <p>
-              {view === 'albums' && albumDisplay(tracks[0]?.album ?? '').single && (
-                <>{t('Single')} · </>
-              )}
               {tracks.length} {t(tracks.length === 1 ? 'song' : 'songs')}
             </p>
           </div>

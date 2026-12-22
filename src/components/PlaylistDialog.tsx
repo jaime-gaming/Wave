@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { ArrowRight, Check, Plus, Search, X } from './Glyphs';
 import { Modal } from './Modal';
 import { ArtworkPicker } from './ArtworkPicker';
@@ -39,6 +39,34 @@ export function PlaylistDialog({
   // The song picker is a sub-step of creating a playlist, not a separate flow.
   const twoStep = creating && pickerTracks.length > 0;
   const visible = rankTracks(twoStep ? pickerTracks : [], songQuery);
+  const submit = async () => {
+    if (busy) return;
+    setSaving(true);
+    setError('');
+    if (await onSave({ name, description, artwork }, twoStep ? [...selected] : []))
+      onClose();
+    else setError(t('This playlist could not be saved. Please try again.'));
+    setSaving(false);
+  };
+  // Enter must never submit the wizard implicitly: only the explicit submit
+  // button (or Enter in the name field on the last step) saves. Anything
+  // else keeps the step the user is on.
+  const guardEnter = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (event.key !== 'Enter') return;
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+    if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
+    event.preventDefault();
+  };
+  const nameEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    if (twoStep && step === 'details') {
+      if (name.trim()) setStep('songs');
+      return;
+    }
+    if (!twoStep) void submit();
+  };
   return (
     <Modal
       title={playlist ? t('Edit playlist') : t('Create playlist')}
@@ -49,17 +77,10 @@ export function PlaylistDialog({
     >
       <form
         className="editor-form"
-        onSubmit={async (event) => {
+        onKeyDown={guardEnter}
+        onSubmit={(event) => {
           event.preventDefault();
-          if (busy) return;
-          setSaving(true);
-          setError('');
-          if (
-            await onSave({ name, description, artwork }, twoStep ? [...selected] : [])
-          )
-            onClose();
-          else setError(t('This playlist could not be saved. Please try again.'));
-          setSaving(false);
+          void submit();
         }}
       >
         {twoStep && (
@@ -109,6 +130,7 @@ export function PlaylistDialog({
                 maxLength={100}
                 disabled={saving}
                 placeholder={t('Name your playlist')}
+                onKeyDown={nameEnter}
                 onChange={(event) => setName(event.target.value)}
               />
             </label>

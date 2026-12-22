@@ -47,11 +47,6 @@
   from a song starts with that song ticked. The create dialog is a short two-step flow (Details,
   then the Add songs sub-step with its own indicator); Back keeps the draft, and an empty library
   stays single-step.
-- Redesign the automatic playlist sleeves as flat record-sleeve artwork: a single-tint quarter
-  circle with one accent disc, a small geometric source mark (bars, a sunrise, or cycle arrows),
-  a small-caps source label, large typographic initials and a mono catalogue number. Four curated
-  palettes (paper, ink, clay, sage) are chosen by the playlist, with the accent rotated by its
-  hue. Gradients, glows and gloss are gone.
 - Export web share clips as MP4 on every path: H.264/AAC when the browser can encode it,
   otherwise H.264/Opus or VP8/Opus carried in the MP4 container; the MediaRecorder fallback now
   re-muxes its capture into MP4 instead of returning a `.webm` file.

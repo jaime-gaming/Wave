@@ -64,3 +64,36 @@ it('starts with the pending song already ticked', async () => {
   await user.click(screen.getByRole('button', { name: /continue/i }));
   expect(screen.getByRole('checkbox', { name: /First Alpha/ })).toBeChecked();
 });
+
+it('advances to the songs sub-step when Enter is pressed in the name field', async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn().mockResolvedValue(true);
+  render(<PlaylistDialog tracks={songs} onSave={onSave} onClose={vi.fn()} />);
+  await user.type(screen.getByRole('textbox', { name: /playlist name/i }), 'Enter trip');
+  await user.keyboard('{Enter}');
+  expect(screen.getByRole('checkbox', { name: /First Alpha/ })).toBeInTheDocument();
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+it('never creates the playlist implicitly from the songs step with Enter', async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn().mockResolvedValue(true);
+  render(<PlaylistDialog tracks={songs} onSave={onSave} onClose={vi.fn()} />);
+  await user.type(screen.getByRole('textbox', { name: /playlist name/i }), 'Enter trip');
+  await user.click(screen.getByRole('button', { name: /continue/i }));
+  await user.click(screen.getByRole('checkbox', { name: /First Alpha/ }));
+  await user.keyboard('{Enter}');
+  await user.keyboard('{Enter}');
+  expect(onSave).not.toHaveBeenCalled();
+  expect(screen.getByRole('checkbox', { name: /First Alpha/ })).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Create playlist' }));
+  expect(onSave).toHaveBeenCalledTimes(1);
+});
+
+it('submits from the name field with Enter when the library is empty', async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn().mockResolvedValue(true);
+  render(<PlaylistDialog tracks={[]} onSave={onSave} onClose={vi.fn()} />);
+  await user.type(screen.getByRole('textbox', { name: /playlist name/i }), 'Solo {Enter}');
+  expect(onSave).toHaveBeenCalledTimes(1);
+});

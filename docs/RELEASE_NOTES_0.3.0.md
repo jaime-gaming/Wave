@@ -42,10 +42,6 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
   (drag to pan, wheel or pinch to zoom, keyboard shortcuts), and a new playlist can include songs
   inline. Creating one from a song starts with that song ticked. The create dialog is a short
   two-step flow (Details, then the Add songs sub-step); Back keeps the draft.
-- The automatic playlist sleeves are flat, art-directed artwork: a single-tint quarter circle with
-  one accent disc, a small geometric source mark, a small-caps source label, large typographic
-  initials and a mono catalogue number, in four curated palettes chosen by the playlist. No
-  gradients or glows.
 - Web share clips export as MP4 on every path, including the MediaRecorder fallback, which now
   re-muxes its capture into MP4 instead of returning a `.webm` file.
 - Album songs can be reordered in place on the web when Album order is selected and the search is
