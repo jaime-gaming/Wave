@@ -240,12 +240,14 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                     }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(albums.take(6), key = { "album-" + it.key }) { entry ->
+                            val (interaction, pressed) = rememberPress()
                             Column(
                                 modifier = Modifier
                                     .width(144.dp)
+                                    .pressScale(pressed)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                                .clickable {
+                                .clickable(interactionSource = interaction, indication = null) {
                                     state.destination = Destination.Library
                                     state.shelf = Shelf.Albums
                                     state.open = Open.Album(entry.key)
@@ -255,6 +257,7 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                             Cover(entry.value.first(), size = 128.dp, radius = 13.dp)
                             Text(entry.value.first().album.ifBlank { "Unknown album" }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                             Text(entry.value.first().artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(count(entry.value.size, "song"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
                         }
                     }
                 }
@@ -781,11 +784,13 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
 
 @Composable
 private fun CollectionRow(title: String, detail: String, song: Song, onOpen: () -> Unit) {
+    val (interaction, pressed) = rememberPress()
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(pressed)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpen)
+            .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
             .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
@@ -813,12 +818,14 @@ private fun CollectionRow(title: String, detail: String, song: Song, onOpen: () 
 
 @Composable
 private fun PlaylistRow(playlist: Playlist, songs: List<Song>, onOpen: () -> Unit, onMore: () -> Unit) {
+    val (interaction, pressed) = rememberPress()
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(pressed)
             .clip(RoundedCornerShape(18.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .clickable(onClick = onOpen)
+            .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
             .padding(vertical = 10.dp, horizontal = 10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
