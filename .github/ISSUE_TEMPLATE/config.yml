@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/jaime-gaming/Wave/blob/main/SECURITY.md
+    about: Do not report vulnerabilities in public issues; follow the private security policy.
+  - name: Questions and discussion
+    url: https://github.com/jaime-gaming/Wave/discussions
+    about: Ask questions and discuss ideas (enable Discussions on the repository if it is off).
