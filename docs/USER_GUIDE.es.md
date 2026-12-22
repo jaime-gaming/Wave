@@ -12,7 +12,7 @@ Wave no incluye un catálogo de canciones. Añade música que ya tengas o escuch
 
 Abre Wave, elige Añadir música y selecciona tus canciones. También puedes elegir una carpeta si tu navegador o aplicación ofrece esa opción. Las carpetas grandes pueden tardar; mantén Wave abierto mientras termina.
 
-La configuración de bienvenida tiene su propia dirección, /start. Abrirla inicia de nuevo el recorrido; salir con Atrás antes de terminar no marca la configuración como completada. Termina el recorrido para volver a Inicio.
+La dirección /start es un alias directo de Inicio: abrirla muestra Inicio sin iniciar ningún recorrido ni cambiar ningún ajuste.
 
 Mientras se añade música puedes pulsar Cancelar importación. Wave conserva las canciones que ya guardó, deja de leer archivos nuevos y abre el resultado de la importación.
 
@@ -50,7 +50,7 @@ En una vista de álbum, elige Orden del álbum y borra la búsqueda para arrastr
 
 Para reunir canciones de distintos artistas en un álbum, edita cada canción y usa el mismo nombre de álbum y los mismos artistas del álbum. En el campo Artista del álbum puedes añadir varios artistas como etiquetas: las sugerencias proceden de los artistas acreditados en otras canciones de ese álbum; escribe un nombre y pulsa Intro o una coma o punto y coma para añadirlo, o elige una sugerencia. Usa las flechas arriba y abajo para recorrer las sugerencias, Retroceso para quitar la última etiqueta o la X de cada etiqueta para quitarla. Las canciones sin un artista del álbum coincidente permanecen separadas para no juntar álbumes distintos.
 
-En la web puedes crear un vídeo de una canción local desde sus opciones: 20 segundos de canción y un cierre Wave de 5 segundos con música. La canción debe durar al menos 25 segundos. En un ordenador Wave lo descarga; en un teléfono también puedes intentar compartirlo. Puede tardar más en algunos dispositivos. Comparte solo música que tengas derecho a compartir. El fondo sigue los colores de la portada y la música termina con un fundido. La barra muestra el avance de la creación.
+En la web puedes crear un vídeo de una canción local desde sus opciones: 20 segundos de canción y un cierre Wave de 5 segundos con música. La canción debe durar al menos 25 segundos. En un ordenador Wave lo descarga como un archivo MP4; en un teléfono también puedes intentar compartirlo. Puede tardar más en algunos dispositivos. Comparte solo música que tengas derecho a compartir. El fondo sigue los colores de la portada y la música termina con un fundido. La barra muestra el avance de la creación.
 
 Antes de crear el clip puedes elegir el estilo y dejar que Wave elija el momento o escogerlo y escucharlo tú. Al terminar se abre una vista previa; si no empieza sola, pulsa reproducir.
 
