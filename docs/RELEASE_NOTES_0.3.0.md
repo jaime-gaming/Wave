@@ -44,6 +44,8 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
   two-step flow (Details, then the Add songs sub-step); Back keeps the draft.
 - Web share clips export as MP4 on every path, including the MediaRecorder fallback, which now
   re-muxes its capture into MP4 instead of returning a `.webm` file.
+- The promo film, its workflow and capture/render tooling, and the packaged `wave-promo.mp4` are
+  removed; the release no longer ships a video asset.
 - Album songs can be reordered in place on the web when Album order is selected and the search is
   clear. The saved album order is kept for later listings and backups. Album rows keep the raised
   card background they had before the reordering work, and the Album artist suggestions show the
