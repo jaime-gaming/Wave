@@ -815,7 +815,7 @@ This replaces the earlier 39-second silent promotional MP4 described above; it d
 - A complete FFmpeg audio/video decode reported **no errors**. Post-encode audio measurement reported **−17.12 LUFS integrated** and **−1.76 dBTP**; the soundtrack is a soft acoustic-piano arrangement using recorded CC0 samples, with no narration or chiptune oscillators.
 - Representative final decoded frames were visually reviewed for collection, editing, playback, queue focus, lyric close-up, mobile composition and the closing repository address. This is web/mobile-viewport footage, not native-parity certification; the lyric-search response is a controlled original demo fixture.
 - ESLint and Prettier passed for the new capture script; the three Python production tools passed Ruff lint/format and bytecode compilation. Sample downloads were verified against their pinned Git blob identities.
-- Reproduction and source provenance are in [promo production](media/PROMO_PRODUCTION.md). Raw takes, samples, tooling and intermediate renders remain ignored. No social post, merge, tag or release was performed.
+- The reproduction notes (promo production) were removed along with the promo film in 0.3.0. Raw takes, samples, tooling and intermediate renders were ignored. No social post, merge, tag or release was performed.
 
 ## Lyric request coordination for release 0.1.0 · 17 October 2026
 
