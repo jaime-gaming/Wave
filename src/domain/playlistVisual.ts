@@ -23,34 +23,11 @@ export function playlistIconTone(id: string, hue?: number): { hue: number; satur
   return { hue: ((tone % 360) + 360) % 360, saturation: 46 };
 }
 
-/**
- * Art-directed palettes for the generated sleeves: a warm paper, a deep ink,
- * a smoked clay and a sage, each with a flat tint for quiet geometry and a
- * hue-rotated accent for the one loud note. No gradients, no glow — the
- * colour discipline does the work.
- */
-const PALETTES = [
-  { bg: '#f2ede3', fg: '#171512', accent: (h: number) => `hsl(${h} 55% 42%)`, tint: (h: number) => `hsl(${h} 42% 84%)` },
-  { bg: '#16171c', fg: '#f0ede4', accent: (h: number) => `hsl(${h} 76% 64%)`, tint: (h: number) => `hsl(${h} 26% 24%)` },
-  { bg: '#2a211a', fg: '#f4ead9', accent: (h: number) => `hsl(${h} 72% 60%)`, tint: (h: number) => `hsl(${h} 24% 32%)` },
-  { bg: '#e6e9dc', fg: '#1e241f', accent: (h: number) => `hsl(${h} 46% 34%)`, tint: (h: number) => `hsl(${h} 30% 76%)` },
-] as const;
+/** hsl for the sleeve's palette, offset from the base hue. */
+const tone = (hue: number) => (delta: number, s: number, l: number, alpha?: number) =>
+  `hsl(${(((hue + delta) % 360) + 360) % 360} ${s}% ${l}%${alpha === undefined ? '' : ` / ${alpha}`})`;
 
-/** Flat, geometric marks — one per source, always the small top-left note. */
-function sourceGlyph(source: PlaylistSource, accent: string): string {
-  if (source === 'daily')
-    return `<path d="M34 52 A15 15 0 0 1 64 52 Z" fill="${accent}"/><rect x="29" y="61" width="40" height="4.5" rx="2.25" fill="${accent}"/>`;
-  if (source === 'remix')
-    return `<path d="M36 41 A14 14 0 0 1 61 35" fill="none" stroke="${accent}" stroke-width="5" stroke-linecap="round"/><path d="M62 24 L62.5 38 L50 34.5 Z" fill="${accent}"/><path d="M62 65 A14 14 0 0 1 37 71" fill="none" stroke="${accent}" stroke-width="5" stroke-linecap="round"/><path d="M36 82 L35.5 68 L48 71.5 Z" fill="${accent}"/>`;
-  return `<rect x="34" y="48" width="6.5" height="22" rx="3.25" fill="${accent}"/><rect x="46.5" y="36" width="6.5" height="34" rx="3.25" fill="${accent}"/><rect x="59" y="42" width="6.5" height="28" rx="3.25" fill="${accent}"/>`;
-}
-
-/**
- * Stable Wave sleeves drawn as flat record-sleeve artwork: a single-tint
- * quarter circle, a small geometric source mark, small caps label and a big
- * typographic initial pair. Everything is derived from the playlist id, so a
- * playlist always wears the same cover.
- */
+/** Stable Wave sleeves, drawn from the same hue family the surfaces consume. */
 export function playlistIcon(
   id: string,
   name: string,
@@ -59,19 +36,36 @@ export function playlistIcon(
 ): string {
   let hash = 2166136261;
   for (const c of id) hash = Math.imul(hash ^ c.charCodeAt(0), 16777619) >>> 0;
-  const { hue: base } = playlistIconTone(id, hue);
-  const palette = PALETTES[hash % PALETTES.length];
-  const accent = palette.accent(base);
-  const tint = palette.tint(base);
+  const { hue: base, saturation } = playlistIconTone(id, hue);
+  const paint = tone(base);
+  const background = paint(-14, saturation, 22);
+  const backgroundDeep = paint(-22, Math.max(30, saturation - 12), 8);
+  const accent = paint(8, 82, 78);
+  const accentSoft = paint(-24, 55, 62);
+  const highlight = paint(14, 90, 88);
+  const ink = paint(0, 26, 93);
   const letters =
     Array.from(name.trim())
       .filter((c) => /[\p{L}\p{N}]/u.test(c))
       .slice(0, 2)
       .join('')
       .toLocaleUpperCase() || 'W';
-  const catalog = `Nº ${String((hash >>> 9) % 1000).padStart(3, '0')}`;
-  const quarter = 132 + ((hash >>> 5) % 48); // quiet personalisation, always balanced
+  const barHeights = [0.36, 0.62, 0.92, 0.54, 0.78].map(
+    (h, i) => Math.round(h * (46 + ((hash >>> (i * 4 + 3)) % 26))) + 'px',
+  );
+  const bars = barHeights
+    .map(
+      (h, i) =>
+        `<rect x="${76 + i * 34}" y="${196 - Number.parseFloat(h)}" width="14" height="${h}" rx="7" fill="url(#barGrad)" opacity="${0.72 + i * 0.07}"/>`,
+    )
+    .join('');
+  const motif =
+    source === 'daily'
+      ? `<path d="M70 176 A90 90 0 0 1 250 176" fill="none" stroke="${accent}" stroke-width="10" stroke-linecap="round" opacity=".92"/><path d="M88 176 A72 72 0 0 1 232 176" fill="none" stroke="${accentSoft}" stroke-width="4" stroke-linecap="round" opacity=".6"/><circle cx="160" cy="176" r="13" fill="${highlight}"/><path d="M60 208 H260" stroke="${ink}" stroke-width="2" opacity=".22"/>`
+      : source === 'remix'
+        ? `<path d="M92 132 A74 74 0 0 1 236 118" fill="none" stroke="${accent}" stroke-width="9" stroke-linecap="round"/><path d="M238 92 L236 120 L208 117 Z" fill="${accent}"/><path d="M228 208 A74 74 0 0 1 84 222" fill="none" stroke="${accentSoft}" stroke-width="9" stroke-linecap="round"/><path d="M82 262 L84 234 L112 237 Z" fill="${accentSoft}"/>`
+        : bars;
   const label = source === 'daily' ? 'DAILY MIX' : source === 'remix' ? 'REMIX' : 'WAVE';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><title>${escape(name)}</title><rect width="320" height="320" fill="${palette.bg}"/><circle cx="320" cy="0" r="${quarter}" fill="${tint}"/><circle cx="320" cy="0" r="${Math.round(quarter * 0.42)}" fill="${accent}" opacity=".9"/>${sourceGlyph(source, accent)}<text x="84" y="62" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="15" font-weight="700" letter-spacing="3.4" fill="${palette.fg}" opacity=".82">${label}</text><text x="290" y="283" text-anchor="end" font-family="ui-monospace,'SF Mono',Menlo,monospace" font-size="11" letter-spacing="1.6" fill="${palette.fg}" opacity=".55">${catalog}</text><rect x="30" y="176" width="52" height="5" fill="${accent}"/><text x="26" y="287" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="104" font-weight="800" letter-spacing="-3" fill="${palette.fg}">${escape(letters)}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320"><title>${escape(name)}</title><defs><linearGradient id="bg" x2=".9" y2="1"><stop stop-color="${background}"/><stop offset="1" stop-color="${backgroundDeep}"/></linearGradient><radialGradient id="spot" cx=".78" cy=".18" r=".75"><stop stop-color="${accent}" stop-opacity=".5"/><stop offset=".55" stop-color="${accent}" stop-opacity=".08"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient><linearGradient id="sheen" x1="0" y1="0" x2=".62" y2=".58"><stop stop-color="#ffffff" stop-opacity=".3"/><stop offset=".38" stop-color="#ffffff" stop-opacity=".06"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient><linearGradient id="barGrad" x1="0" y1="1" x2="0" y2="0"><stop stop-color="${accentSoft}"/><stop offset="1" stop-color="${highlight}"/></linearGradient></defs><rect width="320" height="320" rx="34" fill="url(#bg)"/><rect width="320" height="320" rx="34" fill="url(#spot)"/><rect width="320" height="320" rx="34" fill="url(#sheen)"/><circle cx="160" cy="148" r="118" fill="none" stroke="${ink}" stroke-width="1.2" opacity=".1"/><circle cx="160" cy="148" r="88" fill="none" stroke="${ink}" stroke-width="1" opacity=".08"/>${motif}<text x="34" y="291" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="19" font-weight="800" letter-spacing="3" fill="${ink}" opacity=".94">${escape(letters)}</text><text x="286" y="291" text-anchor="end" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="10.5" font-weight="700" letter-spacing="2.4" fill="${accent}" opacity=".95">${label}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
