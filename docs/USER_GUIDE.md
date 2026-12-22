@@ -12,7 +12,7 @@ Wave does not include a catalogue of songs. Add music you already have, or liste
 
 Open Wave, choose Add music and select your songs. You can also select a folder if your browser or app offers that choice. Large folders can take time; keep Wave open until it finishes.
 
-The welcome setup has its own address, /start. Opening it starts the welcome setup again; leaving with Back before you finish does not mark setup as complete. Finish the setup to return to Home.
+The /start address is a direct alias for Home: opening it shows Home without starting any setup flow or changing any setting.
 
 While music is being added you can select Cancel import. Wave keeps the songs it already saved, stops reading new files and opens an import report.
 
@@ -50,7 +50,7 @@ In an album view, choose Album order and clear the search to drag songs directly
 
 For an album with different song artists, edit each song and give them the same album name and album artists. The Album artist field lets you add several artists as chips: suggestions come from the artists credited on other songs from that album; type a name and press Enter or a comma or semicolon to add it, or choose a suggestion. Use the Up and Down arrows to move through suggestions, Backspace to remove the last chip, or the X on a chip to remove it. Songs without a matching album artist remain separate to avoid joining unrelated albums.
 
-On the web, a local song can be turned into a video from its options: 20 seconds of music and a 5-second Wave ending with music. The song must be at least 25 seconds long. Wave downloads it on a computer; on a phone you can also try sharing it. Some devices may take longer. Only share music you have the right to share. The background follows the cover colors and the music fades at the end. The bar shows creation progress.
+On the web, a local song can be turned into a video from its options: 20 seconds of music and a 5-second Wave ending with music. The song must be at least 25 seconds long. Wave downloads it as an MP4 on a computer; on a phone you can also try sharing it. Some devices may take longer. Only share music you have the right to share. The background follows the cover colors and the music fades at the end. The bar shows creation progress.
 
 Before creating a clip, choose a look and let Wave pick the moment or choose and listen to it yourself. The finished clip opens in a preview; if it does not start automatically, press play.
 

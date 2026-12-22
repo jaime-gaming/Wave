@@ -20,7 +20,7 @@ On the web, Smart Fill can look up incomplete song details. It is **off by defau
 Library. When enabled, the primary catalogue is Apple's iTunes Search API; the title, artist and
 browser-language storefront are sent to Apple. If Apple has no suitable match, the search can be
 forwarded by Wave's service to Deezer. Artist names may also be sent through Wave's service to
-Deezer to find artist photos. Wave’s service also retrieves matching Deezer artist images for the browser; the images can then be saved locally. Other artwork returned by a provider may be downloaded and saved locally.
+Deezer to find artist photos. Wave’s service also retrieves matching Deezer artist images for the browser; if Deezer has no match, the artist name may instead be sent through Wave’s service to Wikipedia (in the browser’s language, with English as a fallback) to find a standard article thumbnail hosted by Wikimedia. The images can then be saved locally. Other artwork returned by a provider may be downloaded and saved locally.
 No audio, existing artwork, account or listening history is sent. Providers and Wave's service
 receive connection information as described below.
 

@@ -40,20 +40,38 @@
   next step (or finishes, on the last one) from anywhere a text field, textarea or button does not
   claim it, and the flow greets you by name as soon as you type it. The online step is titled "Song
   details & lyrics" and the final step tells you linking works in every app.
-- Put the web welcome flow at `/start` so it can be reopened directly: entering it opens the
-  onboarding, Back leaves without marking it complete, and finishing clears the route. The import
-  report does not cover the setup while it is open.
+- Keep `/start` as a simple alias for the web home page; it carries no setup behaviour of its own.
 - Make web playlist covers directly frameable after choosing or dropping an image: drag to pan,
   wheel or pinch to zoom, and arrows, plus, minus and 0 on the keyboard. Creating a playlist can
   include songs inline through the same search-and-tick picker used elsewhere, and creating it
-  from a song starts with that song ticked.
+  from a song starts with that song ticked. The create dialog is a short two-step flow (Details,
+  then the Add songs sub-step with its own indicator); Back keeps the draft, and an empty library
+  stays single-step.
+- Redesign the automatic playlist sleeves as flat record-sleeve artwork: a single-tint quarter
+  circle with one accent disc, a small geometric source mark (bars, a sunrise, or cycle arrows),
+  a small-caps source label, large typographic initials and a mono catalogue number. Four curated
+  palettes (paper, ink, clay, sage) are chosen by the playlist, with the accent rotated by its
+  hue. Gradients, glows and gloss are gone.
+- Export web share clips as MP4 on every path: H.264/AAC when the browser can encode it,
+  otherwise H.264/Opus or VP8/Opus carried in the MP4 container; the MediaRecorder fallback now
+  re-muxes its capture into MP4 instead of returning a `.webm` file.
 - Let web album views reorder songs in place when Album order is selected and the search is
   clear, with the same direct drag or Alt+Up/Down keyboard control as playlists. The saved album
-  order is used for later listings and backups.
+  order is used for later listings and backups. Album rows keep the raised card background they
+  had before the reordering work.
 - Replace the web Album artist single-line field with a multi-artist combobox: artists are shown
-  as removable chips, suggestions come from artists credited on songs in the same album, and
-  commas or semicolons can delimit entries. Songs still store credits in the established
-  semicolon-separated format.
+  as removable chips with their locally known photo next to the name, suggestions come from
+  artists credited on songs in the same album, and commas or semicolons can delimit entries.
+  Songs still store credits in the established semicolon-separated format.
+- Fall back to Wikipedia for artist photos when Deezer has no match: the Worker fetches the
+  local-language article summary (English as a fallback) with a descriptive user agent and strict
+  validation — standard article pages, an artist-like description, a title matching the artist,
+  and a Wikimedia-hosted thumbnail over HTTPS. Matching on both services now tolerates accents
+  and featuring credits, and the missing-photo search button says the artist name is sent to
+  Deezer and Wikipedia.
+- Repair word-by-word lyrics for NetEase, whose search endpoint now answers with an encrypted
+  payload the app could not read. The Worker and the browser path search through the current
+  encrypted weapi flow; Kugou remains the secondary source and LRCLIB the line-synced fallback.
 - Port the web's line-art icon set into the Windows (`App.xaml`) and Android (`ui/WaveIcons.kt`)
   apps, glyph for glyph on the same grid: the natives now draw the same home, search, library,
   player, editing, folder, QR-code, device and status icons as the web, with identical stroke data.

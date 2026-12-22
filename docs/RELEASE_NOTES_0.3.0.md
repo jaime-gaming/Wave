@@ -37,15 +37,31 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
 - Onboarding is quicker to drive: Enter advances the welcome flow (or finishes it), the flow
   greets you by name as soon as you type it, and the import status is a fused, non-interactive
   live region on the option that produced the result.
-- The welcome flow now lives at `/start` on the web, so it can be reopened; leaving it with Back
-  before finishing does not mark setup complete, and an import report does not cover it while open.
+- `/start` is a simple alias for the web home page; it carries no setup behaviour of its own.
 - Web playlist covers can be framed directly in the adjuster after choosing or dropping an image
   (drag to pan, wheel or pinch to zoom, keyboard shortcuts), and a new playlist can include songs
-  inline. Creating one from a song starts with that song ticked.
+  inline. Creating one from a song starts with that song ticked. The create dialog is a short
+  two-step flow (Details, then the Add songs sub-step); Back keeps the draft.
+- The automatic playlist sleeves are flat, art-directed artwork: a single-tint quarter circle with
+  one accent disc, a small geometric source mark, a small-caps source label, large typographic
+  initials and a mono catalogue number, in four curated palettes chosen by the playlist. No
+  gradients or glows.
+- Web share clips export as MP4 on every path, including the MediaRecorder fallback, which now
+  re-muxes its capture into MP4 instead of returning a `.webm` file.
 - Album songs can be reordered in place on the web when Album order is selected and the search is
-  clear. The saved album order is kept for later listings and backups.
+  clear. The saved album order is kept for later listings and backups. Album rows keep the raised
+  card background they had before the reordering work, and the Album artist suggestions show the
+  artist's locally known photo next to the name.
 - The web Album artist editor accepts multiple artists as chips, with suggestions from artists
   credited on other songs from the same album.
+- Artist photo search falls back to Wikipedia when Deezer has no match: the Worker fetches the
+  local-language article summary (English as a fallback) with a descriptive user agent and strict
+  validation (standard article pages, an artist-like description, a matching page title and a
+  Wikimedia-hosted thumbnail over HTTPS). Both services now tolerate accents and featuring credits
+  when matching, and the button says the artist name is sent to Deezer and Wikipedia.
+- Word-by-word lyrics work again for NetEase, whose search endpoint now answers with an encrypted
+  payload the app could not read. The Worker and the browser path search through the current
+  encrypted weapi flow; Kugou remains the secondary source and LRCLIB the line-synced fallback.
 - The idle listening scene morphs from the ordinary player instead of cutting in: on every
   platform the cover, credits, Mix cue, timeline, lyrics surface and ambient background travel
   between the expanded layout and the immersive room (web ghost morph, SwiftUI
