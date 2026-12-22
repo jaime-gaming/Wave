@@ -1,77 +1,53 @@
 # Wave: tu música, en tu espacio
 
-[**Abrir Wave**](https://wave.jaime-gaming.com) · [Descargas](https://github.com/jaime-gaming/Wave/releases) · [English](../README.md) · [Por qué Wave](WHY_WAVE.md) · [Novedades](../CHANGELOG.md) · [Documentación](README.md)
+[**Abrir Wave**](https://wave.jaime-gaming.com) · [Descargas](https://github.com/jaime-gaming/Wave/releases) · [English](../README.md) · [Documentación](README.md) · [Guía de uso](USER_GUIDE.es.md) · [Cambios](../CHANGELOG.md)
 
 ![Inicio de Wave en la web con una colección de música](media/home-desktop.png)
 
-Wave es un reproductor para los archivos de música que ya tienes. Organiza tu biblioteca, crea
-listas, sigue las letras y descubre de nuevo lo que escuchas con Remix. Puedes empezar en el
-navegador y también explorar las aplicaciones nativas de Windows, Android e iOS.
+Wave es un reproductor privado y local para los archivos que ya tienes. Añade tu música, crea
+listas, sigue las letras sincronizadas y redescubre lo que escuchas con Daily Mixes y Remix.
+También puedes usar las aplicaciones nativas para Windows y Android. Sin cuenta ni suscripción de
+Wave, sin catálogo de streaming, sin anuncios ni telemetría: la reproducción local y tu historial
+se quedan en tu dispositivo.
 
 **Publicación:** Wave **0.3.0** (23 de diciembre de 2026) describe este código. Comprueba la
 [página de versiones](https://github.com/jaime-gaming/Wave/releases) para ver los archivos
-adjuntos a la etiqueta; la web pública puede ir por delante o por detrás de la etiqueta.
-
-[Guía de uso y ayuda](USER_GUIDE.es.md) · [Comprobaciones manuales](MANUAL_CHECKS.es.md)
+adjuntos a la etiqueta; la web pública puede ir por delante o por detrás.
 
 ## Empezar
 
-### En el navegador
-
 1. Abre [wave.jaime-gaming.com](https://wave.jaime-gaming.com) en un navegador moderno.
-2. Pulsa **Añadir música** y selecciona tus archivos. El acceso a carpetas depende del navegador.
-3. Elige una canción y dale a reproducir. También puedes instalar la aplicación web si tu
-   navegador lo permite.
+2. Pulsa **Añadir música** y elige tus archivos (o una carpeta).
+3. Dale a reproducir. También puedes instalar la aplicación web si tu navegador lo permite.
 
-Los archivos locales no se suben para reproducirlos. Conserva los originales: borrar los datos
-del navegador o desinstalar una aplicación puede eliminar las copias guardadas por Wave. Los
-formatos compatibles dependen también del navegador y sus códecs.
+Tus archivos no se suben para reproducirlos. Conserva los originales: borrar los datos del
+navegador o desinstalar la aplicación elimina las copias que guarda Wave. La compatibilidad de
+formatos y de códecs depende del navegador.
 
-En la cola web puedes arrastrar la propia canción para reordenarla; con teclado, enfócala y usa
-**Alt + flecha arriba/abajo**. En una cola larga, desliza el espacio vacío del borde derecho para
-hacer scroll; al arrastrar una canción cerca del borde también se desplaza. Cuando la barra lateral
-de escritorio está estrecha, pulsa su borde derecho para abrir la navegación y el reproductor compacto a media pantalla; elige un destino para volver a la página. Las luces reaccionan a la energía de distintas frecuencias cuando es posible, pero no identifican de forma fiable voces ni instrumentos. Si el navegador bloquea la reanudación al recargar, Wave queda en pausa y
-pide que pulses reproducir. Mix utiliza una transición alternativa para archivos locales compatibles
-si falta el análisis; los vídeos de YouTube se reproducen normalmente sin solaparse. No se garantiza
-la calidad ni el momento de la mezcla.
+Cada aplicación nativa tiene su **biblioteca independiente** (instalar otra no mueve tu música):
 
-### Aplicaciones nativas
+| Plataforma  | Cómo empezar                                                                                            | A tener en cuenta                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Android** | Descarga el APK desde [Releases](https://github.com/jaime-gaming/Wave/releases).                        | Las actualizaciones sobre una instalación existente requieren la misma clave de firma.                       |
+| **Windows** | Descarga `Wave.exe` desde [Releases](https://github.com/jaime-gaming/Wave/releases). Un único archivo.   | Si Windows avisa de una aplicación desconocida, no desactives la protección: verifica la suma SHA-256.       |
+| **iOS**     | Compila el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                 | Sin IPA firmado todavía: solo código fuente y simulador. Un dispositivo físico necesita tu propia firma.     |
 
-| Plataforma  | Cómo empezar                                                                                                             | A tener en cuenta                                                                                                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Android** | Descarga el APK desde [Releases](https://github.com/jaime-gaming/Wave/releases) y sigue las indicaciones de instalación. | Las actualizaciones sobre una instalación existente requieren la misma clave de firma.                                                                                                                      |
-| **Windows** | Descarga `Wave.exe` desde [Releases](https://github.com/jaime-gaming/Wave/releases). Un único archivo, autocontenido.    | Aplicación independiente; si Windows avisa de una aplicación desconocida, no desactives la protección — verifica la suma SHA-256 en las notas de la versión. Cierra Wave antes de reemplazar el ejecutable. |
-| **iOS**     | Consulta cómo compilar el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                   | Por ahora es código fuente y compilación para simulador: no hay IPA firmado ni publicación en App Store. Para un dispositivo físico hace falta configurar la firma.                                         |
-
-Cada aplicación tiene una **biblioteca independiente**; instalar otra no mueve ni sincroniza tu
-música automáticamente. Las funciones no son idénticas: consulta la [comparativa de plataformas](PLATFORMS.md).
+Detalles y límites por plataforma: [comparativa de plataformas](PLATFORMS.md).
 
 ## Qué puedes hacer
 
-- Organizar canciones, álbumes, artistas, favoritos y listas; crear mezclas diarias y explorar Remix.
-- Buscar en la web nombres, géneros, años o una frase de las letras guardadas, sin enviar la
-  consulta a un servicio externo. Las coincidencias por letra aparecen después de los metadatos.
-- Importar letras LRC y seguirlas mientras suena la música. Las búsquedas en línea son opcionales
-  y envían datos de la canción al proveedor elegido.
-- En la web, buscar o añadir enlaces públicos de YouTube y reproducirlos en su reproductor
-  integrado. Se necesita conexión y el proveedor o navegador pueden imponer restricciones. Wave
-  no descarga el audio de YouTube. En Android e iOS se trata de una vista previa separada de la cola nativa.
-- En la web, traer listas públicas de Spotify, YouTube o Deezer, pegar texto o elegir un archivo
-  M3U/CSV. Revisa y corrige las coincidencias antes de guardar. Las listas privadas o parcialmente
-  visibles pueden requerir una exportación; no se garantiza encontrar todas las canciones.
-- En la web, enlazar dispositivos de forma explícita y exportar copias cifradas. La restauración
-  requiere una biblioteca web vacía; comprueba la huella del dispositivo por otra vía y conserva
-  la contraseña y los archivos originales. Las apps de Windows, Android e iOS exportan y restauran
-  el mismo formato de copia fusionando con la biblioteca existente.
-  [Más sobre las copias](BACKUP_FORMAT.md).
-
-Wave no requiere una cuenta ni sincroniza automáticamente la biblioteca en la nube. Algunas
-funciones opcionales contactan con terceros: consulta [privacidad y flujo de datos](../PRIVACY.md).
+- **Organizar tu colección** — canciones, álbumes (reordenables con "Orden de álbum"), artistas, favoritos y listas con portada; importa MP3, WAV, M4A, OGG y FLAC.
+- **Buscar en todo** — títulos, artistas, álbumes, géneros, años y tus letras guardadas, en local, sin enviar consultas a ningún servicio.
+- **Escuchar a tu manera** — cola, transiciones Mix, Daily Mixes locales y Resúmenes Remix. La calidad depende de las grabaciones y del dispositivo.
+- **Seguir las letras** — importa LRC o texto plano; la búsqueda en línea opcional envía los datos de la canción al proveedor que elijas (desactivada por defecto).
+- **Traer listas de otros servicios (web)** — pega un enlace público de Spotify, YouTube o Deezer, una lista de texto o un archivo M3U/CSV; revisa las coincidencias antes de crearla. No se descarga audio.
+- **Crear un clip (web)** — 20 s de una canción local más un final de 5 s con el logo, exportado como MP4; descárgalo o compártelo donde sea compatible.
+- **Enlazar tus dispositivos** — enlazado v2 opcional (código, verificación de seis dígitos, transferencias bajo petición y copias cifradas) en Ajustes → Dispositivos, en cada aplicación.
 
 ## Dónde funciona
 
-Wave tiene cuatro clientes independientes. «Sí» indica que la función existe en el código actual,
-no que sea idéntica en todas las plataformas ni que esté en la última descarga pública.
+«Sí» indica que la función existe en el código actual, no que sea idéntica en todas las
+plataformas. Consulta las notas de la versión para saber qué llega en cada descarga.
 
 | Función                                     | Web                                       | Windows | Android                    | iOS                        |
 | ------------------------------------------- | ----------------------------------------- | ------- | -------------------------- | -------------------------- |
@@ -82,32 +58,20 @@ no que sea idéntica en todas las plataformas ni que esté en la última descarg
 | Datos de canciones en línea opcionales      | Smart Fill y editor                       | Aún no  | Aún no                     | Búsqueda explícita         |
 | YouTube                                     | Búsqueda, enlaces y reproductor integrado | Aún no  | Vista previa independiente | Vista previa independiente |
 | Enlazar dispositivos y transferir canciones | Sí, en Ajustes → Dispositivos             | Sí      | Sí                         | Sí                         |
-| Copia web cifrada y restauración            | Sí                                        | Sí      | Sí                         | Sí                         |
+| Copia cifrada y restauración                | Sí                                        | Sí      | Sí                         | Sí                         |
 
-Las vistas previas nativas de YouTube no añaden vídeos a la biblioteca ni a la cola nativas. Las
-bibliotecas son independientes y no se sincronizan automáticamente. Consulta las diferencias de
-Mix, archivos y controles del sistema en la [comparativa de plataformas](PLATFORMS.md).
+Las bibliotecas de las cuatro aplicaciones son independientes y no se sincronizan solas, por diseño.
 
 ## Capturas
 
-Un recorrido por Wave con bibliotecas de demostración. Las imágenes muestran el **código de
-0.3.0**, tal como se compiló para la versión. Las capturas web proceden de la web
-compilada; las de Windows, de la prueba WPF; las de Android, del entorno de pruebas Compose; y las
-de iOS, de un simulador de iPhone. No son pruebas en dispositivos físicos ni de calidad de audio.
-[Cómo se generan las capturas](SCREENSHOTS.md) (en inglés).
+Capturas del código actual con bibliotecas de demostración; no son pruebas en dispositivos físicos
+ni de calidad de audio. [Cómo se generan las capturas](SCREENSHOTS.md) (en inglés).
 
 ### Web
-
-**Reproduciendo**, con las letras siguiendo la canción, y **Remix**, con tu resumen de escucha.
 
 | Reproductor                                                            | Remix                                                           |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
 | ![Reproductor web con portada y letras](media/now-playing-desktop.png) | ![Remix web con el resumen de escucha](media/remix-desktop.png) |
-
-**Daily Mix** reúne una selección antes de empezar a escuchar. En un teléfono, la biblioteca y
-los controles se adaptan a la pantalla.
-
-![Daily Mix web con su lista de canciones](media/daily-mix-desktop.png)
 
 <p align="center">
   <img src="media/home-mobile.png" alt="Inicio de Wave web en un teléfono" width="230" />
@@ -116,17 +80,13 @@ los controles se adaptan a la pantalla.
 
 ### Windows
 
-La colección local y la búsqueda en la aplicación nativa WPF.
-
 | Inicio                                                                                   | Búsqueda                                                         |
 | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | ![Inicio de Wave para Windows con la colección y Daily Mix](media/windows-home-dark.png) | ![Búsqueda local en Wave para Windows](media/windows-search.png) |
 
-[Guía y compilación de Windows](../platforms/windows/README.md)
+[Aplicación de Windows](../platforms/windows/README.md)
 
 ### Android
-
-Inicio, biblioteca local y Remix en la aplicación nativa Compose.
 
 <p align="center">
   <img src="media/android-home.png" alt="Inicio de Wave para Android" width="230" />
@@ -134,12 +94,9 @@ Inicio, biblioteca local y Remix en la aplicación nativa Compose.
   <img src="media/android-remix.png" alt="Remix de Wave para Android" width="230" />
 </p>
 
-[Guía y compilación de Android](../platforms/android/README.md)
+[Aplicación de Android](../platforms/android/README.md)
 
 ### iOS y iPadOS
-
-La aplicación SwiftUI, desde el inicio hasta la biblioteca y el reproductor ampliado. Las imágenes
-son de un simulador de iPhone; la aplicación también se adapta al iPad.
 
 <p align="center">
   <img src="media/ios-home.png" alt="Inicio de Wave para iOS" width="230" />
@@ -147,40 +104,22 @@ son de un simulador de iPhone; la aplicación también se adapta al iPad.
   <img src="media/ios-now-playing.png" alt="Reproductor de Wave para iOS con letras" width="230" />
 </p>
 
-[Guía y compilación de iOS](../platforms/ios/README.md)
+[Aplicación de iOS](../platforms/ios/README.md)
 
 ## ¿Por qué Wave?
 
-Wave está pensado para la música que ya tienes: puedes escuchar y organizar tu colección sin una
-cuenta ni una suscripción de Wave. La reproducción local, las letras guardadas y el historial
-permanecen en tu dispositivo; tus archivos originales no se recodifican. El proyecto es de código
-abierto y puedes ejecutar tu propia copia.
-
-No sustituye a un catálogo de streaming ni a una copia de seguridad en la nube. Algunas funciones
-hacen solicitudes opcionales a Internet, YouTube está sujeto a las condiciones de su proveedor y
-la compatibilidad de códecs o el uso sin conexión varían según la plataforma. [Por qué Wave](WHY_WAVE.md)
-explica tanto las ventajas como sus límites.
-
-## Ejecutar el código
-
-Necesitas Git y Node.js **22.12 o posterior de la serie 22, o 24 o posterior**:
-
-```sh
-git clone https://github.com/jaime-gaming/Wave.git
-cd Wave
-npm ci
-npm run dev
-```
-
-Abre la dirección que muestra Vite. Para compilar la web, ejecuta `npm run build` y después
-`npm run preview`. No hace falta una clave de API para el reproductor local. Desplegar la web
-es una acción independiente. Para compilar las versiones nativas, consulta
-[Android](PLATFORMS.md#android), [Windows](PLATFORMS.md#windows) e [iOS](../platforms/ios/README.md).
+Wave está pensado para la música que ya tienes: puedes escucharla y organizarla sin una cuenta ni
+una suscripción de Wave, y tus archivos originales no se tocan. No sustituye a un catálogo de
+streaming ni a una copia en la nube; algunas funciones hacen solicitudes opcionales a Internet.
+[Por qué Wave](WHY_WAVE.md) explica las ventajas y los límites.
 
 ## Más información
 
-[Documentación](README.md) · [Desarrollo](DEVELOPMENT.md) · [Cambios](../CHANGELOG.md) ·
-[Contribuir](../.github/CONTRIBUTING.md) · [Seguridad](../SECURITY.md) · [Licencia MIT](../LICENSE)
+- [Documentación](README.md) · [Guía de uso](USER_GUIDE.es.md) · [Comparativa de plataformas](PLATFORMS.md)
+- [Privacidad](../PRIVACY.md) · [Seguridad](../SECURITY.md) · [Formato de copia](BACKUP_FORMAT.md)
+- [Contribuir](../.github/CONTRIBUTING.md) · [Desarrollo](DEVELOPMENT.md) · [Arquitectura](ARCHITECTURE.md) · [Validación](VALIDATION.md)
+- [Por qué Wave](WHY_WAVE.md) · [Cambios](../CHANGELOG.md)
 
-La licencia de Wave no modifica los derechos de tu música, letras o portadas. Las dependencias
-conservan sus propias [licencias y avisos](../THIRD_PARTY_NOTICES.md).
+Wave se distribuye con la [licencia MIT](../LICENSE); las dependencias conservan sus propios
+[avisos](../THIRD_PARTY_NOTICES.md). Tu música, letras y portadas conservan sus propios derechos.
+Wave no está afiliado a Spotify, Apple, Google ni YouTube.
