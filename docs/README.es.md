@@ -26,11 +26,11 @@ formatos y de códecs depende del navegador.
 
 Cada aplicación nativa tiene su **biblioteca independiente** (instalar otra no mueve tu música):
 
-| Plataforma  | Cómo empezar                                                                                            | A tener en cuenta                                                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **Android** | Descarga el APK desde [Releases](https://github.com/jaime-gaming/Wave/releases).                        | Las actualizaciones sobre una instalación existente requieren la misma clave de firma.                       |
-| **Windows** | Descarga `Wave.exe` desde [Releases](https://github.com/jaime-gaming/Wave/releases). Un único archivo.   | Si Windows avisa de una aplicación desconocida, no desactives la protección: verifica la suma SHA-256.       |
-| **iOS**     | Compila el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                 | Sin IPA firmado todavía: solo código fuente y simulador. Un dispositivo físico necesita tu propia firma.     |
+| Plataforma  | Cómo empezar                                                                                           | A tener en cuenta                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| **Android** | Descarga el APK desde [Releases](https://github.com/jaime-gaming/Wave/releases).                       | Las actualizaciones sobre una instalación existente requieren la misma clave de firma.                   |
+| **Windows** | Descarga `Wave.exe` desde [Releases](https://github.com/jaime-gaming/Wave/releases). Un único archivo. | Si Windows avisa de una aplicación desconocida, no desactives la protección: verifica la suma SHA-256.   |
+| **iOS**     | Compila el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                | Sin IPA firmado todavía: solo código fuente y simulador. Un dispositivo físico necesita tu propia firma. |
 
 Detalles y límites por plataforma: [comparativa de plataformas](PLATFORMS.md).
 

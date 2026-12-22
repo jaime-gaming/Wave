@@ -54,8 +54,7 @@ export async function aesCbcEncryptBase64(text: string, key: string): Promise<st
 export function rsaEncrypt(text: string): string {
   const reversed = [...text].reverse().join('');
   let message = 0n;
-  for (const byte of new TextEncoder().encode(reversed))
-    message = (message << 8n) | BigInt(byte);
+  for (const byte of new TextEncoder().encode(reversed)) message = (message << 8n) | BigInt(byte);
   const modulus = BigInt(`0x${MODULUS_HEX}`);
   return modPow(message, EXPONENT, modulus).toString(16).padStart(256, '0');
 }
@@ -66,10 +65,7 @@ export interface WeapiBody {
 }
 
 /** Encrypt a payload for NetEase's weapi; pass randomKey for deterministic tests. */
-export async function weapiParams(
-  payload: unknown,
-  randomKey?: string,
-): Promise<WeapiBody> {
+export async function weapiParams(payload: unknown, randomKey?: string): Promise<WeapiBody> {
   const text = typeof payload === 'string' ? payload : JSON.stringify(payload);
   const preset = await aesCbcEncryptBase64(text, PRESET_KEY);
   const key =
