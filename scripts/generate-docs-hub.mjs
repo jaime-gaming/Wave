@@ -109,7 +109,7 @@ for (const [lang, d] of Object.entries(text)) {
   await save(
     lang === 'en' ? 'public/docs/index.html' : 'public/docs/es/index.html',
     `<!doctype html>
-<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="${lang === 'en' ? '../' : '../../'}"><title>${esc(d.title)} — Wave</title><link rel="stylesheet" href="privacy.css"><link rel="stylesheet" href="docs/docs.css"><script src="privacy-theme.js" defer></script><script src="docs/language.js" defer></script></head>
+<html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><base href="${lang === 'en' ? '../' : '../../'}"><title>${esc(d.title)} — Wave</title><meta name="description" content="${esc(d.intro)}"><meta name="robots" content="index, follow"><link rel="canonical" href="https://wave.jaime-gaming.com/${d.hubUrl}"><meta property="og:site_name" content="Wave"><meta property="og:type" content="website"><meta property="og:title" content="${esc(d.title)} — Wave"><meta property="og:description" content="${esc(d.intro)}"><meta property="og:url" content="https://wave.jaime-gaming.com/${d.hubUrl}"><meta property="og:image" content="https://wave.jaime-gaming.com/icons/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="${lang === 'es' ? 'es_ES' : 'en_US'}"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="privacy.css"><link rel="stylesheet" href="docs/docs.css"><script src="privacy-theme.js" defer></script><script src="docs/language.js" defer></script></head>
 <body class="docs-body"><a class="guide-skip" href="${d.hubUrl}#content">${esc(d.skip)}</a>
 <header class="docs-top"><a class="docs-brand" href="./" aria-label="Wave"><img src="wave-wordmark.svg" alt=""></a><span class="docs-top-title">${esc(d.title)}</span><nav class="docs-languages" aria-label="${esc(d.language)}"><a href="docs/" lang="en"${lang === 'en' ? ' aria-current="page"' : ''}>English</a><a href="docs/es/" lang="es"${lang === 'es' ? ' aria-current="page"' : ''}>Español</a></nav></header>
 <div class="docs-layout"><aside class="docs-rail"><nav aria-label="${esc(d.navigation)}"><a class="docs-rail-current" href="${d.hubUrl}" aria-current="page">${book}<span>${esc(d.title)}</span></a><a href="${d.guideUrl}">${esc(d.guide)}</a><a href="docs/privacy/">${esc(d.privacy)}</a><a href="https://github.com/jaime-gaming/Wave/releases">${esc(d.downloads)}</a></nav><a class="docs-back" href="./">← ${esc(d.back)}</a></aside>
@@ -122,6 +122,11 @@ for (const [lang, d] of Object.entries(text)) {
 }
 
 // Keep the original addresses working while providing simple, offline-friendly addresses.
+const canonicals = {
+  'public/docs/guide/index.html': 'https://wave.jaime-gaming.com/docs/guide/',
+  'public/docs/guia/index.html': 'https://wave.jaime-gaming.com/docs/guia/',
+  'public/docs/privacy/index.html': 'https://wave.jaime-gaming.com/docs/privacy/',
+};
 for (const [source, target] of [
   ['public/help-en.html', 'public/docs/guide/index.html'],
   ['public/help.html', 'public/docs/guia/index.html'],
@@ -139,5 +144,10 @@ for (const [source, target] of [
     };
     return `${attr}="${destinations[url] ?? '../../' + url}"`;
   });
+  if (canonicals[target])
+    content = content.replace(
+      /<link rel="canonical" href="[^"]*">/,
+      `<link rel="canonical" href="${canonicals[target]}">`,
+    );
   await save(target, content);
 }

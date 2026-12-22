@@ -11,7 +11,7 @@
  */
 // The one inline script index.html ships: the JSON-LD structured-data block.
 // Keep the hash in sync with that block — src/worker/headers.test.ts checks.
-export const JSON_LD_SCRIPT_SHA256 = 'sha256-KmeVgeGVMFTQs/xUaExXyyL9PzC71pDPrKvnzK8zRF0=';
+export const JSON_LD_SCRIPT_SHA256 = 'sha256-hZztHCJpRnNYmKqlOzodpsS66OupPTi7Musble7GbVE=';
 
 // Must stay identical to the Content-Security-Policy in public/_headers.
 export const CONTENT_SECURITY_POLICY = [

@@ -2,7 +2,7 @@
 # The Content-Security-Policy here must stay identical to the one in
 # src/worker/security.ts — src/worker/headers.test.ts checks both.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-KmeVgeGVMFTQs/xUaExXyyL9PzC71pDPrKvnzK8zRF0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-hZztHCJpRnNYmKqlOzodpsS66OupPTi7Musble7GbVE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(self), microphone=(), geolocation=(), interest-cohort=()
