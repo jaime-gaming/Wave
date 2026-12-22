@@ -1,12 +1,76 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://wave.jaime-gaming.com/</loc></url>
-  <url><loc>https://wave.jaime-gaming.com/docs/</loc></url>
-  <url><loc>https://wave.jaime-gaming.com/docs/es/</loc></url>
-  <url><loc>https://wave.jaime-gaming.com/docs/guide/</loc></url>
-  <url><loc>https://wave.jaime-gaming.com/docs/guia/</loc></url>
-  <url><loc>https://wave.jaime-gaming.com/docs/privacy/</loc></url>
-  <url><loc>https://wave.jaime-gaming.com/help.html</loc></url>
-  <url><loc>https://wave.jaime-gaming.com/help-en.html</loc></url>
-  <url><loc>https://wave.jaime-gaming.com/privacy.html</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://wave.jaime-gaming.com/</loc>
+    <lastmod>2026-11-19</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://wave.jaime-gaming.com/docs/</loc>
+    <lastmod>2026-11-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wave.jaime-gaming.com/docs/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://wave.jaime-gaming.com/docs/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wave.jaime-gaming.com/docs/"/>
+  </url>
+  <url>
+    <loc>https://wave.jaime-gaming.com/docs/es/</loc>
+    <lastmod>2026-11-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wave.jaime-gaming.com/docs/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://wave.jaime-gaming.com/docs/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wave.jaime-gaming.com/docs/"/>
+  </url>
+  <url>
+    <loc>https://wave.jaime-gaming.com/docs/guide/</loc>
+    <lastmod>2026-11-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wave.jaime-gaming.com/docs/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://wave.jaime-gaming.com/docs/guia/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wave.jaime-gaming.com/docs/guide/"/>
+  </url>
+  <url>
+    <loc>https://wave.jaime-gaming.com/docs/guia/</loc>
+    <lastmod>2026-11-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wave.jaime-gaming.com/docs/guide/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://wave.jaime-gaming.com/docs/guia/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wave.jaime-gaming.com/docs/guide/"/>
+  </url>
+  <url>
+    <loc>https://wave.jaime-gaming.com/docs/privacy/</loc>
+    <lastmod>2026-11-19</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://wave.jaime-gaming.com/help.html</loc>
+    <lastmod>2026-11-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.2</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wave.jaime-gaming.com/help-en.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://wave.jaime-gaming.com/help.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wave.jaime-gaming.com/help-en.html"/>
+  </url>
+  <url>
+    <loc>https://wave.jaime-gaming.com/help-en.html</loc>
+    <lastmod>2026-11-19</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.2</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://wave.jaime-gaming.com/help-en.html"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://wave.jaime-gaming.com/help.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://wave.jaime-gaming.com/help-en.html"/>
+  </url>
+  <url>
+    <loc>https://wave.jaime-gaming.com/privacy.html</loc>
+    <lastmod>2026-11-19</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.2</priority>
+  </url>
 </urlset>
