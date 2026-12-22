@@ -1594,6 +1594,9 @@ object Loc {
             "Password must be at least 10 characters." to "La contraseña debe tener al menos 10 caracteres.",
             "Nothing has been written to your library yet." to "Aún no se ha escrito nada en tu biblioteca.",
             "Fingerprint" to "Huella digital",
+            "Back to albums" to "Volver a los álbumes",
+            "Album details" to "Detalles del álbum",
+            "in total" to "en total",
         )
 
         var choice: String by mutableStateOf("system")

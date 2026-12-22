@@ -1592,6 +1592,9 @@ public static partial class Localization {
             ["Password must be at least 10 characters."] = "La contraseña debe tener al menos 10 caracteres.",
             ["Nothing has been written to your library yet."] = "Aún no se ha escrito nada en tu biblioteca.",
             ["Fingerprint"] = "Huella digital",
+            ["Back to albums"] = "Volver a los álbumes",
+            ["Album details"] = "Detalles del álbum",
+            ["in total"] = "en total",
         };
 
     public static string Choice { get; private set; } = "system";

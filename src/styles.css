@@ -2316,16 +2316,13 @@ kbd {
   scroll-snap-align: start;
 }
 .album-card {
-  padding: 10px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 12px 12px 14px;
   background: var(--container);
-  border-radius: 26px;
-}
-.album-card .artwork {
-  border-radius: 19px;
-}
-.album-card strong,
-.album-card > span {
-  margin: 0 4px;
+  border-radius: 22px;
+  text-align: left;
 }
 .home-playlists {
   display: grid;
@@ -2479,6 +2476,59 @@ kbd {
 .songs-section-title {
   font-size: 22px;
   margin-bottom: 18px;
+}
+.album-detail {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 28px);
+  margin-bottom: 30px;
+  padding: clamp(18px, 3vw, 26px);
+  background: var(--container);
+  border: 1px solid var(--hairline);
+  border-radius: 24px;
+}
+.album-detail-cover {
+  flex: 0 0 auto;
+  width: 150px;
+  height: 150px;
+  border-radius: 18px;
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--background) 55%, transparent);
+}
+.album-detail-copy {
+  min-width: 0;
+}
+.album-kicker {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.album-detail h2 {
+  font-size: clamp(26px, 3.2vw, 38px);
+  font-weight: 780;
+  letter-spacing: -0.8px;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+.album-detail-artist {
+  display: block;
+  margin-top: 10px;
+  font-size: 15px;
+}
+.album-stats {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.album-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
 @media (max-width: 1100px) {
   .workspace {
@@ -13000,14 +13050,40 @@ select option {
   display: block;
 }
 .album-card-open {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   width: 100%;
   padding: 0;
   text-align: left;
+  min-width: 0;
+}
+.album-card-open:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.album-card .artwork {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin-bottom: 12px;
+  border-radius: 15px;
+}
+.album-card-open strong {
+  min-height: 2.7em;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.album-card-count {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 4px;
+  padding: 0 3px;
 }
 .album-card > .artist-credits {
   display: block;
-  margin: 4px 4px 0;
+  margin: 4px 3px 0;
   font-size: 14px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -14987,4 +15063,26 @@ select option {
 .album-artist-suggestion:hover,
 .album-artist-suggestion.active {
   background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+@media (max-width: 480px) {
+  .album-detail {
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+    border-radius: 20px;
+  }
+  .album-detail-cover {
+    width: 104px;
+    height: 104px;
+    border-radius: 16px;
+  }
+  .album-detail h2 {
+    font-size: 24px;
+    letter-spacing: -0.4px;
+  }
+  .album-stats {
+    margin-top: 10px;
+    gap: 12px;
+  }
 }

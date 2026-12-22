@@ -41,7 +41,7 @@ describe('artist credits', () => {
     expect(onArtist).toHaveBeenCalledWith('B');
     expect(onOpen).not.toHaveBeenCalled();
     expect(container.querySelector('.artist-credits')?.textContent).toBe('A, B');
-    await userEvent.click(screen.getByRole('button', { name: 'Together A, B' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Together · A, B · 1 song' }));
     expect(onOpen).toHaveBeenCalledWith(album.id);
   });
 });
