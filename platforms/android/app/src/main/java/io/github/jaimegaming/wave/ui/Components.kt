@@ -1,7 +1,9 @@
 package io.github.jaimegaming.wave.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -249,13 +251,18 @@ fun SongRow(
 
     val shape = RoundedCornerShape(22.dp)
     val (interaction, pressed) = rememberPress()
+    val rowColor by animateColorAsState(
+        if (playing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        animationSpec = tween(if (waveMotionEnabled()) 220 else 0),
+        label = "playing row",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 6.dp)
             .pressScale(pressed)
             .clip(shape)
-            .background(if (playing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+            .background(rowColor)
             .semantics { contentDescription = Loc.t("Play {title} by {artist}", mapOf("title" to song.title, "artist" to song.artist)) }
             .clickable(interactionSource = interaction, indication = null, onClick = onPlay)
             .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),

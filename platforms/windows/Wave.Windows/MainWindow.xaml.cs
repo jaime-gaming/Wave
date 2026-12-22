@@ -291,12 +291,11 @@ public partial class MainWindow : Window
             bool selected = Equals(button.Tag, page == "Daily mix" ? "Home" : page);
 
 
+            NavProperties.SetNavSelected(button, selected);
             if (selected) {
-                button.SetResourceReference(Control.BackgroundProperty, "AccentTonalBrush");
                 button.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
                 button.FontWeight = FontWeights.Bold;
             } else {
-                button.ClearValue(Control.BackgroundProperty);
                 button.ClearValue(Control.ForegroundProperty);
                 button.FontWeight = FontWeights.SemiBold;
             }
