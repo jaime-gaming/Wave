@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 import re
-import shutil
 import subprocess
 import zipfile
 from datetime import UTC, datetime
@@ -71,14 +70,7 @@ def package_release(root: Path, output: Path) -> list[Path]:
 
 
 
-    film = root / "docs" / "media" / f"wave-{version}-promo.mp4"
-    if not film.is_file():
-        film = root / "docs" / "media" / "wave-promo.mp4"
-    if not film.is_file():
-        raise ValueError("The product film is missing from docs/media")
-    packaged_film = output / f"wave-{version}-promo.mp4"
-    shutil.copyfile(film, packaged_film)
-    assets = [archive, packaged_film]
+    assets = [archive]
     checksums = output / "SHA256SUMS.txt"
     checksums.write_text(
         "".join(

@@ -394,7 +394,7 @@ downloads Spotify audio. YouTube audio is never extracted.
 - [x] Daily mixes open browsable playlist views and save independent ordered snapshots.
 - [x] Mobile Home shows all collection destinations without hidden horizontal shortcuts.
 - [x] Windows native navigation, collections, six Settings menus and expanded/compact player redesign.
-- [x] User-oriented README, actual screenshots and captioned MP4 promotion.
+- [x] User-oriented README and actual screenshots.
 - [x] Publish the merged revision as tag/Release v0.1.0; documentation/media alone do not publish it.
 
 ## Mobile design parity

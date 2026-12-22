@@ -13,7 +13,8 @@
   Windows immersive idle room glows with the current song's sleeve hue instead of a fixed
   blue. Removed dead exports and a dead glyph from the web codebase (12 unreferenced
   exports plus the unused Record/Disc3 glyphs); the shared native icon grids stay as they
-  are on purpose. The promo film renders from the current release (0.3.0).
+  are on purpose. The promo film, its workflow, capture/render tooling and packaged asset are
+  removed: the web client ships no video and the site no longer embeds or links one.
 - Snap the native Mix overlap to the bar: Android and Windows now compute the same pulse plan
   the web's native engine uses (tempo tag or steady LRC timings, otherwise the bounded automatic
   window takes over), so finished songs hand over on the beat when both sides expose grids instead
