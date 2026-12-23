@@ -5,19 +5,19 @@ import { useWaveMotion } from '../ui/motion';
 import { useT } from '../i18n';
 export function LibrarySurface({
   children,
-  playlistStyle,
+  coverStyle,
 }: {
   children: ReactNode;
   home?: boolean;
-  playlistStyle?: CSSProperties;
+  coverStyle?: CSSProperties;
 }) {
   const t = useT();
   const animation = useWaveMotion();
   const present = useIsPresent();
   return (
     <motion.section
-      className={`library-surface${playlistStyle ? ' playlist-page' : ''}`}
-      style={playlistStyle}
+      className={`library-surface${coverStyle ? ' cover-page' : ''}`}
+      style={coverStyle}
       aria-label={t('Music library')}
       inert={!present}
       aria-hidden={!present}

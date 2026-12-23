@@ -104,7 +104,10 @@ it('offers the artists of the same album in the song editor and saves them toget
       onRestore={vi.fn()}
     />,
   );
-  await user.click(screen.getByRole('combobox'));
+  const albumArtistCombo = screen.getByRole('combobox', {
+    name: 'Album artist (optional)',
+  });
+  await user.click(albumArtistCombo);
   for (const name of ['Alpha', 'Beta', 'Gamma']) {
     expect(screen.getByRole('option', { name })).toBeVisible();
   }

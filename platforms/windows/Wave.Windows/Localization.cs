@@ -161,6 +161,7 @@ public static partial class Localization {
             ["Could not save this playlist. Please try again."] = "No se pudo guardar esta lista. Inténtalo otra vez.",
             ["Could not save timing. Try again."] = "No se pudo guardar el tiempo. Inténtalo otra vez.",
             ["Cover"] = "Portada",
+            ["Create new artist profile"] = "Crear perfil de artista",
             ["Create playlist"] = "Crear una lista",
             ["Delete playlist"] = "Borrar la lista",
             ["Delete playlist?"] = "¿Borrar la lista?",

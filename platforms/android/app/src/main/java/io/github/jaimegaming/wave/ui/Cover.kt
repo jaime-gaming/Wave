@@ -166,6 +166,21 @@ private fun waveInitials(name: String): String {
     return if (kept.isEmpty()) "W" else kept
 }
 
+/** The sleeve title: the playlist's own name, whitespace-collapsed, sized to try to fit. */
+private fun waveSleeveTitle(name: String): String {
+    val cleaned = name.trim().replace(Regex("\\s+"), " ")
+    return if (cleaned.any { it.isLetterOrDigit() }) cleaned else waveInitials(name)
+}
+
+/** Font scale tiers so the title attempts to fit the square, shrinking before it clips. */
+private fun waveSleeveFit(length: Int): Float = when {
+    length <= 10 -> 0.104f
+    length <= 16 -> 0.078f
+    length <= 24 -> 0.062f
+    length <= 40 -> 0.050f
+    else -> 0.042f
+}
+
 @Composable
 fun PlaylistSleeve(name: String, hue: Int, size: Dp, radius: Dp, modifier: Modifier = Modifier) {
     // Name initials anchor the sleeve so it reads as *this* playlist, not a generic icon.
@@ -204,20 +219,24 @@ fun PlaylistSleeve(name: String, hue: Int, size: Dp, radius: Dp, modifier: Modif
                 )
             }
         }
-        Row(
+        val sleeveTitle = waveSleeveTitle(name)
+        Box(
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxSize()
                 .padding(size * 0.062f),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.Start,
+            contentAlignment = Alignment.BottomStart,
         ) {
             Text(
-                text = waveInitials(name),
-                color = ink.copy(alpha = 0.94f),
-                fontSize = size.value.sp * 0.115f,
+                text = sleeveTitle,
+                color = ink.copy(alpha = 0.96f),
+                fontSize = size.value.sp * waveSleeveFit(sleeveTitle.length),
+                lineHeight = size.value.sp * waveSleeveFit(sleeveTitle.length) * 1.16f,
                 fontWeight = FontWeight.Black,
-                letterSpacing = size.value.sp * 0.02f,
+                letterSpacing = size.value.sp * 0.008f,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                softWrap = true,
             )
         }
     }

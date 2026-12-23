@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -72,6 +73,21 @@ public partial class MainWindow
         return new Border { Child = image, Width = width, Height = height, ClipToBounds = true, Background = (Brush)Application.Current.Resources["TonalBrush"] };
     }
 
+    private static string SleeveTitle(string name)
+    {
+        var cleaned = System.Text.RegularExpressions.Regex.Replace(name.Trim(), @"\s+", " ");
+        return cleaned.Any(char.IsLetterOrDigit) ? cleaned : PlaylistInitials(name);
+    }
+
+    private static double SleeveFit(int length) => length switch
+    {
+        <= 10 => 0.104,
+        <= 16 => 0.078,
+        <= 24 => 0.062,
+        <= 40 => 0.050,
+        _ => 0.042,
+    };
+
     private FrameworkElement Sleeve(string name, int hue, double size, double radius)
     {
         // Mirrors the web sleeve: deep gradient, equalizer bars and the playlist's initials — no Wave mark.
@@ -105,7 +121,8 @@ public partial class MainWindow
             });
         }
         grid.Children.Add(bars);
-        grid.Children.Add(new TextBlock { Text = PlaylistInitials(name), FontSize = 16 * scale, FontWeight = FontWeights.Black, Foreground = new SolidColorBrush(ink), Margin = new Thickness(9 * scale, 0, 0, 7 * scale), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left });
+        var title = SleeveTitle(name);
+        grid.Children.Add(new TextBlock { Text = title, FontSize = size * SleeveFit(title.Length), FontWeight = FontWeights.Black, Foreground = new SolidColorBrush(ink), TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(9 * scale, 0, 9 * scale, 7 * scale), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left });
         root.Child = grid;
         return root;
     }
