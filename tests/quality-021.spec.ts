@@ -209,108 +209,121 @@ test('Trim owns the audio while editing and releases its preview on close', asyn
   ).toBe(true);
 });
 
-test('Fix volume in Settings balances the library and future imports, with a global bypass', async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    // Fix volume re-trims the playing deck through Web Audio automation
-    // (setTargetAtTime on the normalization gain). A suspended render clock
-    // makes `.value` unreliable here, so record the automation the app
-    // schedules instead.
-    const targets: { param: AudioParam; target: number }[] = [];
-    const nativeSetTargetAtTime = AudioParam.prototype.setTargetAtTime;
-    AudioParam.prototype.setTargetAtTime = function (
-      target: number,
-      startTime: number,
-      timeConstant: number,
-    ) {
-      targets.push({ param: this, target });
-      return nativeSetTargetAtTime.call(this, target, startTime, timeConstant);
-    };
-    Object.defineProperty(window, '__volumeFixTargets', { value: targets });
-  });
-  await page.getByRole('button', { name: 'Play Signal by Wave Tests' }).click();
-  await page.getByRole('button', { name: 'Options for Signal' }).click();
-  await page.getByRole('button', { name: 'Edit song', exact: true }).click();
-  const editor = page.getByRole('dialog', { name: 'Edit song', exact: true });
-  await expect(editor.getByRole('button', { name: /Fix volume/ })).toHaveCount(0);
-  await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Playback', exact: true }).click();
-  const volume = page.getByRole('region', { name: 'Volume balancing' });
-  const toggle = volume.getByRole('switch', { name: 'Fix volume' });
-  await expect(toggle).toHaveClass('material-switch');
-  const fixBounds = await toggle.boundingBox();
-  const mixBounds = await page.getByRole('switch', { name: 'Mix', exact: true }).boundingBox();
-  expect(fixBounds!.width).toEqual(mixBounds!.width);
-  expect(fixBounds!.height).toEqual(mixBounds!.height);
-  await toggle.click();
-  await expect(toggle).toBeChecked();
-  await expect(volume.getByRole('status')).toContainText('1 of 1 recordings ready', {
-    timeout: 15000,
-  });
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        (window as unknown as { __volumeFixTargets: { target: number }[] }).__volumeFixTargets.some(
-          (entry) => entry.target > 2,
+// The auto-dismiss locator handler closes the import report before any
+// action-like operation runs — including expect().toBeVisible(), which waits
+// via waitForSelector and so re-triggers the handler. This one test asserts on
+// the report itself, so it is the one case that must opt out and close both
+// import reports explicitly.
+test.describe('Fix volume import report', () => {
+  test.use({ autoDismissImportReport: false });
+
+  test('Fix volume in Settings balances the library and future imports, with a global bypass', async ({
+    page,
+  }) => {
+    // The report for the import from beforeEach is open until we close it.
+    const firstReport = page.getByRole('dialog', { name: 'Import finished' });
+    await expect(firstReport).toBeVisible({ timeout: 15000 });
+    await firstReport.getByRole('button', { name: 'Done' }).click();
+    await expect(firstReport).not.toBeVisible();
+    await page.evaluate(() => {
+      // Fix volume re-trims the playing deck through Web Audio automation
+      // (setTargetAtTime on the normalization gain). A suspended render clock
+      // makes `.value` unreliable here, so record the automation the app
+      // schedules instead.
+      const targets: { param: AudioParam; target: number }[] = [];
+      const nativeSetTargetAtTime = AudioParam.prototype.setTargetAtTime;
+      AudioParam.prototype.setTargetAtTime = function (
+        target: number,
+        startTime: number,
+        timeConstant: number,
+      ) {
+        targets.push({ param: this, target });
+        return nativeSetTargetAtTime.call(this, target, startTime, timeConstant);
+      };
+      Object.defineProperty(window, '__volumeFixTargets', { value: targets });
+    });
+    await page.getByRole('button', { name: 'Play Signal by Wave Tests' }).click();
+    await page.getByRole('button', { name: 'Options for Signal' }).click();
+    await page.getByRole('button', { name: 'Edit song', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Edit song', exact: true });
+    await expect(editor.getByRole('button', { name: /Fix volume/ })).toHaveCount(0);
+    await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Playback', exact: true }).click();
+    const volume = page.getByRole('region', { name: 'Volume balancing' });
+    const toggle = volume.getByRole('switch', { name: 'Fix volume' });
+    await expect(toggle).toHaveClass('material-switch');
+    const fixBounds = await toggle.boundingBox();
+    const mixBounds = await page.getByRole('switch', { name: 'Mix', exact: true }).boundingBox();
+    expect(fixBounds!.width).toEqual(mixBounds!.width);
+    expect(fixBounds!.height).toEqual(mixBounds!.height);
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect(volume.getByRole('status')).toContainText('1 of 1 recordings ready', {
+      timeout: 15000,
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (
+            window as unknown as { __volumeFixTargets: { target: number }[] }
+          ).__volumeFixTargets.some((entry) => entry.target > 2),
         ),
-      ),
-    )
-    .toBe(true);
-  await page
-    .getByLabel('Import audio files')
-    .setInputFiles({ name: 'Future.wav', mimeType: 'audio/wav', buffer: wav('Future', 15) });
-  await expect(volume.getByRole('status')).toContainText('2 of 2 recordings ready', {
-    timeout: 15000,
-  });
-  // The import report opens at the end of every import. The auto-dismiss handler
-  // only fires before actions, so without waiting for it here the modal can
-  // swallow the switch between the click and this expect (one flaky run in three).
-  const importReport = page.getByRole('dialog', { name: 'Import finished' });
-  await expect(importReport).toBeVisible({ timeout: 15000 });
-  await importReport.getByRole('button', { name: 'Done' }).click();
-  await expect(importReport).not.toBeVisible();
-  await toggle.click();
-  await expect(toggle).not.toBeChecked();
-  await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const targets = (
-          window as unknown as { __volumeFixTargets: { param: AudioParam; target: number }[] }
-        ).__volumeFixTargets;
-        const hot = new Set(
-          targets.filter((entry) => entry.target > 2).map((entry) => entry.param),
-        );
-        if (hot.size === 0) return false;
-        return [...hot].every((param) => {
-          for (let index = targets.length - 1; index >= 0; index--)
-            if (targets[index].param === param) return targets[index].target < 1.001;
-          return false;
-        });
-      }),
-    )
-    .toBe(true);
-  const state = await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve) => {
-      const req = indexedDB.open('wave-library');
-      req.onsuccess = () => resolve(req.result);
+      )
+      .toBe(true);
+    await page
+      .getByLabel('Import audio files')
+      .setInputFiles({ name: 'Future.wav', mimeType: 'audio/wav', buffer: wav('Future', 15) });
+    await expect(volume.getByRole('status')).toContainText('2 of 2 recordings ready', {
+      timeout: 15000,
     });
-    const tracks = await new Promise<Array<{ volumeFix?: { gain: number } }>>((resolve) => {
-      const req = db.transaction('tracks').objectStore('tracks').getAll();
-      req.onsuccess = () => resolve(req.result);
+    // The report for Future.wav opened at the end of this import and stays open
+    // until we close it — the auto-dismiss handler is off for this test.
+    const importReport = page.getByRole('dialog', { name: 'Import finished' });
+    await expect(importReport).toBeVisible({ timeout: 15000 });
+    await importReport.getByRole('button', { name: 'Done' }).click();
+    await expect(importReport).not.toBeVisible();
+    await toggle.click();
+    await expect(toggle).not.toBeChecked();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const targets = (
+            window as unknown as { __volumeFixTargets: { param: AudioParam; target: number }[] }
+          ).__volumeFixTargets;
+          const hot = new Set(
+            targets.filter((entry) => entry.target > 2).map((entry) => entry.param),
+          );
+          if (hot.size === 0) return false;
+          return [...hot].every((param) => {
+            for (let index = targets.length - 1; index >= 0; index--)
+              if (targets[index].param === param) return targets[index].target < 1.001;
+            return false;
+          });
+        }),
+      )
+      .toBe(true);
+    const state = await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve) => {
+        const req = indexedDB.open('wave-library');
+        req.onsuccess = () => resolve(req.result);
+      });
+      const tracks = await new Promise<Array<{ volumeFix?: { gain: number } }>>((resolve) => {
+        const req = db.transaction('tracks').objectStore('tracks').getAll();
+        req.onsuccess = () => resolve(req.result);
+      });
+      db.close();
+      return {
+        gains: tracks.map((track) => track.volumeFix?.gain),
+        enabled: localStorage.getItem('wave-fix-volume'),
+      };
     });
-    db.close();
-    return {
-      gains: tracks.map((track) => track.volumeFix?.gain),
-      enabled: localStorage.getItem('wave-fix-volume'),
-    };
+    expect(state.gains.every((gain) => gain! > 2)).toBe(true);
+    expect(state.enabled).toBe('false');
+    await expect(page).toHaveURL(/\/Settings\/Playback$/);
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Fix volume' })).not.toBeChecked();
   });
-  expect(state.gains.every((gain) => gain! > 2)).toBe(true);
-  expect(state.enabled).toBe('false');
-  await expect(page).toHaveURL(/\/Settings\/Playback$/);
-  await page.reload();
-  await expect(page.getByRole('switch', { name: 'Fix volume' })).not.toBeChecked();
 });
 
 test('repeat overlaps the same local song and renews only its repeat icon', async ({ page }) => {
