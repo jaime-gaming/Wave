@@ -837,10 +837,18 @@ html:has(dialog[open]) {
   margin-top: 18px;
 }
 .modal-actions {
+  /* The primary action stays reachable on short screens: the dialog scrolls,
+     so the action bar sticks to its bottom edge instead of being clipped
+     below the fold (this was the failing case on 320x568 and 667x375). */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  margin-top: 26px;
+  margin-top: 18px;
+  padding-block: 10px;
+  background: var(--container);
 }
 .danger-button {
   background: #ffb4ab;
