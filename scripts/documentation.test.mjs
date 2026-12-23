@@ -15,7 +15,6 @@ const documents = [
   'docs/ARCHITECTURE.md',
   'docs/DEVELOPMENT.md',
   'docs/PLATFORMS.md',
-  'docs/WINDOWS_RELEASE.md',
   'docs/SCREENSHOTS.md',
   'docs/WHY_WAVE.md',
   'PRIVACY.md',
