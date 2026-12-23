@@ -147,6 +147,13 @@ jobs:
           exit 0
 
   ios:
+    # Report-only by decision (docs/VALIDATION.md): failures here do not
+    # redden the run or email a failure. The hosted macos-26 queue is
+    # starved often enough that this job is queued and cancelled before it
+    # starts; when a runner is available it runs and reports the Swift core
+    # tests, the simulator playback tests and the unsigned build. The web
+    # leg remains the hard gate of this workflow.
+    continue-on-error: true
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v6

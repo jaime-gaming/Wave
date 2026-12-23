@@ -22,6 +22,13 @@ concurrency:
 
 jobs:
   ios-artifacts:
+    # Report-only by decision (docs/VALIDATION.md): failures here do not
+    # redden the run or email a failure. The hosted macos-26 queue is
+    # starved often enough that this job is queued and cancelled before it
+    # starts; when a runner is available it runs and publishes the unsigned
+    # simulator/device artifacts. Release tags are unique refs and never
+    # auto-cancelled.
+    continue-on-error: true
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v6
