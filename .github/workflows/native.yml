@@ -350,6 +350,13 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   ios-captures:
+    # Never on push/PR: the macos-26 queue is starved often enough that the
+    # job sits un-acquired, and every superseded run gets cancelled — which
+    # paints the whole Native builds run red and emails the failure
+    # (continue-on-error does not cover a cancelled job). On this branch it
+    # ran to a cancellation, never to a green or red result, every push.
+    # Releases (workflow_call) and manual dispatch still take the screenshots.
+    if: github.event_name != 'push' && github.event_name != 'pull_request'
     runs-on: macos-26
     # Like Windows and Android, these are photographs of the running native
     # client on a seeded library. The job publishes only PNGs to the branch;
