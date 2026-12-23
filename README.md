@@ -1,5 +1,5 @@
 <p align="center"><img src="public/wave-wordmark.svg" alt="Wave" width="240" /></p>
-<p align="center"><strong>Your music, on your wavelength.</strong></p>
+<p align="center"><strong>Your music, played properly.</strong></p>
 <p align="center">
   <a href="https://wave.jaime-gaming.com"><strong>Open Wave</strong></a> ·
   <a href="https://github.com/jaime-gaming/Wave/releases">Downloads</a> ·
