@@ -43,9 +43,6 @@ for (const viewport of [
       const box = await target.boundingBox().catch(() => null);
       const count = await target.count().catch(() => -1);
       const snapshot = await dialog.ariaSnapshot().catch(() => 'snapshot unavailable');
-      console.log('DEBUG count:', count, 'box:', JSON.stringify(box));
-      console.log('DEBUG url:', page.url());
-      console.log('DEBUG snapshot:', snapshot);
       if (box) {
         const hit = await page.evaluate(
           ([x, y]) => {
@@ -56,9 +53,13 @@ for (const viewport of [
           },
           [box.x + box.width / 2, box.y + Math.min(box.height / 2, box.height - 1)],
         );
-        console.log('DEBUG elementFromPoint:', hit);
+        throw new Error(
+          `DEBUG mobile-ergonomics: count=${count} box=${JSON.stringify(box)} hit=${hit} url=${page.url()}`,
+        );
       }
-      throw error;
+      throw new Error(
+        `DEBUG mobile-ergonomics: count=${count} box=none snapshot=${snapshot} url=${page.url()}`,
+      );
     }
     await expect(page.locator('.playlist-detail h2')).toHaveText('Phone playlist');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
