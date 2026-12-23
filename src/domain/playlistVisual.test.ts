@@ -20,4 +20,15 @@ describe('Wave playlist sleeves', () => {
     expect(decodeURIComponent(playlistIcon('mix', '  42 Bloom  ', 'daily', 20))).toContain('>42<');
     expect(decodeURIComponent(playlistIcon('mix', '…', 'personal', 20))).toContain('>W<');
   });
+  it('keeps Wave off personal sleeves but keeps the mix badges', () => {
+    expect(decodeURIComponent(playlistIcon('mix', 'Night drive', 'personal', 210))).not.toContain(
+      '>WAVE</text>',
+    );
+    expect(decodeURIComponent(playlistIcon('mix', 'Night drive', 'daily', 210))).toContain(
+      '>DAILY MIX</text>',
+    );
+    expect(decodeURIComponent(playlistIcon('mix', 'Night drive', 'remix', 210))).toContain(
+      '>REMIX</text>',
+    );
+  });
 });

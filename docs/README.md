@@ -7,7 +7,6 @@ Start with the guide that matches your goal. The web documentation hub is built 
 ## User help
 
 - [User guide](USER_GUIDE.md) · [Guía de uso en español](USER_GUIDE.es.md) — the same content as the website help pages.
-- [Manual verification checklist](MANUAL_CHECKS.es.md) — practical checks before distribution, in Spanish.
 - Edit `user-guide.json`, then run `npm run docs:guide`; generated guides and public pages must be committed together. CI checks for drift.
 
 ## Experience and direction
@@ -26,14 +25,12 @@ Start with the guide that matches your goal. The web documentation hub is built 
 - [Architecture](ARCHITECTURE.md) and [API reference](API_REFERENCE.md) — implementation and contracts.
 - [Backup format](BACKUP_FORMAT.md) — encryption, device fingerprints, limits and restore.
 - [Device pairing](PAIRING.md) — protocol and privacy boundaries.
-- [Android sync work](ANDROID-SYNC-WORK.md) — unfinished work and safeguards, not a shipped feature.
 - [YouTube Mix investigation](YOUTUBE_MIX.md) — current limitation and research before a safe return.
 - [Validation](VALIDATION.md) — dated evidence and limitations.
 
 ## Releases and history
 
 - [Windows release](WINDOWS_RELEASE.md) — packaging and distribution.
-- [Safe distribution](SAFE_DISTRIBUTION.md) — manual steps for signed, reputation-safe apps on Windows, Android and iOS.
 - [Release notes 0.3.0](RELEASE_NOTES_0.3.0.md) — the 0.3.0 release (23 December 2026).
 - [Release readiness 0.3.0](RELEASE_READINESS_0.3.0.md) — publication checklist and current status.
 - [Changelog](../CHANGELOG.md) — release history; older release notes and readiness reports remain alongside these guides for stable links.

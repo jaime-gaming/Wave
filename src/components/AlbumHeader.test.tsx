@@ -30,12 +30,14 @@ function album() {
 }
 
 describe('AlbumHeader', () => {
-  it('introduces the album with its title, artist, song count and duration', () => {
-    render(<AlbumHeader album={album()} onBack={vi.fn()} />);
+  it('introduces the album with its cover, title and artist, like Spotify', () => {
+    const { container } = render(<AlbumHeader album={album()} onBack={vi.fn()} />);
     expect(screen.getByRole('heading', { name: 'Night drive' })).toBeInTheDocument();
     expect(screen.getByText('M83')).toBeInTheDocument();
     expect(screen.getByText(/Album/)).toBeInTheDocument();
-    expect(screen.getByText(/2 songs/i)).toBeInTheDocument();
+    // The counter is gone: the track names are the list below, not a stat.
+    expect(screen.queryByText(/2 songs/i)).not.toBeInTheDocument();
+    expect(container.querySelector('.album-detail-cover')).toBeInTheDocument();
   });
 
   it('goes back to the albums grid', async () => {

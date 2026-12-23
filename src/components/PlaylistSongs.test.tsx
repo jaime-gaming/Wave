@@ -29,10 +29,12 @@ it('moves a song with the keyboard and saves its order', async () => {
   expect(screen.getByText('A, position 2 of 3', { selector: '[aria-live]' })).toBeInTheDocument();
 });
 
-it('renders album rows with the card background while keeping drag reorder', () => {
+it('renders the album song rows in the library song-row style with drag reorder', () => {
   const options = props();
-  const { container } = render(<PlaylistSongs {...options} card />);
-  expect(container.querySelectorAll('.playlist-song-card')).toHaveLength(3);
+  const { container } = render(<PlaylistSongs {...options} songRow />);
+  expect(container.querySelectorAll('.song-row')).toHaveLength(3);
+  expect(container.querySelectorAll('.song-title-button')).toHaveLength(3);
+  expect(container.querySelectorAll('.row-play')).toHaveLength(3);
   expect(container.querySelectorAll('[data-track-id]')).toHaveLength(3);
 });
 

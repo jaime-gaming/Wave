@@ -234,10 +234,6 @@ struct PlaylistSleeveView: View {
                         .tracking(size * 0.02)
                         .foregroundStyle(ink.opacity(0.94))
                     Spacer()
-                    Text("WAVE")
-                        .font(.system(size: size * 0.052, weight: .bold, design: .rounded))
-                        .tracking(size * 0.018)
-                        .foregroundStyle(accent.opacity(0.95))
                 }
                 .padding(size * 0.062)
             }

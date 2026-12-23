@@ -210,7 +210,7 @@ fun PlaylistSleeve(name: String, hue: Int, size: Dp, radius: Dp, modifier: Modif
                 .fillMaxSize()
                 .padding(size * 0.062f),
             verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Start,
         ) {
             Text(
                 text = waveInitials(name),
@@ -218,13 +218,6 @@ fun PlaylistSleeve(name: String, hue: Int, size: Dp, radius: Dp, modifier: Modif
                 fontSize = size.value.sp * 0.115f,
                 fontWeight = FontWeight.Black,
                 letterSpacing = size.value.sp * 0.02f,
-            )
-            Text(
-                text = "WAVE",
-                color = accent.copy(alpha = 0.95f),
-                fontSize = size.value.sp * 0.052f,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = size.value.sp * 0.018f,
             )
         }
     }
