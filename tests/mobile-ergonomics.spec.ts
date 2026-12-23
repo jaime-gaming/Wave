@@ -33,61 +33,7 @@ for (const viewport of [
     expect(close!.width).toBeGreaterThanOrEqual(44);
     expect(close!.height).toBeGreaterThanOrEqual(44);
     await dialog.getByRole('button', { name: 'Continue', exact: true }).click();
-    // TEMP PROBE (not for merge): dump the DOM state right after the Continue click.
-    const probe = await page
-      .evaluate(() => {
-        const dialogs = [...document.querySelectorAll('dialog')].map(
-          (d) => `${d.getAttribute('aria-label')}:${d.open ? 'open' : 'closed'}`,
-        );
-        const submits = [...document.querySelectorAll('button[type=submit]')].map((b) =>
-          b.textContent?.trim(),
-        );
-        const current =
-          document.querySelector('.wizard-steps [aria-current]')?.textContent?.trim() ??
-          document.querySelector('.wizard-steps [aria-current="step"]')?.textContent?.trim();
-        const legend = document.querySelector('.playlist-song-picker legend')?.textContent?.trim();
-        const active =
-          document.activeElement instanceof HTMLElement
-            ? `${document.activeElement.tagName}.${document.activeElement.className}`
-            : String(document.activeElement);
-        return `path=${location.pathname} dialogs=${dialogs.join('|')} submits=${submits.join('|')} step=${current} legend=${legend} active=${active}`;
-      })
-      .catch((error) => `probe failed: ${String(error).slice(0, 120)}`);
-    if (
-      probe.includes('dialogs=') === false ||
-      !probe.includes('Create playlist:open') ||
-      !probe.includes('submits=Create playlist')
-    ) {
-      throw new Error(`POST-CONTINUE PROBE: ${probe.slice(0, 600)}`);
-    }
-    // TEMP DEBUG (not for merge): capture why the submit is unclickable on tiny phones.
-    try {
-      await dialog
-        .getByRole('button', { name: 'Create playlist', exact: true })
-        .click({ timeout: 8000 });
-    } catch {
-      const target = dialog.getByRole('button', { name: 'Create playlist', exact: true });
-      const box = await target.boundingBox().catch(() => null);
-      const count = await target.count().catch(() => -1);
-      const snapshot = await dialog.ariaSnapshot().catch(() => 'snapshot unavailable');
-      if (box) {
-        const hit = await page.evaluate(
-          ([x, y]) => {
-            const el = document.elementFromPoint(x, y);
-            return el
-              ? `${el.tagName}.${(el as HTMLElement).className} :: ${el.textContent?.slice(0, 80)}`
-              : 'null';
-          },
-          [box.x + box.width / 2, box.y + Math.min(box.height / 2, box.height - 1)],
-        );
-        throw new Error(
-          `DEBUG mobile-ergonomics: count=${count} box=${JSON.stringify(box)} hit=${hit} url=${page.url()}`,
-        );
-      }
-      throw new Error(
-        `DEBUG mobile-ergonomics: count=${count} box=none snapshot=${snapshot} url=${page.url()}`,
-      );
-    }
+    await dialog.getByRole('button', { name: 'Create playlist', exact: true }).click();
     await expect(page.locator('.playlist-detail h2')).toHaveText('Phone playlist');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       viewport.width,
