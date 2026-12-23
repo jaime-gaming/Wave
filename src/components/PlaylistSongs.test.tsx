@@ -15,7 +15,7 @@ const props = () => ({
   onSave: vi.fn().mockResolvedValue(true),
 });
 const titles = (container: HTMLElement) =>
-  [...container.querySelectorAll('.playlist-song-info strong')].map((node) => node.textContent);
+  [...container.querySelectorAll('.song-name strong')].map((node) => node.textContent);
 
 it('moves a song with the keyboard and saves its order', async () => {
   const options = props();
@@ -29,9 +29,9 @@ it('moves a song with the keyboard and saves its order', async () => {
   expect(screen.getByText('A, position 2 of 3', { selector: '[aria-live]' })).toBeInTheDocument();
 });
 
-it('renders the album song rows in the library song-row style with drag reorder', () => {
+it('renders the draggable rows in the library song-card style', () => {
   const options = props();
-  const { container } = render(<PlaylistSongs {...options} songRow />);
+  const { container } = render(<PlaylistSongs {...options} />);
   expect(container.querySelectorAll('.song-row')).toHaveLength(3);
   expect(container.querySelectorAll('.song-title-button')).toHaveLength(3);
   expect(container.querySelectorAll('.row-play')).toHaveLength(3);

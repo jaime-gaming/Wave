@@ -28,7 +28,6 @@ function PlaylistSong({
   onMove,
   onDragEnd,
   onDragPosition,
-  songRow,
 }: {
   track: Track;
   index: number;
@@ -36,7 +35,6 @@ function PlaylistSong({
   currentId?: string;
   playing: boolean;
   busy: boolean;
-  songRow?: boolean;
   onPlay: () => void;
   onFavorite: () => void;
   onMore: () => void;
@@ -63,128 +61,8 @@ function PlaylistSong({
   const aria = offline
     ? t('{title} requires an internet connection', { title: track.title })
     : t('Play {title} by {artist}', { title: track.title, artist: track.artist });
-  if (songRow) {
-    // The album reorder list keeps the library's old song-row look; only the
-    // rows themselves are draggable. Markup mirrors LibraryContent's rows.
-    return (
-      <Reorder.Item
-        value={track.id}
-        dragListener={false}
-        dragControls={controls}
-        layout={animation.enabled ? 'position' : undefined}
-        transition={animation.reorder}
-        onDrag={(event) => {
-          if ('clientY' in event) onDragPosition(event.clientY);
-        }}
-        onDragStart={() => {
-          dragging.current = true;
-        }}
-        onDragEnd={() => {
-          onDragEnd();
-          window.setTimeout(() => {
-            dragging.current = false;
-          }, 0);
-        }}
-        className={`song-row${currentId === track.id ? ' current' : ''}${offline ? ' is-offline-track' : ''}`}
-        data-track-id={track.id}
-      >
-        <button
-          className="row-play"
-          aria-label={aria}
-          aria-disabled={offline || undefined}
-          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-          aria-description={t('Drag to move, or use Alt and the arrow keys.')}
-          onPointerDown={startDrag}
-          onKeyDown={(event) => {
-            if (!busy && event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
-              event.preventDefault();
-              onMove(event.key === 'ArrowUp' ? -1 : 1);
-            }
-          }}
-          onClick={() => play()}
-        >
-          {currentId === track.id && playing ? (
-            <PlayingIndicator />
-          ) : (
-            <>
-              <span>{index + 1}</span>
-              <Play className="hover-play" size={19} />
-            </>
-          )}
-        </button>
-        <div className="song-title-button">
-          <button
-            className="song-cover-play"
-            aria-label={t('Play artwork for {title}', { title: track.title })}
-            aria-disabled={offline || undefined}
-            onPointerDown={startDrag}
-            onClick={() => play()}
-          >
-            <Artwork track={track} />
-          </button>
-          <div className="track-info">
-            <button
-              className="song-name"
-              aria-disabled={offline || undefined}
-              aria-label={`${aria}${isYouTubeTrack(track) ? ' · YouTube' : ''}`}
-              title={offline ? t('Needs an internet connection') : track.title}
-              onPointerDown={startDrag}
-              onClick={() => play()}
-            >
-              <strong>{track.title}</strong>
-              {isYouTubeTrack(track) && (
-                <span className="youtube-track-mark" aria-hidden="true" title="YouTube">
-                  <YouTube size={15} />
-                </span>
-              )}
-              {offline && <span className="offline-track-pill">{t('Offline')}</span>}
-            </button>
-            <ArtistCredits artist={track.artist} onArtist={onArtist} className="song-artist-link" />
-          </div>
-        </div>
-        {onAlbum && (
-          <button
-            className="album-name metadata-link"
-            onClick={() => onAlbum(track)}
-            aria-label={t('Open album {album}', { album: track.album })}
-            title={track.album}
-          >
-            <Albums size={15} />
-            <span>{albumDisplay(track.album).name}</span>
-          </button>
-        )}
-        <span className="song-duration">{track.duration ? formatTime(track.duration) : '-'}</span>
-        <div className="song-actions">
-          <PlayerActionButton
-            action="favorite"
-            value={track.favorite}
-            className={`icon-button row-favorite ${track.favorite ? 'active' : ''}`}
-            aria-label={t(track.favorite ? 'Unfavorite {title}' : 'Favorite {title}', {
-              title: track.title,
-            })}
-            aria-pressed={track.favorite}
-            onClick={onFavorite}
-          >
-            <Heart size={20} fill={track.favorite ? 'currentColor' : 'none'} />
-          </PlayerActionButton>
-          <button
-            className="icon-button mobile-more"
-            aria-label={t('Options for {title}', { title: track.title })}
-            onClick={onMore}
-          >
-            <MoreVertical size={23} />
-          </button>
-        </div>
-        <span className="sr-only">
-          {t('{title}, position {index} of {count}', {
-            title: track.title,
-            index: index + 1,
-            count,
-          })}
-        </span>
-      </Reorder.Item>
-    );
-  }
+  // One canonical draggable row everywhere a collection is shown: the
+  // library song-card layout. Markup mirrors LibraryContent's rows.
   return (
     <Reorder.Item
       value={track.id}
@@ -204,11 +82,11 @@ function PlaylistSong({
           dragging.current = false;
         }, 0);
       }}
-      className={`playlist-song${currentId === track.id ? ' current' : ''}${offline ? ' is-offline-track' : ''}`}
+      className={`song-row${currentId === track.id ? ' current' : ''}${offline ? ' is-offline-track' : ''}`}
       data-track-id={track.id}
     >
       <button
-        className="playlist-song-main"
+        className="row-play"
         aria-label={aria}
         aria-disabled={offline || undefined}
         aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
@@ -222,26 +100,47 @@ function PlaylistSong({
         }}
         onClick={() => play()}
       >
-        <span className="playlist-song-number" aria-hidden="true">
-          {currentId === track.id && playing ? <PlayingIndicator /> : index + 1}
-        </span>
-        <Artwork track={track} />
-        <span className="playlist-song-info">
-          <strong>
-            {track.title}
-            {isYouTubeTrack(track) && <YouTube size={15} />}
-            {offline && <span className="offline-track-pill">{t('Offline')}</span>}
-          </strong>
-          <span aria-hidden="true">&nbsp;</span>
-        </span>
-        <span className="playlist-song-time">
-          {track.duration ? formatTime(track.duration) : '–'}
-        </span>
+        {currentId === track.id && playing ? (
+          <PlayingIndicator />
+        ) : (
+          <>
+            <span>{index + 1}</span>
+            <Play className="hover-play" size={19} />
+          </>
+        )}
       </button>
-      <ArtistCredits artist={track.artist} onArtist={onArtist} className="playlist-song-artists" />
+      <div className="song-title-button">
+        <button
+          className="song-cover-play"
+          aria-label={t('Play artwork for {title}', { title: track.title })}
+          aria-disabled={offline || undefined}
+          onPointerDown={startDrag}
+          onClick={() => play()}
+        >
+          <Artwork track={track} />
+        </button>
+        <div className="track-info">
+          <button
+            className="song-name"
+            aria-disabled={offline || undefined}
+            title={offline ? t('Needs an internet connection') : track.title}
+            onPointerDown={startDrag}
+            onClick={() => play()}
+          >
+            <strong>{track.title}</strong>
+            {isYouTubeTrack(track) && (
+              <span className="youtube-track-mark" aria-hidden="true" title="YouTube">
+                <YouTube size={15} />
+              </span>
+            )}
+            {offline && <span className="offline-track-pill">{t('Offline')}</span>}
+          </button>
+          <ArtistCredits artist={track.artist} onArtist={onArtist} className="song-artist-link" />
+        </div>
+      </div>
       {onAlbum && (
         <button
-          className="playlist-song-album metadata-link"
+          className="album-name metadata-link"
           onClick={() => onAlbum(track)}
           aria-label={t('Open album {album}', { album: track.album })}
           title={track.album}
@@ -250,38 +149,42 @@ function PlaylistSong({
           <span>{albumDisplay(track.album).name}</span>
         </button>
       )}
-      <PlayerActionButton
-        action="favorite"
-        value={track.favorite}
-        className={`icon-button playlist-song-favorite${track.favorite ? ' active' : ''}`}
-        aria-pressed={track.favorite}
-        aria-label={t(track.favorite ? 'Unfavorite {title}' : 'Favorite {title}', {
-          title: track.title,
-        })}
-        onClick={onFavorite}
-      >
-        <Heart size={20} fill={track.favorite ? 'currentColor' : 'none'} />
-      </PlayerActionButton>
-      <button
-        className="icon-button playlist-song-more"
-        aria-label={t('Options for {title}', { title: track.title })}
-        onClick={onMore}
-      >
-        <MoreVertical size={22} />
-      </button>
+      <span className="song-duration">{track.duration ? formatTime(track.duration) : '-'}</span>
+      <div className="song-actions">
+        <PlayerActionButton
+          action="favorite"
+          value={track.favorite}
+          className={`icon-button row-favorite ${track.favorite ? 'active' : ''}`}
+          aria-label={t(track.favorite ? 'Unfavorite {title}' : 'Favorite {title}', {
+            title: track.title,
+          })}
+          aria-pressed={track.favorite}
+          onClick={onFavorite}
+        >
+          <Heart size={20} fill={track.favorite ? 'currentColor' : 'none'} />
+        </PlayerActionButton>
+        <button
+          className="icon-button mobile-more"
+          aria-label={t('Options for {title}', { title: track.title })}
+          onClick={onMore}
+        >
+          <MoreVertical size={23} />
+        </button>
+      </div>
       <span className="sr-only">
-        {t('{title}, position {index} of {count}', { title: track.title, index: index + 1, count })}
+        {t('{title}, position {index} of {count}', {
+          title: track.title,
+          index: index + 1,
+          count,
+        })}
       </span>
     </Reorder.Item>
   );
 }
-
-/** Queue-like direct manipulation; changes are saved once the drag ends. */
 export function PlaylistSongs({
   tracks,
   currentId,
   playing,
-  songRow,
   onPlay,
   onFavorite,
   onMore,
@@ -292,8 +195,6 @@ export function PlaylistSongs({
   tracks: Track[];
   currentId?: string;
   playing: boolean;
-  /** Rows reuse the library's old song-row style (drag-to-reorder kept); used by the album view. */
-  songRow?: boolean;
   onPlay: (tracks: Track[], id: string) => void;
   onFavorite: (track: Track) => void;
   onMore: (track: Track) => void;
@@ -398,7 +299,6 @@ export function PlaylistSongs({
             currentId={currentId}
             playing={playing}
             busy={busy}
-            songRow={songRow}
             onPlay={() => onPlay(ordered, track.id)}
             onFavorite={() => onFavorite(track)}
             onMore={() => onMore(track)}

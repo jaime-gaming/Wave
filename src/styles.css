@@ -14487,72 +14487,6 @@ select option {
   margin: 0;
   padding: 0;
 }
-.playlist-song {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border-radius: 16px;
-  min-width: 0;
-}
-.playlist-song:hover,
-.playlist-song.current {
-  background: var(--container);
-}
-.playlist-song-main {
-  min-width: 0;
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px;
-  text-align: left;
-  touch-action: none;
-  cursor: grab;
-}
-.playlist-song-main:active {
-  cursor: grabbing;
-}
-.playlist-song-number {
-  width: 26px;
-  text-align: center;
-  color: var(--muted);
-  flex: none;
-}
-.playlist-song-main .artwork {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  flex: none;
-}
-.playlist-song-info {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-}
-.playlist-song-info strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.playlist-song-time {
-  color: var(--muted);
-  font-size: 13px;
-}
-.playlist-song-artists {
-  position: absolute;
-  left: 104px;
-  right: calc(22% + 160px);
-  bottom: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-}
-.playlist-song-favorite,
-.playlist-song-more {
-  flex: none;
-}
 .picker-modal {
   width: min(620px, calc(100vw - 24px));
 }
@@ -14581,6 +14515,11 @@ select option {
   padding: 7px;
   max-height: min(44dvh, 420px);
 }
+@media (max-width: 480px) {
+  .picker-modal .song-picker {
+    max-height: 40dvh;
+  }
+}
 .picker-modal .picker-row {
   margin: 0 0 3px;
   border-radius: 16px;
@@ -14604,43 +14543,6 @@ select option {
 .picker-modal .modal-actions {
   margin-top: 18px;
 }
-@media (max-width: 480px) {
-  .playlist-song-time {
-    display: none;
-  }
-  .playlist-song-artists {
-    right: 100px;
-  }
-  .playlist-song-favorite {
-    display: none;
-  }
-  .picker-modal .song-picker {
-    max-height: 40dvh;
-  }
-}
-.playlist-song-album {
-  flex: 0 1 22%;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  text-align: left;
-  font-size: 13px;
-}
-.playlist-song-album span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@media (max-width: 700px) {
-  .playlist-song-album {
-    display: none;
-  }
-  .playlist-song-artists {
-    right: 100px;
-  }
-}
 
 /* The playing wave stays visible on hover instead of being replaced by Play. */
 .equalizer {
@@ -14656,8 +14558,6 @@ select option {
 }
 .song-row:hover .equalizer,
 .row-play:focus-visible .equalizer,
-.playlist-song:hover .equalizer,
-.playlist-song-main:focus-visible .equalizer,
 .queue-entry:hover .equalizer,
 .queue-entry__play:focus-visible .equalizer,
 .remix-list li:hover .equalizer {
