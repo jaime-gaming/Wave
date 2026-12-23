@@ -147,6 +147,7 @@ public partial class MainWindow : Window
 
     private void UpdateSummary()
     {
+        Summary.Visibility = Visibility.Visible;
         Summary.Text = page switch {
             "Search" => Localization.T("Songs, albums and artists on this device"),
             "Settings" => Localization.T("Playback, appearance, lyrics and storage"),
