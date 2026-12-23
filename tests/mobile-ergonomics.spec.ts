@@ -33,6 +33,33 @@ for (const viewport of [
     expect(close!.width).toBeGreaterThanOrEqual(44);
     expect(close!.height).toBeGreaterThanOrEqual(44);
     await dialog.getByRole('button', { name: 'Continue', exact: true }).click();
+    // TEMP PROBE (not for merge): dump the DOM state right after the Continue click.
+    const probe = await page
+      .evaluate(() => {
+        const dialogs = [...document.querySelectorAll('dialog')].map(
+          (d) => `${d.getAttribute('aria-label')}:${d.open ? 'open' : 'closed'}`,
+        );
+        const submits = [...document.querySelectorAll('button[type=submit]')].map((b) =>
+          b.textContent?.trim(),
+        );
+        const current =
+          document.querySelector('.wizard-steps [aria-current]')?.textContent?.trim() ??
+          document.querySelector('.wizard-steps [aria-current="step"]')?.textContent?.trim();
+        const legend = document.querySelector('.playlist-song-picker legend')?.textContent?.trim();
+        const active =
+          document.activeElement instanceof HTMLElement
+            ? `${document.activeElement.tagName}.${document.activeElement.className}`
+            : String(document.activeElement);
+        return `path=${location.pathname} dialogs=${dialogs.join('|')} submits=${submits.join('|')} step=${current} legend=${legend} active=${active}`;
+      })
+      .catch((error) => `probe failed: ${String(error).slice(0, 120)}`);
+    if (
+      probe.includes('dialogs=') === false ||
+      !probe.includes('Create playlist:open') ||
+      !probe.includes('submits=Create playlist')
+    ) {
+      throw new Error(`POST-CONTINUE PROBE: ${probe.slice(0, 600)}`);
+    }
     // TEMP DEBUG (not for merge): capture why the submit is unclickable on tiny phones.
     try {
       await dialog
