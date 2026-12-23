@@ -13,7 +13,7 @@
 
 Wave is a private, local music player for the files you already have. Add your own audio, make
 playlists, follow synced lyrics and rediscover your listening with Daily Mixes and Remix. Run it in
-a browser, or use the native apps for Windows and Android. There is no Wave account, streaming
+a browser, or use the native apps for Windows, Android and iOS. There is no Wave account, streaming
 catalogue, ads or telemetry; local playback and listening history stay on your device.
 
 **Released:** Wave **0.3.0** (23 December 2026) describes this source. Check the
@@ -29,8 +29,7 @@ the live website may lag or lead the tag.
 Your files are not uploaded for playback. Keep the originals: clearing browser data or uninstalling
 an app removes Wave’s stored copies. Codec and storage support vary by browser.
 
-Native apps, each with its **own independent library** (installing another app does not move your
-music):
+Native apps, each with its **own independent library** (you have to link them first):
 
 | Platform    | How to start                                                                                     | Good to know                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
@@ -63,7 +62,7 @@ release notes for what ships in each download.
 | Optional online lyrics              | Yes                                 | Yes     | Yes              | Yes, LRCLIB            |
 | Optional online song details        | Smart Fill and editor               | Not yet | Not yet          | Explicit search        |
 | YouTube                             | Search, links and embedded playback | Not yet | Separate preview | Separate preview       |
-| Pair devices and transfer songs     | Yes, in Settings → Devices          | Yes     | Yes              | Yes                    |
+| Pair devices and transfer songs     | Yes                                 | Yes     | Yes              | Yes                    |
 | Encrypted backup and restore        | Yes                                 | Yes     | Yes              | Yes                    |
 
 ## Screenshots
@@ -126,3 +125,5 @@ make optional network requests. [Why Wave](docs/WHY_WAVE.md) explains the trade-
 Wave is distributed under the [MIT License](LICENSE); dependencies have their own
 [notices](THIRD_PARTY_NOTICES.md). Your music, lyrics and artwork retain their own rights.
 Wave is not affiliated with Spotify, Apple, Google or YouTube.
+
+Made by [Jaime Gaming](https://jaime-gaming.com)
