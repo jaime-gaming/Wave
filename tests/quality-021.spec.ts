@@ -225,6 +225,11 @@ test.describe('Fix volume import report', () => {
     await expect(firstReport).toBeVisible({ timeout: 15000 });
     await firstReport.getByRole('button', { name: 'Done' }).click();
     await expect(firstReport).not.toBeVisible();
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.stack ?? String(error)));
+    page.on('console', (message) => {
+      if (message.type() === 'error') pageErrors.push(message.text());
+    });
     await page.evaluate(() => {
       // Fix volume re-trims the playing deck through Web Audio automation
       // (setTargetAtTime on the normalization gain). A suspended render clock
@@ -352,11 +357,6 @@ test('repeat overlaps the same local song and renews only its repeat icon', asyn
   await stage.getByRole('button', { name: 'Repeat: off' }).click();
   await stage.getByRole('button', { name: 'Repeat: all' }).click();
   const symbol = await stage.locator('.repeat-symbol').elementHandle();
-  const pageErrors: string[] = [];
-  page.on('pageerror', (error) => pageErrors.push(error.stack ?? String(error)));
-  page.on('console', (message) => {
-    if (message.type() === 'error') pageErrors.push(message.text());
-  });
   await page.evaluate(() => {
     const audio = (window as unknown as { __trimSources: HTMLAudioElement[] }).__trimSources.find(
       (source) => !source.paused,
