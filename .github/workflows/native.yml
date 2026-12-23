@@ -338,6 +338,15 @@ jobs:
     # Like Windows and Android, these are photographs of the running native
     # client on a seeded library. The job publishes only PNGs to the branch;
     # no signed device build or distribution package is produced.
+    #
+    # Keep it non-blocking: hosted macos-26 runners are scarce and this job
+    # has repeatedly sat in the queue for ~15 minutes and been cancelled
+    # with zero steps (android/windows pass, the run went red, every push
+    # notified "Native builds workflow run failed"). It is a documentation
+    # screenshot publisher, not a quality gate — the iOS compile gate lives in
+    # the Checks and iOS build workflows. If it fails or is cancelled, the
+    # screenshots are just stale until the next run; don't block the branch.
+    continue-on-error: true
     permissions:
       contents: write
     steps:
@@ -435,3 +444,9 @@ jobs:
         if: github.event_name == 'push' && success()
         shell: bash
         run: bash scripts/publish-native-screenshots.sh artifacts/ios-ui ios- platforms/ios
+      - name: Note a missing iOS capture
+        if: failure() || cancelled()
+        shell: bash
+        run: |
+          echo '### iOS captures unavailable' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The macos-26 runner did not start or the capture failed; the published iOS screenshots are stale. android/windows remain the hard gates of this workflow.' >> "$GITHUB_STEP_SUMMARY"

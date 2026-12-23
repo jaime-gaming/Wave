@@ -163,6 +163,7 @@ object Loc {
             "Could not save this playlist. Please try again." to "No se pudo guardar esta lista. Inténtalo otra vez.",
             "Could not save timing. Try again." to "No se pudo guardar el tiempo. Inténtalo otra vez.",
             "Cover" to "Portada",
+            "Create new artist profile" to "Crear perfil de artista",
             "Create playlist" to "Crear una lista",
             "Delete playlist" to "Borrar la lista",
             "Delete playlist?" to "¿Borrar la lista?",

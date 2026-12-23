@@ -190,8 +190,23 @@ private func playlistInitials(_ name: String) -> String {
     return initials.isEmpty ? "W" : initials
 }
 
+private func sleeveTitle(_ name: String) -> String {
+    let cleaned = name.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    return cleaned.rangeOfCharacter(from: CharacterSet.alphanumerics) != nil ? cleaned : playlistInitials(name)
+}
+
+private func sleeveFit(_ title: String) -> CGFloat {
+    switch title.count {
+    case ...10: return 0.104
+    case ...16: return 0.078
+    case ...24: return 0.062
+    case ...40: return 0.050
+    default: return 0.042
+    }
+}
+
 /// The generated Wave sleeve for playlists without artwork: a deep hue derived
-/// from the playlist id, a small equalizer motif and the first initials.
+/// from the playlist id, a small equalizer motif and the fitted title.
 struct PlaylistSleeveView: View {
     let name: String
     let hue: Double
@@ -228,14 +243,14 @@ struct PlaylistSleeveView: View {
             .offset(y: -size * 0.09)
             VStack {
                 Spacer()
-                HStack(alignment: .firstTextBaseline) {
-                    Text(playlistInitials(name))
-                        .font(.system(size: size * 0.115, weight: .heavy, design: .rounded))
-                        .tracking(size * 0.02)
-                        .foregroundStyle(ink.opacity(0.94))
-                    Spacer()
-                }
-                .padding(size * 0.062)
+                Text(sleeveTitle(name))
+                    .font(.system(size: size * sleeveFit(sleeveTitle(name)), weight: .heavy, design: .rounded))
+                    .foregroundStyle(ink.opacity(0.96))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.55)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(size * 0.062)
             }
         }
         .frame(width: size, height: size)

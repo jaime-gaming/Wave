@@ -7,16 +7,20 @@ import type { AlbumGroup } from '../domain/collections';
 
 /**
  * The header of an album view: the cover, who made it and what it is — the
- * album-shaped counterpart to the playlist header, read-only (albums belong
- * to their tracks, not to the listener). Spotify-style: no counters, the
- * track names live in the list below.
+ * album-shaped counterpart to the playlist header, read-only. Spotify-shaped
+ * but unmistakably Wave: oversized type on the cover-tinted surface, the
+ * artist row beneath the title, no counters and no wasted space. The track
+ * names are the list itself.
  */
 export function AlbumHeader({
   album,
+  photo,
   onArtist,
   onBack,
 }: {
   album: AlbumGroup;
+  /** A locally known photo for the album's lead artist, when there is one. */
+  photo?: string;
   onArtist?: (name: string) => void;
   onBack: () => void;
 }) {
@@ -34,6 +38,7 @@ export function AlbumHeader({
         ),
       ].sort((a, b) => b[1] - a[1])[0][0]
     : undefined;
+  const avatar = (Array.from(album.artist.trim())[0] ?? '?').toLocaleUpperCase();
   return (
     <>
       <button className="text-button collection-back" onClick={onBack}>
@@ -48,11 +53,20 @@ export function AlbumHeader({
             {year ? ` · ${year}` : ''}
           </p>
           <h2>{name}</h2>
-          <ArtistCredits
-            artist={album.artist}
-            onArtist={onArtist}
-            className="album-detail-artist"
-          />
+          <div className="album-detail-artist-row">
+            {photo ? (
+              <img className="album-detail-avatar" src={photo} alt="" />
+            ) : (
+              <span className="album-detail-avatar album-detail-avatar-fallback" aria-hidden="true">
+                {avatar}
+              </span>
+            )}
+            <ArtistCredits
+              artist={album.artist}
+              onArtist={onArtist}
+              className="album-detail-artist"
+            />
+          </div>
         </div>
       </section>
     </>

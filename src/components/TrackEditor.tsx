@@ -4,6 +4,7 @@ import { RotateCcw, Save, Search, SlidersHorizontal, AudioLines } from './Glyphs
 import { formatTime, type Track, type TrackMetadata } from '../domain/types';
 import { artistCaseKey, artistCredits } from '../domain/collections';
 import { AlbumArtistsField, type AlbumArtistSuggestion } from './AlbumArtistsField';
+import { ArtistSuggestField } from './ArtistSuggestField';
 import { catalogueQuery, scoreRelease, type CatalogueRelease } from '../domain/catalogue';
 import { downloadCover, preferredCountry, searchCatalogue } from '../services/catalogue';
 import { searchDeezer, searchMusicBrainz } from '../services/musicBrainz';
@@ -27,6 +28,7 @@ export function TrackEditor({
   onBalance,
   balanceSupported = true,
   artistPhotos,
+  onCreateArtist,
 }: {
   onPreview?: () => void;
   onBalance?: () => void;
@@ -34,10 +36,12 @@ export function TrackEditor({
   previewVolume?: number;
   onTrim?: (bounds: { start: number; end: number }) => Promise<void>;
   track: Track;
-  /** The library, used to suggest the artists credited on the same album. */
+  /** The library, used to suggest the artists it already knows. */
   tracks?: Track[];
   /** Locally known profile photos by artist name (or its case-insensitive key). */
   artistPhotos?: Map<string, string | undefined>;
+  /** Creates a local artist profile for a name the library does not know yet. */
+  onCreateArtist?: (name: string) => void | Promise<void>;
   onClose: () => void;
   onSave: (id: string, metadata: TrackMetadata) => Promise<boolean>;
   onRestore: (id: string) => Promise<boolean>;
@@ -54,6 +58,28 @@ export function TrackEditor({
     artwork: track.artwork,
   });
   const albumArtistFieldId = useId();
+  const artistFieldId = useId();
+  const artistSuggestions = useMemo<AlbumArtistSuggestion[]>(() => {
+    if (!tracks) return [];
+    const byKey = new Map<string, AlbumArtistSuggestion>();
+    for (const song of tracks) {
+      for (const credit of artistCredits(song.artist)) {
+        const name = credit.trim();
+        if (!name) continue;
+        const key = artistCaseKey(name);
+        if (!byKey.has(key)) {
+          byKey.set(key, {
+            name,
+            photo:
+              artistPhotos?.get(key) ??
+              artistPhotos?.get(name) ??
+              artistPhotos?.get(name.toLocaleLowerCase()),
+          });
+        }
+      }
+    }
+    return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [tracks, artistPhotos]);
   const albumArtistSuggestions = useMemo<AlbumArtistSuggestion[]>(() => {
     if (!tracks) return [];
     const album = metadata.album.trim().toLocaleLowerCase();
@@ -216,20 +242,41 @@ export function TrackEditor({
               onChange={(artwork) => setMetadata((current) => ({ ...current, artwork }))}
               onBusy={setImageBusy}
             />
-            {(['title', 'artist', 'album'] as const).map((field) => (
-              <label className="form-field" key={field}>
-                {field[0].toUpperCase() + field.slice(1)}
-                <input
-                  value={metadata[field]}
-                  required={field === 'title'}
-                  maxLength={200}
-                  disabled={busy}
-                  onChange={(event) =>
-                    setMetadata((current) => ({ ...current, [field]: event.target.value }))
-                  }
-                />
-              </label>
-            ))}
+            <label className="form-field" key="title">
+              Title
+              <input
+                value={metadata.title}
+                required
+                maxLength={200}
+                disabled={busy}
+                onChange={(event) =>
+                  setMetadata((current) => ({ ...current, title: event.target.value }))
+                }
+              />
+            </label>
+            <div className="form-field artist-field-wrapper">
+              <span id={`${artistFieldId}-label`}>{t('Artist')}</span>
+              <ArtistSuggestField
+                id={artistFieldId}
+                labelledBy={`${artistFieldId}-label`}
+                value={metadata.artist}
+                suggestions={artistSuggestions}
+                disabled={busy}
+                onChange={(artist) => setMetadata((current) => ({ ...current, artist }))}
+                onCreateArtist={onCreateArtist}
+              />
+            </div>
+            <label className="form-field" key="album">
+              Album
+              <input
+                value={metadata.album}
+                maxLength={200}
+                disabled={busy}
+                onChange={(event) =>
+                  setMetadata((current) => ({ ...current, album: event.target.value }))
+                }
+              />
+            </label>
             <div className="form-field album-artists-field-wrapper">
               <span id={`${albumArtistFieldId}-label`}>{t('Album artist (optional)')}</span>
               <AlbumArtistsField

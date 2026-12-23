@@ -933,6 +933,12 @@ function WaveApp({
     favorites: t('Favorites'),
   };
   const activeAlbum = group && view === 'albums' ? albums.find((a) => a.id === group) : undefined;
+  // The album page is coloured by its cover, the same way a playlist is.
+  const activeAlbumPalette = useArtworkColor(activeAlbum?.cover?.artwork);
+  const activeAlbumArtist = activeAlbum ? primaryArtist(activeAlbum.artist) : undefined;
+  const activeAlbumPhoto = activeAlbumArtist
+    ? (artistPhotos.get(artistCaseKey(activeAlbumArtist)) ?? artistPhotos.get(activeAlbumArtist))
+    : undefined;
   const dockSectionTitle =
     page === 'home'
       ? dailySelection
@@ -1691,7 +1697,15 @@ function WaveApp({
             <AnimatePresence mode="wait" initial={false} custom={pageDirection}>
               <LibrarySurface
                 home={page === 'home'}
-                playlistStyle={page === 'library' && selectedPlaylist ? playlistPalette : undefined}
+                coverStyle={
+                  page === 'library'
+                    ? selectedPlaylist
+                      ? playlistPalette
+                      : view === 'albums' && group && activeAlbum
+                        ? activeAlbumPalette
+                        : undefined
+                    : undefined
+                }
                 key={`${page}:${dailySelection?.mix.id ?? ''}:${view}:${group ?? ''}:${playlistId ?? ''}`}
               >
                 {page === 'settings' ? (
@@ -2362,6 +2376,7 @@ function WaveApp({
                     {view === 'albums' && group && activeAlbum && (
                       <AlbumHeader
                         album={activeAlbum}
+                        photo={activeAlbumPhoto}
                         onArtist={openArtist}
                         onBack={() => chooseGroup(null)}
                       />
@@ -2447,13 +2462,15 @@ function WaveApp({
                             </button>
                           </>
                         )}
-                        <span className="result-count">
-                          {query
-                            ? `${visible.length} results`
-                            : view === 'favorites'
-                              ? `${favoriteCount} favorites`
-                              : `${visible.length} ${visible.length === 1 ? 'song' : 'songs'}`}
-                        </span>
+                        {!(view === 'albums' && group) && (
+                          <span className="result-count">
+                            {query
+                              ? `${visible.length} results`
+                              : view === 'favorites'
+                                ? `${favoriteCount} favorites`
+                                : `${visible.length} ${visible.length === 1 ? 'song' : 'songs'}`}
+                          </span>
+                        )}
                       </div>
                       <div className="sort-control">
                         <SlidersHorizontal size={20} />
@@ -2960,6 +2977,9 @@ function WaveApp({
                   : undefined
               }
               balanceSupported={volumeStatus.supported}
+              onCreateArtist={async (name) => {
+                await customizations.saveArtist({ name });
+              }}
             />
           </Suspense>
         )}

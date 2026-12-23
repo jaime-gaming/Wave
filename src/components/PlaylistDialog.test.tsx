@@ -43,10 +43,18 @@ it('keeps the typed details when going back from the songs step', async () => {
   expect(screen.getByRole('textbox', { name: /playlist name/i })).toHaveValue('Keep me');
 });
 
-it('creates a single-step playlist when the library is empty', () => {
-  render(<PlaylistDialog tracks={[]} onSave={vi.fn()} onClose={vi.fn()} />);
-  expect(screen.getByRole('button', { name: 'Create playlist' })).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: /continue/i })).not.toBeInTheDocument();
+it('still shows the Add songs step when the library is empty', async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn().mockResolvedValue(true);
+  render(<PlaylistDialog tracks={[]} onSave={onSave} onClose={vi.fn()} />);
+  // The step must not vanish just because there is nothing to pick yet.
+  expect(screen.getByRole('button', { name: /continue/i })).toBeInTheDocument();
+  await user.type(screen.getByRole('textbox', { name: /playlist name/i }), 'Empty drawer');
+  await user.click(screen.getByRole('button', { name: /continue/i }));
+  expect(screen.getByText(/import audio files into your library first/i)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Create playlist' })).toBeEnabled();
+  await user.click(screen.getByRole('button', { name: 'Create playlist' }));
+  expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'Empty drawer' }), []);
 });
 
 it('starts with the pending song already ticked', async () => {
@@ -89,10 +97,11 @@ it('never creates the playlist implicitly from the songs step with Enter', async
   expect(onSave).toHaveBeenCalledTimes(1);
 });
 
-it('submits from the name field with Enter when the library is empty', async () => {
+it('advances to the songs step with Enter when the library is empty', async () => {
   const user = userEvent.setup();
   const onSave = vi.fn().mockResolvedValue(true);
   render(<PlaylistDialog tracks={[]} onSave={onSave} onClose={vi.fn()} />);
   await user.type(screen.getByRole('textbox', { name: /playlist name/i }), 'Solo {Enter}');
-  expect(onSave).toHaveBeenCalledTimes(1);
+  expect(onSave).not.toHaveBeenCalled();
+  expect(screen.getByText(/import audio files into your library first/i)).toBeInTheDocument();
 });
