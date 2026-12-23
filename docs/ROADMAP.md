@@ -23,7 +23,7 @@ home on every screen. Features should be understandable without technical knowle
 - [ ] Bring web Mix, Fix Volume, lyrics and catalogue capabilities to native clients.
 - [ ] Investigate YouTube Mix without skipping the incoming beginning, respecting player policies
       and platform autoplay restrictions. It is currently disabled for embedded playback; see
-      [the investigation](YOUTUBE_MIX.md).
+      the platform limits it tracks.
 
 ## Library, privacy and safety
 
@@ -64,7 +64,7 @@ and record gaps in the platform matrix rather than implying an unfinished featur
       accessibility, background audio, OS integrations and mobile layouts.
 - [ ] Verify installation and the offline shell in mobile browsers.
 - [ ] Release Windows as the configured unsigned `Wave.exe`, with its warning clearly explained;
-      Android updates require the same signing key. See [Windows release](WINDOWS_RELEASE.md).
+      Android updates require the same signing key.
 - [ ] Decide on iOS distribution only when signing and provisioning are available; the present
       iOS project is source-only and does not publish an IPA.
 

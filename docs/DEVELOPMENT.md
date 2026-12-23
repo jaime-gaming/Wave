@@ -55,7 +55,7 @@ A restore is reviewed before it writes, and only succeeds atomically into an emp
 
 ## Manual QA
 
-Check desktop and mobile widths; keyboard and assistive technology; dark/light themes; reduced motion and animations off; opening/closing the player rapidly without duplicate controls; offline and permission-denied flows; large libraries, low storage and malformed files. For playback use varied local recordings and physically test seek, pause, repeat, Mix, Bluetooth, headphones, interruptions and background/lock-screen controls. Test YouTube separately without extracting audio; see [YouTube Mix](YOUTUBE_MIX.md). Do not report simulated or mocked providers as live verification.
+Check desktop and mobile widths; keyboard and assistive technology; dark/light themes; reduced motion and animations off; opening/closing the player rapidly without duplicate controls; offline and permission-denied flows; large libraries, low storage and malformed files. For playback use varied local recordings and physically test seek, pause, repeat, Mix, Bluetooth, headphones, interruptions and background/lock-screen controls. Test YouTube separately without extracting audio. Do not report simulated or mocked providers as live verification.
 
 ## Storage and debugging
 

@@ -136,7 +136,10 @@ if (process.argv[1] && process.argv[1].endsWith('make-icons.mjs')) {
     ['icon-192.png', { size: 192, scale: 8, offsetX: 96, offsetY: 136, strokeWidth: 3.6 }],
     ['icon-512.png', { size: 512, scale: 8, offsetX: 96, offsetY: 136, strokeWidth: 3.6 }],
 
-    ['icon-maskable-512.png', { size: 512, scale: 6, offsetX: 136, offsetY: 172, strokeWidth: 4.2 }],
+    [
+      'icon-maskable-512.png',
+      { size: 512, scale: 6, offsetX: 136, offsetY: 172, strokeWidth: 4.2 },
+    ],
     ['apple-touch-icon.png', { size: 180, scale: 8, offsetX: 96, offsetY: 136, strokeWidth: 3.6 }],
   ];
   for (const [name, options] of icons) {

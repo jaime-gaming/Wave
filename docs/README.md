@@ -25,12 +25,10 @@ Start with the guide that matches your goal. The web documentation hub is built 
 - [Architecture](ARCHITECTURE.md) and [API reference](API_REFERENCE.md) — implementation and contracts.
 - [Backup format](BACKUP_FORMAT.md) — encryption, device fingerprints, limits and restore.
 - [Device pairing](PAIRING.md) — protocol and privacy boundaries.
-- [YouTube Mix investigation](YOUTUBE_MIX.md) — current limitation and research before a safe return.
 - [Validation](VALIDATION.md) — dated evidence and limitations.
 
 ## Releases and history
 
-- [Windows release](WINDOWS_RELEASE.md) — packaging and distribution.
 - [Release notes 0.3.0](RELEASE_NOTES_0.3.0.md) — the 0.3.0 release (23 December 2026).
 - [Release readiness 0.3.0](RELEASE_READINESS_0.3.0.md) — publication checklist and current status.
 - [Changelog](../CHANGELOG.md) — release history; older release notes and readiness reports remain alongside these guides for stable links.

@@ -32,7 +32,7 @@ dotnet run --project platforms/windows/Wave.Windows
 ```
 
 For the single-file publish command, signing status and distribution limits, see
-[Windows release preparation](../../docs/WINDOWS_RELEASE.md).
+the release workflow under `.github/workflows/native.yml`.
 
 ## Scope
 
