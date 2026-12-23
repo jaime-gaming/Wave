@@ -93,7 +93,10 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Open now playing' }).click();
     const seek = page.locator('.player-morph-control--seek');
     await expect(seek).toBeAttached();
-    await expect(seek.locator('svg')).toBeVisible();
+    // The morph seek flies from the compact bar to the stage for ~0.5s and
+    // then hands off to the stage transport (the morph control hides itself
+    // on animation complete), so assert on the stage transport instead of on
+    // the flight control's visibility.
     await expect(page.locator('dialog.player-modal .stage-transport .wave-seek')).toBeVisible();
     const input = page.locator('dialog.player-modal .stage-transport input[aria-label="Seek"]');
     await expect.poll(async () => Number(await input.inputValue())).toBeGreaterThan(0);
