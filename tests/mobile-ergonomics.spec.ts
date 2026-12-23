@@ -33,7 +33,33 @@ for (const viewport of [
     expect(close!.width).toBeGreaterThanOrEqual(44);
     expect(close!.height).toBeGreaterThanOrEqual(44);
     await dialog.getByRole('button', { name: 'Continue', exact: true }).click();
-    await dialog.getByRole('button', { name: 'Create playlist', exact: true }).click();
+    // TEMP DEBUG (not for merge): capture why the submit is unclickable on tiny phones.
+    try {
+      await dialog
+        .getByRole('button', { name: 'Create playlist', exact: true })
+        .click({ timeout: 8000 });
+    } catch (error) {
+      const target = dialog.getByRole('button', { name: 'Create playlist', exact: true });
+      const box = await target.boundingBox().catch(() => null);
+      const count = await target.count().catch(() => -1);
+      const snapshot = await dialog.ariaSnapshot().catch(() => 'snapshot unavailable');
+      console.log('DEBUG count:', count, 'box:', JSON.stringify(box));
+      console.log('DEBUG url:', page.url());
+      console.log('DEBUG snapshot:', snapshot);
+      if (box) {
+        const hit = await page.evaluate(
+          ([x, y]) => {
+            const el = document.elementFromPoint(x, y);
+            return el
+              ? `${el.tagName}.${(el as HTMLElement).className} :: ${el.textContent?.slice(0, 80)}`
+              : 'null';
+          },
+          [box.x + box.width / 2, box.y + Math.min(box.height / 2, box.height - 1)],
+        );
+        console.log('DEBUG elementFromPoint:', hit);
+      }
+      throw error;
+    }
     await expect(page.locator('.playlist-detail h2')).toHaveText('Phone playlist');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       viewport.width,
