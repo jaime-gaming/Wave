@@ -2,6 +2,10 @@
 
 Wave 0.3.0 released 23 December 2026. Entries below are dated historical snapshots, not a current certification.
 
+## macOS-26 CI legs are report-only — 23 December 2026
+
+- By decision, the `ios` job in Checks and the `ios-artifacts` job in iOS build from GitHub run with `continue-on-error: true`: when a hosted macOS-26 runner is available the legs run and report (Swift core, simulator playback, unsigned build), but failures never redden the run or send a failure notification. They are no longer gates; they keep reporting results whenever a runner is available. The web leg remains the hard gate of Checks; Android and Windows remain the hard gates of Native builds. The iOS capture job in Native builds no longer queues on push/PR — releases (workflow_call) and manual dispatch still run it. If a macOS job is cancelled before it ever starts, GitHub may still conclude the run as failed; making these legs manual-dispatch-only as well is the remaining airtight option and is deliberately not applied yet. The browser suite remains `continue-on-error` as before.
+
 ## Release 0.3.0 — 23 December 2026
 
 - Release readiness for the 0.3.0 tag: version metadata is consistent (`package.json`/lockfile, Windows assembly/file versions `0.3.0.0`, Android `versionName 0.3.0`/`versionCode 7`, notes and changelog), `npm run release:check` passes and `npm run test:release` passes (47/47). Full unit suite passes locally (1097 tests). Browser smoke and the macOS legs are verified by hosted CI on the tagged source, not by this workspace (Playwright browser download is blocked here).
