@@ -211,6 +211,7 @@ test('long playlist names and descriptions wrap in detail and clamp in cards wit
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await dialog.getByLabel('Playlist name').fill(name);
+  await dialog.getByRole('button', { name: 'Continue', exact: true }).click();
   await dialog.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await expect(page.locator('.playlist-detail h2')).toHaveText(name);
   await bounded(

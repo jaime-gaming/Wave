@@ -32,6 +32,7 @@ for (const viewport of [
     const close = await dialog.getByRole('button', { name: 'Close dialog' }).boundingBox();
     expect(close!.width).toBeGreaterThanOrEqual(44);
     expect(close!.height).toBeGreaterThanOrEqual(44);
+    await dialog.getByRole('button', { name: 'Continue', exact: true }).click();
     await dialog.getByRole('button', { name: 'Create playlist', exact: true }).click();
     await expect(page.locator('.playlist-detail h2')).toHaveText('Phone playlist');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

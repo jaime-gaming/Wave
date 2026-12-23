@@ -85,6 +85,7 @@ test('generated sleeves, equitable mosaic tiles and a persistent adjustable manu
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const emptyForm = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await emptyForm.getByLabel('Playlist name').fill('Canvas');
+  await emptyForm.getByRole('button', { name: 'Continue', exact: true }).click();
   await emptyForm.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Canvas', exact: true })).toBeVisible();
   const sleeve = page.locator('.playlist-detail .playlist-cover-editor .artwork img');
@@ -97,6 +98,7 @@ test('generated sleeves, equitable mosaic tiles and a persistent adjustable manu
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await form.getByLabel('Playlist name').fill('Trio');
+  await form.getByRole('button', { name: 'Continue', exact: true }).click();
   await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Trio', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Add songs', exact: true }).click();
