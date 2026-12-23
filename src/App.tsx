@@ -2518,7 +2518,6 @@ function WaveApp({
                         onArtist={openArtist}
                         onSave={(ids) => customizations.saveOrder(albumReorderGroup, ids)}
                         onAlbum={playAlbumTrack}
-                        songRow
                       />
                     ) : selectedPlaylist && sort === 'playlist' && !query && visible.length ? (
                       <PlaylistSongs

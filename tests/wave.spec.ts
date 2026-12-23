@@ -523,10 +523,10 @@ test('creates persistent ordered playlists and deletes them without deleting mus
   await picker.getByRole('checkbox', { name: 'A Wave Tests', exact: true }).check();
   await picker.getByRole('checkbox', { name: 'B Wave Tests', exact: true }).check();
   await picker.getByRole('button', { name: 'Add 2 songs', exact: true }).click();
-  await expect(page.locator('.playlist-song-info strong')).toHaveText(['A', 'B']);
+  await expect(page.locator('.song-row .song-name strong')).toHaveText(['A', 'B']);
   await page.getByRole('button', { name: 'Options for B', exact: true }).click();
   await page.getByRole('button', { name: 'Move up in playlist', exact: true }).click();
-  await expect(page.locator('.playlist-song-info strong')).toHaveText(['B', 'A']);
+  await expect(page.locator('.song-row .song-name strong')).toHaveText(['B', 'A']);
   await page.reload();
   await page
     .getByRole('navigation', { name: 'Main navigation' })
@@ -534,10 +534,10 @@ test('creates persistent ordered playlists and deletes them without deleting mus
     .click();
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: 'Night drive 2 songs', exact: true }).click();
-  await expect(page.locator('.playlist-song-info strong')).toHaveText(['B', 'A']);
+  await expect(page.locator('.song-row .song-name strong')).toHaveText(['B', 'A']);
   await page.getByRole('button', { name: 'Options for B', exact: true }).click();
   await page.getByRole('button', { name: 'Remove from playlist', exact: true }).click();
-  await expect(page.locator('.playlist-song-info strong')).toHaveText(['A']);
+  await expect(page.locator('.song-row .song-name strong')).toHaveText(['A']);
   await page.getByRole('button', { name: 'Delete playlist', exact: true }).click();
   await page
     .getByRole('dialog', { name: 'Delete playlist?' })
@@ -1264,7 +1264,7 @@ test('reorders complete playlists and albums with accessible controls and persis
   const aSong = page.getByRole('button', { name: 'Play A by Wave Tests' });
   await aSong.focus();
   await aSong.press('Alt+ArrowDown');
-  await expect(page.locator('.playlist-song-info strong')).toHaveText(['B', 'A', 'C']);
+  await expect(page.locator('.song-row .song-name strong')).toHaveText(['B', 'A', 'C']);
   const from = await aSong.boundingBox();
   const to = await page.getByRole('button', { name: 'Play C by Wave Tests' }).boundingBox();
   if (!from || !to) throw Error('Playlist songs must be visible');
@@ -1272,7 +1272,7 @@ test('reorders complete playlists and albums with accessible controls and persis
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2 + 16, { steps: 15 });
   await page.mouse.up();
-  await expect(page.locator('.playlist-song-info strong')).toHaveText(['B', 'C', 'A']);
+  await expect(page.locator('.song-row .song-name strong')).toHaveText(['B', 'C', 'A']);
   await page.reload();
   await page
     .getByRole('navigation', { name: 'Main navigation' })
@@ -1283,7 +1283,7 @@ test('reorders complete playlists and albums with accessible controls and persis
   await expect(page.locator('.song-title-button strong')).toHaveText(['C', 'A', 'B']);
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: /^Roadtrip 3 songs/ }).click();
-  await expect(page.locator('.playlist-song-info strong')).toHaveText(['B', 'C', 'A']);
+  await expect(page.locator('.song-row .song-name strong')).toHaveText(['B', 'C', 'A']);
   for (const width of [320, 390, 768]) {
     await page.setViewportSize({ width, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -1774,7 +1774,7 @@ test('playlist playback follows its source, with a persistent wave on hover and 
   await page.getByRole('button', { name: 'First 1 song', exact: true }).click();
   await page.getByRole('button', { name: 'Play all songs' }).click();
   await expect(page.getByRole('button', { name: 'Pause playlist' })).toBeVisible();
-  const wave = page.locator('.playlist-song-number .equalizer');
+  const wave = page.locator('.song-row .row-play .equalizer');
   await expect(wave).toBeVisible();
   await page.getByRole('button', { name: 'Play Shared by Wave Tests' }).hover();
   await expect(wave).toBeVisible();
