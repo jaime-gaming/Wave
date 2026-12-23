@@ -238,22 +238,27 @@ export function PlaylistDialog({
               {t('Cancel')}
             </button>
           )}
-          {twoStep && step === 'details' ? (
-            <button
-              type="button"
-              className="filled-button"
-              disabled={busy || !name.trim()}
-              onClick={() => setStep('songs')}
-            >
-              {t('Continue')}
-              <ArrowRight size={18} aria-hidden="true" />
-            </button>
-          ) : (
-            <button type="submit" className="filled-button" disabled={busy || !name.trim()}>
-              <Check size={19} />
-              {saving ? t('Saving…') : playlist ? t('Save playlist') : t('Create playlist')}
-            </button>
-          )}
+          {/* Both actions stay mounted and toggle visibility instead of replacing
+              each other at the same position during the click that swaps the step. */}
+          <button
+            type="button"
+            className="filled-button"
+            hidden={!twoStep || step !== 'details'}
+            disabled={busy || !name.trim()}
+            onClick={() => setStep('songs')}
+          >
+            {t('Continue')}
+            <ArrowRight size={18} aria-hidden="true" />
+          </button>
+          <button
+            type="submit"
+            className="filled-button"
+            hidden={twoStep && step === 'details'}
+            disabled={busy || !name.trim()}
+          >
+            <Check size={19} />
+            {saving ? t('Saving…') : playlist ? t('Save playlist') : t('Create playlist')}
+          </button>
         </div>
       </form>
     </Modal>
