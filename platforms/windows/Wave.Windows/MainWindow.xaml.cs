@@ -89,7 +89,9 @@ public partial class MainWindow : Window
     private List<(double Time, string Text)> lines = [];
     private int highlighted = -2;
     private Song? Current => index >= 0 && index < queue.Count ? queue[index] : null;
-    private bool MixEnabled => preferences.Mix ?? preferences.Crossfade > 0;
+    // A profile written before the Mix setting existed has no Mix key at all.
+    // Treat "never chosen" as on, like the web build (wave-mix-v2 defaults to true).
+    private bool MixEnabled => preferences.Mix ?? true;
     private TextBox? searchBox;
     private string searchQuery = "";
     private string? artShown;
@@ -740,6 +742,59 @@ public partial class MainWindow : Window
     private void SongPlayClick(object sender, RoutedEventArgs e) { if (sender is Button { Tag: Song song }) PlayCollection(visible, song.Id); }
     private void SongDoubleClick(object sender, MouseButtonEventArgs e) { if (e.OriginalSource is DependencyObject source && FindParent<Button>(source) == null && Songs.SelectedItem is Song song) PlayCollection(visible, song.Id); }
     private static T? FindParent<T>(DependencyObject? node) where T : DependencyObject { while (node != null) { if (node is T found) return found; node = VisualTreeHelper.GetParent(node); } return null; }
+    private Song? dragCandidate; private Point dragStart;
+    // Playlists are reordered by dragging their rows, the same gesture the web
+    // build uses. Albums and the library keep their stored order.
+    private void SongsMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        dragCandidate = null;
+        if (page != "Playlists" || collection == null || !string.IsNullOrWhiteSpace(searchQuery)) return;
+        if (e.OriginalSource is not DependencyObject source) return;
+        if (FindParent<Button>(source) != null) return;
+        var container = FindParent<ListBoxItem>(source);
+        if (container == null) return;
+        dragCandidate = Songs.ItemContainerGenerator.ItemFromContainer(container) as Song;
+        dragStart = e.GetPosition(Songs);
+    }
+    private void SongsMouseMove(object sender, MouseEventArgs e)
+    {
+        if (dragCandidate == null || e.LeftButton != MouseButtonState.Pressed) return;
+        var point = e.GetPosition(Songs);
+        if (Math.Abs(point.X - dragStart.X) + Math.Abs(point.Y - dragStart.Y) < 9) return;
+        var song = dragCandidate; dragCandidate = null;
+        DragDrop.DoDragDrop(Songs, song, DragDropEffects.Move);
+    }
+    private void SongsDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(typeof(Song)) && page == "Playlists" && collection != null ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+    private void SongsDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(typeof(Song)) is not Song moved) return;
+        var playlist = playlists.Find(p => p.Id == collection);
+        if (playlist == null) return;
+        var ids = playlist.TrackIds.ToList();
+        int from = ids.IndexOf(moved.Id);
+        if (from < 0) return;
+        int target = ContainerIndexFromPoint(e.GetPosition(Songs)) ?? ids.Count;
+        ids.RemoveAt(from);
+        if (target > from) target -= 1;
+        ids.Insert(Math.Clamp(target, 0, ids.Count), moved.Id);
+        SavePlaylists(playlists.Select(p => p.Id == playlist.Id ? p with { TrackIds = ids } : p).ToList());
+        Refresh();
+    }
+    private int? ContainerIndexFromPoint(Point point)
+    {
+        var result = VisualTreeHelper.HitTest(Songs, point);
+        DependencyObject? node = result?.VisualHit;
+        while (node != null)
+        {
+            if (node is ListBoxItem item) return Songs.ItemContainerGenerator.IndexFromContainer(item);
+            node = VisualTreeHelper.GetParent(node);
+        }
+        return null;
+    }
     private void SongArtistClick(object sender, RoutedEventArgs e) { if (sender is Button { Tag: Song song }) ShowPage("Artists", song.Artist); }
     private void SongAlbumClick(object sender, RoutedEventArgs e) { if (sender is Button { Tag: Song song }) ShowPage("Albums", AlbumKey(song)); }
     private void SongFavoriteClick(object sender, RoutedEventArgs e) { if (sender is Button { Tag: Song song }) Safe(() => Update(song with { Favorite = !song.Favorite })); }
@@ -784,7 +839,10 @@ public partial class MainWindow : Window
             PrepareNext(); UpdatePlaybackLabels();
             if (preferences.OnlineLyrics && song.Lyrics.Length == 0) await Lookup(song);
         };
-        selected.Open(song.Path); playing = false; UpdateCurrent(); UpdateDock();
+        // The MediaOpened handler owns the transport state now; forcing
+        // playing = false here silenced the Mix, the repeat restart and the
+        // pause/resume path after every successful open.
+        selected.Open(song.Path); UpdateCurrent(); UpdateDock();
     }
     private void PrepareNext()
     {
