@@ -484,8 +484,9 @@ public partial class MainWindow
         if (playlist != null)
         {
             var heroPanel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 4, 0, 14) };
-            heroPanel.Children.Add(PlaylistCoverArtwork(playlist, 200, 24));
+            heroPanel.Children.Add(PlaylistCoverArtwork(playlist, 200, 24, showTitle: false));
             CollectionHeader.Children.Add(heroPanel);
+            Motion.Settle(heroPanel, Motion.Enabled(preferences.Animations), .93, 260);
         }
 
         var counts = Label($"{NativeCollections.Count(songs.Count, "song")} · {Clock(songs.Sum(s => s.Duration))}", 14);

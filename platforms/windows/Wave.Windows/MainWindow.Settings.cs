@@ -28,6 +28,8 @@ public partial class MainWindow
     }
     private void RenderSettings(string? section = null)
     {
+        Heading.Text = Localization.T(section ?? "Settings");
+        Summary.Visibility = section == null ? Visibility.Visible : Visibility.Collapsed;
         SettingsBody.Children.Clear();
         sleepStatus = null;
         fixVolumeStatus = null; fixVolumeCounts = null; fixVolumeNote = null;

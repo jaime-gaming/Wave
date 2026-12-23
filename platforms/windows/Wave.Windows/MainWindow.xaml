@@ -182,7 +182,16 @@
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="LyricsWidth" Width="*"/></Grid.ColumnDefinitions>
                 <Grid Margin="16" SizeChanged="ArtHostChanged">
                   <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                  <Border x:Name="NowArt" MouseLeftButtonUp="ToggleArtwork" Cursor="Hand" MaxWidth="430" MaxHeight="430" CornerRadius="32" Background="{DynamicResource TonalBrush}" HorizontalAlignment="Center">
+                  <Border Grid.Row="0" Width="620" Height="620" CornerRadius="310" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                    <Border.Background>
+                      <RadialGradientBrush>
+                        <GradientStop Color="#3F89A9EC" Offset="0"/>
+                        <GradientStop Color="#2289A9EC" Offset="0.55"/>
+                        <GradientStop Color="#0089A9EC" Offset="1"/>
+                      </RadialGradientBrush>
+                    </Border.Background>
+                  </Border>
+                  <Border x:Name="NowArt" Grid.Row="0" MouseLeftButtonUp="ToggleArtwork" Cursor="Hand" MaxWidth="430" MaxHeight="430" CornerRadius="32" Background="{DynamicResource TonalBrush}" HorizontalAlignment="Center">
                     <Path x:Name="ArtPlaceholder" Data="{DynamicResource IconSong}" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="96" Height="96" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                   <StackPanel Grid.Row="1" Margin="0,16,0,0">

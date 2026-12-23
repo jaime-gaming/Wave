@@ -128,7 +128,7 @@ public partial class MainWindow
         return lines.ToArray();
     }
 
-    private FrameworkElement Sleeve(string name, int hue, double size, double radius)
+    private FrameworkElement Sleeve(string name, int hue, double size, double radius, bool showTitle)
     {
         // Mirrors the web sleeve: deep gradient, equalizer bars and the playlist's initials — no Wave mark.
         double scale = size / 140.0;
@@ -161,6 +161,7 @@ public partial class MainWindow
             });
         }
         grid.Children.Add(bars);
+        if (!showTitle) { root.Child = grid; return root; }
         var title = SleeveTitle(name);
         var fontSize = size * SleeveFit(title.Length);
         int perLine = Math.Max(1, (int)Math.Floor((size - 2 * 9 * scale) / (fontSize * 0.62)));
@@ -176,7 +177,7 @@ public partial class MainWindow
         return root;
     }
 
-    internal FrameworkElement PlaylistCoverArtwork(NativePlaylist playlist, double size, double radius)
+    internal FrameworkElement PlaylistCoverArtwork(NativePlaylist playlist, double size, double radius, bool showTitle = true)
     {
         var resolved = NativeCollections.Resolve(playlist.TrackIds, tracks);
         var tiles = PlaylistTiles(resolved);
@@ -185,7 +186,7 @@ public partial class MainWindow
         var clip = new RectangleGeometry(new Rect(0, 0, size, size), radius, radius);
         if (tiles.Count == 0)
         {
-            var sleeve = (FrameworkElement)Sleeve(playlist.Name, hue, size, radius);
+            var sleeve = (FrameworkElement)Sleeve(playlist.Name, hue, size, radius, showTitle);
             sleeve.Clip = clip;
             return sleeve;
         }
