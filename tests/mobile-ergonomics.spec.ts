@@ -38,7 +38,7 @@ for (const viewport of [
       await dialog
         .getByRole('button', { name: 'Create playlist', exact: true })
         .click({ timeout: 8000 });
-    } catch (error) {
+    } catch {
       const target = dialog.getByRole('button', { name: 'Create playlist', exact: true });
       const box = await target.boundingBox().catch(() => null);
       const count = await target.count().catch(() => -1);
