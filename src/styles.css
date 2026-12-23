@@ -1641,6 +1641,12 @@ kbd {
   color: var(--muted);
   opacity: 0.7;
 }
+/* The wizard keeps both playlist actions mounted and toggles `hidden`; make sure
+   author display rules cannot accidentally reveal a hidden action. */
+[hidden] {
+  display: none !important;
+}
+
 .editor-form {
   margin-top: 22px;
 }
