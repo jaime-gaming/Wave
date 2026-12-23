@@ -54,7 +54,13 @@ it('keeps timing controls tucked away and explains nothing about the timing', ()
     const details = container.querySelector('details')!;
     expect(details.open).toBe(false);
     expect(container.querySelector('.lyrics-provenance')).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
+    // THIRD_PARTY_NOTICES.md requires provider attribution in the player;
+    // the only link the panel may render is that attribution.
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'LRCLIB' })).toHaveAttribute(
+      'href',
+      'https://lrclib.net/lyrics/42',
+    );
     expect(screen.queryByText(/Word-timed|saved offline|interpolat/i)).toBeNull();
 
     expect(screen.getByText('Tap a line to seek')).toBeInTheDocument();

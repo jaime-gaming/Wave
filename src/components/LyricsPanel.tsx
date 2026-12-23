@@ -221,6 +221,13 @@ export function LyricsPanel({
   const lyrics = track.lyrics,
     index = lyrics ? activeLyricIndex(lyrics, time) : -1,
     activeTime = index >= 0 ? lyrics?.lines[index].time : undefined;
+  // Provider attribution for LRCLIB results, as promised in THIRD_PARTY_NOTICES.md:
+  // the player links back to the entry the lyrics came from.
+  const numericProviderId = Number(lyrics?.providerId);
+  const lrclibProviderId =
+    lyrics?.source === 'lrclib' && Number.isSafeInteger(numericProviderId) && numericProviderId > 0
+      ? numericProviderId
+      : undefined;
   const synchronized = lyrics?.lines[0]?.time !== undefined;
   const lineProgress = lyrics ? lyricFillProgress(lyrics, time, duration) : 0;
   const seek = useCallback(
@@ -391,6 +398,16 @@ export function LyricsPanel({
                     {follow ? t('Following playback') : t('Follow playback')}
                   </span>
                 </button>
+              )}
+              {lrclibProviderId !== undefined && (
+                <a
+                  className="text-button lyrics-provider"
+                  href={`https://lrclib.net/lyrics/${lrclibProviderId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  LRCLIB
+                </a>
               )}
               {synchronized && onOffset && (
                 <details className="lyrics-timing">

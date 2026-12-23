@@ -15045,3 +15045,9 @@ select option {
     gap: 8px;
   }
 }
+
+/* Provider attribution for LRCLIB lyrics (THIRD_PARTY_NOTICES.md). */
+.lyrics-provider {
+  margin-left: auto;
+  text-decoration: none;
+}

@@ -101,7 +101,8 @@ for (const [width, height] of [
     const stage = await setup(page);
 
     await expect(stage.locator('.stage-track h3')).toHaveText('Signal');
-    await expect(stage.locator('.stage-metadata .metadata-link')).toHaveCount(2);
+    await expect(stage.locator('.stage-metadata .artist-credit')).toHaveCount(1);
+    await expect(stage.locator('.stage-metadata .metadata-link')).toHaveCount(1);
     await expect(stage.locator('.stage-track h3')).toBeVisible();
 
     await page.waitForTimeout(600);

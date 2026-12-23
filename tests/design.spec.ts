@@ -62,7 +62,11 @@ test('the playing cover tones the entire UI and privacy follows the selected lig
   const hue = await page.evaluate(() =>
     document.documentElement.style.getPropertyValue('--wave-hue'),
   );
-  await page.getByRole('link', { name: 'Privacy & rights', exact: true }).click();
+  // The settings footer links to the documentation hub since the docs
+  // redesign (89c7913); the privacy page moved to docs/privacy/ and
+  // still picks up the stored theme and palette via privacy-theme.js.
+  await page.getByRole('link', { name: 'Documentation', exact: true }).click();
+  await page.getByRole('link', { name: 'Privacy & rights', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Privacy & rights', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Your library and playback' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
