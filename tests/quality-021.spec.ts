@@ -284,7 +284,26 @@ test.describe('Fix volume import report', () => {
     await importReport.getByRole('button', { name: 'Done' }).click();
     await expect(importReport).not.toBeVisible();
     await toggle.click();
-    await expect(toggle).not.toBeChecked();
+    try {
+      await expect(toggle).not.toBeChecked({ timeout: 10000 });
+    } catch (error) {
+      const alert = await page
+        .getByRole('alert')
+        .innerText()
+        .catch(() => '');
+      const body = await page
+        .locator('body')
+        .innerText()
+        .catch(() => '');
+      throw new Error(
+        `Fix volume switch vanished after turning it off.\n` +
+          `crash alert: ${alert}\n` +
+          `body text: ${body.slice(0, 600)}\n` +
+          `page errors: ${pageErrors.join(' | ').slice(0, 800)}\n` +
+          `cause: ${(error as Error).message}`,
+        { cause: error },
+      );
+    }
     await expect
       .poll(() =>
         page.evaluate(() => {
@@ -333,6 +352,11 @@ test('repeat overlaps the same local song and renews only its repeat icon', asyn
   await stage.getByRole('button', { name: 'Repeat: off' }).click();
   await stage.getByRole('button', { name: 'Repeat: all' }).click();
   const symbol = await stage.locator('.repeat-symbol').elementHandle();
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.stack ?? String(error)));
+  page.on('console', (message) => {
+    if (message.type() === 'error') pageErrors.push(message.text());
+  });
   await page.evaluate(() => {
     const audio = (window as unknown as { __trimSources: HTMLAudioElement[] }).__trimSources.find(
       (source) => !source.paused,
