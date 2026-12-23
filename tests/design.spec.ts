@@ -87,6 +87,7 @@ test('personal playlist artwork uses song covers consistently across detail and 
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await editor.getByLabel('Playlist name').fill('Two colors');
+  await editor.getByRole('button', { name: 'Continue', exact: true }).click();
   await editor.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const empty = await page.locator('.playlist-detail .artwork img').getAttribute('src');
   expect(empty).toMatch(/^data:image\/svg\+xml/);

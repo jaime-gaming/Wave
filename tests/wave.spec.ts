@@ -499,6 +499,7 @@ test('creates persistent ordered playlists and deletes them without deleting mus
   await form.getByLabel('Artwork file').setInputFiles(await coverImage(page));
   await expect(form.locator('.artwork-picker img')).toBeVisible();
   await form.getByLabel('Playlist name').fill('Night drive');
+  await form.getByRole('button', { name: 'Continue', exact: true }).click();
   await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Night drive', exact: true })).toBeVisible();
   await expect
@@ -562,6 +563,7 @@ test('adds a song through its options and creates a playlist directly', async ({
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await form.getByLabel('Playlist name').fill('Saved songs');
+  await form.getByRole('button', { name: 'Continue', exact: true }).click();
   await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Saved songs' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play Signal by Wave Tests' })).toBeVisible();
@@ -633,6 +635,7 @@ test('playlist covers and descriptions remain saved when library editing is turn
   await form.getByLabel('Description', { exact: true }).fill('A few songs for Saturday.');
   await form.getByLabel('Artwork file').setInputFiles(await coverImage(page));
   await expect(form.locator('.artwork-picker img')).toHaveAttribute('src', /^data:image\/jpeg/);
+  await form.getByRole('button', { name: 'Continue', exact: true }).click();
   await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await expect(
     page.getByRole('region', { name: 'Playlist details' }).getByText('A few songs for Saturday.'),
@@ -737,6 +740,7 @@ test('playlist and editing surfaces fit narrow screens and preserve library dele
     .getByLabel('Playlist name')
     .fill('A deliberately long playlist name for narrow screens');
   await form.getByLabel('Description', { exact: true }).fill('Local collection, saved order.');
+  await form.getByRole('button', { name: 'Continue', exact: true }).click();
   await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await page.getByRole('button', { name: 'Add songs', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Signal Wave Tests', exact: true }).check();
@@ -796,6 +800,7 @@ test('mobile playlist cards scroll clear of the fixed player and bottom navigati
     await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
     const form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
     await form.getByLabel('Playlist name').fill(name);
+    await form.getByRole('button', { name: 'Continue', exact: true }).click();
     await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Back to playlists', exact: true }).click();
@@ -955,6 +960,7 @@ test('Home exposes real collection counts without duplicating the compact player
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await form.getByLabel('Playlist name').fill('Weekend');
+  await form.getByRole('button', { name: 'Continue', exact: true }).click();
   await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Weekend' })).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'Home', exact: true }).click();
@@ -1246,10 +1252,9 @@ test('reorders complete playlists and albums with accessible controls and persis
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await page.getByRole('textbox', { name: 'Playlist name' }).fill('Roadtrip');
-  await page
-    .getByRole('dialog', { name: 'Create playlist', exact: true })
-    .getByRole('button', { name: 'Create playlist', exact: true })
-    .click();
+  const roadtrip = page.getByRole('dialog', { name: 'Create playlist', exact: true });
+  await roadtrip.getByRole('button', { name: 'Continue', exact: true }).click();
+  await roadtrip.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await page.getByRole('button', { name: 'Add songs', exact: true }).click();
   for (const title of ['A', 'B', 'C'])
     await page.getByRole('checkbox', { name: title + ' Wave Tests', exact: true }).check();
@@ -1758,6 +1763,7 @@ test('playlist playback follows its source, with a persistent wave on hover and 
     await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
     const form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
     await form.getByLabel('Playlist name').fill(name);
+    await form.getByRole('button', { name: 'Continue', exact: true }).click();
     await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
     await page.getByRole('button', { name: 'Add songs', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Shared Wave Tests', exact: true }).check();
@@ -1816,6 +1822,7 @@ test('playlist cover accepts a drop and song selection works across the whole ro
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const form = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await form.getByLabel('Playlist name').fill('A playlist');
+  await form.getByRole('button', { name: 'Continue', exact: true }).click();
   await form.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const cover = page.locator('.playlist-cover-editor');
   const original = await cover.locator('img').getAttribute('src');

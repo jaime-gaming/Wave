@@ -96,6 +96,7 @@ test('playlist category finds accent-insensitive names and its create action ope
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   let editor = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await editor.getByLabel('Playlist name').fill('Música de noche');
+  await editor.getByRole('button', { name: 'Continue', exact: true }).click();
   await editor.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await nav.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search library' }).fill('noche musica');
