@@ -125,8 +125,8 @@ test('large mobile collections parse off-thread and expose bounded metadata revi
   await page.getByText('Review your library', { exact: true }).click();
   const section = page.locator('details.auto-fill-review');
   await expect(section.locator('li')).toHaveCount(8);
-  await expect(section.getByRole('button', { name: 'Next metadata page' })).toBeEnabled();
-  await section.getByRole('button', { name: 'Next metadata page' }).click();
+  await expect(section.getByRole('button', { name: 'Next page' })).toBeEnabled();
+  await section.getByRole('button', { name: 'Next page' }).click();
   await expect(section.locator('li').first()).toContainText('Song 8');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.emulateMedia({ reducedMotion: 'reduce' });

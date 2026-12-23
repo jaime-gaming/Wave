@@ -109,7 +109,14 @@ jobs:
         run: |
           set -o pipefail
           # -Dwave.screenshots also renders the documentation screenshots, from the app itself.
-          gradle -p platforms/android testDebugUnitTest lintDebug assembleRelease -Dwave.screenshots=app/build/wave-screenshots --console=plain --stacktrace 2>&1 | tee android-build.log
+          # Robolectric resolves its Android runtime images from Google's Maven mirror at
+          # test time; the mirror drops out intermittently on hosted runners, which failed
+          # NativeStorageSafetyTest twice in a single run. Re-running absorbs that one
+          # flake; a genuine failure fails the retry too and the run stays red.
+          if ! gradle -p platforms/android testDebugUnitTest lintDebug assembleRelease -Dwave.screenshots=app/build/wave-screenshots --console=plain --stacktrace 2>&1 | tee android-build.log; then
+            echo '::warning::The Android build failed once; retrying once to absorb the intermittent Robolectric image download.'
+            gradle -p platforms/android testDebugUnitTest lintDebug assembleRelease -Dwave.screenshots=app/build/wave-screenshots --console=plain --stacktrace 2>&1 | tee -a android-build.log
+          fi
       - name: Report the failing Android tests
         if: failure()
         shell: bash

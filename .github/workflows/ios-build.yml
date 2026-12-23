@@ -1,15 +1,13 @@
 name: iOS build from GitHub
 
 on:
+  # Manual-dispatch-only by decision (docs/VALIDATION.md), as of 23
+  # December 2026. The hosted macos-26 queue is starved often enough that
+  # this job was queued and cancelled before it started, and a cancelled
+  # job concludes the run as failed even though the job is report-only
+  # (continue-on-error does not cover a cancelled job). Dispatch it from
+  # the Actions tab when a runner is available.
   workflow_dispatch:
-  push:
-    paths:
-      - 'platforms/ios/**'
-      - '.github/workflows/ios-build.yml'
-  pull_request:
-    paths:
-      - 'platforms/ios/**'
-      - '.github/workflows/ios-build.yml'
 
 permissions:
   contents: read
@@ -23,11 +21,9 @@ concurrency:
 jobs:
   ios-artifacts:
     # Report-only by decision (docs/VALIDATION.md): failures here do not
-    # redden the run or email a failure. The hosted macos-26 queue is
-    # starved often enough that this job is queued and cancelled before it
-    # starts; when a runner is available it runs and publishes the unsigned
-    # simulator/device artifacts. Release tags are unique refs and never
-    # auto-cancelled.
+    # redden the run or email a failure. When a runner is available it
+    # runs and publishes the unsigned simulator/device artifacts. This
+    # workflow is manual-dispatch-only, so it never reddens a push.
     continue-on-error: true
     runs-on: macos-26
     steps:

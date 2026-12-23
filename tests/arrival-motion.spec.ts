@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { wav } from './helpers/audio';
+import { autoDismissImportReport } from './helpers/overlays';
 
 for (const size of [
   { width: 390, height: 844 },
@@ -9,6 +10,7 @@ for (const size of [
     await page.setViewportSize(size);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
+    await autoDismissImportReport(page);
     const mark = page.locator('.boot-wordmark .wave-wordmark-full');
     await expect(mark).toBeVisible();
     expect((await mark.boundingBox())!.width).toBeGreaterThan(100);
@@ -30,6 +32,7 @@ test('player surface and artwork travel between the compact and full player', as
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => localStorage.setItem('wave-welcome-done', 'true'));
   await page.goto('/');
+  await autoDismissImportReport(page);
   await page
     .getByLabel('Import audio files')
     .setInputFiles({ name: 'Signal.wav', mimeType: 'audio/wav', buffer: wav('Signal', 30) });
@@ -64,6 +67,7 @@ test('reduced motion keeps the player usable without a flying cover', async ({ p
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('wave-welcome-done', 'true'));
   await page.goto('/');
+  await autoDismissImportReport(page);
   await page
     .getByLabel('Import audio files')
     .setInputFiles({ name: 'Signal.wav', mimeType: 'audio/wav', buffer: wav('Signal', 5) });
@@ -80,6 +84,7 @@ for (const width of [390, 1440]) {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.addInitScript(() => localStorage.setItem('wave-welcome-done', 'true'));
     await page.goto('/');
+    await autoDismissImportReport(page);
     await page
       .getByLabel('Import audio files')
       .setInputFiles({ name: 'Signal.wav', mimeType: 'audio/wav', buffer: wav('Signal', 20) });
@@ -118,6 +123,7 @@ test('on mobile the lighting travels between the compact player and the full sta
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => localStorage.setItem('wave-welcome-done', 'true'));
   await page.goto('/');
+  await autoDismissImportReport(page);
   await page
     .getByLabel('Import audio files')
     .setInputFiles({ name: 'Glow.wav', mimeType: 'audio/wav', buffer: wav('Glow', 30) });
