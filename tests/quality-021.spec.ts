@@ -264,6 +264,13 @@ test('Fix volume in Settings balances the library and future imports, with a glo
   await expect(volume.getByRole('status')).toContainText('2 of 2 recordings ready', {
     timeout: 15000,
   });
+  // The import report opens at the end of every import. The auto-dismiss handler
+  // only fires before actions, so without waiting for it here the modal can
+  // swallow the switch between the click and this expect (one flaky run in three).
+  const importReport = page.getByRole('dialog', { name: 'Import finished' });
+  await expect(importReport).toBeVisible({ timeout: 15000 });
+  await importReport.getByRole('button', { name: 'Done' }).click();
+  await expect(importReport).not.toBeVisible();
   await toggle.click();
   await expect(toggle).not.toBeChecked();
   await expect
