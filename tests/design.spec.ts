@@ -110,7 +110,8 @@ test('personal playlist artwork uses song covers consistently across detail and 
     images.map((image) => image.getAttribute('src')),
   );
   expect(new Set(covers).size).toBe(2);
-  expect(decodeURIComponent(empty!)).toContain('WAVE');
+  // Generated sleeves are wordmark-free: they print the playlist title.
+  expect(decodeURIComponent(empty!)).toContain('Two colors');
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name: 'Home', exact: true })

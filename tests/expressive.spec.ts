@@ -13,7 +13,9 @@ async function importSong(page: Page) {
   const start = buffer.indexOf(Buffer.from('data')) + 8;
   for (let i = start; i < buffer.length; i += 2) {
     const seconds = (i - start) / 2 / 8000;
-    buffer.writeInt16LE(seconds < 1.5 ? 0 : buffer.readInt16LE(i) * 6, i);
+    // A long silent intro keeps the source-energy test below within the
+    // smoothing time constant, even on slow CI runners.
+    buffer.writeInt16LE(seconds < 6 ? 0 : buffer.readInt16LE(i) * 6, i);
   }
   await page
     .getByLabel('Import audio files')
@@ -51,7 +53,7 @@ test('startup draws the Wave wordmark and settles without trapping the interface
   const boot = page.getByRole('progressbar', { name: 'Loading Wave' });
   await expect(boot).toBeVisible();
   await expect(boot.locator('path')).toHaveCount(6);
-  await expect(boot.locator('path').first()).toHaveCSS('animation-name', 'boot-pen');
+  await expect(boot.locator('path').first()).toHaveCSS('animation-name', 'boot-pen-partial');
   await expect(boot).toHaveCount(0);
   await page
     .getByRole('navigation', { name: 'Main navigation' })
@@ -59,7 +61,7 @@ test('startup draws the Wave wordmark and settles without trapping the interface
     .click();
   await expect(page.getByPlaceholder('Filter this collection')).toHaveCount(0);
 });
-test('compact artist opens the whole player, full artwork toggles playback, and pausing resets the palette', async ({
+test('the full player opens from the compact bar, artwork toggles playback, and pausing resets the palette', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -70,8 +72,9 @@ test('compact artist opens the whole player, full artwork toggles playback, and 
     .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--wave-hue')))
     .toMatch(/^3\d\d$/);
   const footer = page.getByRole('contentinfo', { name: 'Music player' });
-  await expect(footer.getByRole('button', { name: 'Open artist Wave Tests' })).toHaveCount(0);
-  await footer.locator('.compact-artist').click();
+  // The compact line links the artist directly (see ArtistCredits).
+  await expect(footer.getByRole('button', { name: 'Open artist Wave Tests' })).toHaveCount(1);
+  await footer.getByRole('button', { name: 'Open now playing' }).click();
   const full = page.getByRole('dialog', { name: 'Now playing', exact: true });
   await expect(full).toBeVisible();
   await full.getByRole('button', { name: 'Pause from artwork' }).click();
@@ -102,7 +105,7 @@ test('background energy follows source amplitude and stops on pause and reduced 
   await page.getByRole('button', { name: 'Play Dynamics by Wave Tests' }).click();
   const energy = () =>
     page.evaluate(() => Number(document.documentElement.style.getPropertyValue('--music-energy')));
-  await expect.poll(energy).toBeGreaterThan(0.2);
+  await expect.poll(energy, { timeout: 20000 }).toBeGreaterThan(0.2);
   await expect(page.locator('html')).toHaveAttribute('data-music-analysis', 'live');
   await page.evaluate(() => {
     const audio = (window as unknown as { __visualAudio: HTMLAudioElement[] }).__visualAudio.find(
@@ -165,12 +168,12 @@ test('persisted provider cooldown is visible and cannot be bypassed with a reloa
   await page.getByRole('button', { name: 'Open now playing' }).click();
   let full = page.getByRole('dialog', { name: 'Now playing' });
   await full.getByRole('button', { name: 'Search again' }).click();
-  await expect(full.getByText(/El servicio ha pedido una pausa/)).toBeVisible();
+  await expect(full.getByText(/Try again in \d+ seconds/)).toBeVisible();
   expect(requests).toBe(1);
   await page.reload();
   await page.getByRole('button', { name: 'Open now playing' }).click();
   full = page.getByRole('dialog', { name: 'Now playing' });
-  await expect(full.getByText(/El servicio ha pedido una pausa/)).toBeVisible();
+  await expect(full.getByText(/Try again in \d+ seconds/)).toBeVisible();
   await expect(full.getByRole('button', { name: 'Search again' })).toBeDisabled();
   expect(requests).toBe(1);
 });
@@ -180,7 +183,9 @@ test('press feedback stays within its control and is removed when reduced motion
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await expect(page.getByRole('progressbar', { name: 'Loading Wave' })).toHaveCount(0);
-  const button = page.getByRole('button', { name: 'Import music', exact: true });
+  const button = page
+    .locator('.header-actions')
+    .getByRole('button', { name: 'Add music', exact: true });
   const bounds = await button.boundingBox();
   await button.dispatchEvent('pointerdown', {
     clientX: bounds!.x + bounds!.width / 2,

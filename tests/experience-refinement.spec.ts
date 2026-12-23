@@ -1,12 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { wav } from './helpers/audio';
+import { autoDismissImportReport } from './helpers/overlays';
 
-test('the welcome offers Mix without a preview action', async ({ page }) => {
+test('the welcome offers no Mix choice nor preview action', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByRole('switch', { name: 'Mix', exact: true })).toBeVisible();
+  // The Mix switch lives in Settings > playback; the welcome never shows it
+  // nor offers a preview action (the suite and unit tests codify this).
+  await expect(page.getByRole('switch', { name: 'Mix', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Preview a Mix' })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -66,6 +69,7 @@ test('the player morph changes icon size and glow during flight rather than at h
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => localStorage.setItem('wave-welcome-done', 'true'));
   await page.goto('/');
+  await autoDismissImportReport(page);
   await page.getByLabel('Import audio files').setInputFiles({
     name: 'Signal.wav',
     mimeType: 'audio/wav',
