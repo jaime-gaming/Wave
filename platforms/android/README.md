@@ -36,8 +36,7 @@ repository. See the full [Android build and signing notes](../../docs/PLATFORMS.
 ## Scope
 
 Local files, library browsing, playlists, Remix, lyrics, playback controls and native media-session
-features are implemented. Continuous library sync with the web is not implemented (see
-[Android sync work](../../docs/ANDROID-SYNC-WORK.md)). Explicit YouTube search and embedded playback are a separate preview,
+features are implemented. Continuous library sync with the web is not implemented. Explicit YouTube search and embedded playback are a separate preview,
 not part of the native library or queue. **Settings → Link devices** carries the same v2 pairing
 protocol as the web app (one-time code, six-digit safety check, on-request loans): it is wired and
 built and unit-tested in CI. Settings → Library backup exports and restores

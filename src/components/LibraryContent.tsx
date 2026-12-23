@@ -2,9 +2,8 @@ import { albumDisplay } from '../domain/albumNames';
 import { ArtistCredits } from './ArtistCredits';
 import { PlayerActionButton } from './PlayerActionButton';
 import { memo } from 'react';
-import { collectAlbums, artistCredits, type AlbumGroup } from '../domain/collections';
+import { collectAlbums, artistCredits } from '../domain/collections';
 import { AlbumCard } from './CollectionCard';
-import { AlbumHeader } from './AlbumHeader';
 import { AnimatePresence } from 'motion/react';
 import { AnimatedListItem } from './AnimatedListItem';
 import { useIncrementalRows } from '../hooks/useIncrementalRows';
@@ -48,12 +47,10 @@ export const LibraryContent = memo(function LibraryContent({
   onArtist,
   onAlbum,
   hideGroupHeader = false,
-  activeAlbum,
 }: {
   onArtist?: (name: string) => void;
   onAlbum?: (track: Track) => void;
   hideGroupHeader?: boolean;
-  activeAlbum?: AlbumGroup;
   loading: boolean;
   tracks: Track[];
   total: number;
@@ -148,12 +145,6 @@ export const LibraryContent = memo(function LibraryContent({
     );
   return (
     <>
-      {view === 'albums' &&
-        group &&
-        !hideGroupHeader &&
-        (activeAlbum ? (
-          <AlbumHeader album={activeAlbum} onArtist={onArtist} onBack={() => onGroup(null)} />
-        ) : null)}
       {view !== 'albums' && group && !hideGroupHeader && (
         <div className="group-heading">
           <button

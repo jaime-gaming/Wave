@@ -74,7 +74,7 @@ public partial class MainWindow
 
     private FrameworkElement Sleeve(string name, int hue, double size, double radius)
     {
-        // Mirrors the web sleeve: deep gradient, equalizer bars, initials and the Wave mark.
+        // Mirrors the web sleeve: deep gradient, equalizer bars and the playlist's initials — no Wave mark.
         double scale = size / 140.0;
         var deep = Hsl(hue, .46, .22);
         var darker = Hsl(hue - 22, .34, .08);
@@ -106,7 +106,6 @@ public partial class MainWindow
         }
         grid.Children.Add(bars);
         grid.Children.Add(new TextBlock { Text = PlaylistInitials(name), FontSize = 16 * scale, FontWeight = FontWeights.Black, Foreground = new SolidColorBrush(ink), Margin = new Thickness(9 * scale, 0, 0, 7 * scale), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left });
-        grid.Children.Add(new TextBlock { Text = "WAVE", FontSize = 7.3 * scale, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(accent), Margin = new Thickness(0, 0, 9 * scale, 8.5 * scale), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Right });
         root.Child = grid;
         return root;
     }

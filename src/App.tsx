@@ -102,6 +102,7 @@ import { useArtworkColor } from './hooks/useArtworkColor';
 import { usePlaylistVisual } from './hooks/usePlaylistVisual';
 import { isYouTubeTrack } from './domain/youtubeTrack';
 import { PlaylistSongs } from './components/PlaylistSongs';
+import { AlbumHeader } from './components/AlbumHeader';
 import { usePlayer } from './hooks/usePlayer';
 
 const DevicesPage = lazy(() =>
@@ -2358,6 +2359,13 @@ function WaveApp({
                         onAlbum={openAlbum}
                       />
                     )}
+                    {view === 'albums' && group && activeAlbum && (
+                      <AlbumHeader
+                        album={activeAlbum}
+                        onArtist={openArtist}
+                        onBack={() => chooseGroup(null)}
+                      />
+                    )}
                     {selectedPlaylist && (
                       <PlaylistHeader
                         playlist={selectedPlaylist}
@@ -2492,7 +2500,8 @@ function WaveApp({
                         onMore={setTrackOptions}
                         onArtist={openArtist}
                         onSave={(ids) => customizations.saveOrder(albumReorderGroup, ids)}
-                        card
+                        onAlbum={playAlbumTrack}
+                        songRow
                       />
                     ) : selectedPlaylist && sort === 'playlist' && !query && visible.length ? (
                       <PlaylistSongs
@@ -2537,7 +2546,6 @@ function WaveApp({
                         onMore={setTrackOptions}
                         onArtist={openArtist}
                         onAlbum={playAlbumTrack}
-                        activeAlbum={activeAlbum}
                       />
                     )}
                   </>

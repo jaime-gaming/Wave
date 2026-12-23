@@ -546,6 +546,19 @@ h1 {
 .song-row.current .track-info strong {
   color: var(--primary);
 }
+/* The album reorder list drags from the same affordances; the row keeps the
+   library look, so the grip lives on the number and the title area. */
+.song-row .row-play,
+.song-row .song-cover-play,
+.song-row .song-name {
+  touch-action: none;
+}
+.song-row .row-play {
+  cursor: grab;
+}
+.song-row .row-play:active {
+  cursor: grabbing;
+}
 .row-play {
   display: grid;
   place-items: center;
@@ -2516,19 +2529,6 @@ kbd {
   display: block;
   margin-top: 10px;
   font-size: 15px;
-}
-.album-stats {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-  margin-top: 14px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.album-stats > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
 }
 @media (max-width: 1100px) {
   .workspace {
@@ -14460,18 +14460,6 @@ select option {
 .playlist-song.current {
   background: var(--container);
 }
-/* Album rows keep the card background they had before in-place reordering. */
-.playlist-song-card {
-  background: var(--container);
-  border-radius: 20px;
-  margin: 6px 0;
-  padding: 0 6px;
-  transition: background-color 0.18s ease;
-}
-.playlist-song-card:hover,
-.playlist-song-card.current {
-  background: var(--container-high);
-}
 .playlist-song-main {
   min-width: 0;
   flex: 1;
@@ -15080,9 +15068,5 @@ select option {
   .album-detail h2 {
     font-size: 24px;
     letter-spacing: -0.4px;
-  }
-  .album-stats {
-    margin-top: 10px;
-    gap: 12px;
   }
 }

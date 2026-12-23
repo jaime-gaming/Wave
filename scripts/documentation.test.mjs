@@ -12,7 +12,6 @@ const documents = [
   'docs/README.md',
   'docs/USER_GUIDE.md',
   'docs/USER_GUIDE.es.md',
-  'docs/MANUAL_CHECKS.es.md',
   'docs/ARCHITECTURE.md',
   'docs/DEVELOPMENT.md',
   'docs/PLATFORMS.md',

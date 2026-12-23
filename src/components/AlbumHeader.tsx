@@ -1,15 +1,15 @@
-import { ArrowLeft, Music2 } from './Glyphs';
+import { ArrowLeft } from './Glyphs';
 import { albumDisplay } from '../domain/albumNames';
 import { ArtistCredits } from './ArtistCredits';
 import { Artwork } from './Artwork';
-import { formatTime } from '../domain/types';
 import { useT } from '../i18n';
 import type { AlbumGroup } from '../domain/collections';
 
 /**
- * The header of an album view: who made it, what it is and how much of it
- * there is — the album-shaped counterpart to the playlist header, read-only
- * (albums belong to their tracks, not to the listener).
+ * The header of an album view: the cover, who made it and what it is — the
+ * album-shaped counterpart to the playlist header, read-only (albums belong
+ * to their tracks, not to the listener). Spotify-style: no counters, the
+ * track names live in the list below.
  */
 export function AlbumHeader({
   album,
@@ -23,11 +23,6 @@ export function AlbumHeader({
   const t = useT();
   const display = albumDisplay(album.name);
   const name = display.name;
-  const duration = album.tracks.reduce(
-    (sum, track) =>
-      sum + (Number.isFinite(track.duration) && track.duration > 0 ? track.duration : 0),
-    0,
-  );
   const years = album.tracks
     .map((track) => track.year)
     .filter((year): year is number => typeof year === 'number' && Number.isFinite(year));
@@ -39,7 +34,6 @@ export function AlbumHeader({
         ),
       ].sort((a, b) => b[1] - a[1])[0][0]
     : undefined;
-  const count = album.tracks.length;
   return (
     <>
       <button className="text-button collection-back" onClick={onBack}>
@@ -59,17 +53,6 @@ export function AlbumHeader({
             onArtist={onArtist}
             className="album-detail-artist"
           />
-          <div className="album-stats">
-            <span>
-              <Music2 size={17} aria-hidden="true" />
-              {count} {t(count === 1 ? 'song' : 'songs')}
-            </span>
-            {duration > 0 && (
-              <span>
-                {formatTime(duration)} {t('in total')}
-              </span>
-            )}
-          </div>
         </div>
       </section>
     </>
