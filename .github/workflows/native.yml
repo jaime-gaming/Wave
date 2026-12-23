@@ -218,7 +218,23 @@ jobs:
         with:
           name: windows-contract-log
           path: contracts.log
-      - run: dotnet build platforms/windows/Wave.Windows/Wave.Windows.csproj -c Release
+      - name: Build the Windows app
+        shell: pwsh
+        run: |
+          # Tee to a file and surface the compiler errors as annotations: the
+          # external log storage truncates on this runner, so a bare failing
+          # `dotnet build` leaves nothing to read. Same pattern as the
+          # contract runner above.
+          dotnet build platforms/windows/Wave.Windows/Wave.Windows.csproj -c Release 2>&1 |
+            Tee-Object -FilePath windows-build.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Get-Content windows-build.log |
+              Select-String -Pattern 'error|FAILED' |
+              Select-Object -Last 25 |
+              ForEach-Object { Write-Host "::error::$($_.Line -replace '%', '%25')" }
+            exit $code
+          }
       - name: Exercise native Windows interface
         shell: pwsh
         run: |
