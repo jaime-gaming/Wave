@@ -66,8 +66,6 @@ release notes for what ships in each download.
 | Pair devices and transfer songs     | Yes, in Settings → Devices          | Yes     | Yes              | Yes                    |
 | Encrypted backup and restore        | Yes                                 | Yes     | Yes              | Yes                    |
 
-Web | Windows | Android | iOS — no automatic cloud sync between them, by design.
-
 ## Screenshots
 
 Captures of the current source with demo libraries (not physical-device or audio-quality tests).
