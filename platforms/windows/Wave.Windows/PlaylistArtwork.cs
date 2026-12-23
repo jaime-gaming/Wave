@@ -81,12 +81,51 @@ public partial class MainWindow
 
     private static double SleeveFit(int length) => length switch
     {
-        <= 10 => 0.104,
-        <= 16 => 0.078,
-        <= 24 => 0.062,
-        <= 40 => 0.050,
-        _ => 0.042,
+        <= 8 => 0.119,
+        <= 12 => 0.099,
+        <= 18 => 0.083,
+        <= 26 => 0.067,
+        <= 36 => 0.056,
+        _ => 0.048,
     };
+
+    // Wraps the title into at most two lines at the fitted size; past that,
+    // the second line ends with an ellipsis. WPF TextBlock has no MaxLines,
+    // so the wrapping is done by hand (word-aware, long words hard-cut).
+    private static string[] SleeveLines(string title, int perLine)
+    {
+        var lines = new List<string>();
+        var current = string.Empty;
+        foreach (var rawWord in title.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var word = rawWord;
+            while (word.Length > perLine)
+            {
+                if (current.Length > 0)
+                {
+                    lines.Add(current);
+                    current = string.Empty;
+                }
+                lines.Add(word.Substring(0, perLine));
+                word = word.Substring(perLine);
+            }
+            var candidate = current.Length == 0 ? word : current + " " + word;
+            if (candidate.Length <= perLine)
+            {
+                current = candidate;
+                continue;
+            }
+            if (current.Length > 0) lines.Add(current);
+            current = word;
+        }
+        if (current.Length > 0 || lines.Count == 0) lines.Add(current);
+        if (lines.Count <= 2) return lines.ToArray();
+        lines = lines.Take(2).ToList();
+        var limit = Math.Max(1, perLine - 1);
+        if (lines[1].Length > limit) lines[1] = lines[1].Substring(0, limit).TrimEnd();
+        lines[1] += "\u2026";
+        return lines.ToArray();
+    }
 
     private FrameworkElement Sleeve(string name, int hue, double size, double radius)
     {
@@ -122,7 +161,16 @@ public partial class MainWindow
         }
         grid.Children.Add(bars);
         var title = SleeveTitle(name);
-        grid.Children.Add(new TextBlock { Text = title, FontSize = size * SleeveFit(title.Length), FontWeight = FontWeights.Black, Foreground = new SolidColorBrush(ink), TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(9 * scale, 0, 9 * scale, 7 * scale), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left });
+        var fontSize = size * SleeveFit(title.Length);
+        int perLine = Math.Max(1, (int)Math.Floor((size - 2 * 9 * scale) / (fontSize * 0.62)));
+        var sleeveText = new TextBlock { FontSize = fontSize, FontWeight = FontWeights.Black, Foreground = new SolidColorBrush(ink), Margin = new Thickness(9 * scale, 0, 9 * scale, 7 * scale), VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left };
+        var textLines = SleeveLines(title, perLine);
+        for (int i = 0; i < textLines.Length; i++)
+        {
+            if (i > 0) sleeveText.Inlines.Add(new LineBreak());
+            sleeveText.Inlines.Add(new Run(textLines[i]));
+        }
+        grid.Children.Add(sleeveText);
         root.Child = grid;
         return root;
     }
