@@ -176,6 +176,10 @@ export class MixGraph {
   ): void {
     const chain = this.chains.get(element);
     if (!chain) return;
+    // A live envelope survives cancelScheduledValues(now), so any new
+    // automation would overlap it and the browser throws NotSupportedError.
+    // Retire the whole curve before scheduling anything.
+    chain.normalization.cancelScheduledValues?.(0);
     const useEnvelope = Array.isArray(sections) && sections.length > 0;
     if (useEnvelope) this.envelopes.set(element, { gain, sections: sections! });
     else this.envelopes.delete(element);
@@ -186,27 +190,25 @@ export class MixGraph {
     const threshold = envelopePeak > 1 ? -1.5 : 0;
     const knee = envelopePeak > 1 ? 6 : 0;
     if (immediate && useEnvelope) {
-      chain.normalization.cancelScheduledValues?.(this.context.currentTime);
       if (chain.limiter) {
-        chain.limiter.cancelScheduledValues?.(this.context.currentTime);
+        chain.limiter.cancelScheduledValues?.(0);
         chain.limiter.value = threshold;
       }
       if (chain.limiterKnee) {
-        chain.limiterKnee.cancelScheduledValues?.(this.context.currentTime);
+        chain.limiterKnee.cancelScheduledValues?.(0);
         chain.limiterKnee.value = knee;
       }
       this.scheduleEnvelope(chain, element, sections!, true);
       return;
     }
     if (immediate) {
-      chain.normalization.cancelScheduledValues?.(this.context.currentTime);
       chain.normalization.value = safe;
       if (chain.limiter) {
-        chain.limiter.cancelScheduledValues?.(this.context.currentTime);
+        chain.limiter.cancelScheduledValues?.(0);
         chain.limiter.value = threshold;
       }
       if (chain.limiterKnee) {
-        chain.limiterKnee.cancelScheduledValues?.(this.context.currentTime);
+        chain.limiterKnee.cancelScheduledValues?.(0);
         chain.limiterKnee.value = knee;
       }
     } else if (useEnvelope) {
@@ -229,7 +231,6 @@ export class MixGraph {
     const curve = this.envelopeCurve(element, sections);
     if (!curve) return;
     const now = this.context.currentTime;
-    chain.normalization.cancelScheduledValues?.(now);
     if (immediate) {
       chain.normalization.value = curve.values[0];
       chain.normalization.setValueCurveAtTime?.(curve.values, now, curve.lengthSeconds);

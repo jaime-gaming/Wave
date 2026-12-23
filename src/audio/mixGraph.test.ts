@@ -239,6 +239,40 @@ describe('mix graph per-section envelope', () => {
     expect(tail).toBe(1);
   });
 
+  it('replacing a live envelope with a scalar gain does not overlap the curve', () => {
+    const { graph, element, gains } = envelopeFixture();
+    const param = gains[1].gain as unknown as {
+      value: number;
+      targets: number[];
+      cancelScheduledValues: (time?: number) => void;
+      setTargetAtTime: (value: number, when: number) => void;
+      setValueCurveAtTime: (values: Float32Array, start: number, duration: number) => void;
+      curve: { start: number; duration: number } | null;
+    };
+    param.curve = { start: 8, duration: 16 };
+    param.setValueCurveAtTime = function setValueCurveAtTime(
+      this: typeof param,
+      _values,
+      start,
+      duration,
+    ) {
+      if (this.curve) throw new Error('NotSupportedError: overlapping setValueCurveAtTime');
+      this.curve = { start, duration };
+    };
+    param.cancelScheduledValues = function cancelScheduledValues(this: typeof param, time = 0) {
+      if (this.curve && this.curve.start >= time) this.curve = null;
+    };
+    param.setTargetAtTime = function setTargetAtTime(this: typeof param, value, when) {
+      if (this.curve && when >= this.curve.start && when < this.curve.start + this.curve.duration)
+        throw new Error('NotSupportedError: overlapping setTargetAtTime');
+      this.value = value;
+      this.targets.push(value);
+    };
+    expect(() => graph.setNormalization(element, 1, false)).not.toThrow();
+    expect(param.curve).toBeNull();
+    expect(param.targets.at(-1)).toBe(1);
+  });
+
   it('drops back to a scalar gain when the sections go away', () => {
     const { graph, element, gains } = envelopeFixture();
     graph.setNormalization(element, 1, true, sections);
