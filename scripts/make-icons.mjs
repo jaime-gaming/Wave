@@ -126,15 +126,21 @@ function crc32(buffer) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-mkdirSync(OUT, { recursive: true });
-const icons = [
-  ['icon-192.png', { size: 192, scale: 8, offsetX: 96, offsetY: 136, strokeWidth: 3.6 }],
-  ['icon-512.png', { size: 512, scale: 8, offsetX: 96, offsetY: 136, strokeWidth: 3.6 }],
+export function renderPng(options) {
+  return render(options);
+}
 
-  ['icon-maskable-512.png', { size: 512, scale: 6, offsetX: 136, offsetY: 172, strokeWidth: 4.2 }],
-  ['apple-touch-icon.png', { size: 180, scale: 8, offsetX: 96, offsetY: 136, strokeWidth: 3.6 }],
-];
-for (const [name, options] of icons) {
-  writeFileSync(join(OUT, name), render(options));
-  console.log(`public/icons/${name}`);
+if (process.argv[1] && process.argv[1].endsWith('make-icons.mjs')) {
+  mkdirSync(OUT, { recursive: true });
+  const icons = [
+    ['icon-192.png', { size: 192, scale: 8, offsetX: 96, offsetY: 136, strokeWidth: 3.6 }],
+    ['icon-512.png', { size: 512, scale: 8, offsetX: 96, offsetY: 136, strokeWidth: 3.6 }],
+
+    ['icon-maskable-512.png', { size: 512, scale: 6, offsetX: 136, offsetY: 172, strokeWidth: 4.2 }],
+    ['apple-touch-icon.png', { size: 180, scale: 8, offsetX: 96, offsetY: 136, strokeWidth: 3.6 }],
+  ];
+  for (const [name, options] of icons) {
+    writeFileSync(join(OUT, name), render(options));
+    console.log(`public/icons/${name}`);
+  }
 }
