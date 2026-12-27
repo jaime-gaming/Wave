@@ -1598,6 +1598,11 @@ object Loc {
             "Back to albums" to "Volver a los álbumes",
             "Album details" to "Detalles del álbum",
             "in total" to "en total",
+            "you played this month." to "que has reproducido este mes.",
+            "you played this year." to "que has reproducido este año.",
+            "No month to look back on yet. Play a song and this page fills in: your month in one number, and a list of what you actually played." to "Aún no hay ningún mes que repasar. Reproduce una canción y esta página se llena: tu mes en un número y una lista de lo que de verdad has escuchado.",
+            "No year to look back on yet. Play a song and this page fills in: your year in one number, and a list of what you actually played." to "Aún no hay ningún año que repasar. Reproduce una canción y esta página se llena: tu año en un número y una lista de lo que de verdad has escuchado.",
+            "Toggle favorite" to "Añadir o quitar de favoritos",
         )
 
         var choice: String by mutableStateOf("system")

@@ -718,11 +718,6 @@ public static partial class Localization {
             ["listened all time"] = "escuchado en total",
             ["this week"] = "esta semana",
             ["you played this week."] = "que has reproducido esta semana.",
-            ["you played this month."] = "que has reproducido este mes.",
-            ["you played this year."] = "que has reproducido este año.",
-            ["No month to look back on yet. Play a song and this page fills in: your month in one number, and a list of what you actually played."] = "Aún no hay ningún mes que repasar. Reproduce una canción y esta página se llena: tu mes en un número y una lista de lo que de verdad has escuchado.",
-            ["No year to look back on yet. Play a song and this page fills in: your year in one number, and a list of what you actually played."] = "Aún no hay ningún año que repasar. Reproduce una canción y esta página se llena: tu año en un número y una lista de lo que de verdad has escuchado.",
-            ["Toggle favorite"] = "Añadir o quitar de favoritos",
             ["{artist} most of all"] = "{artist} más que nadie",
             ["{count} original files in {folder}. Keep your originals; deleting this folder removes this library."] = "{count} archivos originales en {folder}. Conserva tus originales; borrar esta carpeta elimina esta biblioteca.",
             ["{count} tracks added; identical files skipped."] = "{count} canciones añadidas; los archivos idénticos se han omitido.",
@@ -1601,6 +1596,11 @@ public static partial class Localization {
             ["Back to albums"] = "Volver a los álbumes",
             ["Album details"] = "Detalles del álbum",
             ["in total"] = "en total",
+            ["you played this month."] = "que has reproducido este mes.",
+            ["you played this year."] = "que has reproducido este año.",
+            ["No month to look back on yet. Play a song and this page fills in: your month in one number, and a list of what you actually played."] = "Aún no hay ningún mes que repasar. Reproduce una canción y esta página se llena: tu mes en un número y una lista de lo que de verdad has escuchado.",
+            ["No year to look back on yet. Play a song and this page fills in: your year in one number, and a list of what you actually played."] = "Aún no hay ningún año que repasar. Reproduce una canción y esta página se llena: tu año en un número y una lista de lo que de verdad has escuchado.",
+            ["Toggle favorite"] = "Añadir o quitar de favoritos",
         };
 
     public static string Choice { get; private set; } = "system";
