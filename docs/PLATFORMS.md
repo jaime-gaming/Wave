@@ -134,7 +134,7 @@ SwiftUI screens. Playback uses two `AVAudioEngine` decks (per-deck EQ for option
 outgoing recording with the beginning of the next and fades both continuously. The planner can
 still analyse tempo and lyrics, but automatic playback no longer skips estimated intros or cuts an
 estimated ending early. Nothing is time-stretched or rewritten. This change needs real-device audio
-validation, and a file that cannot be prepared may still leave a gap. The `Native builds` workflow can publish iOS screenshots from the SwiftUI app on a simulator, alongside the Android and Windows captures; those images are CI renders, not device verification, and it publishes no distribution build.
+validation, and a file that cannot be prepared may still leave a gap. The `Native builds` workflow can publish real iOS screenshots from the SwiftUI app running on a simulator, alongside the Android and Windows captures; those images are CI simulator renders, not device verification, and it publishes no distribution build.
 
 An `AVAudioSession` with the `audio` background mode keeps music playing with the screen off.
 `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` publish artwork, title, artist, album and the
