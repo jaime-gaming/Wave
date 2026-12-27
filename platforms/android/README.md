@@ -12,6 +12,8 @@ A native Kotlin and Compose music player for Android 8.0 (API 26) and newer. The
 rendered by the Android UI test harness with a demo library; they are not physical-device tests.
 See the [capture guide](../../docs/SCREENSHOTS.md) for how the images are produced.
 
+**Verification status (28 December 2026), honestly:** CI verifies unit tests, lint, Compose screenshot checks and the signed APK on hosted runners. No physical-device pass has been run for the 0.3.0 build — playback, Mix handover, notifications, audio focus, headset behaviour and the home-screen widget are untested on real hardware, and the screenshot images are rendered, not photographed.
+
 ## Install
 
 Check [GitHub Releases](https://github.com/jaime-gaming/Wave/releases) for the available APK and

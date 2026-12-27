@@ -4,7 +4,7 @@
 
 Your music, your way. Start here and find answers to common questions.
 
-> This guide describes Wave 0.3.0, released on 23 December 2026. Check the notes for each release before installing.
+> This guide describes Wave 0.3.0, released on 23 December 2026; this documentation was reviewed on 28 December 2026. Check the notes for each release before installing.
 
 ## Get started
 
@@ -24,7 +24,7 @@ Open Settings and choose Storage to see how much space Wave is using on this dev
 
 You can use Wave in a browser without installing it. Some features depend on the browser and your connection.
 
-Available Android and Windows apps are listed in public releases. The iPhone and iPad app is not yet available to download; it is in development.
+Available Android and Windows apps are listed in public releases. The iPhone and iPad app is not available to download and has not been fully verified: there is no Mac or Apple device available to check it, so builds and tests run only in CI (simulator) and never on real hardware. Treat it as work in progress.
 
 Apps have separate libraries and do not yet include all web features. Installing Wave on another device does not automatically copy your music.
 
@@ -32,7 +32,7 @@ To start in an app, keep your original files, copy them to the device and add th
 
 The 0.3.0 release provides a standalone Wave.exe. If Windows warns about an unknown app, do not turn off your computer's protection; verify the SHA-256 checksum published in the release notes, and the signature itself if the release is signed.
 
-You can cancel an import and read a report of what was added and what failed. On the web and in the Windows 11 app this works as of 0.3.0; the Android and iPhone or iPad apps do not offer it yet.
+You can cancel an import and read a report of what was added and what failed. On the web and in the Windows app this works as of 0.3.0; the Android app does not offer it yet, and neither does the iPhone or iPad app, which has also not been fully verified.
 
 ## Listen and organize
 
@@ -58,23 +58,27 @@ Before creating a clip, choose a look and let Wave pick the moment or choose and
 
 Always keep your original files. Clearing browser data or uninstalling an app can remove the copies Wave stores.
 
-On the web, open Settings and then Storage to save a copy of songs, playlists and listening history. Settings, linked devices and chosen folders are not included.
+On the web, open Settings and then Storage to save a copy of songs, playlists and listening history. Windows, Android and iOS also export and restore the same encrypted format from Settings → Storage. Settings, linked devices and chosen folders are not included on any platform.
 
-Keep the password and security code separately. In Settings → Storage, choose Open a copy, enter the password, compare the code and review the contents before restoring. The code alone does not prove who made the copy. Wave cannot recover your password.
+Keep the password and security code separately. In Settings → Storage, choose Open a copy, enter the password, compare the code and review the contents before restoring. Copies are encrypted with AES-256-GCM and signed with the device identity that exported them; Wave rejects malformed, altered or truncated data, and a wrong password never writes anything to your library. Restoring is all or nothing: on failure, no partial changes are kept and temporary staging files are deleted. The code alone does not prove who made the copy — compare the full fingerprint (SHA-256 of the public key) through a channel you trust. Wave cannot recover your password.
 
-You can add a copy to an existing web library without replacing its music. If the same songs are already there, both copies may remain. Existing artist details and album order take priority. Close other Wave tabs and leave enough free space.
+You can add a copy to your existing library without replacing it: restored songs are added to what you already have. If the same songs are already there, both copies may remain. Existing artist details and album order take priority. Close other Wave tabs and leave enough free space.
 
-The apps cannot yet open a web copy. Do not erase your old library until you have checked you can recover what you need.
+Windows, Android and iOS carry their own export and restore, but a full round trip of a web copy restored on a native app (or the other way round) has not been verified end to end; try it with non-critical data before relying on it. The iPhone or iPad app has also not been fully verified: no Mac or Apple device is available to check it. Backups are not a cloud service and nothing uploads them on its own. Do not erase your old library until you have checked you can restore what you need on the destination.
 
-With two linked devices, send the copy straight from Settings → Devices: choose Send a copy of your library and pick the backup file. The other device asks before saving it to its downloads, where you can open it the usual way. Copies over the link are limited to 200 MB; move larger copies as files.
+With two linked devices, send the copy straight from Settings → Devices: choose Send a copy of your library and pick the backup file. The other device asks before saving it to its downloads, where you can open it the usual way. Copies over the link are limited to 200 MB and are SHA-256 verified before they land; move larger copies as files. This device-to-device send works between two web clients today; the native apps do not implement the backup frames over the link yet.
+
+Backups and their screens are available in English and Spanish on every platform: the web, Windows, Android and iOS.
 
 ## Bring music to another device
 
-Open Settings and then Devices in the Wave app on each device. Choose Start linking on each. On one device, show the code; on the other, enter its six digits — or scan it, on the web. Keep both apps open. The same flow works on the web, in the Windows app, in the Android app and in the iOS app.
+Pair: open Settings and then Devices in the Wave app on each device. Choose Start linking on each. On one device, show the code; on the other, enter its six digits — or scan it, on the web. Keep both apps open. The same flow works on the web, in the Windows app, in the Android app and in the iOS app. Every connection derives its own keys for that one session; nothing is linked until both devices compare the same six-digit safety code.
 
-If a separate six-digit security check appears, compare both screens and confirm only if they match and you trust the other device. The connection code expires soon. If the service is unavailable, Wave offers a link exchange.
+If a separate six-digit security check appears, compare both screens and confirm only if they match and you trust the other device. The connection code expires two minutes after it is created. If the service is unavailable, Wave offers a manual link exchange. Web-to-native and native-to-native pairs have not yet been exercised end to end on real devices, and reliability depends on the network (there is no relay server). The protocol has not had an independent security audit.
 
-Choose the songs you want to bring over, or choose Sync libraries now to merge both libraries on the web: titles, edits, favourites and playlists move in both directions and nothing is deleted. Songs missing on one device still need their audio, which you can request from the other device. Both devices need to be available at the same time and the connection can fail depending on the network. Syncing on the web is new in 0.3.0. The Windows, Android and iOS apps implement linking too.
+Transfer: choose the songs you want on the other device and request them; the audio moves directly between the two devices while the connection is up, it never goes through a Wave server, and songs you receive land in your library only after you confirm them. A linked peer can ask for the songs the other device advertises. You can also send a copy of your library (see Keep and restore your music).
+
+Sync: on the web you can choose Sync libraries now to merge both: titles, edits, favourites and playlists move in both directions and nothing is deleted. Songs missing on one device still need their audio, which you can request through the transfer flow. Syncing is new in 0.3.0, both devices must stay connected at the same time, and it can fail depending on the network. Only the web implements library sync; the Windows, Android and iOS apps implement linking and on-request transfers, but not library sync yet.
 
 ## Use Wave with a keyboard or screen reader
 

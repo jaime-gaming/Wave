@@ -13,6 +13,8 @@ build it from GitHub Actions without installing Xcode locally, or open `Wave.xco
 signing identity, no development team, no `.ipa` in the Release assets and no
 App Store upload.
 
+**Verification status (28 December 2026), honestly:** the iOS app has **not been fully verified** — not on a device, not on a local simulator, not against real audio, interruptions, route changes, Bluetooth, lock screen or CarPlay. Wave's development has **no Mac and no Apple device available to it**, so nothing has ever been run by the developer on Apple hardware; the only evidence is hosted CI on macOS-26 (when a runner is acquired), whose legs are manual-dispatch-only/report-only and never gate a release. Every iOS statement in these docs means "written in source and, at best, CI-built on a simulator" — never "verified working". Do not treat the iOS app as ready for listeners until a real-device pass happens, which requires hardware this project does not have.
+
 ## What it does
 
 - Imports the listener's own audio files with the system document picker and

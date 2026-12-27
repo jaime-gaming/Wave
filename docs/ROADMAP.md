@@ -1,6 +1,6 @@
 # Wave roadmap
 
-**Current release: 0.3.0 (23 December 2026).** This is a prioritized plan,
+**Current release: 0.3.0 (23 December 2026); documentation reviewed 28 December 2026.** This is a prioritized plan,
 not a release schedule. Features described here may still need real-device validation.
 [Platform status](PLATFORMS.md) is the source of truth for differences between clients;
 [the changelog](../CHANGELOG.md) records release history.

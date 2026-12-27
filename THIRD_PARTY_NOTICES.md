@@ -1,6 +1,6 @@
 # Third-party notices
 
-Wave's own source is licensed under the [MIT License](LICENSE). Third-party dependencies retain their respective licenses.
+**Reviewed 28 December 2026.** Wave's own source is licensed under the [MIT License](LICENSE). Third-party dependencies retain their respective licenses.
 
 ## Nunito Sans
 

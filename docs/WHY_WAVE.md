@@ -1,6 +1,6 @@
 # Why Wave, next to Spotify, Apple Music and YouTube Music
 
-Most people already pay for a streaming service, and most of them also own music: a shelf of
+**Reviewed 28 December 2026.** Most people already pay for a streaming service, and most of them also own music: a shelf of
 CDs, a folder of downloads from Bandcamp, a hard drive of FLACs. Wave is for that second
 library. It plays the files you have in the browser and in the Windows, Android and iOS clients,
 with a focus on a library that remains under your control.

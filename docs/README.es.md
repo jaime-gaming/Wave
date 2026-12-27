@@ -6,13 +6,16 @@
 
 Wave es un reproductor privado y local para los archivos que ya tienes. Añade tu música, crea
 listas, sigue las letras sincronizadas y redescubre lo que escuchas con Daily Mixes y Remix.
-También puedes usar las aplicaciones nativas para Windows y Android. Sin cuenta ni suscripción de
+También puedes usar las aplicaciones nativas para Windows, Android e iOS (la de iOS aún no se ha verificado por
+completo: no se dispone de un Mac ni de un dispositivo Apple). Sin cuenta ni suscripción de
 Wave, sin catálogo de streaming, sin anuncios ni telemetría: la reproducción local y tu historial
 se quedan en tu dispositivo.
 
 **Publicación:** Wave **0.3.0** (23 de diciembre de 2026) describe este código. Comprueba la
 [página de versiones](https://github.com/jaime-gaming/Wave/releases) para ver los archivos
-adjuntos a la etiqueta; la web pública puede ir por delante o por detrás.
+adjuntos a la etiqueta; la web pública puede ir por delante o por detrás. **Documentación revisada
+el 28 de diciembre de 2026** — indica claramente qué no está verificado, incluida la app de iOS
+(no se dispone de un Mac ni de un dispositivo Apple para el desarrollo).
 
 ## Empezar
 
@@ -30,7 +33,7 @@ Cada aplicación nativa tiene su **biblioteca independiente** (instalar otra no 
 | ----------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | **Android** | Descarga el APK desde [Releases](https://github.com/jaime-gaming/Wave/releases).                       | Las actualizaciones sobre una instalación existente requieren la misma clave de firma.                   |
 | **Windows** | Descarga `Wave.exe` desde [Releases](https://github.com/jaime-gaming/Wave/releases). Un único archivo. | Si Windows avisa de una aplicación desconocida, no desactives la protección: verifica la suma SHA-256.   |
-| **iOS**     | Compila el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                | Sin IPA firmado todavía: solo código fuente y simulador. Un dispositivo físico necesita tu propia firma. |
+| **iOS**     | Compila el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                | Sin IPA firmado todavía: solo código fuente y simulador. Un dispositivo físico necesita tu propia firma. **No verificada por completo: no se dispone de un Mac ni de un dispositivo Apple para el desarrollo de Wave, así que nada se ha ejecutado en hardware real.** |
 
 Detalles y límites por plataforma: [comparativa de plataformas](PLATFORMS.md).
 
@@ -42,7 +45,7 @@ Detalles y límites por plataforma: [comparativa de plataformas](PLATFORMS.md).
 - **Seguir las letras** — importa LRC o texto plano; la búsqueda en línea opcional envía los datos de la canción al proveedor que elijas (desactivada por defecto).
 - **Traer listas de otros servicios (web)** — pega un enlace público de Spotify, YouTube o Deezer, una lista de texto o un archivo M3U/CSV; revisa las coincidencias antes de crearla. No se descarga audio.
 - **Crear un clip (web)** — 20 s de una canción local más un final de 5 s con el logo, exportado como MP4; descárgalo o compártelo donde sea compatible.
-- **Enlazar tus dispositivos** — enlazado v2 opcional (código, verificación de seis dígitos, transferencias bajo petición y copias cifradas) en Ajustes → Dispositivos, en cada aplicación.
+- **Enlazar tus dispositivos** — enlazado v2 opcional en Ajustes → Dispositivos, en cada aplicación: **Emparejar** (código y verificación de seis dígitos), **transferir** (pedir canciones o enviar una copia cifrada de la biblioteca) y **sincronizar** bibliotecas — la sincronización es solo web hoy; las apps nativas implementan el emparejamiento y las transferencias.
 
 ## Dónde funciona
 
@@ -116,7 +119,7 @@ streaming ni a una copia en la nube; algunas funciones hacen solicitudes opciona
 ## Más información
 
 - [Documentación](README.md) · [Guía de uso](USER_GUIDE.es.md) · [Comparativa de plataformas](PLATFORMS.md)
-- [Privacidad](../PRIVACY.md) · [Seguridad](../SECURITY.md) · [Formato de copia](BACKUP_FORMAT.md)
+- [Privacidad](../PRIVACY.md) · [Seguridad](../SECURITY.md) · [Formato de copia (inglés)](BACKUP_FORMAT.md) · [Formato de copia (español)](BACKUP_FORMAT.es.md) · [Enlazado de dispositivos (español)](PAIRING.es.md)
 - [Contribuir](../.github/CONTRIBUTING.md) · [Desarrollo](DEVELOPMENT.md) · [Arquitectura](ARCHITECTURE.md) · [Validación](VALIDATION.md)
 - [Por qué Wave](WHY_WAVE.md) · [Cambios](../CHANGELOG.md)
 

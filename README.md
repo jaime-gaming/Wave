@@ -18,7 +18,8 @@ catalogue, ads or telemetry; local playback and listening history stay on your d
 
 **Released:** Wave **0.3.0** (23 December 2026) describes this source. Check the
 [releases](https://github.com/jaime-gaming/Wave/releases) page for the files attached to the tag;
-the live website may lag or lead the tag.
+the live website may lag or lead the tag. **Documentation reviewed 28 December 2026** — it states
+plainly what is not verified, including the iOS app (no Mac or Apple device is available to development).
 
 ## Get started
 
@@ -35,7 +36,7 @@ Native apps, each with its **own independent library** (you have to link them fi
 | ----------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | **Android** | Download the APK from [Releases](https://github.com/jaime-gaming/Wave/releases).                 | In-place updates need the same signing key; check the release notes before installing.            |
 | **Windows** | Download `Wave.exe` from [Releases](https://github.com/jaime-gaming/Wave/releases). Single-file. | If Windows warns about an unknown app, keep your protections on and verify the SHA-256 published. |
-| **iOS**     | Build the [SwiftUI app for iPhone and iPad](platforms/ios/README.md) from source with Xcode 26.  | Source and simulator builds only, no App Store upload. A physical device needs your own signing.  |
+| **iOS**     | Build the [SwiftUI app for iPhone and iPad](platforms/ios/README.md) from source with Xcode 26.  | Source and simulator builds only, no App Store upload. A physical device needs your own signing. **Not fully verified: there is no Mac or Apple device available to Wave's development, so nothing has run on real hardware.** |
 
 Details and per-platform limits: [platform comparison](docs/PLATFORMS.md).
 
@@ -47,7 +48,7 @@ Details and per-platform limits: [platform comparison](docs/PLATFORMS.md).
 - **Follow the words** — import LRC or plain text; optional online lookup sends song metadata to the provider you choose (off by default).
 - **Bring playlists over (web)** — paste a public Spotify, YouTube or Deezer link, a text list or an M3U/CSV export; review matches before creating. No audio is downloaded.
 - **Make a clip (web)** — 20 s of a local song plus a 5 s Wave ending, exported as MP4; download it or share it where supported.
-- **Link your devices** — optional v2 pairing (code, six-digit safety check, on-request transfers and encrypted backups) in Settings → Devices on every app.
+- **Link your devices** — optional v2 pairing in Settings → Devices on every app: **pair** (Emparejar) with a code and a six-digit safety check, **transfer** (Transferir) songs on request or send an encrypted library copy, and **sync** (Sincronizar) libraries — sync is web-only today; the native apps implement pairing and transfers.
 
 ## Where it runs
 
@@ -118,7 +119,7 @@ make optional network requests. [Why Wave](docs/WHY_WAVE.md) explains the trade-
 ## Learn more and contribute
 
 - [Documentation](docs/README.md) · [User guide](docs/USER_GUIDE.md) · [Platform comparison](docs/PLATFORMS.md)
-- [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Backup format](docs/BACKUP_FORMAT.md)
+- [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Backup format](docs/BACKUP_FORMAT.md) · [Backup format (ES)](docs/BACKUP_FORMAT.es.md) · [Device linking (EN)](docs/PAIRING.md) · [Enlazado de dispositivos (ES)](docs/PAIRING.es.md)
 - [Contributing](.github/CONTRIBUTING.md) · [Development](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md)
 - [Why Wave](docs/WHY_WAVE.md) · [What’s new](CHANGELOG.md)
 

@@ -1,7 +1,8 @@
 # Wave 0.3.0 — release readiness
 
-Status: **release candidate; launch 23 December 2026.** Prepared 14 December 2026; launch-day date
-is 23 December 2026. Not published. Publication is explicit and separate from this document.
+Status (28 December 2026): **0.3.0 was released on 23 December 2026.** Prepared 14 December 2026; launch-day date
+was 23 December 2026. Publication is explicit and separate from this document. The documentation was
+reviewed and updated on 28 December 2026; see [Validation](VALIDATION.md#documentation-only-refresh--28-december-2026) for what is and is not verified (notably iOS: no Mac or Apple device is available).
 
 ## Scope being released
 

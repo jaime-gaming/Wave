@@ -1,6 +1,6 @@
 # Wave development guide
 
-**Version: 0.3.0 · Updated 23 December 2026.** This is the current workflow; For platform capabilities and limitations use [Platforms](PLATFORMS.md); for actual results use [Validation](VALIDATION.md).
+**Version: 0.3.0 · Updated 28 December 2026.** This is the current workflow; For platform capabilities and limitations use [Platforms](PLATFORMS.md); for actual results use [Validation](VALIDATION.md).
 
 ## Technical version identifiers
 

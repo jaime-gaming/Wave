@@ -1,6 +1,6 @@
 # Wave 1.1 — Device sync, YouTube links and playlist import
 
-Status: **technical foundation implemented; not yet connected to the interface.**
+**Reviewed 28 December 2026 (historical specification; kept for stable links — it records what was decided, not present-day parity).** Status: **technical foundation implemented; not yet connected to the interface.**
 Scope decisions recorded on 2 November 2026. Release 0.1.1 is the published version.
 
 This document is the contract for Wave 1.1. It records what was decided, what is

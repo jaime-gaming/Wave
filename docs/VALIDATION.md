@@ -1,6 +1,15 @@
 # Validation record
 
-Wave 0.3.0 released 23 December 2026. Entries below are dated historical snapshots, not a current certification.
+Wave 0.3.0 released 23 December 2026. Entries below are dated historical snapshots, not a current certification. **Documentation reviewed 28 December 2026: this page and the rest of the docs were brought up to date and now state plainly what is not verified — notably that iOS has no full verification because there is no Mac or Apple device available to development.**
+
+## Documentation-only refresh — 28 December 2026
+
+- Every documentation file was reviewed and dated 28 December 2026. Pairing documentation now spells out the three things linking does — **Emparejar (pair)**, **Transferir (transfer/loan and library copies)** and **Sincronizar (sync, web-only)** — with honest per-platform status (native apps have not implemented the sync frames; backup frames are web-only).
+- Backup documentation gained explicit guarantee sections (encryption, integrity, authenticity, all-or-nothing restore, consent before transfer, multilingual screens) and explicit non-guarantees (no independent audit, no identity, no cloud, cross-platform round trips unverified end to end). Backup documentation is now bilingual: `BACKUP_FORMAT.md` / `BACKUP_FORMAT.es.md`, plus matching user-guide updates in both languages.
+- **iOS is stated everywhere as not fully verified: there is no Mac or Apple device available to this project, so no on-device, simulator-local or distribution testing has ever been run by the developer.** Hosted CI legs are manual-dispatch-only/report-only and are not a certification.
+- No code, tests or workflows changed in this documentation refresh. The working tree still holds uncommitted post-0.3.0 Windows work (dock progress line, media keys, Mixing cue) that is unbuilt and untested — it has not been validated by CI either. The web Checks gate and browser-suite status are unchanged.
+- Backup cross-platform round trips (web ↔ native, native ↔ native) remain unverified; linking and Fix Volume native gains remain unverified on real devices; Windows CI verifies builds, contracts and WPF smoke only — never audio quality, codecs, or physical-device behaviour.
+- The user guide and the documentation hub were regenerated (`npm run docs:guide`, `npm run docs:hub`); both `--check` modes pass.
 
 ## macOS-26 CI legs are report-only — 23 December 2026
 

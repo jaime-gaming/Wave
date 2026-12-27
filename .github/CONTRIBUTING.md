@@ -1,6 +1,6 @@
 # Contributing to Wave
 
-Thank you for your interest in improving Wave. Contributions should keep the player simple, private, and pleasant to use.
+**Reviewed 28 December 2026.** Thank you for your interest in improving Wave. Contributions should keep the player simple, private, and pleasant to use.
 
 ## Code of conduct
 

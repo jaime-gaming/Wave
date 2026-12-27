@@ -1,6 +1,6 @@
 # Wave architecture
 
-**Version: 0.3.0 · Updated 23 December 2026.** This describes the current source, not a promise of feature parity or release readiness. [Platforms](PLATFORMS.md) is the capability matrix; [Validation](VALIDATION.md) records evidence.
+**Version: 0.3.0 · Updated 28 December 2026.** This describes the current source, not a promise of feature parity or release readiness. [Platforms](PLATFORMS.md) is the capability matrix; [Validation](VALIDATION.md) records evidence.
 
 ## Product boundaries
 
@@ -44,7 +44,7 @@ Motion and responsive composition are part of the interface contract. Wave's mot
 
 `src/data/backup/legacy.ts` owns the original WAVEBK1 archive and atomic restore. `secure.ts` wraps it in WAVEBK2: password-derived AES-256-GCM encrypted chunks and a signed manifest of ciphertext hashes. A separate non-extractable ECDSA P-256 private key in IndexedDB signs the archive; its public-key SHA-256 fingerprint is shown on export and restore. Compare it through a trusted independent channel: a signature alone verifies possession of a key, not a person's identity. Reset removes the key; a new browser/profile has a different fingerprint. Passwords are never persisted by Wave and cannot be recovered.
 
-Restore validates signatures, chunk hashes, decryption, bounds and archive structure before a review. Exact audio duplicates are detected from bytes, not declared hashes; optionally skipping them keeps the first metadata and remaps playlist, album and history references. Conflicting record IDs are rejected. Restore rechecks **all** library stores inside one IndexedDB transaction and refuses a nonempty library; it does not merge libraries. Legacy WAVEBK1 imports remain possible but have no cryptographic integrity, device verification or encryption. Cross-platform import, selective restore, streaming-to-disk and independent security review remain future work. Full format and memory limits: [Backup format](BACKUP_FORMAT.md).
+Restore validates signatures, chunk hashes, decryption, bounds and archive structure before a review. Exact audio duplicates are detected from bytes, not declared hashes; optionally skipping them keeps the first metadata and remaps playlist, album and history references. Conflicting record IDs are remapped. Restore rechecks **all** library stores inside one IndexedDB transaction; the lower-level default refuses a nonempty library, and an explicit opt-in merge adds the copy without replacing existing records (existing artist details and album orders take priority). Legacy WAVEBK1 imports remain possible but have no cryptographic integrity, device verification or encryption. Cross-platform round trips (web ↔ native), selective restore, streaming-to-disk and independent security review remain unverified or future work. Full format, guarantees and per-platform limits: [Backup format](BACKUP_FORMAT.md).
 
 ## Optional network boundaries
 

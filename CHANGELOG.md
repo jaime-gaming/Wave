@@ -1,5 +1,13 @@
 # Changelog
 
+## Documentation refresh — 28 December 2026
+
+- All documentation was reviewed and dated 28 December 2026 and now states plainly what is not verified. The iPhone and iPad app is described everywhere as **not fully verified, because there is no Mac or Apple device available to development** — hosted CI (manual-dispatch-only/report-only) is the only evidence and is not a certification.
+- Linking documentation was restructured around the three things linking does: **Emparejar (pair)**, **Transferir (transfer/loan and consented library copies over the link)** and **Sincronizar (sync — web-only; native apps do not implement the sync frames)**. English and Spanish versions: `docs/PAIRING.md` / `docs/PAIRING.es.md`.
+- Backup documentation was expanded with explicit guarantees (confidentiality, integrity verified before any write, device-signature authenticity, all-or-nothing restore with rollback, consent before transfer, multilingual screens on all four platforms) and explicit non-guarantees (no independent audit, signatures do not prove identity, no cloud, cross-platform round trips unverified end to end). New bilingual references: `docs/BACKUP_FORMAT.md` / `docs/BACKUP_FORMAT.es.md`.
+- The user guide (English and Spanish) and the generated public help/docs pages were updated and regenerated accordingly; backup and linking sections now state the Windows-only, web-only and platform-limited pieces honestly, and the iOS caveat.
+- No user-facing code changed in this documentation refresh. Uncommitted Windows continuity work in the tree (dock progress line, media-key handling, the Mixing cue) is not part of any release and is unbuilt and untested.
+
 ## 0.3.0 — 23 December 2026
 
 - Harden the release across the apps: the Android widget receiver now requires

@@ -1,6 +1,6 @@
 # Privacy and local storage
 
-Updated: 23 December 2026. Applies to Wave 0.3.0. Deployment operators must provide their own legal identity and privacy contact before a public release; this file is not a completed GDPR operator notice.
+Updated: 28 December 2026. Applies to Wave 0.3.0 (released 23 December 2026). Deployment operators must provide their own legal identity and privacy contact before a public release; this file is not a completed GDPR operator notice.
 
 ## On your device
 

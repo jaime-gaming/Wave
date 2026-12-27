@@ -1,6 +1,6 @@
 # Wave platforms
 
-Wave 0.3.0 is the current release (23 December 2026). The web, Windows, Android and iOS clients have independent
+**Documentation reviewed 28 December 2026.** Wave 0.3.0 is the current release (23 December 2026). The web, Windows, Android and iOS clients have independent
 implementations and local libraries; they are **not yet functionally equivalent**, and installing
 an app does not automatically synchronize its library with the others. The web remains the
 reference for capabilities not yet implemented natively.
@@ -8,8 +8,9 @@ reference for capabilities not yet implemented natively.
 Device linking ships on every app on the same v2 protocol (Android and iOS carry the port in
 `sync/WaveSyncEngine.kt`/`WaveSyncEngine.swift` with their Settings pages; Windows carries it under
 `Wave.Windows/Sync/` with the Settings → Devices page; the web implementation is the reference).
-CI runs the Windows contract runner (including linking checks), Release build and WPF smoke, the
-Android unit tests, lint and APK, and the iOS build and tests. Cross-app transfers on real devices
+CI runs the Windows contract runner (including linking checks), Release build and WPF smoke, and the
+Android unit tests, lint and APK. The iOS CI legs are manual-dispatch-only/report-only (see
+[Validation](VALIDATION.md)); iOS is not gated and not verified on real hardware.
 Cross-app linking runs the same v2 protocol in every app; the matrix below reflects where each capability stands today.
 
 | Capability                     | Web                                                                                                                                            | Windows                                                                                                                      | Android                                                      | iOS                                                                             |
@@ -20,7 +21,7 @@ Cross-app linking runs the same v2 protocol in every app; the matrix below refle
 | Online lyrics                  | Optional lookup                                                                                                                                | Optional lookup                                                                                                              | Optional lookup                                              | Optional manual or automatic LRCLIB; local enhanced LRC words                   |
 | Online catalogue metadata      | Yes                                                                                                                                            | Not yet                                                                                                                      | Not yet                                                      | Explicit iTunes search and apply                                                |
 | Web-compatible device linking  | Yes                                                                                                                                            | Settings → Devices                                                                                                           | Settings → Devices                                           | Settings → Devices                                                              |
-| Fix Volume                     | Yes                                                                                                                                            | Ported, CI-verified (build and smoke)                                                                                        | Ported, CI-verified (unit/lint/APK)                          | Ported with engine-based boost (build, tests and simulator captures pass in CI) |
+| Fix Volume                     | Yes                                                                                                                                            | Ported, CI-verified (build and smoke)                                                                                        | Ported, CI-verified (unit/lint/APK)                          | Ported with engine-based boost (CI simulator only — unverified, no Mac or Apple device available)                            |
 | Import cancellation and report | Yes — running import can be cancelled; report lists added, duplicates, failed files and added bytes; failed files retryable without duplicates | CI-verified in this release (build and WPF smoke pass): overlay with per-file progress and cancel, import report, safe retry | Not yet                                                      | Not yet                                                                         |
 | Recent searches                | Yes                                                                                                                                            | Yes, five persisted searches with Clear                                                                                      | Yes                                                          | Yes                                                                             |
 | Storage byte totals            | Yes                                                                                                                                            | Yes (linked vs copied totals in Storage settings)                                                                            | Not shown in settings                                        | Not shown in settings                                                           |
@@ -95,6 +96,8 @@ The Worker entry is `src/worker/index.ts`. Static assets use the `ASSETS` bindin
 
 For development you need Windows and the .NET 10 SDK. To _use_ it you need neither: the intended new release deliverable is a single self-contained **`Wave.exe`**. Once published, download it and open it directly — no ZIP, no loose DLLs, no installer, no elevation.
 
+**Verification status (28 December 2026), honestly:** the 0.3.0 tagged build is what CI verified (contracts, Release build, WPF smoke on Windows runners). This development host does not have the .NET SDK or Windows, so the app has not been built or run here; work done in the working tree after the 0.3.0 release (dock progress line, media keys and related continuity fixes) is unbuilt and untested, and is not part of any published build. Nothing Windows-related should be called physically verified until it has run on a real Windows machine with real codecs.
+
 ```powershell
 dotnet run --project platforms/windows/Wave.Contracts.Tests -c Release
 dotnet build platforms/windows/Wave.Windows -c Release
@@ -131,8 +134,7 @@ SwiftUI screens. Playback uses two `AVAudioEngine` decks (per-deck EQ for option
 outgoing recording with the beginning of the next and fades both continuously. The planner can
 still analyse tempo and lyrics, but automatic playback no longer skips estimated intros or cuts an
 estimated ending early. Nothing is time-stretched or rewritten. This change needs real-device audio
-validation, and a file that cannot be prepared may still leave a gap. The `Native builds` workflow also publishes real iOS screenshots from the running SwiftUI
-app on a simulator, alongside the Android and Windows captures; it publishes no distribution build.
+validation, and a file that cannot be prepared may still leave a gap. The `Native builds` workflow can publish iOS screenshots from the SwiftUI app on a simulator, alongside the Android and Windows captures; those images are CI renders, not device verification, and it publishes no distribution build.
 
 An `AVAudioSession` with the `audio` background mode keeps music playing with the screen off.
 `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` publish artwork, title, artist, album and the
@@ -173,6 +175,8 @@ xcodebuild -project platforms/ios/Wave.xcodeproj \
 
 The `ios` job in `.github/workflows/ci.yml` selects Xcode 26 on `macos-26`, then runs those
 commands plus `node --test scripts/ios-release.test.mjs`. It neither signs nor publishes an app.
+
+**iOS verification is incomplete — and here is why:** Wave's development has no Mac and no Apple device available to it. Nothing has been built, run or tested on real Apple hardware, and no local simulator pass has been executed by the developer either. The only evidence is hosted CI on macOS-26 (when a runner is acquired), whose legs are currently manual-dispatch-only/report-only and never redden a run. Audio behaviour, interruptions, route changes, Bluetooth, lock-screen/CarPlay integration, performance, accessibility and the unsigned widget extension are all unverified. Do not describe anything iOS as verified until a real-device pass happens on Apple hardware — and that remains impossible for this project until a Mac or Apple device is available. iOS Daily Mix selections are local and simpler than the web mood engine.
 iOS Daily Mix selections are local and simpler than the web mood engine. YouTube plays in the official
 embedded player but is not yet integrated with the native library or queue. Native device linking (Settings → Devices),
 video clips and waveform/beat analysis are not in this client. A real-device playback/accessibility/performance pass is still required
@@ -180,6 +184,8 @@ before any signed distribution. See the [iOS README](../platforms/ios/README.md)
 build and scope notes.
 
 ## Android
+
+**Verification status (28 December 2026), honestly:** Android is CI-verified (unit tests, lint, Compose screenshot checks and the signed APK on a hosted Ubuntu runner), not device-verified. No phone pass has been run for 0.3.0; treat playback behaviour, Mix handover, notifications and system surfaces as untested on real hardware until one happens.
 
 Requirements: JDK 17, SDK/build tools 36, Gradle 8.13 and Android Studio supporting AGP 8.13. Minimum API 26. Open `platforms/android`, let the IDE create local SDK configuration, then:
 
@@ -207,7 +213,7 @@ The phone screens in `docs/media/android-*.png` are rendered by `ScreenshotTest`
 
 ## Publication gates
 
-Run checks at the latest revision, perform real target-device playback/accessibility/DPI checks, state the reduced native scope, review exact runtime notices, sign Android with the appropriate release key and verify the Windows certificate and clearly disclose its actual signing status. Keep signing credentials outside the repository. At the approved merge, tag its actual merged commit with the approved release version and create the GitHub Release. Never include signing keys or personal music. [Privacy](../PRIVACY.md) and existing rights restrictions remain applicable.
+Run checks at the latest revision, perform real target-device playback/accessibility/DPI checks, state the reduced native scope, review exact runtime notices, sign Android with the appropriate release key and verify the Windows certificate and clearly disclose its actual signing status. Keep signing credentials outside the repository. At the approved merge, tag its actual merged commit with the approved release version and create the GitHub Release. Never include signing keys or personal music. [Privacy](../PRIVACY.md) and existing rights restrictions remain applicable. No version may be described as verified on iOS until a real-device pass happens on Apple hardware — which is not possible for this project while no Mac or Apple device is available.
 
 ### Lyric-service traffic
 

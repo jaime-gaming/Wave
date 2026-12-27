@@ -1,6 +1,6 @@
 # Wave documentation
 
-Start with the guide that matches your goal. The web documentation hub is built from `public/docs/index.html` and must be deployed with the app; this repository index links the source documents.
+**Reviewed 28 December 2026.** Start with the guide that matches your goal. The web documentation hub is built from `public/docs/index.html` and must be deployed with the app; this repository index links the source documents.
 
 - [Guía de presentación en español](README.es.md) · [English project overview](../README.md) · [Platform screenshots](../README.md#screenshots)
 
@@ -23,8 +23,8 @@ Start with the guide that matches your goal. The web documentation hub is built 
 - [Development](DEVELOPMENT.md) — setup, checks and contribution workflow.
 - [Security policy](../SECURITY.md) — privately report a vulnerability.
 - [Architecture](ARCHITECTURE.md) and [API reference](API_REFERENCE.md) — implementation and contracts.
-- [Backup format](BACKUP_FORMAT.md) — encryption, device fingerprints, limits and restore.
-- [Device pairing](PAIRING.md) — protocol and privacy boundaries.
+- [Backup format](BACKUP_FORMAT.md) · [Formato de copia en español](BACKUP_FORMAT.es.md) — encryption, guarantees, device fingerprints, limits and restore; available in English and Spanish on every platform.
+- [Device linking: pair, transfer, sync](PAIRING.md) · [Enlazado de dispositivos en español](PAIRING.es.md) — what linking gives you (Emparejar, transferir, sincronizar), protocol and privacy boundaries.
 - [Validation](VALIDATION.md) — dated evidence and limitations.
 
 ## Releases and history
