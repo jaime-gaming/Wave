@@ -52,12 +52,12 @@ Los flujos de restauración nativos reflejan esto: descifrar a un archivo prepar
 
 ## Estado de implementación por plataforma
 
-| Plataforma | Exportar/restaurar | Implementación | Verificación, honestamente |
-| --- | --- | --- | --- |
-| Web (referencia) | Sí | IndexedDB, restauración en una transacción, revisión de duplicados | Pruebas unitarias (`backup-v2`, `linkBackup`); la suite completa de navegador no es una puerta; recorridos a nativas no verificados |
-| Windows | Sí | `BackupArchive.cs` con preparación + JSON atómico y cuarentena `.bak`/`.corrupt`; `WaveBackup.cs` descifrado por streaming; el rollback borra las copias preparadas | Contratos CI (verificador experimental solo del vector), compilación Release, humo WPF; no compilado ni ejercitado en este entorno |
-| Android | Sí | `BackupArchive.kt` con preparación en caché, JSON atómico (`library.json`, `playlists.json`, `history.json`), parseo `optString` resistente | Pruebas unitarias (`BackupFormatTest`, `BackupRoundTripTest`) en CI; sin paso por dispositivo real; reintentos intermitentes de runners CI por Robolectric |
-| iOS | Sí | `WaveBackup.swift` / `BackupArchive.swift` con preparación + JSON atómico; `WaveBackupTests.swift` | **No verificado por completo: no hay Mac ni dispositivo Apple; solo simulador en CI, los legs macOS-26 son manual-dispatch-only/report-only, nunca ejecutado en hardware real** |
+| Plataforma       | Exportar/restaurar | Implementación                                                                                                                                                      | Verificación, honestamente                                                                                                                                                      |
+| ---------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web (referencia) | Sí                 | IndexedDB, restauración en una transacción, revisión de duplicados                                                                                                  | Pruebas unitarias (`backup-v2`, `linkBackup`); la suite completa de navegador no es una puerta; recorridos a nativas no verificados                                             |
+| Windows          | Sí                 | `BackupArchive.cs` con preparación + JSON atómico y cuarentena `.bak`/`.corrupt`; `WaveBackup.cs` descifrado por streaming; el rollback borra las copias preparadas | Contratos CI (verificador experimental solo del vector), compilación Release, humo WPF; no compilado ni ejercitado en este entorno                                              |
+| Android          | Sí                 | `BackupArchive.kt` con preparación en caché, JSON atómico (`library.json`, `playlists.json`, `history.json`), parseo `optString` resistente                         | Pruebas unitarias (`BackupFormatTest`, `BackupRoundTripTest`) en CI; sin paso por dispositivo real; reintentos intermitentes de runners CI por Robolectric                      |
+| iOS              | Sí                 | `WaveBackup.swift` / `BackupArchive.swift` con preparación + JSON atómico; `WaveBackupTests.swift`                                                                  | **No verificado por completo: no hay Mac ni dispositivo Apple; solo simulador en CI, los legs macOS-26 son manual-dispatch-only/report-only, nunca ejecutado en hardware real** |
 
 ## Mover una copia entre dispositivos
 

@@ -32,10 +32,10 @@ an app removes Wave’s stored copies. Codec and storage support vary by browser
 
 Native apps, each with its **own independent library** (you have to link them first):
 
-| Platform    | How to start                                                                                     | Good to know                                                                                      |
-| ----------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| **Android** | Download the APK from [Releases](https://github.com/jaime-gaming/Wave/releases).                 | In-place updates need the same signing key; check the release notes before installing.            |
-| **Windows** | Download `Wave.exe` from [Releases](https://github.com/jaime-gaming/Wave/releases). Single-file. | If Windows warns about an unknown app, keep your protections on and verify the SHA-256 published. |
+| Platform    | How to start                                                                                     | Good to know                                                                                                                                                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Android** | Download the APK from [Releases](https://github.com/jaime-gaming/Wave/releases).                 | In-place updates need the same signing key; check the release notes before installing.                                                                                                                                         |
+| **Windows** | Download `Wave.exe` from [Releases](https://github.com/jaime-gaming/Wave/releases). Single-file. | If Windows warns about an unknown app, keep your protections on and verify the SHA-256 published.                                                                                                                              |
 | **iOS**     | Build the [SwiftUI app for iPhone and iPad](platforms/ios/README.md) from source with Xcode 26.  | Source and simulator builds only, no App Store upload. A physical device needs your own signing. **Not fully verified: there is no Mac or Apple device available to Wave's development, so nothing has run on real hardware.** |
 
 Details and per-platform limits: [platform comparison](docs/PLATFORMS.md).

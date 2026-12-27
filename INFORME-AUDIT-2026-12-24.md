@@ -1,4 +1,5 @@
 # Informe de auditoría de UI/UX — Wave (web + apps nativas)
+
 **Fecha:** 2026-12-24 · **Rama:** `arena/ec41f5de-wave` (HEAD == origin == `9cabe61`) · **Autoridad de cambios:** ninguno aplicado en producto; todo lo propuesto espera tu aprobación.
 
 **Alcance pedido:** buscar errores (UI, UX o lo que aparezca) en web y en las apps nativas, con mentalidad de usuario, y entregar resultados. **No se ha cambiado ningún archivo de producto ni de tests en esta pasada.** El único archivo nuevo es este informe.
@@ -9,18 +10,19 @@ Leyenda de confianza: **CONFIRMADO** = verificado empíricamente en esta máquin
 
 ## 0. Estado de verificación (resumen honesto)
 
-| Área | Método | Billete |
-|---|---|---|
-| Web, contenido vacío | auditoría automatizada 40/40 pantallas | limpia |
-| Web, contenido con datos sembrados | 12/12 interacciones | limpia |
-| Web, en caliente (mix, welcome, contraste, geometría) | probes Playwright directos | ver hallazgos |
-| Android (15.446 líneas Kotlin) | lectura dirigida de código (sin emulador) | ver §4 |
-| iOS (12.640 líneas Swift) | lectura dirigida de código (sin simulador) | ver §4 |
-| Windows (13.229 líneas C#/XAML) | lectura dirigida de código (no corre en Linux) | ver §4 |
-| E2E "known red" (CI) | mapeado a código + probes | ver §5 |
-| docs/media (capturas vs UI real) | **SIN VERIFICAR** esta pasada | §6 |
+| Área                                                  | Método                                         | Billete       |
+| ----------------------------------------------------- | ---------------------------------------------- | ------------- |
+| Web, contenido vacío                                  | auditoría automatizada 40/40 pantallas         | limpia        |
+| Web, contenido con datos sembrados                    | 12/12 interacciones                            | limpia        |
+| Web, en caliente (mix, welcome, contraste, geometría) | probes Playwright directos                     | ver hallazgos |
+| Android (15.446 líneas Kotlin)                        | lectura dirigida de código (sin emulador)      | ver §4        |
+| iOS (12.640 líneas Swift)                             | lectura dirigida de código (sin simulador)     | ver §4        |
+| Windows (13.229 líneas C#/XAML)                       | lectura dirigida de código (no corre en Linux) | ver §4        |
+| E2E "known red" (CI)                                  | mapeado a código + probes                      | ver §5        |
+| docs/media (capturas vs UI real)                      | **SIN VERIFICAR** esta pasada                  | §6            |
 
 Notas de transparencia:
+
 - Mis probes usan Chromium `@sparticuz/chromium` (igual que CI) con `LD_LIBRARY_PATH=/tmp/al2023/lib`.
 - No hay GPU; `OfflineAudioContext` decodifica los WAV sembrados con normalidad para reproducción; los análisis de energía/beats no puedo garantizar que completen idénticos a un navegador real con audio.
 - La rama ya contiene `9cabe61` (correcciones de specs del flujo de trabajo, pusheadas antes de esta auditoría; según tu mensaje, no aprobadas). Este informe no avala ese push.
@@ -30,12 +32,14 @@ Notas de transparencia:
 ## 1. Hallazgos web — CONFIRMADOS
 
 ### DEFECTO 1 (móvil) — El dock inferior tapa el CTA del estado vacío de Home
+
 - **Dónde:** Home con biblioteca vacía, viewport ~390×844.
 - **Qué pasa:** el botón de acción del estado vacío (`.empty-actions > .filled-button`, y el segundo CTA) queda bajo el dock de navegación fijo (`.navigation-shell`), con solape vertical: CTA ≈ y 750–796 px, dock desde y=768 px (z-index 20). El botón no es pulsable (el dock gana el hit-test).
 - **Gravedad:** alta para un usuario nuevo en móvil (es el camino para añadir su primera música en móvil).
 - **Estado:** no corregido (a la espera de tu OK; mismo patrón que el #2).
 
 ### DEFECTO 2 (pantallas pequeñas) — Now playing: la barra de herramientas de letras queda fuera del panel y es inimprimible; además no se renderiza ninguna línea de letra en 390×844
+
 - **Dónde:** diálogo "Now playing" → sección de letras, viewports 390×844 y 844×390; en 1440×900 se ve bien.
 - **Medidas (390×844):** el panel `.lyrics-panel` termina en y=615; la toolbar (Edit lyrics / Following playback / timing / LRCLIB) queda en y≈675–703, **por debajo** de `overflow:hidden` del panel y debajo de la banda de transporte/seek (y≈667–703). En 844×390 (horizontal): toolbar 269–297 px vs seek 281–317 px → también tapada.
 - **Consecuencia:** en móvil pequeño no se pueden pulsar sincronización/refresco/edición ni ver el texto que se está cantando — el propio botón "Play/Pause" es el único transport disponible. Es exactamente lo que detectan en CI los tests `listening.spec:144` y `:216` (3 fallos).
@@ -60,13 +64,15 @@ Notas de transparencia:
 **Clasificación:** TEST OBSOLETO (aserciones de un diseño anterior). **No es un defecto de producto.** Requiere tu decisión: (a) actualizar el test para activar Mix en ese caso concreto (p. ej. `addInitScript` con `wave-mix-v2=true` + autoplay, saltar con sucesor encolado, aserciones sobre `--cue-progress`/`.mix-cue` y "Mixing"), o (b) retirar el bloque. **No lo toco sin tu OK.**
 
 ### Posible DEFECTO de producto (sin verificar; NO lo incluyo como hallazgo)
-En probes con *seek* sintético (`currentTime = duration - d` sin `timeupdate` completo del motor), al terminar Signal con "Next" encolado y autoplay ON no se observó deck sucesor reproduciéndose. Es muy probable **artefacto del seek sintético** (desincroniza `PlaybackClock`/engine). Solo con reproducción de reloj natural (≈2 min) se puede confirmar o descartar. **No lo reporto como bug hasta tener esa reproducción.**
+
+En probes con _seek_ sintético (`currentTime = duration - d` sin `timeupdate` completo del motor), al terminar Signal con "Next" encolado y autoplay ON no se observó deck sucesor reproduciéndose. Es muy probable **artefacto del seek sintético** (desincroniza `PlaybackClock`/engine). Solo con reproducción de reloj natural (≈2 min) se puede confirmar o descartar. **No lo reporto como bug hasta tener esa reproducción.**
 
 ---
 
 ## 3. Hallazgos web — PROBABLES / menores
 
 ### WELCOME — las dos etiquetas pequeñas del extremo oscuro del degradado no llegan a AA
+
 - La tarjeta de bienvenida (`.welcome-visual`) usa `linear-gradient(155deg, rgb(212,225,250), rgb(165,179,208) 60%, rgb(128,140,174))`. Sobre ella viven cuatro etiquetas en `rgb(52,70,102)`, ~11 px, peso semibold.
 - Arriba ("WAVE / 01", "WELCOME TO WAVE") sobre el extremo claro: **≈7:1** ✓.
 - Abajo ("PREVIEW", "01 / 05") sobre el extremo oscuro (~78–100 % del eje del degradado): **≈2.8–4.0:1**, por debajo del 4.5:1 de AA texto normal.
@@ -74,9 +80,11 @@ En probes con *seek* sintético (`currentTime = duration - d` sin `timeupdate` c
 - **Verificar con un contrast checker antes de corregir**; es un ajuste de color/opacidad, no de layout. Sin tu OK no toco nada.
 
 ### Rutas inexistentes redirigen a Home en silencio
+
 - Cualquier URL no reconocida (`parseAppRoute`) aterriza en Home sin 404 ni aviso. Para un usuario que sigue un enlace viejo o teclea mal, "su librería ha desaparecido" parece un fallo grave (es solo una ruta rota). Sugerir (a decidir): redirigir a Home **con** un aviso (toast/notice) o a una vista 404 mínima.
 
 ### Nota de comportamiento (no es bug, para tu criterio)
+
 El interruptor "Mix" (`wave-mix-v2`) apaga el anuncio y el enrutado de EQ de Web Audio; la transición de audio en sí no se ejecuta cuando Mix está off (hay un `return` explícito en el tick si `next?.blob` es falsy, que es el caso con mix off) — consistente. En cambio, la **ventana pre-blend visible** es estrecha (ver §2.5): el anuncio de 8 s diseñado apenas se percibe en tracks beat-aligned. Decisión de producto: ¿ampliar la ventana de anuncio o dejar que el cue aparezca solo cuando está garantizado (sin espera de compás)?
 
 ---
@@ -84,6 +92,7 @@ El interruptor "Mix" (`wave-mix-v2`) apaga el anuncio y el enrutado de EQ de Web
 ## 4. Apps nativas — revisión profunda por código (sin ejecutar)
 
 ### Android (`platforms/android`, 15.446 líneas)
+
 - **0 force-unwraps `!!`**, 0 llamadas bloqueantes en hilo principal: `RunBlocking` ausente; `LyricsClient.find` (`@Synchronized`, `Thread.sleep(500)`) se ejecuta vía `withContext(Dispatchers.IO)` y sus excepciones (429/503, cooldown) se capturan en `lookupLyrics` y se muestran como `notice` — bien.
 - Accesibilidad Compose: `ChromeButton` aplica `semantics { contentDescription = Loc.t(label) }` (48 dp); sliders con `contentDescription` ("Song position", "Volume"); destinos del dock con labels localizadas. Bien por construcción.
 - El scaffold usa `bottomBar` + `WindowInsets.safeDrawing` → **no existe el solape dock↔CTA de la web (#1)**. Bien.
@@ -92,16 +101,18 @@ El interruptor "Mix" (`wave-mix-v2`) apaga el anuncio y el enrutado de EQ de Web
 - No se ejecutó en emulador: todo lo anterior es lectura de código, no verificación visual.
 
 ### iOS (`platforms/ios`, 12.640 líneas)
+
 - `try!` en regex: `NSRegularExpression` con patrones constantes válidos — riesgo teórico, no práctico.
 - `as! [Any]` (`BackupArchive.swift:275–277`): precedidos por `guard root[name] is [Any]` para `tracks/playlists/plays` → **seguro**. Restauración valida contra `maxRecords`. Bien.
 - **Hallazgo menor de accesibilidad (PROBABLE):** en `NowPlayingView`, el botón que pliega/muestra las letras usa
   `.accessibilityValue(loc(lyricsOpen ? "Lyrics" : "Show lyrics"))`
-  es decir, pasa la *etiqueta* como *valor*, **sin** `.accessibilityLabel` propio, y el valor no indica el estado (expandido/colapsado). VoiceOver anunciará una frase redundante/confusa. Sugerencia (a decidir): `.accessibilityLabel(loc("Lyrics"))` + `.accessibilityValue(loc(lyricsOpen ? "Expanded" : "Collapsed"))`.
+  es decir, pasa la _etiqueta_ como _valor_, **sin** `.accessibilityLabel` propio, y el valor no indica el estado (expandido/colapsado). VoiceOver anunciará una frase redundante/confusa. Sugerencia (a decidir): `.accessibilityLabel(loc("Lyrics"))` + `.accessibilityValue(loc(lyricsOpen ? "Expanded" : "Collapsed"))`.
 - Safe areas: `PlayerBarInset` usa `safeAreaInset(edge: .bottom)`; el tab bar propio igual; `fullScreenCover` para Now playing. **No hay solape dock↔CTA (#1).** Bien.
 - Localización `WaveTheme.loc` consistente; números/textos dinámicos OK.
 - Sin simulador: todo por lectura.
 
 ### Windows (`platforms/windows`, 13.229 líneas C#/XAML)
+
 - **Accesibilidad OK por código:** `ApplyLanguage()` fija `AutomationProperties.Name` en **todos** los botones que reciben `ToolTip` (lista explícita ~14 botones + navegación), y los tooltips se traducen ES/EN. Los 3 únicos `AutomationProperties.Name` literales en XAML están cubiertos.
 - Localización: `Localization.T("Your collection").ToUpperInvariant()` sustituye al "YOUR COLLECTION" hardcodeado en XAML en `ApplyLanguage` — correcto.
 - `catch { }` vacíos numerosos en `Library.cs`/backup: son resiliencia deliberada (restauración best-effort, limpieza de copias); los fallos por-item de importación **sí** se acumulan en `report.Failed` y se notifican. Riesgo: enmascarar errores de disco persistentes — riesgo de mantenimiento, no un bug funcional demostrado.
@@ -115,15 +126,15 @@ El interruptor "Mix" (`wave-mix-v2`) apaga el anuncio y el enrutado de EQ de Web
 
 CI está roja en `9cabe61` con 10 fallos (`/tmp/e2e-fail-3.txt`). Mapeo:
 
-| Fallo CI | Archivo:línea | Estado tras la auditoría |
-|---|---|---|
-| Smart Fill stale | `mobile-library.spec.ts:49` | TEST DESAJUSTADO (UI renombrada); **tu árbol ya contiene una edición local** al respecto (no commiteada) |
-| Lyrics toolbar/never-visible | `listening.spec.ts:144`, `:216` (×3) | **DEFECTO 2** (producto) — CONFIRMADO |
-| `.mix-cue` | `listening-refinement.spec.ts:298` | **TEST OBSOLETO** (§2) — determinista |
-| Seek `.toHaveValue('0.1')` | `listening-refinement.spec.ts:174` | SIN VERIFICAR (posible fricción del slider pausado en headless) |
-| Opinion prompt | `feedback-prompt.spec.ts:48`, `:81` | Investigado a medias (edición local tuya en el árbol) — pendiente análisis completo |
-| Cooldown reload | `expressive.spec.ts:174` | Investigado a medias — pendiente (posible test que asume estado en reload) |
-| Arrival motion | `arrival-motion.spec.ts:117` | Edición local tuya — pendiente análisis |
+| Fallo CI                     | Archivo:línea                        | Estado tras la auditoría                                                                                 |
+| ---------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Smart Fill stale             | `mobile-library.spec.ts:49`          | TEST DESAJUSTADO (UI renombrada); **tu árbol ya contiene una edición local** al respecto (no commiteada) |
+| Lyrics toolbar/never-visible | `listening.spec.ts:144`, `:216` (×3) | **DEFECTO 2** (producto) — CONFIRMADO                                                                    |
+| `.mix-cue`                   | `listening-refinement.spec.ts:298`   | **TEST OBSOLETO** (§2) — determinista                                                                    |
+| Seek `.toHaveValue('0.1')`   | `listening-refinement.spec.ts:174`   | SIN VERIFICAR (posible fricción del slider pausado en headless)                                          |
+| Opinion prompt               | `feedback-prompt.spec.ts:48`, `:81`  | Investigado a medias (edición local tuya en el árbol) — pendiente análisis completo                      |
+| Cooldown reload              | `expressive.spec.ts:174`             | Investigado a medias — pendiente (posible test que asume estado en reload)                               |
+| Arrival motion               | `arrival-motion.spec.ts:117`         | Edición local tuya — pendiente análisis                                                                  |
 
 ---
 
@@ -154,6 +165,7 @@ CI está roja en `9cabe61` con 10 fallos (`/tmp/e2e-fail-3.txt`). Mapeo:
 ---
 
 ## 8. Qué NO hice
+
 - No commiteé ni pusheé nada nuevo (`9cabe61` ya estaba pusheado antes de esta auditoría y sabes lo que pasó con eso).
 - No corregí ningún archivo de producto ni de tests.
 - No ejecuté Android/iOS/Windows; sus secciones son lectura de código.
@@ -166,18 +178,18 @@ _Si quieres, arranco por (1) y (2) — son los dos defectos de producto con evid
 
 # WPF — PARTE 2 (2026-12-28): diagnóstico en profundidad y correcciones básicas aplicadas
 
-Pedido: *“En Windows escase muchísimo UI y UX… funciones que no funcionan según esperado. Puedes hacer lo básico.”*
+Pedido: _“En Windows escase muchísimo UI y UX… funciones que no funcionan según esperado. Puedes hacer lo básico.”_
 Alcance aplicado: **correcciones básicas y claramente rotas, con evidencia por lectura de código.** No ejecutado ni compilado aquí (Linux; .NET no disponible en este entorno): todo lo de abajo es análisis estático + validación estructural (XML parseado; C# parseado con tree-sitter; `git diff` revisado). Nada se ha commiteado ni pusheado. CI (`native.yml`, job Windows) ejecuta el smoke test `--smoke-test` en cada push: **la compilación real y la prueba de interfaz siguen pendientes allí.**
 
 ## Lo que estaba roto y he corregido (7 cambios, todos reversibles)
 
-1. **El aviso persistente (“toast”) no se ocultaba nunca.** `Notify()` escribía el texto y lo dejaba visible para siempre; nada llamaba jamás a `Notify("")`. Resultado: tras cualquier aviso (p. ej. “Añadida a la cola”, “No se pudo decodificar…”, “Sesión no restaurada”) quedaba una franja de texto en acento clavada encima del contenido, indefinidamente. *Ahora:* temporizador de 4 s; un aviso nuevo reinicia el temporizador; el temporizador desbanca correctamente avisos antiguos.
-2. **Espacio duplicaba/anula el play-pausa.** Había **dos** manejadores de `PreviewKeyDown` para Espacio: `WindowKey` (XAML, en cualquier página) y `PlayerShortcut` (adjunto por código, activo solo en Now playing). En Now playing con el foco fuera de controles disparaban **los dos** → toggle doble → la música no se pausaba. Además `WindowKey` no excluía foco en botones ni en sliders: con un botón enfocado, Espacio pulsaba el botón (su activación natural) **y además** conmutaba la reproducción. *Ahora:* `WindowKey` ignora foco en `ButtonBase`/`RangeBase`/`TextBox`; `PlayerShortcut` sale si el evento ya está gestionado (`e.Handled`). Resultado: una única conmutación en todos los contextos. **No he tocado el atajo Ctrl+F (ya era `ModifierKeys.Control`; mi sospecha inicial era errónea).**
-3. **Clic en las barras de seek y de volumen no buscaba el punto clicado** (la queja “según esperado” más grande). Las `RepeatButton` de la pista usan `Slider.DecreaseLarge/IncreaseLarge` (= `LargeChange`, **default 1**): un clic en la pista de **búsqueda** avanzaba/retrocedía **1 segundo** por clic; un clic en el **volumen** (rango 0..1) saltaba **de 0 a 100 %** de golpe. *Ahora:* nuevo manejador `SliderTrackClick` (Value según el punto X del clic; los arrastres del thumb pasan intactos; clic en el área transparente también busca) + `LargeChange`/`SmallChange` coherentes (PgUp/PgDn = ±5 s seek, ±0,1 volumen). Afecta a `Seek`, `Volume` (dock) y `NowVolume` (panel expandido).
-4. **La mayoría de botones no mostraban foco de teclado visible.** Solo `IconButton` tenía indicador (anillo de acento). El botón por defecto (`AccentButton` incluido), `TextButton` y `NavButton` carecían de él → navegación por TAB a ciegas. *Ahora:* anillo de 2 px en acento al enfocar con teclado en los tres (siempre renderizado transparente → **coste cero de cambio de layout**).
-5. **Remix: la comparación semanal aparecía siempre como “vs last week”**, también en las pestañas Mensual/Anual (y el subtítulo “you played this week.” y el estado vacío “No week to look back on yet…”). Los datos sí eran mensuales/anuales — solo estaba mal la etiqueta. *Ahora:* etiquetas correctas por pestaña (“vs last month / vs last year”, “you played this month/year.”, estados vacíos equivalentes) con 4 claves nuevas en el diccionario español.
-6. **Tooltips ingleses fijos en la plantilla de filas de la biblioteca** (“Toggle favorite”, “Song options”) — no pasaban por `ApplyLanguage` ni por la tabla de cadenas. *Ahora:* nueva extensión de marcado `Localize` (`{local:Localize …}`) que resuelve desde `Localization.T`; clave añadida (“Añadir o quitar de favoritos”).
-7. *(7 = contando 1–6 más la verificación sistemática de placeholders `{time}`, handlers XAML↔código y traducciones: ver §validación.)*
+1. **El aviso persistente (“toast”) no se ocultaba nunca.** `Notify()` escribía el texto y lo dejaba visible para siempre; nada llamaba jamás a `Notify("")`. Resultado: tras cualquier aviso (p. ej. “Añadida a la cola”, “No se pudo decodificar…”, “Sesión no restaurada”) quedaba una franja de texto en acento clavada encima del contenido, indefinidamente. _Ahora:_ temporizador de 4 s; un aviso nuevo reinicia el temporizador; el temporizador desbanca correctamente avisos antiguos.
+2. **Espacio duplicaba/anula el play-pausa.** Había **dos** manejadores de `PreviewKeyDown` para Espacio: `WindowKey` (XAML, en cualquier página) y `PlayerShortcut` (adjunto por código, activo solo en Now playing). En Now playing con el foco fuera de controles disparaban **los dos** → toggle doble → la música no se pausaba. Además `WindowKey` no excluía foco en botones ni en sliders: con un botón enfocado, Espacio pulsaba el botón (su activación natural) **y además** conmutaba la reproducción. _Ahora:_ `WindowKey` ignora foco en `ButtonBase`/`RangeBase`/`TextBox`; `PlayerShortcut` sale si el evento ya está gestionado (`e.Handled`). Resultado: una única conmutación en todos los contextos. **No he tocado el atajo Ctrl+F (ya era `ModifierKeys.Control`; mi sospecha inicial era errónea).**
+3. **Clic en las barras de seek y de volumen no buscaba el punto clicado** (la queja “según esperado” más grande). Las `RepeatButton` de la pista usan `Slider.DecreaseLarge/IncreaseLarge` (= `LargeChange`, **default 1**): un clic en la pista de **búsqueda** avanzaba/retrocedía **1 segundo** por clic; un clic en el **volumen** (rango 0..1) saltaba **de 0 a 100 %** de golpe. _Ahora:_ nuevo manejador `SliderTrackClick` (Value según el punto X del clic; los arrastres del thumb pasan intactos; clic en el área transparente también busca) + `LargeChange`/`SmallChange` coherentes (PgUp/PgDn = ±5 s seek, ±0,1 volumen). Afecta a `Seek`, `Volume` (dock) y `NowVolume` (panel expandido).
+4. **La mayoría de botones no mostraban foco de teclado visible.** Solo `IconButton` tenía indicador (anillo de acento). El botón por defecto (`AccentButton` incluido), `TextButton` y `NavButton` carecían de él → navegación por TAB a ciegas. _Ahora:_ anillo de 2 px en acento al enfocar con teclado en los tres (siempre renderizado transparente → **coste cero de cambio de layout**).
+5. **Remix: la comparación semanal aparecía siempre como “vs last week”**, también en las pestañas Mensual/Anual (y el subtítulo “you played this week.” y el estado vacío “No week to look back on yet…”). Los datos sí eran mensuales/anuales — solo estaba mal la etiqueta. _Ahora:_ etiquetas correctas por pestaña (“vs last month / vs last year”, “you played this month/year.”, estados vacíos equivalentes) con 4 claves nuevas en el diccionario español.
+6. **Tooltips ingleses fijos en la plantilla de filas de la biblioteca** (“Toggle favorite”, “Song options”) — no pasaban por `ApplyLanguage` ni por la tabla de cadenas. _Ahora:_ nueva extensión de marcado `Localize` (`{local:Localize …}`) que resuelve desde `Localization.T`; clave añadida (“Añadir o quitar de favoritos”).
+7. _(7 = contando 1–6 más la verificación sistemática de placeholders `{time}`, handlers XAML↔código y traducciones: ver §validación.)_
 
 ## Lo que NO apliqué (propónmelo si quieres) — profundo o incierto
 
@@ -195,6 +207,7 @@ R11. **Espacio con foco en la lista/Ajustes**: con toggles no focusables, Espaci
 R12. **CI/estado del smoke test** en `main`: pendiente de que la rama pase; no lo he tocado.
 
 ## Verificado en esta pasada SIN hallazgos
+
 - Recursos referenciados por XAML: todas las geometrías de icono, estilos y brushes existen exactamente una vez; los brushes de color se inyectan en runtime (`ApplyBrushes`) sin claves rotas; `WaveFont` (Nunito Sans) resuelve desde `Assets`.
 - Orden y contenido de `ShowPage`/`UpdateDock`/`LayoutPage`/`UpdateCurrent`/`Advance` (repeat one/all, autoplay con `NativeMood.PickAutoplayNext`, mix con `spare`+`fade`): sin crashes ni dobles suscripciones evidentes.
 - Pipeline de importación: async real (`SHA256.HashDataAsync`, metadata con `Task.Run`), progreso a la UI por `Progress<ImportItem>`, cancelación con `CancellationTokenSource`, `finally` restablece el estado → sin bloqueo de la interfaz.
@@ -206,19 +219,21 @@ R12. **CI/estado del smoke test** en `main`: pendiente de que la rama pase; no l
 - `Localize` en plantillas templadas se instancia tras cargar el idioma → tooltips correctos al arranque y al refrescar.
 
 ## Validación local realizada
+
 - XAML: parseo XML correcto (`MainWindow.xaml`, `App.xaml`).
 - C#: parseo con tree-sitter-c-sharp sin errores (`MainWindow.xaml.cs`, `.Browse.cs`, `Localization.cs`, `LocalizeExtension.cs`, `App.xaml.cs`, `Settings/Devices/Smoke/NavProperties/Iconography` sin cambios).
 - Búsqueda de invariantes: claves i18n presentes; handlers presentes; ninguno de los cambios altera firmas existentes usadas por el smoke test (`Volume.Value`/`NowVolume.Value`/`SoundClick`/`CollapsePlayer` siguen idénticos).
 - **Pendiente en Windows (CI):** compilación .NET + `--smoke-test`. Cualquier rename a cargo de tipos del template (p. ej. `local:Localize`) es estático; si CI falla por el `xmlns:local` o la extensión, se revierte `MainWindow.xaml` y `LocalizeExtension.cs`.
 
 ## Árbol ahora (sin commit)
+
 - `App.xaml` (anillos de foco), `Localization.cs` (+5 claves ES), `MainWindow.xaml` (xmlns:local, 2 tooltips, sliders, PreviewMouseLeftButtonDown), `MainWindow.xaml.cs` (toast automático, teclado, `SliderTrackClick`, `PlayerShortcut` guard), `MainWindow.Browse.cs` (etiquetas Remix por período), **`LocalizeExtension.cs` (nuevo)**.
 
 ---
 
 # WPF — PARTE 3 (2026-12-28): continuidad de la web → Windows aplicada
 
-Pedido: *“Debes también aplicar cosas de la web a Windows, para que haya más continuidad e intuición.”* Se inventariaron las piezas de la web relevantes (barra compacta, teclas multimedia vía MediaSession, aviso de hand-off del Mix, seek interactivo en la barra) y se portaron las **básicas y de bajo riesgo**. Nada commiteado; todo por lectura de código + validación estructural (XML/tree-sitter), sin compilar ni ejecutar (sin .NET aquí).
+Pedido: _“Debes también aplicar cosas de la web a Windows, para que haya más continuidad e intuición.”_ Se inventariaron las piezas de la web relevantes (barra compacta, teclas multimedia vía MediaSession, aviso de hand-off del Mix, seek interactivo en la barra) y se portaron las **básicas y de bajo riesgo**. Nada commiteado; todo por lectura de código + validación estructural (XML/tree-sitter), sin compilar ni ejecutar (sin .NET aquí).
 
 ## Aplicado
 

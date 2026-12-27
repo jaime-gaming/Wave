@@ -52,12 +52,12 @@ The native restore flows mirror this: decrypt to a staging file, validate the wh
 
 ## Per-platform implementation status
 
-| Platform | Export/restore | Implementation | Verification honestly stated |
-| --- | --- | --- | --- |
-| Web (reference) | Yes | IndexedDB, single-transaction restore, duplicate review | Unit-tested (`backup-v2`, `linkBackup`); full browser suite is not a gate; round trips to native unverified |
-| Windows | Yes | `BackupArchive.cs` staging + atomic JSON with rolling `.bak`/`.corrupt` quarantine; `WaveBackup.cs` streaming decrypt; rollback deletes staged copies | CI contracts (experimental vector verifier only), Release build, WPF smoke; not built or exercised in this workspace |
-| Android | Yes | `BackupArchive.kt` cache-dir staging, atomic JSON (`library.json`, `playlists.json`, `history.json`), resilient `optString` parse | Unit tests (`BackupFormatTest`, `BackupRoundTripTest`) in CI; no device pass; intermittent CI runner retries for Robolectric |
-| iOS | Yes | `WaveBackup.swift` / `BackupArchive.swift` staging + atomic JSON; `WaveBackupTests.swift` | **Not fully verified — no Mac or Apple device available; CI simulator only, macOS-26 legs are manual-dispatch-only/report-only, never run on real hardware** |
+| Platform        | Export/restore | Implementation                                                                                                                                        | Verification honestly stated                                                                                                                                 |
+| --------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web (reference) | Yes            | IndexedDB, single-transaction restore, duplicate review                                                                                               | Unit-tested (`backup-v2`, `linkBackup`); full browser suite is not a gate; round trips to native unverified                                                  |
+| Windows         | Yes            | `BackupArchive.cs` staging + atomic JSON with rolling `.bak`/`.corrupt` quarantine; `WaveBackup.cs` streaming decrypt; rollback deletes staged copies | CI contracts (experimental vector verifier only), Release build, WPF smoke; not built or exercised in this workspace                                         |
+| Android         | Yes            | `BackupArchive.kt` cache-dir staging, atomic JSON (`library.json`, `playlists.json`, `history.json`), resilient `optString` parse                     | Unit tests (`BackupFormatTest`, `BackupRoundTripTest`) in CI; no device pass; intermittent CI runner retries for Robolectric                                 |
+| iOS             | Yes            | `WaveBackup.swift` / `BackupArchive.swift` staging + atomic JSON; `WaveBackupTests.swift`                                                             | **Not fully verified — no Mac or Apple device available; CI simulator only, macOS-26 legs are manual-dispatch-only/report-only, never run on real hardware** |
 
 ## Moving a backup between devices
 
