@@ -171,6 +171,7 @@ test('persisted provider cooldown is visible and cannot be bypassed with a reloa
   await expect(full.getByText(/Try again in \d+ seconds/)).toBeVisible();
   expect(requests).toBe(1);
   await page.reload();
+  await page.getByRole('button', { name: 'Play Dynamics by Wave Tests' }).click();
   await page.getByRole('button', { name: 'Open now playing' }).click();
   full = page.getByRole('dialog', { name: 'Now playing' });
   await expect(full.getByText(/Try again in \d+ seconds/)).toBeVisible();

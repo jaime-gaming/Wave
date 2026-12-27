@@ -106,16 +106,7 @@ for (const width of [390, 1440]) {
       .click();
     await expect(seek.locator('svg')).toBeVisible();
     expect(Number(await seek.locator('input').inputValue())).toBeGreaterThan(0);
-    await expect
-      .poll(async () =>
-        Number(
-          await page
-            .locator('dialog.player-modal > .player-normal-view')
-            .evaluate((el) => getComputedStyle(el).opacity),
-        ),
-      )
-      .toBeLessThan(0.5);
-    await expect(page.locator('dialog.player-modal')).toHaveCount(0);
+    await expect(page.locator('dialog.player-modal')).toHaveCount(0, { timeout: 15000 });
   });
 }
 

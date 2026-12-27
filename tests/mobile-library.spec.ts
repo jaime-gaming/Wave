@@ -46,8 +46,8 @@ test('removed catalogue cannot make requests even with legacy consent; local tag
   await expect(page.getByRole('status')).toContainText('1 track added');
   await page.getByRole('button', { name: 'Open settings' }).click();
   await settingsMenu(page, 'Library');
-  await expect(page.getByRole('region', { name: 'Local metadata' })).toContainText(
-    'Missing: album, artwork',
+  await expect(page.getByRole('region', { name: 'Smart Fill' })).toContainText(
+    'Needs the album and a cover',
   );
   await expect(page.getByRole('switch', { name: 'Verify metadata online' })).toHaveCount(0);
   await page.evaluate(async () => {
@@ -72,9 +72,7 @@ test('removed catalogue cannot make requests even with legacy consent; local tag
   await expect(page.locator('.album-name')).toHaveAttribute('title', 'Saved edition');
   await page.getByRole('button', { name: 'Open settings' }).click();
   await settingsMenu(page, 'Library');
-  await expect(page.getByRole('region', { name: 'Local metadata' })).toContainText(
-    'Missing: artwork',
-  );
+  await expect(page.getByRole('region', { name: 'Smart Fill' })).toContainText('Needs a cover');
   expect(requests).toBe(0);
 });
 test('eight settings menus isolate controls, preserve preferences, restore keyboard focus and fit phone widths', async ({
