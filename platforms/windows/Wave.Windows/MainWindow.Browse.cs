@@ -562,7 +562,13 @@ public partial class MainWindow
         CollectionHeader.Children.Add(head);
 
         if (plays.Count == 0) {
-            CollectionHeader.Children.Add(Label(Localization.T("No week to look back on yet. Play a song and this page fills in: your week in one number, and a list of what you actually played."), 19));
+            var noneKey = remixPeriod switch
+            {
+                "monthly" => "No month to look back on yet. Play a song and this page fills in: your month in one number, and a list of what you actually played.",
+                "yearly" => "No year to look back on yet. Play a song and this page fills in: your year in one number, and a list of what you actually played.",
+                _ => "No week to look back on yet. Play a song and this page fills in: your week in one number, and a list of what you actually played.",
+            };
+            CollectionHeader.Children.Add(Label(Localization.T(noneKey), 19));
             return;
         }
 
@@ -578,7 +584,13 @@ public partial class MainWindow
         copy.Children.Add(Label($"{NativeCollections.Count(recap.Plays, "play")} \u00b7 {NativeCollections.Count(recap.Tracks, "song")} \u00b7 {NativeCollections.Count(recap.Artists, "artist")}", 13));
         if (recap.PreviousSeconds > 0) {
             int delta = recap.Seconds - recap.PreviousSeconds;
-            var compare = Label(Localization.T("{time} vs last week", new Dictionary<string, string> { ["time"] = $"{(delta >= 0 ? "+" : "\u2212")}{Listening.Time(Math.Abs(delta))}" }), 12);
+            var compareKey = remixPeriod switch
+            {
+                "monthly" => "{time} vs last month",
+                "yearly" => "{time} vs last year",
+                _ => "{time} vs last week",
+            };
+            var compare = Label(Localization.T(compareKey, new Dictionary<string, string> { ["time"] = $"{(delta >= 0 ? "+" : "\u2212")}{Listening.Time(Math.Abs(delta))}" }), 12);
             if (delta >= 0) compare.Foreground = (Brush)Application.Current.Resources["AccentBrush"];
             copy.Children.Add(compare);
         }
@@ -621,7 +633,7 @@ public partial class MainWindow
             mixHead.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var words = new StackPanel();
             words.Children.Add(Label(Localization.T("Your Remix"), layout.TitleSize));
-            var sub = Label($"{NativeCollections.Count(recap.Songs.Count, "song")} {Localization.T("you played this week.")}", 13);
+            var sub = Label($"{NativeCollections.Count(recap.Songs.Count, "song")} {Localization.T(remixPeriod == "monthly" ? "you played this month." : remixPeriod == "yearly" ? "you played this year." : "you played this week.")}", 13);
             sub.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
             words.Children.Add(sub);
             mixHead.Children.Add(words);

@@ -21,6 +21,8 @@ executable without it. Older releases contain an unsigned ZIP or no Windows asse
 may show a security warning for unsigned or unfamiliar files; do not disable your security
 protections to install it, and verify the SHA-256 checksum in the release notes.
 
+**Verification status (28 December 2026), honestly:** the 0.3.0 tagged build is what CI verified (contracts, Release build, WPF smoke on Windows runners). This development host does not have the .NET SDK or Windows, so the app has not been built or run here, and there is no physical-device validation of install, playback, codecs, display scaling or media keys for any Windows build yet. Post-0.3.0 fixes in the working tree (dock progress line, media-key handling, the Mixing cue) are unbuilt and untested.
+
 ## Build from source
 
 Use Windows with the .NET 10 SDK. From the repository root:

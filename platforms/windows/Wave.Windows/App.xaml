@@ -109,11 +109,14 @@
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <!-- The hover dims the surface, the press dims the whole button; the
-                 two fade independently so they never fight each other. -->
-            <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="21" Padding="{TemplateBinding Padding}">
+                 two fade independently so they never fight each other. Keyboard
+                 focus draws the accent ring (always rendered, transparent by
+                 default) so it costs no layout shift. -->
+            <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="21" Padding="{TemplateBinding Padding}" BorderBrush="Transparent" BorderThickness="2">
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" RecognizesAccessKey="True"/>
             </Border>
             <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions>
                   <BeginStoryboard>
@@ -308,8 +311,10 @@
               <Border Background="{TemplateBinding Background}" CornerRadius="14" Padding="{TemplateBinding Padding}">
                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
               </Border>
+              <Border x:Name="FocusRing" BorderBrush="Transparent" BorderThickness="2" CornerRadius="14" IsHitTestVisible="False"/>
             </Grid>
             <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
               <Trigger Property="local:NavProperties.NavSelected" Value="True">
                 <Trigger.EnterActions>
                   <BeginStoryboard>
@@ -368,10 +373,11 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+            <Border x:Name="Surface" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="2">
               <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
             </Border>
             <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>

@@ -102,6 +102,7 @@ public partial class MainWindow : Window
     private NativeDeviceProfile profile = NativeDeviceProfile.Full;
     private DateTime lastInteraction = DateTime.UtcNow;
     private bool idleStageVisible;
+    private MediaKeys? mediaKeys;
     private NativeRemixMetrics RemixLayout => NativeLayout.Remix(
         Math.Max(460, ActualWidth), Math.Max(480, ActualHeight), FontSize / 15.0, profile);
 
@@ -111,6 +112,7 @@ public partial class MainWindow : Window
         repository = new Library(folder);
         InitializeComponent();
         PreviewKeyDown += PlayerShortcut;
+        mediaKeys = new MediaKeys(this, MediaPlay, MediaPause, MediaToggle, MediaStop, MediaNext, MediaPrevious);
         try {
             tracks = repository.Load(); preferences = repository.LoadPreferences();
             playlists = NativeCollections.Load<List<NativePlaylist>>(repository.Folder, "playlists.json") ?? [];
@@ -191,12 +193,13 @@ public partial class MainWindow : Window
         NowHint.Text = Localization.T("Choose a song from your library.");
         ShuffleButton.ToolTip = Localization.T("Shuffle");
         FavoriteButton.ToolTip = Localization.T("Favorite");
-        PreviousButton.ToolTip = Localization.T("Previous");
+        PreviousButton.ToolTip = MiniPreviousButton.ToolTip = Localization.T("Previous");
         NextButton.ToolTip = MiniNextButton.ToolTip = Localization.T("Next");
         LyricsButton.ToolTip = Localization.T("Lyrics");
         EditButton.ToolTip = Localization.T("Edit song and lyrics");
         MiniOpenButton.ToolTip = Localization.T("Open the player");
-        foreach (var button in new[] { ImportButton, StickyImportButton, HeaderSettingsButton, StickySettingsButton, ClosePlayerButton, NowQueueButton, MiniQueueButton, ShuffleButton, PreviousButton, NextButton, MiniNextButton, LyricsButton, EditButton, MiniOpenButton })
+        MiniProgressTrack.ToolTip = Localization.T("Seek");
+        foreach (var button in new[] { ImportButton, StickyImportButton, HeaderSettingsButton, StickySettingsButton, ClosePlayerButton, NowQueueButton, MiniQueueButton, ShuffleButton, PreviousButton, MiniPreviousButton, NextButton, MiniNextButton, LyricsButton, EditButton, MiniOpenButton })
             if (button.ToolTip is string label) System.Windows.Automation.AutomationProperties.SetName(button, label);
         Volume.ToolTip = Localization.T("Volume");
         Heading.Text = collection ?? Localization.T(page);
@@ -212,7 +215,8 @@ public partial class MainWindow : Window
         ApplyLanguage();
         SaveSession();
     }
-    private void Notify(string text) { Message.Text = text; Message.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible; }
+    private DispatcherTimer? messageTimer;
+    private void Notify(string text) { Message.Text = text; Message.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible; messageTimer?.Stop(); messageTimer = null; if (text.Length == 0) return; var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) }; timer.Tick += (_, _) => { timer.Stop(); if (!ReferenceEquals(messageTimer, timer)) return; messageTimer = null; Message.Text = string.Empty; Message.Visibility = Visibility.Collapsed; }; messageTimer = timer; timer.Start(); }
     private void Safe(Action action) { try { action(); } catch (Exception error) { Notify(error.Message); } }
     private void ScrollTopClick(object sender, RoutedEventArgs e)
     {
@@ -869,7 +873,12 @@ public partial class MainWindow : Window
     {
         if (!ready) { HideIdleStage(); return; }
         UpdateIdleStage();
+        UpdateMixCue();
         double time = active.Position.TotalSeconds;
+        if (MiniPlayer.Visibility == Visibility.Visible) {
+            double trackWidth = Math.Max(0, MiniPlayer.ActualWidth - 24);
+            MiniProgress.Width = Seek.Maximum > 0 ? trackWidth * Math.Clamp(time / Seek.Maximum, 0, 1) : 0;
+        }
         CountListening(time);
         if (!Seek.IsMouseCaptureWithin && !Seek.IsKeyboardFocusWithin) Seek.Value = time;
         Elapsed.Text = Clock(time); Duration.Text = Clock(Seek.Maximum);
@@ -1013,6 +1022,7 @@ public partial class MainWindow : Window
     private void PlayerShortcut(object sender, KeyEventArgs e)
     {
         NoteInteraction();
+        if (e.Handled) return;
         if (page != "Now playing" || !ready || Keyboard.Modifiers != ModifierKeys.None || e.IsRepeat) return;
         if (e.OriginalSource is TextBox or System.Windows.Controls.Primitives.ButtonBase or System.Windows.Controls.Primitives.RangeBase) return;
         switch (e.Key)
@@ -1029,6 +1039,34 @@ public partial class MainWindow : Window
     }
 
     private void ToggleClick(object sender, RoutedEventArgs e) { if (!ready) return; CancelFade(); if (playing) { SaveListening(); hearing = false; active.Pause(); } else { if (active.Position.TotalSeconds >= Seek.Maximum - .1) active.Position = TimeSpan.Zero; active.Play(); PrepareNext(); } playing = !playing; UpdatePlaybackLabels(); }
+    // Media keys must be idempotent, not toggles: PLAY while playing stays playing.
+    private void MediaPlay() { if (!playing) ToggleClick(this, new RoutedEventArgs()); }
+    private void MediaPause() { if (playing) ToggleClick(this, new RoutedEventArgs()); }
+    private void MediaToggle() => ToggleClick(this, new RoutedEventArgs());
+    private void MediaStop() => MediaPause();
+    private void MediaNext() => NextClick(this, new RoutedEventArgs());
+    private void MediaPrevious() => PreviousClick(this, new RoutedEventArgs());
+    // The compact bar in the browser names the hand-off while the Mix fades; same cue here.
+    private bool mixCueShowing;
+    private void UpdateMixCue()
+    {
+        bool cue = outgoing != null;
+        if (cue == mixCueShowing) return;
+        mixCueShowing = cue;
+        if (cue) {
+            MiniArtist.Text = Localization.T("Mixing");
+            MiniArtist.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            NowHint.Text = Localization.T("Mixing");
+            NowHint.Visibility = Visibility.Visible;
+            return;
+        }
+        if (Current is Song current) {
+            MiniArtist.Text = current.Artist;
+            MiniArtist.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            NowHint.Text = Localization.T("Choose a song from your library.");
+            NowHint.Visibility = Visibility.Collapsed;
+        }
+    }
     private void Advance(bool ended = false)
     {
         if (ended && (repeat == "one" || (repeat == "all" && queue.Count == 1))) {
@@ -1070,6 +1108,34 @@ public partial class MainWindow : Window
     private void PreviousClick(object sender, RoutedEventArgs e) { if (!ready) return; CancelFade(); if (active.Position.TotalSeconds > 3 || index == 0) active.Position = TimeSpan.Zero; else if (index > 0) Play(index - 1); }
     private void SeekReleased(object sender, MouseButtonEventArgs e) => SeekToSlider();
     private void SeekKey(object sender, KeyEventArgs e) => SeekToSlider();
+    // WPF track clicks page by LargeChange (1), never to the point clicked, and the volume
+    // bars span 0..1, so one click jumped the whole range. Set the value from the click
+    // point instead; thumb drags still flow through untouched.
+    // The compact bar in the browser seeks to the point tapped; the dock line does the same.
+    private void MiniProgressSeek(object sender, MouseButtonEventArgs e)
+    {
+        if (!ready) return;
+        double width = MiniProgressTrack.ActualWidth;
+        if (width <= 0 || Seek.Maximum <= 0) return;
+        double fraction = Math.Clamp(e.GetPosition(MiniProgressTrack).X / width, 0, 1);
+        CancelFade();
+        active.Position = TimeSpan.FromSeconds(fraction * Seek.Maximum);
+    }
+    private void SliderTrackClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Slider slider || slider.ActualWidth <= 0 || slider.ActualHeight <= 0) return;
+        DependencyObject? node = e.OriginalSource as DependencyObject;
+        while (node != null && !ReferenceEquals(node, slider))
+        {
+            if (node is System.Windows.Controls.Primitives.Thumb) return;
+            if (node is System.Windows.Controls.Primitives.RepeatButton) break;
+            node = VisualTreeHelper.GetParent(node);
+        }
+        if (node == null) return;
+        double fraction = Math.Clamp(e.GetPosition(slider).X / slider.ActualWidth, 0, 1);
+        slider.Value = slider.Minimum + fraction * (slider.Maximum - slider.Minimum);
+        e.Handled = true;
+    }
     private void SeekToSlider() { if (!ready) return; CancelFade(); active.Position = TimeSpan.FromSeconds(Seek.Value); }
     private void UpdateSoundButtons()
     {
@@ -1138,7 +1204,7 @@ public partial class MainWindow : Window
     }
     private void NowArtistClick(object sender, RoutedEventArgs e) { if (Current != null) ShowPage("Artists", Current.Artist); }
     private void LyricsToggleClick(object sender, RoutedEventArgs e) { lyricsVisible = !lyricsVisible; SetLyricsVisibility(); }
-    private void SetLyricsVisibility() { bool show = lyricsVisible && Current?.Lyrics.Length > 0; LyricsScroll.Visibility = show ? Visibility.Visible : Visibility.Collapsed; LyricsWidth.Width = new GridLength(show ? 1 : 0, GridUnitType.Star); }
+    private void SetLyricsVisibility() { bool show = lyricsVisible && Current?.Lyrics.Length > 0; LyricsScroll.Visibility = show ? Visibility.Visible : Visibility.Collapsed; LyricsWidth.Width = new GridLength(show ? 1 : 0, GridUnitType.Star); if (show) LyricsButton.SetResourceReference(Control.ForegroundProperty, "AccentBrush"); else LyricsButton.ClearValue(Control.ForegroundProperty); }
     private void ArtHostChanged(object sender, SizeChangedEventArgs e) { double side = Math.Max(64, Math.Min(e.NewSize.Width, e.NewSize.Height - 100)); NowArt.Width = NowArt.Height = side; }
     private void Update(Song song)
     {
@@ -1263,7 +1329,7 @@ public partial class MainWindow : Window
         if (Current != null && ready) NativeCollections.Save(repository.Folder, "session.json", new ListeningSession(queue.Select(s => s.Id).ToList(), Current.Id, active.Position.TotalSeconds));
         if (preferencesDirty) { repository.SavePreferences(preferences); preferencesDirty = false; }
     });
-    private void WindowKey(object sender, KeyEventArgs e) { NoteInteraction(); if (e.OriginalSource is TextBox) return; if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None) { ToggleClick(this, e); e.Handled = true; } else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { ShowPage("Search"); searchBox?.Focus(); e.Handled = true; } }
+    private void WindowKey(object sender, KeyEventArgs e) { NoteInteraction(); if (e.OriginalSource is TextBox or System.Windows.Controls.Primitives.ButtonBase or System.Windows.Controls.Primitives.RangeBase) return; if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None) { ToggleClick(this, e); e.Handled = true; } else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { ShowPage("Search"); searchBox?.Focus(); e.Handled = true; } }
     private void ShowImportReport(ImportReport report)
     {
         var window = Dialog(Localization.T(report.Cancelled ? "Import stopped" : "Import finished"), height: 560);
