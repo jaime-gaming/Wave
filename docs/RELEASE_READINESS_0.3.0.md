@@ -6,7 +6,10 @@ reviewed and updated on 28 December 2026; see [Validation](VALIDATION.md#documen
 
 ## Scope released
 
-Everything under `## 0.3.0 — 28 December 2026` in [CHANGELOG](../CHANGELOG.md): import
+Everything under `## 0.3.0 — 28 December 2026` in [CHANGELOG](../CHANGELOG.md), together with the
+dated 28 December 2026 integration and hardening entries that follow it in the same file (documentation
+refresh, release-day polish, CI reliability pass, device linking with optional TURN relay and transport
+reconnection, the Windows visual audit pass, and the immersive-room/Settings/animation/managed-TURN pass): import
 cancellation and report (web, Windows 11), Windows 11 Settings → Devices (v2 linking) and
 storage totals, web playlist migration, explicit YouTube selection, encrypted web backups,
 onboarding polish (Enter to advance, fused import status, personal greeting), AutoPlay and

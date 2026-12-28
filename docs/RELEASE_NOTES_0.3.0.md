@@ -68,6 +68,18 @@
   between the expanded layout and the immersive room (web ghost morph, SwiftUI
   `matchedGeometryEffect`, Compose `SharedTransitionLayout`, WPF FLIP). Any input wakes the
   ordinary layout.
+- Optional TURN relay for restrictive networks: the pairing rendezvous can mint ephemeral TURN
+  credentials (`POST /api/pair/turn`) — from a self-hosted coturn (`TURN_SECRET`/`TURN_HOST`) when
+  configured, otherwise from the managed Cloudflare Realtime TURN backend
+  (`TURN_KEY_ID`/`TURN_API_TOKEN`); coturn wins when both are set. Minting is rate-limited per
+  source IP and the granted TTL is clamped; any upstream failure answers HTTP 502 and every app
+  falls back to STUN-only, so linking is unchanged when TURN is not configured. See
+  [TURN](TURN.md).
+- Windows 11: the immersive idle room scales down to short windows instead of clipping and never
+  covers the import overlay; the Settings sub-screens were rebuilt in the shared design language
+  with sliding toggles that honor reduced motion; the devices page highlights the pairing and
+  safety codes and no longer repeats its title; the sticky browse heading fades in instead of
+  animating a discarded transform.
 - The published site declares a Content-Security-Policy and matching response headers, served by
   the Cloudflare static-asset rules and the Worker with one identical policy (same-origin scripts,
   a hashed inline JSON-LD block, YouTube-only frames); the device-linking safety code and the
