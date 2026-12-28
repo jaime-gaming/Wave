@@ -21,7 +21,9 @@ public sealed class SyncRelayClient
     public sealed record TurnGrant(IReadOnlyList<string> Urls, string Username, string Credential, long Ttl);
 
     private static readonly Regex TurnGrantUrlPattern = new(@"^turns?:[a-z0-9][a-z0-9.-]{0,252}[a-z0-9](:([0-9]{1,5}))?(\?transport=(udp|tcp))?$", RegexOptions.Compiled | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
-    private static readonly Regex TurnUsernamePattern = new(@"^\d{1,12}:wave$", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+    // coturn REST usernames look like "<expiry>:wave"; Cloudflare Realtime TURN
+    // mints its own opaque printable tokens, so accept any bounded printable ASCII.
+    private static readonly Regex TurnUsernamePattern = new(@"^[!-~]{1,384}$", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
     /// <summary>
     /// Ephemeral TURN credentials minted by the relay (coturn REST scheme).
@@ -52,7 +54,7 @@ public sealed class SyncRelayClient
             var username = parsed.GetValueOrDefault("username") as string;
             if (username is null || !TurnUsernamePattern.IsMatch(username)) return null;
             var credential = parsed.GetValueOrDefault("credential") as string;
-            if (credential is null || credential.Length < 1 || credential.Length > 128) return null;
+            if (credential is null || credential.Length < 1 || credential.Length > 1024) return null;
             if (parsed.GetValueOrDefault("ttl") is not long ttl || ttl < 60 || ttl > 86400) return null;
             return new TurnGrant(urls, username, credential, ttl);
         }

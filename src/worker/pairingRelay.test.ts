@@ -156,7 +156,7 @@ it('serves ephemeral TURN credentials only when configured, and they verify', as
     TURN_HOST: 'turn.test',
     TURN_TTL: '5',
   });
-  expect(clamped.ttl).toBe(60);
+  expect(clamped).toMatchObject({ configured: true, ttl: 60 });
 
   // Cross-origin callers are refused.
   const foreign = await handlePairing(
@@ -168,4 +168,152 @@ it('serves ephemeral TURN credentials only when configured, and they verify', as
     env,
   );
   expect(foreign.status).toBe(403);
+});
+
+it('mints via Cloudflare Realtime TURN when the Cloudflare secrets are set, coturn wins when both are', async () => {
+  const cfEnv = { ...localPairing, TURN_KEY_ID: 'key-abc123', TURN_API_TOKEN: 'cf-token-0123456789' };
+  const upstream = {
+    iceServers: {
+      urls: [
+        'stun:stun.cloudflare.com:3478',
+        'turn:turn.cloudflare.com:3478?transport=udp',
+        'turn:turn.cloudflare.com:3478?transport=tcp',
+        'turns:turn.cloudflare.com:443?transport=tcp',
+      ],
+      username: 'opaque-token-abc123',
+      credential: 'opaque-credential-def456',
+    },
+  };
+  const asked: { url: string; init?: RequestInit }[] = [];
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    asked.push({ url: String(input), init });
+    return new Response(JSON.stringify(upstream), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    const minted = await handlePairing(
+      new Request('https://wave.test/api/pair/turn', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://wave.test' },
+        body: '{}',
+      }),
+      cfEnv,
+    );
+    expect(minted.status).toBe(200);
+    const grant = (await minted.json()) as {
+      configured: boolean;
+      urls: string[];
+      username: string;
+      credential: string;
+      ttl: number;
+    };
+    expect(grant.configured).toBe(true);
+    // The STUN entry is dropped; only turn/turns urls reach the clients.
+    expect(grant.urls).toEqual([
+      'turn:turn.cloudflare.com:3478?transport=udp',
+      'turn:turn.cloudflare.com:3478?transport=tcp',
+      'turns:turn.cloudflare.com:443?transport=tcp',
+    ]);
+    expect(grant.username).toBe('opaque-token-abc123');
+    expect(grant.credential).toBe('opaque-credential-def456');
+    expect(grant.ttl).toBe(1800);
+    expect(asked).toHaveLength(1);
+    expect(asked[0].url).toBe(
+      'https://rtc.live.cloudflare.com/v1/turn/keys/key-abc123/credentials/generate-ice-servers',
+    );
+    expect((asked[0].init?.headers as Record<string, string>).authorization).toBe(
+      'Bearer cf-token-0123456789',
+    );
+    expect(JSON.parse(String(asked[0].init?.body))).toEqual({ ttl: 1800 });
+
+    // The requested TTL is clamped to [60, 86400].
+    const low = (await mintTurnCredentials({ ...cfEnv, TURN_TTL: '1' })) as { ttl: number };
+    expect(low.ttl).toBe(60);
+
+    // The array form of the response is accepted too.
+    fetchMock.mockImplementation(async () =>
+      new Response(
+        JSON.stringify({ iceServers: [upstream.iceServers] }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      ),
+    );
+    const arrayGrant = await mintTurnCredentials(cfEnv);
+    expect(arrayGrant).toMatchObject({ configured: true, username: 'opaque-token-abc123' });
+
+    // coturn is preferred when both are configured: Cloudflare is never called.
+    fetchMock.mockClear();
+    const both = await mintTurnCredentials({
+      ...cfEnv,
+      TURN_SECRET: 'test-secret-0123456789abcdef',
+      TURN_HOST: 'turn.test',
+    });
+    expect(both).toMatchObject({ configured: true, username: expect.stringMatching(/^\d{10}:wave$/u) });
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('reports upstream failures as 502 and honours the mint rate limit', async () => {
+  const cfEnv = { ...localPairing, TURN_KEY_ID: 'key-abc123', TURN_API_TOKEN: 'cf-token-0123456789' };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('nope', { status: 500 })),
+  );
+  try {
+    const failed = await handlePairing(
+      new Request('https://wave.test/api/pair/turn', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://wave.test' },
+        body: '{}',
+      }),
+      cfEnv,
+    );
+    expect(failed.status).toBe(502);
+    expect(await failed.json()).toEqual({ error: 'upstream' });
+
+    // The upstream payload must be usable, not just HTTP 200.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ iceServers: { urls: ['https://evil.test/x'] } }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    );
+    const garbage = await handlePairing(
+      new Request('https://wave.test/api/pair/turn', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: 'https://wave.test' },
+        body: '{}',
+      }),
+      cfEnv,
+    );
+    expect(garbage.status).toBe(502);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+
+  // The /turn route is rate limited per IP (best effort), 60/min by default; override to 2.
+  const limited = { ...localPairing, TURN_RATE_PER_MIN: '2' };
+  const mint = () =>
+    handlePairing(
+      new Request('https://wave.test/api/pair/turn', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'https://wave.test',
+          'cf-connecting-ip': 'rate-limited-ip',
+        },
+        body: '{}',
+      }),
+      limited,
+    );
+  expect((await mint()).status).toBe(200);
+  expect((await mint()).status).toBe(200);
+  expect((await mint()).status).toBe(429);
 });

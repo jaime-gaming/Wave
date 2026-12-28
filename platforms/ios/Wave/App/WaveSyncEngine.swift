@@ -64,8 +64,8 @@ final class WaveRelayClient {
                   let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   object["configured"] as? Bool == true,
                   let urls = object["urls"] as? [String], !urls.isEmpty, urls.count <= 8,
-                  let username = object["username"] as? String, username.range(of: "^\\d{1,12}:wave$", options: .regularExpression) != nil,
-                  let credential = object["credential"] as? String, !credential.isEmpty, credential.count <= 128,
+                  let username = object["username"] as? String, username.range(of: "^[!-~]{1,384}$", options: .regularExpression) != nil,
+                  let credential = object["credential"] as? String, !credential.isEmpty, credential.count <= 1024,
                   let ttl = object["ttl"] as? Int, ttl >= 60, ttl <= 86400 else { return nil }
             let urlRegex = try! NSRegularExpression(pattern: "^turns?:[a-z0-9][a-z0-9.-]{0,252}[a-z0-9](:([0-9]{1,5}))?(\\?transport=(udp|tcp))?$", options: [])
             for candidate in urls {

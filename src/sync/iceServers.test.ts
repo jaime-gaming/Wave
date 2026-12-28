@@ -26,8 +26,11 @@ describe('parseTurnResponse', () => {
     expect(parseTurnResponse({ ...grant, urls: [] })).toBeNull();
     expect(parseTurnResponse({ ...grant, urls: ['turn:turn.test/path:3478'] })).toBeNull();
     expect(parseTurnResponse({ ...grant, urls: ['turns:turn.test:99999'], ttl: 1800 })).toBeNull();
-    expect(parseTurnResponse({ ...grant, username: 'evil:wave' })).toBeNull();
+    expect(parseTurnResponse({ ...grant, username: 'has spaces inside' })).toBeNull();
+    expect(parseTurnResponse({ ...grant, username: 'x'.repeat(385) })).toBeNull();
+    expect(parseTurnResponse({ ...grant, username: 'opaque-token-abc123' })).not.toBeNull();
     expect(parseTurnResponse({ ...grant, credential: '' })).toBeNull();
+    expect(parseTurnResponse({ ...grant, credential: 'x'.repeat(1025) })).toBeNull();
     expect(parseTurnResponse({ ...grant, ttl: 30 })).toBeNull();
     expect(parseTurnResponse({ ...grant, ttl: 86401 })).toBeNull();
     expect(parseTurnResponse({ ...grant, ttl: Number.NaN })).toBeNull();

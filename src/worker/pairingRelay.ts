@@ -29,6 +29,12 @@ export interface PairEnvironment {
   TURN_TLS_PORT?: string;
   /** Seconds each credential is valid (default 1800, clamped to [60, 86400]). */
   TURN_TTL?: string;
+  /** Cloudflare Realtime TURN: Key ID of the TURN App (dashboard → Calls → TURN). */
+  TURN_KEY_ID?: string;
+  /** Cloudflare Realtime TURN: API token with permission to edit TURN credentials. */
+  TURN_API_TOKEN?: string;
+  /** Best-effort mint limit per IP and minute on the /turn route (default 60). */
+  TURN_RATE_PER_MIN?: string;
 }
 
 const TTL = 120_000;
@@ -132,6 +138,73 @@ const base64 = (bytes: Uint8Array) => {
   for (const byte of bytes) out += String.fromCharCode(byte);
   return btoa(out);
 };
+// Best-effort per-isolate limiter for the TURN mint: the route is unauthenticated
+// by design (it needs no Durable Objects), so a noisy isolate keeps a fixed window
+// per source IP. It is not a hard guarantee across isolates; it exists so one
+// misbehaving client cannot burn the Cloudflare TURN API quota.
+const mintHits = new Map<string, { window: number; count: number }>();
+const mintRateLimited = (ip: string, perMinute: number) => {
+  const now = Math.floor(Date.now() / 60_000);
+  if (mintHits.size > 10_000) mintHits.clear();
+  const hit = mintHits.get(ip);
+  if (!hit || hit.window !== now) {
+    mintHits.set(ip, { window: now, count: 1 });
+    return false;
+  }
+  hit.count += 1;
+  return hit.count > perMinute;
+};
+
+const turnUrlPattern =
+  /^turns?:[a-z0-9][a-z0-9.-]{0,252}[a-z0-9](:([0-9]{1,5}))?(\?transport=(udp|tcp))?$/iu;
+const turnUsernamePattern = /^[!-~]{1,384}$/u;
+const turnCredentialPattern = /^[!-~]{1,1024}$/u;
+const STUN_URL = /^stuns?:/iu;
+
+const cloudflareTurnConfig = (env: PairEnvironment) => {
+  const keyId = env.TURN_KEY_ID,
+    token = env.TURN_API_TOKEN;
+  if (!keyId || !token) return undefined;
+  if (!/^[A-Za-z0-9_-]{1,128}$/u.test(keyId)) return undefined;
+  if (token.length < 8 || token.length > 512 || !/^[!-~]+$/u.test(token)) return undefined;
+  const ttl = Math.min(Math.max(Number(env.TURN_TTL ?? 1800) || 1800, 60), 86400);
+  return { keyId, token, ttl };
+};
+
+// Cloudflare Realtime TURN returns the ICE servers for one credential set; the
+// shape has shifted between { iceServers: { urls, ... } } and { iceServers: [...] },
+// and the urls array may carry STUN entries. The apps always add their own STUN
+// defaults, so only the turn/turns urls are forwarded to them.
+const normalizeIceServers = (payload: unknown) => {
+  if (!payload || typeof payload !== 'object') return null;
+  const raw = (payload as Record<string, unknown>).iceServers;
+  const entries = (Array.isArray(raw) ? raw : raw ? [raw] : []).filter(
+    (entry) => entry && typeof entry === 'object',
+  ) as Record<string, unknown>[];
+  for (const entry of entries) {
+    const listed = entry.urls;
+    const urls = (Array.isArray(listed) ? listed : typeof listed === 'string' ? [listed] : []) as unknown[];
+    const turnUrls: string[] = [];
+    for (const url of urls) {
+      if (typeof url !== 'string') continue;
+      if (STUN_URL.test(url)) continue;
+      const match = turnUrlPattern.exec(url);
+      if (!match) continue;
+      if (match[2] !== undefined) {
+        const port = Number(match[2]);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+      }
+      turnUrls.push(url);
+    }
+    if (turnUrls.length === 0 || turnUrls.length > 8) continue;
+    if (typeof entry.username !== 'string' || !turnUsernamePattern.test(entry.username)) continue;
+    if (typeof entry.credential !== 'string' || !turnCredentialPattern.test(entry.credential))
+      continue;
+    return { urls: turnUrls, username: entry.username, credential: entry.credential };
+  }
+  return null;
+};
+
 const turnConfig = (env: PairEnvironment) => {
   const secret = env.TURN_SECRET,
     host = env.TURN_HOST;
@@ -151,7 +224,39 @@ const turnConfig = (env: PairEnvironment) => {
 };
 export async function mintTurnCredentials(env: PairEnvironment) {
   const config = turnConfig(env);
-  if (!config) return { configured: false as const };
+  if (config) return mintCoturnGrant(config);
+  const cf = cloudflareTurnConfig(env);
+  if (!cf) return { configured: false as const };
+  let response: Response;
+  try {
+    response = await fetch(
+      `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(cf.keyId)}/credentials/generate-ice-servers`,
+      {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${cf.token}`,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ ttl: cf.ttl }),
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+  } catch {
+    return { configured: true as const, error: 'upstream' as const };
+  }
+  if (!response.ok) return { configured: true as const, error: 'upstream' as const };
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    return { configured: true as const, error: 'upstream' as const };
+  }
+  const grant = normalizeIceServers(payload);
+  if (!grant) return { configured: true as const, error: 'upstream' as const };
+  return { configured: true as const, ...grant, ttl: cf.ttl };
+}
+
+async function mintCoturnGrant(config: NonNullable<ReturnType<typeof turnConfig>>) {
   const expires = Math.floor(Date.now() / 1000) + config.ttl;
   const username = `${expires}:wave`;
   const key = await crypto.subtle.importKey(
@@ -178,7 +283,12 @@ export async function handlePairing(request: Request, env: PairEnvironment): Pro
     const origin = request.headers.get('origin');
     if (origin && origin !== new URL(request.url).origin) return json({ error: 'origin' }, 403);
     if (request.method !== 'POST') return json({ error: 'method' }, 405);
-    return json(await mintTurnCredentials(env));
+    const perMinute = Math.min(Math.max(Number(env.TURN_RATE_PER_MIN ?? 60) || 60, 1), 600);
+    const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+    if (mintRateLimited(ip, perMinute)) return json({ error: 'rate' }, 429);
+    const minted = await mintTurnCredentials(env);
+    if ('error' in minted) return json({ error: minted.error }, 502);
+    return json(minted);
   }
   const rooms = env.PAIR_ROOMS,
     limits = env.PAIR_LIMITS;

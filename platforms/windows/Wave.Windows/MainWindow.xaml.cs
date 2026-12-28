@@ -524,6 +524,7 @@ public partial class MainWindow : Window
     private void UpdateIdleStage()
     {
         if (!initialized || !playing || page != "Now playing" || Current is not Song song ||
+            ImportOverlay.Visibility == Visibility.Visible ||
             DateTime.UtcNow - lastInteraction < TimeSpan.FromSeconds(30))
         {
             HideIdleStage();

@@ -1,5 +1,11 @@
 # Changelog
 
+## Immersive room, Settings sub-screens and managed TURN — 28 December 2026
+
+- Windows: the immersive idle room scales down instead of clipping on short windows and never covers the import overlay; the Settings sub-screens were rebuilt in the shared design language (tonal cards, captions, muted notes, sliding toggles), and the devices page dropped its duplicated title and highlights the pairing/SAS codes in accent-tinted cards.
+- Optional TURN gained a managed backend (Cloudflare Realtime TURN) selected via `TURN_KEY_ID`/`TURN_API_TOKEN` when coturn is not configured; coturn remains preferred when both are set. Mint rate limit and TTL clamp are configurable (`TURN_RATE_PER_MIN`, `TURN_TTL`); upstream failures answer 502 and clients fall back to STUN-only. See `docs/TURN.md`.
+- Release remains **not published** (NO-GO).
+
 ## Windows visual audit pass — 28 December 2026
 
 - Applied the visual audit of the Windows app (P1+P2; P3 — light-theme and Windows High Contrast verification — deferred until it can be checked on a real machine): the page heading renders in `InkBrush` instead of the accent (the accent is reserved for actions and selection), radii are consolidated to 12/20/28 plus geometric "full" shapes (sheet/hero 28, rows/cards/panels 20, thumbs/artwork 12, toggle/pill tracks stay full-round), the page sheet and the mini-player dock carry a 1px `HairlineBrush` separation instead of relying on a ~7% luminance step, Elapsed/Duration/IdleClock get fixed widths so the second hand doesn't jitter the layout, and the scrollbar thumb rests at 0.4 opacity instead of 0.26.

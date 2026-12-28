@@ -31,8 +31,10 @@ export function parseTurnResponse(value: unknown): TurnGrant | null {
       if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
     }
   }
-  if (typeof username !== 'string' || !/^\d{1,12}:wave$/u.test(username)) return null;
-  if (typeof credential !== 'string' || credential.length < 1 || credential.length > 128)
+  // coturn REST usernames look like "<expiry>:wave"; Cloudflare Realtime TURN
+  // mints its own opaque printable tokens, so accept any bounded printable ASCII.
+  if (typeof username !== 'string' || !/^[!-~]{1,384}$/u.test(username)) return null;
+  if (typeof credential !== 'string' || credential.length < 1 || credential.length > 1024)
     return null;
   if (typeof ttl !== 'number' || !Number.isFinite(ttl) || ttl < 60 || ttl > 86400) return null;
   return { urls: urls as string[], username, credential, ttl };
