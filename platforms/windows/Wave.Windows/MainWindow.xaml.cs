@@ -102,6 +102,10 @@ public partial class MainWindow : Window
     private NativeDeviceProfile profile = NativeDeviceProfile.Full;
     private DateTime lastInteraction = DateTime.UtcNow;
     private bool idleStageVisible;
+    private string? idleArtCacheKey;
+    private Brush? idleArtBrush;
+    private string? idleGlowCacheKey;
+    private Brush? idleGlowBrush;
     private MediaKeys? mediaKeys;
     private NativeRemixMetrics RemixLayout => NativeLayout.Remix(
         Math.Max(460, ActualWidth), Math.Max(480, ActualHeight), FontSize / 15.0, profile);
@@ -112,6 +116,8 @@ public partial class MainWindow : Window
         repository = new Library(folder);
         InitializeComponent();
         PreviewKeyDown += PlayerShortcut;
+        PreviewMouseWheel += (_, _) => NoteInteraction();
+        Deactivated += (_, _) => HideIdleStage();
         mediaKeys = new MediaKeys(this, MediaPlay, MediaPause, MediaToggle, MediaStop, MediaNext, MediaPrevious);
         try {
             tracks = repository.Load(); preferences = repository.LoadPreferences();
@@ -537,16 +543,30 @@ public partial class MainWindow : Window
         IdleAlbum.Visibility = string.IsNullOrWhiteSpace(song.Album) ? Visibility.Collapsed : Visibility.Visible;
         IdleClock.Text = $"{Clock(time)} / {Clock(duration)}   −{Clock(Math.Max(0, duration - time))}";
         IdleMix.Text = MixEnabled ? Localization.T("Mix") : string.Empty;
-        IdleArt.Background = ArtworkBrush(song.Artwork);
+        // Decode the sleeve once per song instead of on every tick (the tick is 50 ms);
+        // otherwise the immersive room re-reads and re-decodes the image from disk 20 times a second.
+        string artKey = song.Id + "|" + (song.Artwork ?? string.Empty);
+        if (idleArtBrush == null || idleArtCacheKey != artKey)
+        {
+            idleArtBrush = ArtworkBrush(song.Artwork);
+            idleArtCacheKey = artKey;
+        }
+        IdleArt.Background = idleArtBrush;
         double trackWidth = IdleTrack.ActualWidth > 0 ? IdleTrack.ActualWidth : Math.Max(320, ActualWidth * .5);
         IdleProgress.Width = trackWidth * Math.Clamp(time / duration, 0, 1);
-        var glow = Hsl(WaveHue(song.Id), .62, .60);
-        IdleGlow.Fill = new RadialGradientBrush(
-            new GradientStopCollection
-            {
-                new GradientStop(Color.FromArgb(255, glow.R, glow.G, glow.B), 0),
-                new GradientStop(Color.FromArgb(0, glow.R, glow.G, glow.B), 1),
-            });
+        string glowKey = song.Id;
+        if (idleGlowBrush == null || idleGlowCacheKey != glowKey)
+        {
+            var glow = Hsl(WaveHue(song.Id), .62, .60);
+            idleGlowBrush = new RadialGradientBrush(
+                new GradientStopCollection
+                {
+                    new GradientStop(Color.FromArgb(255, glow.R, glow.G, glow.B), 0),
+                    new GradientStop(Color.FromArgb(0, glow.R, glow.G, glow.B), 1),
+                });
+            idleGlowCacheKey = glowKey;
+        }
+        IdleGlow.Fill = idleGlowBrush;
         if (morph && preferences.Animations)
             RunIdleMorphIn();
     }
@@ -997,12 +1017,12 @@ public partial class MainWindow : Window
 
     private void ToggleClick(object sender, RoutedEventArgs e) { if (!ready) return; CancelFade(); if (playing) { SaveListening(); hearing = false; active.Pause(); } else { if (active.Position.TotalSeconds >= Seek.Maximum - .1) active.Position = TimeSpan.Zero; active.Play(); PrepareNext(); } playing = !playing; UpdatePlaybackLabels(); }
     // Media keys must be idempotent, not toggles: PLAY while playing stays playing.
-    private void MediaPlay() { if (!playing) ToggleClick(this, new RoutedEventArgs()); }
-    private void MediaPause() { if (playing) ToggleClick(this, new RoutedEventArgs()); }
-    private void MediaToggle() => ToggleClick(this, new RoutedEventArgs());
-    private void MediaStop() => MediaPause();
-    private void MediaNext() => NextClick(this, new RoutedEventArgs());
-    private void MediaPrevious() => PreviousClick(this, new RoutedEventArgs());
+    private void MediaPlay() { NoteInteraction(); if (!playing) ToggleClick(this, new RoutedEventArgs()); }
+    private void MediaPause() { NoteInteraction(); if (playing) ToggleClick(this, new RoutedEventArgs()); }
+    private void MediaToggle() { NoteInteraction(); ToggleClick(this, new RoutedEventArgs()); }
+    private void MediaStop() { NoteInteraction(); MediaPause(); }
+    private void MediaNext() { NoteInteraction(); NextClick(this, new RoutedEventArgs()); }
+    private void MediaPrevious() { NoteInteraction(); PreviousClick(this, new RoutedEventArgs()); }
     // The compact bar in the browser names the hand-off while the Mix fades; same cue here.
     private bool mixCueShowing;
     private void UpdateMixCue()

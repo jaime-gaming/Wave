@@ -2,6 +2,10 @@ package io.github.jaimegaming.wave.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -255,14 +259,7 @@ fun SongRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (sounding) {
-            val accent = MaterialTheme.colorScheme.primary
-            Canvas(Modifier.size(20.dp)) {
-                val heights = listOf(.35f, .7f, 1f, .55f)
-                heights.forEachIndexed { index, height ->
-                    val x = size.width * (index + 1) / 5f
-                    drawLine(accent, Offset(x, size.height * (1f - height) / 2), Offset(x, size.height * (1f + height) / 2), strokeWidth = size.width / 10, cap = StrokeCap.Round)
-                }
-            }
+            PlayingEqualizer(Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(10.dp))
         }
         Cover(song, size = 48.dp, radius = 10.dp)
@@ -292,6 +289,42 @@ fun SongRow(
         }
         IconButton(onClick = onMore, modifier = Modifier.semantics { contentDescription = Loc.t("More options for {title}", mapOf("title" to song.title)) }) {
             WaveIcon("more", 20.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+
+@Composable
+private fun PlayingEqualizer(modifier: Modifier, tint: Color) {
+    val animate = waveMotionEnabled()
+    val transition = rememberInfiniteTransition(label = "eq")
+    val durations = listOf(720, 650, 950, 700)
+    val bars = List(4) { index ->
+        transition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = durations[index], easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+                initialStartOffset = androidx.compose.animation.core.StartOffset(
+                    offsetMillis = listOf(0, 300, 550, 150)[index],
+                    offsetType = androidx.compose.animation.core.StartOffsetType.FastForward,
+                ),
+            ),
+            label = "eq-bar-$index",
+        )
+    }
+    Canvas(modifier) {
+        val heights = if (animate) bars.map { it.value } else listOf(.35f, .7f, 1f, .55f)
+        heights.forEachIndexed { index, height ->
+            val x = size.width * (index + 1) / 5f
+            drawLine(
+                tint,
+                Offset(x, size.height * (1f - height) / 2),
+                Offset(x, size.height * (1f + height) / 2),
+                strokeWidth = size.width / 10,
+                cap = StrokeCap.Round,
+            )
         }
     }
 }
