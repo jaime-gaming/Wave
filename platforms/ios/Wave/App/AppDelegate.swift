@@ -45,6 +45,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         case "toggle": name = .waveTogglePlayback
         case "next": name = .waveNextTrack
         case "search": name = .waveOpenSearch
+        case "remix": name = .waveOpenRemix
         default: name = .waveOpenHome
         }
         NotificationCenter.default.post(name: name, object: payload)

@@ -274,7 +274,9 @@ internal class WaveRtcTransport(
         val open = channel
         if (open == null || open.state() != DataChannel.State.OPEN) {
             if (opened.isCompleted) throw IllegalStateException("The connection closed.")
-            opened.await()
+            // Do not suspend forever if the channel never opens and never errors.
+            kotlinx.coroutines.withTimeoutOrNull(30_000) { opened.await() }
+                ?: throw IllegalStateException("The connection closed.")
         }
         val active = channel ?: throw IllegalStateException("The connection closed.")
         val deadline = System.currentTimeMillis() + BUFFERED_LOW_WAIT_MS

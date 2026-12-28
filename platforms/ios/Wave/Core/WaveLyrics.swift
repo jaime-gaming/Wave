@@ -68,7 +68,10 @@ public enum WaveLyrics {
                 }
             }
             let valid = !pieces.isEmpty && pieces.enumerated().allSatisfy { index, word in
-                word.time >= firstTime && (index == 0 || word.time >= pieces[index - 1].time) && (word.end == nil || word.end! >= word.time)
+                guard word.time >= firstTime else { return false }
+                if index > 0, word.time < pieces[index - 1].time { return false }
+                if let end = word.end, end < word.time { return false }
+                return true
             }
             for stamp in lineStamps {
                 guard let time = clock(stamp, in: line) else { continue }

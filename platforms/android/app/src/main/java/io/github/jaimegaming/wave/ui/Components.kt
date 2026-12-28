@@ -353,7 +353,7 @@ fun Notice(text: String, onDismiss: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        Text("×", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("×", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { contentDescription = Loc.t("Dismiss") })
     }
 }
 

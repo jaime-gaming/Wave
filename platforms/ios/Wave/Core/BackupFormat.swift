@@ -37,7 +37,9 @@ public enum WaveBackupFormat {
     static func hexDigit(_ value: Int) -> String {
         switch value {
         case 0 ... 9: return String(value)
-        case 10 ... 15: return String(UnicodeScalar("a".unicodeScalars.first!.value + UInt32(value - 10))!)
+        case 10 ... 15:
+            guard let scalar = UnicodeScalar(UInt32(97 + value - 10)) else { return "0" }
+            return String(scalar)
         default: return "0"
         }
     }
@@ -58,13 +60,13 @@ public enum WaveBackupFormat {
     }
 
     static func hexValue(_ char: Character) throws -> Int {
-        switch char {
-        case "0" ... "9":
-            return Int(char.unicodeScalars.first!.value - Character("0").unicodeScalars.first!.value)
-        case "a" ... "f":
-            return Int(char.unicodeScalars.first!.value - Character("a").unicodeScalars.first!.value) + 10
-        default:
+        guard let scalar = char.unicodeScalars.first, char.unicodeScalars.count == 1 else {
             throw WaveBackupError.invalidBackup
+        }
+        switch scalar.value {
+        case 48 ... 57: return Int(scalar.value - 48)   // 0-9
+        case 97 ... 102: return Int(scalar.value - 97) + 10 // a-f
+        default: throw WaveBackupError.invalidBackup
         }
     }
 

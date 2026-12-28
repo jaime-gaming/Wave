@@ -84,8 +84,8 @@ fun ImmersiveIdleStage(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
-            .clickable(onClick = onWake)
-            .semantics { contentDescription = Loc.t("Immersive listening") },
+            .semantics { contentDescription = Loc.t("Immersive listening") }
+            .clickable(onClick = onWake),
     ) {
         if (ambient) {
             Box(
