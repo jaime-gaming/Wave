@@ -147,7 +147,7 @@ public partial class MainWindow
                 Text = $"{Localization.T(title)} · {rows.Count}", FontSize = 13, FontWeight = FontWeights.Bold,
                 Foreground = (Brush)Application.Current.Resources["MutedBrush"], Margin = new Thickness(4, 10, 4, 6),
             });
-            foreach (var row in rows) panel.Children.Add(MatchRow(title == "Artists" ? "artist" : title == "Albums" ? "disc" : "queue", row.Name, row.Detail, row.Open));
+            foreach (var row in rows) panel.Children.Add(MatchRow(title == "Artists" ? "artist" : title == "Albums" ? "albums" : "queue", row.Name, row.Detail, row.Open));
         }
         Group("Artists", Search.Names(NativeCollections.ArtistGroups(tracks), searchQuery, group => group.Key)
             .Select(group => (group.Key, SongCount(group.Count()), (Action)(() => ShowPage("Artists", group.Key)))));
@@ -191,7 +191,7 @@ public partial class MainWindow
         };
         var collection = new[] {
             ("Library", "Songs", tracks.Count, "library"),
-            ("Albums", "Albums", tracks.Where(s => !NativeCollections.AlbumIsArtist(s)).Select(AlbumKey).Distinct().Count(), "disc"),
+            ("Albums", "Albums", tracks.Where(s => !NativeCollections.AlbumIsArtist(s)).Select(AlbumKey).Distinct().Count(), "albums"),
             ("Artists", "Artists", NativeCollections.ArtistGroups(tracks).Count(), "artist"),
             ("Playlists", "Playlists", playlists.Count, "queue"),
             ("Favorites", "Favorites", tracks.Count(s => s.Favorite), "heart"),
