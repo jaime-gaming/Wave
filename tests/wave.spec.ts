@@ -171,7 +171,9 @@ test('search, grouped browsing, deletion confirmation, and theme persistence', a
     .getByRole('button', { name: 'Library', exact: true })
     .click();
   await page.getByRole('button', { name: 'Albums', exact: true }).click();
-  await page.getByRole('button', { name: 'First light Wave Tests' }).click();
+  await page
+    .getByRole('button', { name: 'First light · Wave Tests · 1 song', exact: true })
+    .click();
   await expect(page.getByRole('button', { name: 'Play Signal by Wave Tests' })).toBeVisible();
   await page.getByRole('button', { name: 'Open settings' }).click();
   await settingsMenu(page, 'Appearance');
@@ -179,6 +181,11 @@ test('search, grouped browsing, deletion confirmation, and theme persistence', a
   await page.keyboard.press('Escape');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  // The settings route lives in the URL: a reload reopens Settings.
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Library', exact: true })
+    .click();
   await page.getByRole('button', { name: 'Options for Signal', exact: true }).click();
   await page.getByRole('button', { name: 'Remove from library', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Remove this track?' })).toBeVisible();
@@ -335,7 +342,9 @@ test('home uses real albums and keyboard search works from focused controls', as
   await expect(page.getByRole('button', { name: 'Play Signal by Wave Tests' })).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'Home', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Albums to get lost in' })).toBeVisible();
-  await page.getByRole('button', { name: 'First light Wave Tests' }).click();
+  await page
+    .getByRole('button', { name: 'First light · Wave Tests · 1 song', exact: true })
+    .click();
   await expect(page.getByRole('heading', { name: 'Library', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Albums', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -505,13 +514,13 @@ test('creates persistent ordered playlists and deletes them without deleting mus
   await expect
     .poll(() =>
       page
-        .locator('.library-surface.playlist-page')
+        .locator('.library-surface.cover-page')
         .evaluate((el) => el.style.getPropertyValue('--art-hue')),
     )
     .not.toBe('');
   const hue = Number(
     await page
-      .locator('.library-surface.playlist-page')
+      .locator('.library-surface.cover-page')
       .evaluate((el) => el.style.getPropertyValue('--art-hue')),
   );
   expect(hue).toBeGreaterThan(250);
@@ -745,7 +754,9 @@ test('playlist and editing surfaces fit narrow screens and preserve library dele
   await page.getByRole('button', { name: 'Add songs', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Signal Wave Tests', exact: true }).check();
   await page.getByRole('button', { name: 'Add 1 song', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Play Signal by Wave Tests' })).toBeVisible();
+  // On narrow screens the row's dedicated play button is hidden by design;
+  // the artwork carries the play affordance instead.
+  await expect(page.getByRole('button', { name: 'Play artwork for Signal' })).toBeVisible();
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -916,7 +927,9 @@ test('artist details show only their albums and retain a working back action aft
   await page.getByRole('button', { name: /^North 1 song/ }).click();
   await expect(page.getByRole('region', { name: 'Artist details' })).toContainText('1 album');
   const albums = page.getByRole('region', { name: 'Artist albums' });
-  await expect(albums.getByRole('button', { name: 'Shared North', exact: true })).toBeVisible();
+  await expect(
+    albums.getByRole('button', { name: 'Shared · North · 1 song', exact: true }),
+  ).toBeVisible();
   await expect(albums.getByRole('button', { name: 'Shared South', exact: true })).toHaveCount(0);
   for (const name of ['Play artist North', 'Shuffle artist North']) {
     await page.getByRole('button', { name, exact: true }).click();
@@ -925,7 +938,7 @@ test('artist details show only their albums and retain a working back action aft
     await expect(queue.locator('.queue-list strong')).toHaveText(['First']);
     await queue.getByRole('button', { name: 'Close dialog' }).click();
   }
-  await albums.getByRole('button', { name: 'Shared North', exact: true }).click();
+  await albums.getByRole('button', { name: 'Shared · North · 1 song', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Play First by North' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play Second by South' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Artists', exact: true }).click();
@@ -1064,10 +1077,8 @@ test('local LRC follows real playback, seeks to lines, survives reload and has a
   await page.getByRole('button', { name: 'Open now playing' }).click();
   const full = page.getByRole('dialog', { name: 'Now playing' });
   await expect(full.locator('.stage-lyrics')).toHaveAttribute('data-open', 'true');
-  await expect(full.getByText('¡Oh, oh!')).toBeVisible();
-  await expect(
-    full.getByText('No hemos encontrado ninguna letra para esta canción.'),
-  ).toBeVisible();
+  await expect(full.getByRole('heading', { name: 'No lyrics yet' })).toBeVisible();
+  await expect(full.getByText('Nothing matched this song.')).toBeVisible();
   await full.getByRole('button', { name: 'Add lyrics', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Edit lyrics' });
   await editor.getByLabel('Lyrics file').setInputFiles({
@@ -1075,7 +1086,9 @@ test('local LRC follows real playback, seeks to lines, survives reload and has a
     mimeType: 'text/plain',
     buffer: Buffer.from('[00:00.000]Opening\n[00:04.000]Second line\n[00:08.250]Third line'),
   });
-  await expect(editor.getByText('3 synchronized lines')).toBeVisible();
+  await expect(editor.getByRole('textbox', { name: 'Lyrics' })).toHaveValue(
+    /\[00:00\.000\]Opening/,
+  );
   await editor.getByRole('button', { name: 'Save lyrics', exact: true }).click();
   await expect(editor).toHaveCount(0);
   if (!(await full.getByRole('button', { name: 'Seek to lyric: Third line' }).isVisible()))
@@ -1103,9 +1116,16 @@ test('local LRC follows real playback, seeks to lines, survives reload and has a
   expect(await full.locator('.lyric-line[aria-current=true]').textContent()).toBe(active);
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    // The morph ghost that carried the compact seek into the stage re-animates
+    // after a resize (480 ms); let it settle before measuring overflow.
+    await page.waitForTimeout(600);
     expect(await full.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   }
   await page.reload();
+  // The overlay lives in the URL: a reload reopens Now playing over the page.
+  const reopened = page.getByRole('dialog', { name: 'Now playing' });
+  await expect(reopened).toBeVisible();
+  await reopened.getByRole('button', { name: 'Close dialog' }).click();
   await page.getByRole('button', { name: 'Play Lyrics by Wave Tests' }).click();
   await page.getByRole('button', { name: 'Open now playing' }).click();
   await expect(page.locator('.stage-lyrics')).toHaveAttribute('data-open', 'true');
@@ -1242,12 +1262,17 @@ test('reorders complete playlists and albums with accessible controls and persis
     );
   await expect(page.getByRole('status')).toContainText('3 tracks added');
   await page.getByRole('button', { name: 'Albums', exact: true }).click();
-  await page.getByRole('button', { name: 'First light Wave Tests', exact: true }).click();
-  await page.getByRole('button', { name: 'Reorder songs', exact: true }).click();
-  const order = page.getByRole('dialog', { name: 'Reorder songs' });
-  await order.getByRole('button', { name: 'Move C up', exact: true }).click();
-  await order.getByRole('button', { name: 'Move C up', exact: true }).click();
-  await order.getByRole('button', { name: 'Save order' }).click();
+  await page
+    .getByRole('button', { name: 'First light · Wave Tests · 3 songs', exact: true })
+    .click();
+  // Albums reorder in place once Album order is selected: Alt+ArrowUp on a
+  // row's play button, saved automatically.
+  await page.getByRole('combobox', { name: 'Sort tracks' }).click();
+  await page.getByRole('option', { name: 'Album order' }).click();
+  const cSong = page.getByRole('button', { name: 'Play C by Wave Tests' });
+  await cSong.focus();
+  await cSong.press('Alt+ArrowUp');
+  await cSong.press('Alt+ArrowUp');
   await expect(page.locator('.song-title-button strong')).toHaveText(['C', 'A', 'B']);
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
@@ -1260,7 +1285,6 @@ test('reorders complete playlists and albums with accessible controls and persis
     await page.getByRole('checkbox', { name: title + ' Wave Tests', exact: true }).check();
   await page.getByRole('button', { name: 'Add 3 songs', exact: true }).click();
   await expect(page.locator('dialog.picker-modal[open]')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Reorder songs', exact: true })).toHaveCount(0);
   const aSong = page.getByRole('button', { name: 'Play A by Wave Tests' });
   await aSong.focus();
   await aSong.press('Alt+ArrowDown');
@@ -1279,7 +1303,9 @@ test('reorders complete playlists and albums with accessible controls and persis
     .getByRole('button', { name: 'Library', exact: true })
     .click();
   await page.getByRole('button', { name: 'Albums', exact: true }).click();
-  await page.getByRole('button', { name: 'First light Wave Tests', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'First light · Wave Tests · 3 songs', exact: true })
+    .click();
   await expect(page.locator('.song-title-button strong')).toHaveText(['C', 'A', 'B']);
   await page.getByRole('button', { name: 'Playlists', exact: true }).click();
   await page.getByRole('button', { name: /^Roadtrip 3 songs/ }).click();
@@ -1505,8 +1531,8 @@ test('downloads matching lyrics without playing and retains compact synchronized
     full.getByRole('button', { name: 'Seek to lyric: Saved from LRCLIB' }),
   ).toHaveAttribute('aria-current', 'true');
   await full.getByLabel('Adjust lyric timing').click();
-  await full.getByRole('button', { name: 'Show lyrics 100 milliseconds later' }).click();
-  await expect(full.getByText('+100 ms', { exact: true })).toBeVisible();
+  await full.getByRole('button', { name: 'Show lyrics a little later' }).click();
+  await expect(full.getByText('Later', { exact: true })).toBeVisible();
   expect(requests).toBe(1);
 });
 
@@ -1603,6 +1629,10 @@ test('automatic lyrics respects persisted opt-out and manual lyrics win over loo
   await editor.getByRole('button', { name: 'Save lyrics', exact: true }).click();
   await expect(full.getByRole('button', { name: 'Seek to lyric: My own lyrics' })).toBeVisible();
   await page.reload();
+  // The overlay lives in the URL: a reload reopens Now playing over the page.
+  const reopened = page.getByRole('dialog', { name: 'Now playing' });
+  await expect(reopened).toBeVisible();
+  await reopened.getByRole('button', { name: 'Close dialog' }).click();
   await page.getByRole('button', { name: 'Open settings' }).click();
   await settingsMenu(page, 'Lyrics');
   await expect(settings.getByRole('switch', { name: 'Automatic lyrics' })).toHaveAttribute(
@@ -1639,14 +1669,18 @@ test('reports lookup errors honestly, caches them and retries explicitly', async
   await page.getByRole('button', { name: 'Open now playing' }).click();
   let full = page.getByRole('dialog', { name: 'Now playing' });
   await expect(full.locator('.stage-lyrics')).toHaveAttribute('data-open', 'true');
-  await expect(full.getByText('No hemos podido conectar con el servicio de letras.')).toBeVisible();
+  await expect(full.getByText('The lyrics service did not answer.')).toBeVisible();
   expect(requests).toBe(1);
   await page.reload();
+  // The overlay lives in the URL: a reload reopens Now playing over the page.
+  const reopenedNow = page.getByRole('dialog', { name: 'Now playing' });
+  await expect(reopenedNow).toBeVisible();
+  await reopenedNow.getByRole('button', { name: 'Close dialog' }).click();
   await page.getByRole('button', { name: 'Play Retry by Wave Tests' }).click();
   await page.getByRole('button', { name: 'Open now playing' }).click();
   full = page.getByRole('dialog', { name: 'Now playing' });
   await expect(full.locator('.stage-lyrics')).toHaveAttribute('data-open', 'true');
-  await expect(full.getByText('No hemos podido conectar con el servicio de letras.')).toBeVisible();
+  await expect(full.getByText('The lyrics service did not answer.')).toBeVisible();
   expect(requests).toBe(1);
   await full.getByRole('button', { name: 'Search again' }).click();
   await expect.poll(() => requests).toBe(2);

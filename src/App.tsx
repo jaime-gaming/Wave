@@ -439,11 +439,14 @@ function WaveApp({
     setPage(settingsPrevious.current);
 
     setSettingsSection(null);
-    requestAnimationFrame(() => {
+    // Focus can only land once the exiting settings view stops marking the
+    // surrounding chrome inert. Re-assert for a few frames instead of focusing
+    // a single time and leaving focus on <body>.
+    const restore = (): HTMLElement | null => {
       const original = settingsOpener.current;
       if (original?.isConnected && !original.closest('[inert], [aria-hidden="true"]')) {
         original.focus({ preventScroll: true });
-        if (document.activeElement === original) return;
+        return original;
       }
       const fallback = [
         ...document.querySelectorAll<HTMLButtonElement>(
@@ -455,8 +458,28 @@ function WaveApp({
           !button.closest('[inert], [aria-hidden="true"]') &&
           button.getClientRects().length,
       );
-      fallback?.focus({ preventScroll: true });
-    });
+      if (fallback) {
+        fallback.focus({ preventScroll: true });
+        return fallback;
+      }
+      return null;
+    };
+    const isSettingsOpener = (active: Element | null) =>
+      active != null &&
+      active.getAttribute('aria-label') === t('Open settings') &&
+      active.closest('.header-actions, .section-scroll-dock__actions') != null &&
+      !active.closest('[inert], [aria-hidden="true"]');
+    restore();
+    // The settings exit can turn the header inert for a moment, and browsers
+    // drop focus to <body> when that happens. Keep re-asserting for a short
+    // window until the transition settles with focus on the opener again.
+    const deadline = performance.now() + 700;
+    const tick = () => {
+      if (performance.now() > deadline) return;
+      if (!isSettingsOpener(document.activeElement)) restore();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   };
   const [removeTarget, setRemoveTarget] = useState<Track | null>(null);
   const [removing, setRemoving] = useState(false);

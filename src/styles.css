@@ -1252,7 +1252,7 @@ kbd {
     max-width: 92px;
   }
   .empty-state {
-    padding: 42px 12px 50px;
+    padding: 20px 12px 28px;
   }
   .empty-symbol {
     width: 76px;
@@ -2252,6 +2252,11 @@ kbd {
 .home-content .section-heading {
   margin-bottom: 14px;
 }
+@media (max-width: 700px) {
+  .home-content .section-heading {
+    margin-bottom: 8px;
+  }
+}
 .home-content .section-heading h2 {
   font-size: 21px;
   letter-spacing: -0.3px;
@@ -3250,6 +3255,15 @@ kbd {
   gap: 28px;
   margin-top: 28px;
 }
+@media (max-width: 700px) {
+  .home-dashboard {
+    margin-top: 14px;
+    gap: 20px;
+  }
+  .home-content > section + section {
+    margin-top: 22px;
+  }
+}
 .home-dashboard > *,
 .home-secondary > section {
   min-width: 0;
@@ -3834,7 +3848,7 @@ section.settings-page {
     font-size: clamp(24px, 3.6dvh, 36px);
   }
 }
-@media (max-height: 540px) {
+@media (max-height: 640px) {
   .lyrics-stage .lyrics-caption {
     display: none;
   }
@@ -4070,8 +4084,10 @@ section.settings-page {
   overflow-y: auto;
   overflow-x: hidden;
   display: block;
-  padding: 35% 12px;
-  scroll-padding: 20%;
+  /* Height-relative breathing room only: a width-relative percentage
+     balloons on phones and pushes the controls out of the panel. */
+  padding: clamp(12px, 6vh, 72px) 12px;
+  scroll-padding: 12vh;
   mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
   scrollbar-width: none;
 }
@@ -7254,6 +7270,11 @@ h1 {
   margin: 0 0 12px;
 }
 
+@media (max-width: 700px) {
+  .home-link-card {
+    margin-bottom: 14px;
+  }
+}
 .home-content > .daily-mixes {
   clear: both;
   width: 100%;
@@ -11248,7 +11269,7 @@ button:hover .wave-glyph--volume .glyph-wave-outer {
     grid-column: 1 / -1;
   }
   .home-link-card {
-    margin-bottom: 24px;
+    margin-bottom: 14px;
   }
 }
 
@@ -11265,17 +11286,17 @@ button:hover .wave-glyph--volume .glyph-wave-outer {
   letter-spacing: -0.04em;
 }
 .home-overview + .home-link-card {
-  margin-top: 16px;
+  margin-top: 10px;
 }
 .home-recent-songs .empty-state {
-  padding-block: 38px 48px;
+  padding-block: 26px 32px;
 }
 @media (max-width: 700px) {
   .home-page .library-header h1 {
     font-size: clamp(24px, 7vw, 32px);
   }
   .home-recent-songs .empty-state {
-    padding-block: 22px 32px;
+    padding-block: 8px 14px;
   }
 }
 .migration-review-link,
@@ -13070,7 +13091,11 @@ select option {
   min-width: 0;
 }
 .artist-credit {
-  display: inline;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 0;
   color: inherit;
   font: inherit;

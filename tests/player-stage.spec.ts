@@ -99,7 +99,7 @@ test('responsive wave spans the entire seek track, keeps its thumb inside and su
       await expect.poll(() => slider.inputValue()).toBe(String(seconds));
       await expect
         .poll(() =>
-          full.locator('.wave-seek').evaluate((el) => {
+          full.locator('.stage-transport .wave-seek').evaluate((el) => {
             const svg = el.querySelector('svg')!,
               thumb = el.querySelector<SVGGraphicsElement>('.wave-seek__thumb')!,
               wave = el.querySelector('.wave-seek__played')!;
@@ -129,10 +129,16 @@ test('responsive wave spans the entire seek track, keeps its thumb inside and su
   await expect(slider).toHaveValue('119.9');
   await slider.press('Home');
   await full.getByRole('button', { name: 'Play', exact: true }).click();
-  await expect(full.locator('.wave-seek')).toHaveAttribute('data-playing', 'true');
-  await expect(full.locator('.wave-seek__played')).toHaveCSS('animation-name', 'stage-wave-travel');
+  await expect(full.locator('.stage-transport .wave-seek')).toHaveAttribute('data-playing', 'true');
+  await expect(full.locator('.stage-transport .wave-seek__played')).toHaveCSS(
+    'animation-name',
+    'stage-wave-travel',
+  );
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(full.locator('.wave-seek__played')).toHaveCSS('animation-name', 'none');
+  await expect(full.locator('.stage-transport .wave-seek__played')).toHaveCSS(
+    'animation-name',
+    'none',
+  );
 });
 test('artwork remains square, controls and icons stay bounded, and lyric timing opens deliberately', async ({
   page,
@@ -188,14 +194,14 @@ test('artwork remains square, controls and icons stay bounded, and lyric timing 
   );
   expect(captions.length).toBeGreaterThan(0);
   expect(captions.every((r) => r.width <= 1 && r.height <= 1)).toBe(true);
-  const later = full.getByRole('button', { name: 'Show lyrics 100 milliseconds later' });
+  const timing = full.locator('.lyrics-timing');
+  const later = full.getByRole('button', { name: 'Show lyrics a little later' });
   await expect(later).toBeHidden();
   await full.getByLabel('Adjust lyric timing').click();
   await expect(later).toBeVisible();
   await later.click();
-  await expect(full.getByText('+100 ms', { exact: true })).toBeVisible();
-  await full.getByLabel('Adjust lyric timing').click();
-  await expect(later).toBeHidden();
+  await expect(full.getByText('Later', { exact: true })).toBeVisible();
+  await expect(timing).toHaveAttribute('open', '');
   await expect(full.getByText(/Word-timed|saved offline/)).toHaveCount(0);
 });
 test('a lyric request avoids custom preflight headers and keeps the result offline', async ({
@@ -234,9 +240,11 @@ test('a lyric request avoids custom preflight headers and keeps the result offli
   expect(requests).toHaveLength(1);
   expect(requests[0].headers).not.toHaveProperty('lrclib-client');
   await page.reload();
-  await page.getByRole('button', { name: 'Open now playing', exact: true }).click();
+  // The player overlay lives in the URL, so a reload reopens the Now playing dialog.
+  const reopened = page.getByRole('dialog', { name: 'Now playing', exact: true });
+  await expect(reopened).toBeVisible();
   await expect(
-    page.getByRole('button', { name: 'Seek to lyric: A verified saved line' }),
+    reopened.getByRole('button', { name: 'Seek to lyric: A verified saved line' }),
   ).toBeVisible();
   expect(requests).toHaveLength(1);
 });

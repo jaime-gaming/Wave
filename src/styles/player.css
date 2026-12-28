@@ -1176,8 +1176,8 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 
-  padding-block: clamp(56px, 22vh, 200px);
-  scroll-padding-block: 40%;
+  padding-block: clamp(16px, 6vh, 96px);
+  scroll-padding-block: 12vh;
   mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
   -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent);
 }
@@ -1234,7 +1234,7 @@
     font-size: clamp(22px, 6.4vw, 32px);
   }
   .lyrics-stage .lyrics-scroll {
-    padding-block: 34%;
+    padding-block: clamp(10px, 5vh, 40px);
   }
 }
 @media (max-height: 540px) {
@@ -1246,7 +1246,7 @@
     font-size: clamp(22px, 5dvh, 36px);
   }
   .lyrics-stage .lyrics-scroll {
-    padding-block: 22%;
+    padding-block: clamp(8px, 4vh, 24px);
   }
 }
 

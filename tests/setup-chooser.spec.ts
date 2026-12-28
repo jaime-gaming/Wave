@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { wav } from './helpers/audio';
+import { autoDismissImportReport } from './helpers/overlays';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 for (const size of [
@@ -199,7 +200,7 @@ for (const size of [
     await page.getByRole('button', { name: 'Continuar' }).click();
     await page.getByRole('button', { name: 'Continuar' }).click();
     await expect(page.getByRole('link', { name: /Wave para Android/ })).toBeVisible();
-    await expect(page.getByText(/cada aplicación mantiene su propia biblioteca/i)).toBeVisible();
+    await expect(page.getByText(/conserva su propia biblioteca/i)).toBeVisible();
     await page.getByRole('button', { name: 'Explorar Wave' }).scrollIntoViewIfNeeded();
     await expect(page.getByRole('button', { name: 'Explorar Wave' })).toBeInViewport();
     expect(
@@ -276,7 +277,7 @@ test('the mobile appearance preview uses the Wave mark and larger text grows', a
   await expect(visual).toBeVisible();
   await expect(visual.locator('.welcome-preview-kicker .wave-wordmark-mark')).toBeAttached();
   const heading = visual.locator('.welcome-preview-body > strong');
-  await expect(heading).toHaveText('Appearance');
+  await expect(heading).toHaveText('Made for you');
   const before = await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
   await page
     .getByRole('radiogroup', { name: 'Would you like larger text?' })
@@ -409,6 +410,7 @@ test('expanding the sidebar morphs the compact player and honors reduced motion'
 test('sidebar animates the song artwork and controls while playback continues', async ({
   page,
 }) => {
+  await autoDismissImportReport(page);
   await page.addInitScript(() => localStorage.setItem('wave-welcome-done', 'true'));
   await page.setViewportSize({ width: 900, height: 800 });
   await page.goto('/Library');
@@ -511,6 +513,7 @@ test('music lighting transitions with the compact, rail and full player and resp
 }) => {
   await page.setViewportSize({ width: 900, height: 800 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await autoDismissImportReport(page);
   await page.addInitScript(() => localStorage.setItem('wave-welcome-done', 'true'));
   await page.goto('/Library');
   await page
@@ -667,6 +670,7 @@ test('the plus rotates into a minus rather than disappearing', async ({ page }) 
 });
 
 test('rail morph uses the actual endpoint colors in both directions', async ({ page }) => {
+  await autoDismissImportReport(page);
   await page.addInitScript(() => localStorage.setItem('wave-welcome-done', 'true'));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 900, height: 800 });
@@ -720,6 +724,7 @@ test('rail morph uses the actual endpoint colors in both directions', async ({ p
 test('reversing the sidebar mid-flight starts from the visible player surface', async ({
   page,
 }) => {
+  await autoDismissImportReport(page);
   await page.addInitScript(() => localStorage.setItem('wave-welcome-done', 'true'));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 900, height: 800 });

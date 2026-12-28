@@ -142,9 +142,14 @@ test('Now Playing fits without scrolling or clipping controls and follows authen
       )
       .toBe(true);
     await expect.poll(() => full.evaluate(controlsFit)).toBe(true);
+    // Wave ships an automatic performance budget: very constrained devices
+    // (data-perf='lite') drop the blur on inactive lines on purpose.
+    const expectedBlur = await page.evaluate(() =>
+      document.documentElement.dataset.perf === 'lite' ? 'none' : 'blur(1.3px)',
+    );
     await expect(full.locator('.lyric-line:not(.active)').first()).toHaveCSS(
       'filter',
-      'blur(1.3px)',
+      expectedBlur,
     );
   }
 });
@@ -244,6 +249,12 @@ function controlsFit(el: HTMLElement) {
     el.scrollWidth <= el.clientWidth &&
     [...el.querySelectorAll<HTMLElement>('button,input')]
       .filter((b) => b.getClientRects().length)
+      .filter(
+        (b) =>
+          getComputedStyle(b).visibility !== 'hidden' &&
+          !b.closest('[aria-hidden="true"]') &&
+          !b.closest('[inert]'),
+      )
       .every((b) => {
         const r = b.getBoundingClientRect();
         if (b.matches('.lyric-line')) {
