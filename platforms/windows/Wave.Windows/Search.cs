@@ -3,16 +3,6 @@ using System.Linq;
 
 namespace Wave.Windows;
 
-
-
-
-
-
-
-
-
-
-
 internal static class Search
 {
     private static readonly char[] Gap = [' '];
@@ -40,12 +30,6 @@ internal static class Search
         return string.CompareOrdinal(longer, at + 1, shorter, at, shorter.Length - at) == 0;
     }
 
-
-
-
-
-
-
     private static bool NearWords(string text, string[] words)
     {
         if (words.Length == 0) return false;
@@ -68,8 +52,6 @@ internal static class Search
         var album = Canonical(song.Album);
         var file = Canonical(Path.GetFileNameWithoutExtension(song.FileName));
         var haystack = title + " " + artist + " " + album + " " + file;
-
-
 
         if (!words.All(word => haystack.Contains(word, StringComparison.Ordinal)))
             return NearWords(haystack, words) ? 7 : null;
@@ -98,13 +80,6 @@ internal static class Search
             .Select(entry => entry.song)
             .ToList();
     }
-
-
-
-
-
-
-
 
     internal static List<T> Names<T>(IEnumerable<T> items, string query, Func<T, string> nameOf, Func<T, string>? detailOf = null)
     {

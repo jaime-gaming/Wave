@@ -22,22 +22,6 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import io.github.jaimegaming.wave.ui.Loc
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 class PlaybackService : Service() {
     private lateinit var session: MediaSession
     private lateinit var manager: NotificationManager
@@ -200,8 +184,6 @@ class PlaybackService : Service() {
         )
         if (player.playing) requestFocus()
 
-
-
         startForegroundNow()
         WaveWidgetProvider.refresh(this)
     }
@@ -311,13 +293,6 @@ class PlaybackService : Service() {
         const val ACTION_PREVIOUS = "io.github.jaimegaming.wave.PREVIOUS"
         const val ACTION_CLOSE = "io.github.jaimegaming.wave.CLOSE"
 
-
-
-
-
-
-
-
         fun refresh(context: Context) {
             val player = (context.applicationContext as WaveApplication).player
             if (player.current == null) return
@@ -328,13 +303,6 @@ class PlaybackService : Service() {
         }
     }
 }
-
-
-
-
-
-
-
 
 class PlaybackActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

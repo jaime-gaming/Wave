@@ -5,12 +5,6 @@ import Glibc
 #endif
 import Foundation
 
-
-
-
-
-
-
 // Line-for-line port of src/audio/volumeAnalysis.ts (Fix Volume, version 3).
 // Any change here must land in the TypeScript reference first; the unit tests
 // compare this implementation against the same signals.

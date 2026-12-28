@@ -269,12 +269,14 @@ public enum BackupArchive {
         guard WaveBackupFormat.intValue(root["version"]) == 1 else {
             throw WaveBackupError.unsupportedVersion
         }
-        for name in ["tracks", "playlists", "artists", "albumOrders", "plays"] {
+        for name in ["artists", "albumOrders"] {
             guard root[name] is [Any] else { throw WaveBackupError.invalidBackup }
         }
-        let tracksArray = root["tracks"] as! [Any]
-        let playlistArray = root["playlists"] as! [Any]
-        let playsArray = root["plays"] as! [Any]
+        guard let tracksArray = root["tracks"] as? [Any],
+              let playlistArray = root["playlists"] as? [Any],
+              let playsArray = root["plays"] as? [Any] else {
+            throw WaveBackupError.invalidBackup
+        }
         guard tracksArray.count <= WaveBackupFormat.maxRecords,
               playlistArray.count <= WaveBackupFormat.maxRecords,
               playsArray.count <= WaveBackupFormat.maxRecords else {

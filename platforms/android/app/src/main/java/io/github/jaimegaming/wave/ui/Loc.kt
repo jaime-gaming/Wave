@@ -1603,6 +1603,10 @@ object Loc {
             "MP3, WAV, M4A, OGG, FLAC, Opus and WebM" to "MP3, WAV, M4A, OGG, FLAC, Opus y WebM",
             "MP3, WAV, M4A, OGG, FLAC, Opus and WebM." to "MP3, WAV, M4A, OGG, FLAC, Opus y WebM.",
             "MP3, WAV, M4A, OGG, FLAC, Opus and WebM from anywhere the phone can read." to "MP3, WAV, M4A, OGG, FLAC, Opus y WebM desde cualquier sitio que el teléfono pueda leer.",
+            "Searching LRCLIB…" to "Buscando en LRCLIB…",
+            "a device" to "un dispositivo",
+            "Back to the top" to "Volver arriba",
+            "Open artist" to "Abrir artista",
         )
 
         var choice: String by mutableStateOf("system")

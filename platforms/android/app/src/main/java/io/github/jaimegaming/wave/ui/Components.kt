@@ -48,11 +48,6 @@ import androidx.compose.ui.unit.sp
 import io.github.jaimegaming.wave.Song
 import io.github.jaimegaming.wave.remixMetrics
 
-
-
-
-
-
 @Composable
 fun Modifier.pressScale(pressed: Boolean, amount: Float = 0.972f): Modifier {
     val enabled = waveMotionEnabled()
@@ -71,10 +66,6 @@ fun rememberPress(): Pair<MutableInteractionSource, Boolean> {
     val pressed by source.collectIsPressedAsState()
     return source to pressed
 }
-
-
-
-
 
 @Composable
 fun WaveTextField(
@@ -108,11 +99,6 @@ fun WaveTextField(
         ),
     )
 }
-
-
-
-
-
 
 @Composable
 fun WaveSearchField(

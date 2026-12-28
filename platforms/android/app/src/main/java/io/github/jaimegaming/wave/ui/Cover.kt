@@ -46,14 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 
-
-
-
-
-
-
-
-
 private val artworkCache = object : LruCache<String, Bitmap>(24 * 1024) {
     override fun sizeOf(key: String, value: Bitmap) = value.byteCount / 1024
 }

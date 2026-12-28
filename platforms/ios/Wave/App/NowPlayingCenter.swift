@@ -3,10 +3,6 @@ import MediaPlayer
 import UIKit
 import WaveCore
 
-
-
-
-
 final class NowPlayingCenter {
     private let infoCenter = MPNowPlayingInfoCenter.default()
     private let commands = MPRemoteCommandCenter.shared()

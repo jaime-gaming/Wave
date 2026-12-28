@@ -62,13 +62,6 @@ import androidx.core.content.ContextCompat
 import io.github.jaimegaming.wave.Song
 import io.github.jaimegaming.wave.Updates
 
-
-
-
-
-
-
-
 @Composable
 fun WaveApp(version: String, opening: Opening = Opening.Default) {
     val context = LocalContext.current

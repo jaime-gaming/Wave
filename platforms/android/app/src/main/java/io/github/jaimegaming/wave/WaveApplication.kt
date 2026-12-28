@@ -3,15 +3,6 @@ package io.github.jaimegaming.wave
 import android.app.Application
 import io.github.jaimegaming.wave.ui.Loc
 
-
-
-
-
-
-
-
-
-
 class WaveApplication : Application() {
     lateinit var library: Library
         private set
@@ -29,10 +20,6 @@ class WaveApplication : Application() {
     }
 
     fun preferences() = getSharedPreferences("wave", MODE_PRIVATE)
-
-    private fun saveVolume() {
-        preferences().edit().putInt("volume", (player.volume * 100).toInt()).apply()
-    }
 }
 
 

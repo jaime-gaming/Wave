@@ -112,9 +112,6 @@ private fun DailyMixLoadingCard() {
     }
 }
 
-
-
-
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> Unit) {
@@ -197,8 +194,6 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                         Text(Loc.t("Add music"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
-
-
 
                 BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
                     val columns = if (maxWidth < 560.dp) 2 else if (maxWidth < 800.dp) 3 else 5
@@ -324,11 +319,6 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
     }
 }
 
-
-
-
-
-
 @Composable
 private fun ShortcutCard(shelf: Shelf, icon: String, amount: Int, first: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
@@ -382,19 +372,7 @@ private fun DailyMixRow(mix: DailyMix, number: Int, onOpen: () -> Unit) {
     }
 }
 
-
-
-
 private val SearchKinds = listOf("All", "Songs", "Artists", "Albums", "Playlists")
-
-
-
-
-
-
-
-
-
 
 @Composable
 fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
@@ -407,10 +385,6 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
     var kind by rememberSaveable { mutableStateOf("All") }
     val words = state.query
     val songs = state.visible()
-
-
-
-
 
     val allArtists = state.artists()
     val allAlbums = state.albums()
@@ -595,15 +569,6 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
     }
 }
 
-
-
-
-
-
-
-
-
-
 @Composable
 fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> Unit) {
     val target = state.open
@@ -625,8 +590,6 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
                     else -> "${state.visible().size} of ${state.songs.size} songs"
                 },
             )
-
-
 
             LazyRow(
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp),
@@ -968,9 +931,6 @@ private fun CollectionScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
         }
     }
 }
-
-
-
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -1321,10 +1281,6 @@ fun RemixScreen(state: WaveState) {
     }
 }
 
-
-
-
-
 @Composable
 private fun NotesLine(recap: WeekRecap, peakHour: Int?, onArtist: (String) -> Unit) {
     Column(
@@ -1358,13 +1314,6 @@ private fun NotesLine(recap: WeekRecap, peakHour: Int?, onArtist: (String) -> Un
         }
     }
 }
-
-
-
-
-
-
-
 
 @Composable
 private fun WeekBars(days: List<DaySlice>) {
@@ -1476,8 +1425,6 @@ private fun RemixRow(song: Song, position: Int, plays: Int?, playing: Boolean, o
         }
     }
 }
-
-
 
 @Composable
 fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, onBack: () -> Unit) {

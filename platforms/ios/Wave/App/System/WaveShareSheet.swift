@@ -2,8 +2,6 @@ import SwiftUI
 import UIKit
 import WaveCore
 
-
-
 struct WaveShareSheet: UIViewControllerRepresentable {
     let song: Song
     let artwork: UIImage?

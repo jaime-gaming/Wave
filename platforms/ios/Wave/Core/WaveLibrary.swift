@@ -1,10 +1,5 @@
 import Foundation
 
-
-
-
-
-
 public struct AlbumGroup: Identifiable, Sendable {
     public let id: String
     public let title: String
@@ -63,14 +58,10 @@ public enum WaveLibrary {
         case added
     }
 
-
-
     public static func normalized(_ text: String) -> String {
         let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
         return folded.lowercased()
     }
-
-
 
     public static func youtubeVideoID(from text: String) -> String? {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -135,8 +126,6 @@ public enum WaveLibrary {
             }
         }
     }
-
-
 
     public static func deduplicated(_ songs: [Song]) -> [Song] {
         var seen = Set<String>()
@@ -235,10 +224,6 @@ public enum WaveLibrary {
             return copy
         }
     }
-
-
-
-
 
     public static func selectionQueue(_ ids: [String], startingAt selectedID: String, shuffle: Bool) -> [String] {
         guard ids.contains(selectedID) else { return [] }

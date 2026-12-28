@@ -6,15 +6,6 @@ using System.Windows.Shapes;
 
 namespace Wave.Windows;
 
-
-
-
-
-
-
-
-
-
 internal static class Iconography
 {
 

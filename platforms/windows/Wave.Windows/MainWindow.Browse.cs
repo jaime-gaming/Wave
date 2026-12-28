@@ -97,13 +97,6 @@ public partial class MainWindow
         }
     }
 
-
-
-
-
-
-
-
     private void CommitRecentSearch(object? sender, EventArgs e)
     {
         searchCommitTimer?.Stop();
@@ -187,10 +180,6 @@ public partial class MainWindow
         return button;
     }
 
-
-
-
-
     private void RenderHome()
     {
         CollectionHeader.Children.Add(SectionHeading(Localization.T("Your collection"), AddMusicButton()));
@@ -268,11 +257,6 @@ public partial class MainWindow
             foreach (var song in recent) CollectionHeader.Children.Add(SongRow(song, () => PlayCollection(recent, song.Id)));
         }
     }
-
-
-
-
-
 
     private FrameworkElement Pill(string text, bool active, Action action, int? count = null)
     {
@@ -393,10 +377,6 @@ public partial class MainWindow
         return button;
     }
 
-
-
-
-
     private Button SongRow(Song song, Action action, int rank = 0, int plays = 0)
     {
         var row = new Grid();
@@ -513,10 +493,6 @@ public partial class MainWindow
         }
         CollectionHeader.Children.Add(actions);
     }
-
-
-
-
 
     private void RenderRemix()
     {
@@ -717,10 +693,6 @@ public partial class MainWindow
         foot.Margin = new Thickness(2, 8, 2, 4);
         CollectionHeader.Children.Add(foot);
     }
-
-
-
-
 
     private UIElement WeekChart(List<DaySlice> days)
     {

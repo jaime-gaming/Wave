@@ -18,11 +18,6 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.widget.RemoteViews
 
-
-
-
-
-
 class WaveWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         val views = build(context)

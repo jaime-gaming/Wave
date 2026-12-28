@@ -5,20 +5,6 @@ namespace Wave.Windows;
 public partial class App : Application
 {
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     private static readonly Dictionary<string, SolidColorBrush> palette = new();
     private static ResourceDictionary? held;
 

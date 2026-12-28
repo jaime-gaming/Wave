@@ -114,10 +114,6 @@ public sealed class Library
 
     private static readonly object IoLock = new();
 
-
-
-
-
     public static Uri SafeFileUri(string path)
     {
         var full = System.IO.Path.GetFullPath(path).Replace('\\', '/');
@@ -205,12 +201,6 @@ public sealed class Library
 
     public void SavePreferences(Preferences value) =>
         WriteJsonAtomic(System.IO.Path.Combine(Folder, "preferences.json"), value);
-
-
-
-
-
-
 
     public async Task<ImportReport> Import(
         IEnumerable<string> paths,
@@ -376,8 +366,6 @@ public sealed class Library
         }
         return report;
     }
-
-
 
     public bool Remove(string id, Preferences? prefs = null)
     {

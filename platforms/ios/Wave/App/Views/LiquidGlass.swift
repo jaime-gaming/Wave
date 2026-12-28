@@ -2,13 +2,6 @@ import SwiftUI
 import UIKit
 import WaveCore
 
-
-
-
-
-
-
-
 @ViewBuilder
 func waveGlassContainer<Content: View>(
     spacing: CGFloat = 16,

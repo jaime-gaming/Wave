@@ -2,9 +2,6 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-
-
-
 func waveLoc(_ key: String) -> String {
     NSLocalizedString(key, comment: "")
 }

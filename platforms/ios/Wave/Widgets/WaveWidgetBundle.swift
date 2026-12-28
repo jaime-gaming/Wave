@@ -1,11 +1,6 @@
 import SwiftUI
 import WidgetKit
 
-
-
-
-
-
 @main
 struct WaveWidgets: WidgetBundle {
     var body: some Widget {

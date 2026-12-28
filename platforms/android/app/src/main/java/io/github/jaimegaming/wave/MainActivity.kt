@@ -15,10 +15,6 @@ import io.github.jaimegaming.wave.ui.Opening
 import io.github.jaimegaming.wave.ui.WaveApp
 import io.github.jaimegaming.wave.ui.WaveTheme
 
-
-
-
-
 class MainActivity : ComponentActivity() {
     private val notifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }

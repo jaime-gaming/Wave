@@ -2,11 +2,6 @@ import SwiftUI
 import UIKit
 import WaveCore
 
-
-
-
-
-
 struct ImmersiveIdleView: View {
     @EnvironmentObject private var state: WaveState
     let metrics: RemixMetrics

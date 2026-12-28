@@ -166,8 +166,6 @@ struct NowPlayingView: View {
         }
     }
 
-
-
     @ViewBuilder
     private func playerContent(metrics: RemixMetrics, width: CGFloat, height: CGFloat) -> some View {
         VStack(spacing: metrics.gap) {

@@ -2,9 +2,6 @@ import ActivityKit
 import Foundation
 import WaveCore
 
-
-
-
 public struct WaveActivityAttributes: ActivityAttributes, Sendable {
     public struct ContentState: Codable, Hashable, Sendable {
         public var time: TimeInterval

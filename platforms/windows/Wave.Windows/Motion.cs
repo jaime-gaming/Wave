@@ -5,16 +5,6 @@ using System.Windows.Media.Animation;
 
 namespace Wave.Windows;
 
-
-
-
-
-
-
-
-
-
-
 internal static class Motion
 {
     public static bool Enabled(bool preference) =>
@@ -32,10 +22,6 @@ internal static class Motion
         offset.BeginAnimation(TranslateTransform.YProperty,
             new DoubleAnimation(distance, 0, TimeSpan.FromMilliseconds(milliseconds)) { EasingFunction = ease });
     }
-
-
-
-
 
     public static void Settle(FrameworkElement element, bool enabled, double from = 0.96, int milliseconds = 260)
     {

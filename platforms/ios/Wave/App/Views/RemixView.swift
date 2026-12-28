@@ -10,12 +10,6 @@ private struct RemixCard: Identifiable {
     let systemImage: String
 }
 
-
-
-
-
-
-
 struct RemixView: View {
     @EnvironmentObject private var state: WaveState
     @State private var period: RemixPeriod = .weekly

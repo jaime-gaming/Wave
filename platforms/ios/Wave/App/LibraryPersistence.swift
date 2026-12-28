@@ -1,12 +1,6 @@
 import Foundation
 import WaveCore
 
-
-
-
-
-
-
 final class LibraryPersistence {
     private let manager = FileManager.default
     private let documents: URL
@@ -70,8 +64,6 @@ final class LibraryPersistence {
     func artworkURL(named name: String) -> URL {
         artwork.appendingPathComponent(name)
     }
-
-
 
     func importFiles(_ urls: [URL]) -> [Song] {
         var imported: [Song] = []

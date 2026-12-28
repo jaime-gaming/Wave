@@ -103,22 +103,12 @@ fun parseLrc(raw: String): List<LyricLine> {
     }.take(2000).sortedBy { it.time }.toList()
 }
 
-
-
 fun shouldPublishTime(last: Double, next: Double, fading: Boolean) =
     fading || kotlin.math.abs(next - last) >= .1 - 1e-9
 
 const val BLEND_SECONDS = 24.0
 
 const val MIX_FLOOR_SECONDS = 12.0
-
-
-
-
-
-
-
-
 
 fun automaticBlendSeconds(outgoing: Double, incoming: Double): Double {
     if (!outgoing.isFinite() || !incoming.isFinite() || outgoing <= 0 || incoming <= 0) return 0.0
@@ -128,22 +118,12 @@ fun automaticBlendSeconds(outgoing: Double, incoming: Double): Double {
 
 fun smoothstep(value: Double): Double { val t=value.coerceIn(0.0,1.0);return t*t*(3-2*t) }
 
-
-
-
-
 fun handoverGains(progress: Double): Pair<Float,Float> {
     val p=progress.coerceIn(0.0,1.0)
     val phase=when { p<.28 -> .5*smoothstep(p/.28); p<.62 -> .5+.06*smoothstep((p-.28)/.34); else -> .56+.44*smoothstep((p-.62)/.38) }
     val angle=phase*Math.PI/2
     return cos(angle).toFloat() to sin(angle).toFloat()
 }
-
-
-
-
-
-
 
 enum class EndingShape { FADE, ECHO_CUT }
 
@@ -183,18 +163,6 @@ private fun aggregateGenre(genres: MutableMap<String, GenreSlice>, raw: String, 
     )
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
 private fun oneEditApart(a: String, b: String): Boolean {
     if (a == b) return true
     val longer = if (a.length >= b.length) a else b
@@ -209,12 +177,6 @@ private fun oneEditApart(a: String, b: String): Boolean {
     }
     return longer.substring(at + 1) == shorter.substring(at)
 }
-
-
-
-
-
-
 
 private fun nearWords(text: String, parts: List<String>): Boolean {
     if (parts.isEmpty()) return false
@@ -236,8 +198,6 @@ fun searchRank(song: Song, query: String): Int? {
     val album = canonical(song.album)
     val file = canonical(song.filename.substringBeforeLast('.'))
 
-
-
     val starts = { text: String -> needle.split(' ').filter { it.isNotEmpty() }.let { parts ->
         parts.isNotEmpty() && parts.all { part -> text.split(' ').any { word -> word.startsWith(part) } }
     } }
@@ -254,18 +214,9 @@ fun searchRank(song: Song, query: String): Int? {
         album.contains(needle) -> 5
         file.contains(needle) -> 6
 
-
-
         else -> if (nearWords("$title $artist $album $file", needle.split(' ').filter { it.isNotEmpty() })) 7 else null
     }
 }
-
-
-
-
-
-
-
 
 fun rankNames(values: List<String>, query: String): List<String> {
     val needle = canonical(query)
@@ -289,12 +240,6 @@ fun rankNames(values: List<String>, query: String): List<String> {
         .sortedWith(compareBy({ it.first }, { it.second }, { canonical(it.third) }))
         .map { it.third }
 }
-
-
-
-
-
-
 
 fun matchesSearch(value: String, query: String): Boolean {
     val words = canonical(query).split(' ').filter { it.isNotEmpty() }
@@ -419,10 +364,6 @@ fun moodSimilarity(a: MoodVector, b: MoodVector): Double {
     val dn = (a.intimacy - b.intimacy) * 0.95
     return (1.0 - sqrt(de * de + dv * dv + di * di + dn * dn) / 2.2).coerceIn(0.0, 1.0)
 }
-
-
-
-
 
 fun inferListeningMood(
     songs: List<Song>,
@@ -670,11 +611,6 @@ private fun curateMixSongs(pool: List<Song>, day: String, groupKey: String, limi
     return ordered
 }
 
-
-
-
-
-
 fun dailyMixes(songs: List<Song>, day: String, limit: Int = MAX_DAILY_MIX_TRACKS): List<DailyMix> {
     val unique = songs.distinctBy { it.id }.sortedBy { it.id }
 
@@ -829,12 +765,6 @@ class ListeningCounter {
     }
 }
 
-
-
-
-
-
-
 data class ListeningSummary(
     val totalSeconds: Int,
     val weekSeconds: Int,
@@ -893,13 +823,6 @@ fun listeningSummary(plays: List<Play>, songs: List<Song>, now: Long): Listening
     )
 }
 
-
-
-
-
-
-
-
 fun count(value: Int, singular: String, plural: String = singular + "s"): String =
     "$value ${if (value == 1) singular else plural}"
 
@@ -923,16 +846,6 @@ fun formatTime(seconds: Double): String {
     val tail = "$minutes:${rest.toString().padStart(2, '0')}"
     return if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:${rest.toString().padStart(2, '0')}" else tail
 }
-
-
-
-
-
-
-
-
-
-
 
 data class DaySlice(val at: Long, val seconds: Int, val plays: Int)
 

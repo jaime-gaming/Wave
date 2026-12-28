@@ -47,13 +47,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-
-
-
-
-
-
-
 enum class Destination(val label: String, val icon: String) {
     Home("Home", "home"),
     Search("Search", "search"),
@@ -86,13 +79,6 @@ sealed interface Opening {
     data object Favorites : Opening
     data class Where(val destination: Destination) : Opening
 }
-
-
-
-
-
-
-
 
 @Stable
 class WaveState(
@@ -175,13 +161,6 @@ class WaveState(
     private val listeningCounter = ListeningCounter()
     @Volatile private var historyGeneration = 0
 
-
-
-
-
-
-
-
     private val listener: () -> Unit = {
         sampleListening()
         io.github.jaimegaming.wave.PlaybackService.refresh(context)
@@ -224,16 +203,6 @@ class WaveState(
         monthlyRecap = monthlyRecap(plays, songs, now)
         yearlyRecap = yearlyRecap(plays, songs, now)
     }
-
-
-
-
-
-
-
-
-
-
 
     private fun sampleListening() {
         val song = player.current
@@ -323,8 +292,6 @@ class WaveState(
         }
     }
 
-
-
     fun setFixVolume(enabled: Boolean) {
         fixVolumeEnabled = enabled
         player.fixVolumeEnabled = enabled
@@ -348,9 +315,6 @@ class WaveState(
         onlineLyrics = enabled
         context.wave.preferences().edit().putBoolean(KEY_LYRICS, enabled).apply()
     }
-
-
-
 
     var recentSearches by mutableStateOf(
         context.wave.preferences()
@@ -377,9 +341,6 @@ class WaveState(
         context.wave.preferences().edit().remove(KEY_RECENT).apply()
     }
 
-
-
-
     fun visible(): List<Song> = rankSongs(songs, query)
 
     fun favorites(): List<Song> = songs.filter { it.favorite }
@@ -390,11 +351,6 @@ class WaveState(
         .toSortedMap()
 
     fun artists(): Map<String, List<Song>> = groupArtistSongs(songs)
-
-
-
-
-
 
     fun mixes(): List<DailyMix> {
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -452,13 +408,6 @@ class WaveState(
         is Open.Playlist -> playlists.find { it.id == target.id }?.name.orEmpty()
         is Open.Mix -> target.label
     }
-
-
-
-
-
-
-
 
     fun play(song: Song) {
 
@@ -577,14 +526,6 @@ class WaveState(
         notice = "${song.title} removed from this device."
     }
 
-
-
-
-
-
-
-
-
     fun saveRemix() {
         val songs = recap.songs
         if (songs.isEmpty()) return
@@ -657,8 +598,6 @@ class WaveState(
         playlists = repository.loadPlaylists()
     }
 
-
-
     fun importMusic(uris: List<Uri>) {
         if (uris.isNotEmpty()) run { repository.importFiles(uris) }
     }
@@ -689,13 +628,6 @@ class WaveState(
         }
         scanFixVolume()
     }
-
-
-
-
-
-
-
 
     fun lookupLyrics(song: Song) {
         scope.launch {

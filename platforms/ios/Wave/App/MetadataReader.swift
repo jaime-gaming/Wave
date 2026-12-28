@@ -3,11 +3,6 @@ import AVFoundation
 import CoreMedia
 import WaveCore
 
-
-
-
-
-
 enum MetadataReader {
     struct Result {
         var title: String?
@@ -35,8 +30,6 @@ enum MetadataReader {
             default: break
             }
         }
-
-
 
         for item in asset.metadata {
             let identifier = item.identifier?.rawValue ?? ""

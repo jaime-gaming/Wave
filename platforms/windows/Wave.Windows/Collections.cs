@@ -11,11 +11,6 @@ public record NativeMix(string Id, string Label, List<Song> Songs, List<Song>? C
 public record NativeMoodSignal(string SongId, int Seconds, double Duration, bool Completed, long At);
 public record NativeMoodVector(double Energy, double Valence, double Intensity, double Intimacy);
 
-
-
-
-
-
 public static class NativeMood
 {
     private static readonly (string[] Tokens, NativeMoodVector Vec)[] GenreProfiles =
@@ -168,10 +163,6 @@ public static class NativeMood
         }
         return new NativeMoodVector(Math.Clamp(ve, 0, 1), Math.Clamp(vv, 0, 1), Math.Clamp(vi, 0, 1), Math.Clamp(vn, 0, 1));
     }
-
-
-
-
 
     public static Song? PickAutoplayNext(
         IEnumerable<Song> library,
@@ -341,10 +332,6 @@ public static class NativeCollections
         return key.Length > 0 ? key : GenreStats.CanonicalKey(song.Artist ?? "");
     }
 
-
-
-
-
     public static List<Song> MixCovers(IEnumerable<Song> songs, DateOnly day, string groupKey)
     {
         var dayKey = day.ToString("yyyy-MM-dd");
@@ -371,10 +358,6 @@ public static class NativeCollections
         }
         return picks;
     }
-
-
-
-
 
     private static List<Song> BalanceArtists(List<Song> items, int limit)
     {
@@ -582,12 +565,6 @@ public static class NativeCollections
 }
 
 public enum NativeEndingShape { FadeToZero, EchoCut }
-
-
-
-
-
-
 
 public static class NativeEnding
 {

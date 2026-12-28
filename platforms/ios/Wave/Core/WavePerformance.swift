@@ -1,11 +1,5 @@
 import Foundation
 
-
-
-
-
-
-
 public enum DeviceProfile: String, Sendable {
     case lite
     case balanced

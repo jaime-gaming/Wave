@@ -14,14 +14,6 @@ import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
 
-
-
-
-
-
-
-
-
 data class Song(
     val id: String,
     val title: String,
@@ -101,21 +93,11 @@ data class Playlist(
     val createdAt: Long = 0,
 )
 
-
-
-
-
-
-
-
-
 class Library(private val context: Context) {
     private val index = AtomicFile(File(context.filesDir, "library.json"))
     private val lists = AtomicFile(File(context.filesDir, "playlists.json"))
     private val history = AtomicFile(File(context.filesDir, "history.json"))
     private val audio = File(context.filesDir, "audio").apply { mkdirs() }
-
-
 
     @Synchronized
     fun load(): List<Song> {
@@ -184,8 +166,6 @@ class Library(private val context: Context) {
         }
     }
 
-
-
     @Synchronized
     fun loadPlaylists(): List<Playlist> {
         val values = readArray(lists)
@@ -237,9 +217,6 @@ class Library(private val context: Context) {
     fun deletePlaylist(playlistId: String) {
         savePlaylists(loadPlaylists().filterNot { it.id == playlistId })
     }
-
-
-
 
     @Synchronized
     fun loadPlays(): List<Play> {
@@ -294,15 +271,6 @@ class Library(private val context: Context) {
         }
         write(history, array)
     }
-
-
-
-
-
-
-
-
-
 
     @Synchronized
     fun importFiles(uris: List<Uri>): Int {
@@ -359,15 +327,6 @@ class Library(private val context: Context) {
         }
         return added
     }
-
-
-
-
-
-
-
-
-
 
     @SuppressLint("MissingPermission")
     @Synchronized
@@ -431,12 +390,6 @@ class Library(private val context: Context) {
         if (added > 0) save(songs)
         return added
     }
-
-
-
-
-
-
 
     @Synchronized
     fun importFolder(tree: Uri): Int {

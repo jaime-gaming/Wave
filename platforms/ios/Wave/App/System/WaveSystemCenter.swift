@@ -5,12 +5,6 @@ import UIKit
 import WidgetKit
 import WaveCore
 
-
-
-
-
-
-
 // Only restore playback that was active before the interruption, and only for the same song.
 struct InterruptionResume {
     private var songID: String?

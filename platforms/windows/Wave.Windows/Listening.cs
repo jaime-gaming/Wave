@@ -61,14 +61,6 @@ public record ListeningSummary(int TotalSeconds, int WeekSeconds, int WeekPlays,
         }
     }
 
-
-
-
-
-
-
-
-
 public static class Listening
 {
     public const int ThresholdSeconds = 30;
@@ -145,11 +137,6 @@ public static class Listening
     }
 
     public const int RemixLength = 12;
-
-
-
-
-
 
     public static WeekRecap Recap(List<Play> plays, List<Song> songs, long now, int weeksAgo = 0)
     {

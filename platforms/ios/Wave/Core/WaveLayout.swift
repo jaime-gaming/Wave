@@ -1,12 +1,6 @@
 import CoreGraphics
 import Foundation
 
-
-
-
-
-
-
 public struct RemixMetrics: Sendable, Equatable {
     public let columns: Int
     public let heroSize: CGFloat

@@ -3,9 +3,6 @@ import Foundation
 import AVFoundation
 import WaveCore
 
-
-
-
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(
         _ application: UIApplication,
@@ -53,8 +50,6 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         NotificationCenter.default.post(name: name, object: payload)
         return true
     }
-
-
 
     func application(
         _ application: UIApplication,

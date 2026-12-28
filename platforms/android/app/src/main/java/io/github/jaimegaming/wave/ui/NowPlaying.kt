@@ -71,16 +71,6 @@ import io.github.jaimegaming.wave.Player
 import io.github.jaimegaming.wave.Song
 import io.github.jaimegaming.wave.parseLrc
 
-
-
-
-
-
-
-
-
-
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NowPlayingScreen(
@@ -231,12 +221,6 @@ private fun NowPlayingHeader(
         ChromeButton("collapse", "Close now playing", onCollapse, background = MaterialTheme.colorScheme.surfaceContainerHigh, tint = MaterialTheme.colorScheme.onSurface)
     }
 }
-
-
-
-
-
-
 
 @Composable
 private fun sharedElement(scope: SharedTransitionScope?, avScope: AnimatedVisibilityScope?, key: String): Modifier {
@@ -407,12 +391,6 @@ private fun SongActions(song: Song, state: WaveState, onEdit: () -> Unit, modifi
 
     }
 }
-
-
-
-
-
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

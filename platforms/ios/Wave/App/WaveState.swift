@@ -13,12 +13,6 @@ enum RepeatMode: String, CaseIterable, Sendable {
     case one
 }
 
-
-
-
-
-
-
 @MainActor
 final class WaveState: ObservableObject {
     @Published private(set) var snapshot: LibrarySnapshot = .empty
@@ -186,8 +180,6 @@ final class WaveState: ObservableObject {
         )
     }
 
-
-
     func importFiles(_ urls: [URL]) {
         guard importProgress == nil, !urls.isEmpty else { return }
         importProgress = (0, urls.count)
@@ -227,8 +219,6 @@ final class WaveState: ObservableObject {
         persist()
         armMix()
     }
-
-
 
     private func scheduleAutomaticLyrics() {
         automaticLyricsGeneration += 1
@@ -311,8 +301,6 @@ final class WaveState: ObservableObject {
         guard let name = song.artworkName else { return nil }
         return UIImage(contentsOfFile: persistence.artworkURL(named: name).path)
     }
-
-
 
     func applyCatalogue(songID: String, title: String, artist: String, album: String) {
         guard let index = snapshot.songs.firstIndex(where: { $0.id == songID }) else { return }
@@ -493,8 +481,6 @@ final class WaveState: ObservableObject {
         queue.move(fromOffsets: offsets, toOffset: destination)
         armMix()
     }
-
-
 
     func play(_ song: Song) {
         let shouldRebuild = queue.isEmpty || !queue.contains(song.id) || (shuffle && queue.first != song.id)
@@ -699,9 +685,6 @@ final class WaveState: ObservableObject {
         armMix()
     }
 
-
-
-
     private func armMix() {
         pendingMix = nil
         guard
@@ -735,8 +718,6 @@ final class WaveState: ObservableObject {
         isPlaying = true
         updateNowPlaying()
     }
-
-
 
     private func makePlan(from outgoing: Song, to incoming: Song) -> MixPlan {
         let a = MixTrack(
@@ -808,9 +789,6 @@ final class WaveState: ObservableObject {
         system.update(song: current, time: currentTime, playing: isPlaying)
     }
 
-
-
-
     func configureCapture(page: String) {
         #if !targetEnvironment(simulator)
         return
@@ -866,8 +844,6 @@ final class WaveState: ObservableObject {
         selectedTab = page == "library" ? 1 : page == "search" ? 2 : page == "remix" ? 3 : page == "settings" ? 4 : 0
         playerExpanded = page == "now-playing"
     }
-
-
 
     func playRemix(period: RemixPeriod = .weekly) {
         let recap = WaveRecap.summarize(songs: songs, history: snapshot.history, period: period)

@@ -13,17 +13,6 @@ import androidx.compose.runtime.setValue
 import java.io.File
 import kotlin.math.log10
 
-
-
-
-
-
-
-
-
-
-
-
 class Player(private val context: Context) {
     var current by mutableStateOf<Song?>(null)
         private set
@@ -44,12 +33,6 @@ class Player(private val context: Context) {
 
     var playbackSerial: Long = 0
         private set
-
-
-
-
-
-
 
     private val observers = mutableListOf<() -> Unit>()
 

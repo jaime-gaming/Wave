@@ -2,8 +2,6 @@ import AppIntents
 import Foundation
 import WaveCore
 
-
-
 extension Notification.Name {
     static let waveOpenHome = Notification.Name("wave.open.home")
     static let waveOpenSearch = Notification.Name("wave.open.search")
@@ -16,8 +14,6 @@ extension Notification.Name {
     static let wavePlayFavorites = Notification.Name("wave.play.favorites")
     static let waveCapture = Notification.Name("wave.capture")
 }
-
-
 
 @available(iOS 16.0, *)
 struct OpenWaveIntent: AppIntent {

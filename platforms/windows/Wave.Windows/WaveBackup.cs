@@ -8,11 +8,6 @@ using System.Text.Json;
 
 namespace Wave.Windows;
 
-
-
-
-
-
 public static class WaveBackup
 {
     private const int ChunkBytes = 1024 * 1024;

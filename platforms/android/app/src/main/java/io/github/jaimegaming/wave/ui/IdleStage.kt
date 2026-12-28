@@ -41,14 +41,6 @@ import io.github.jaimegaming.wave.parseLrc
 import io.github.jaimegaming.wave.remixMetrics
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 
-
-
-
-
-
-
-
-
 @Composable
 private fun sharedElement(
     scope: SharedTransitionScope?,

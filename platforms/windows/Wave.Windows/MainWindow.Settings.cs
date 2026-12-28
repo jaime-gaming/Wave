@@ -17,8 +17,6 @@ public partial class MainWindow
     {
         App.ApplyBrushes(preferences.Theme == "light");
 
-
-
         Background = (Brush)Application.Current.Resources["BackgroundBrush"];
         Foreground = (Brush)Application.Current.Resources["InkBrush"];
 

@@ -62,10 +62,10 @@
           <TextBlock x:Name="Summary" Foreground="{DynamicResource MutedBrush}" FontSize="13" Margin="1,2,0,0"/>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-          <Button x:Name="ImportButton" Style="{StaticResource HeaderIconButton}" Click="ImportClick" ToolTip="Add music" Margin="0,0,8,0">
+          <Button x:Name="ImportButton" Style="{StaticResource HeaderIconButton}" Click="ImportClick" ToolTip="Add music" AutomationProperties.Name="Add music" Margin="0,0,8,0">
             <Path Style="{StaticResource IconPath}" Data="{StaticResource IconPlus}"/>
           </Button>
-          <Button x:Name="HeaderSettingsButton" Style="{StaticResource HeaderIconButton}" Tag="Settings" Click="NavigateClick" ToolTip="Settings">
+          <Button x:Name="HeaderSettingsButton" Style="{StaticResource HeaderIconButton}" Tag="Settings" Click="NavigateClick" ToolTip="Settings" AutomationProperties.Name="Settings">
             <Path Style="{StaticResource IconPath}" Data="{StaticResource IconSettings}"/>
           </Button>
         </StackPanel>
@@ -82,14 +82,14 @@
                    cleanly until the next section pushes it away, with compact + and Gear buttons. -->
               <Grid x:Name="StickySectionDock" Panel.ZIndex="8" Height="46" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="True" Margin="10,0,10,0" Background="{DynamicResource SurfaceBrush}">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <Button Click="ScrollTopClick" Style="{StaticResource TextButton}" HorizontalContentAlignment="Left" Padding="4,0" Margin="0">
+                <Button Click="ScrollTopClick" Style="{StaticResource TextButton}" HorizontalContentAlignment="Left" Padding="4,0" Margin="0" AutomationProperties.Name="{local:Localize Back to the top}" ToolTip="{local:Localize Back to the top}">
                   <TextBlock x:Name="StickySectionTitle" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource InkBrush}" TextTrimming="CharacterEllipsis"/>
                 </Button>
                 <StackPanel x:Name="StickySectionActions" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                  <Button x:Name="StickyImportButton" Style="{StaticResource IconButton}" Width="34" Height="34" MinWidth="34" MinHeight="34" Click="ImportClick" ToolTip="Add music" Margin="0,0,4,0">
+                  <Button x:Name="StickyImportButton" Style="{StaticResource IconButton}" Width="34" Height="34" MinWidth="34" MinHeight="34" Click="ImportClick" ToolTip="Add music" AutomationProperties.Name="Add music" Margin="0,0,4,0">
                     <Path Style="{StaticResource IconPath}" Data="{StaticResource IconPlus}" Width="18" Height="18"/>
                   </Button>
-                  <Button x:Name="StickySettingsButton" Style="{StaticResource IconButton}" Width="34" Height="34" MinWidth="34" MinHeight="34" Tag="Settings" Click="NavigateClick" ToolTip="Settings">
+                  <Button x:Name="StickySettingsButton" Style="{StaticResource IconButton}" Width="34" Height="34" MinWidth="34" MinHeight="34" Tag="Settings" Click="NavigateClick" ToolTip="Settings" AutomationProperties.Name="Settings">
                     <Path Style="{StaticResource IconPath}" Data="{StaticResource IconSettings}" Width="18" Height="18"/>
                   </Button>
                 </StackPanel>
@@ -170,10 +170,10 @@
             <Grid x:Name="NowView" Visibility="Collapsed" Margin="14,6,12,6">
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <DockPanel>
-                <Button x:Name="ClosePlayerButton" Style="{StaticResource IconButton}" Click="CollapseClick" ToolTip="Close the player" DockPanel.Dock="Left">
+                <Button x:Name="ClosePlayerButton" Style="{StaticResource IconButton}" Click="CollapseClick" ToolTip="Close the player" AutomationProperties.Name="Close the player" DockPanel.Dock="Left">
                   <Path Style="{StaticResource IconPath}" Data="{StaticResource IconChevronDown}"/>
                 </Button>
-                <Button x:Name="NowQueueButton" Style="{StaticResource IconButton}" Click="QueueClick" ToolTip="Queue" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                <Button x:Name="NowQueueButton" Style="{StaticResource IconButton}" Click="QueueClick" ToolTip="Queue" AutomationProperties.Name="Queue" DockPanel.Dock="Right" HorizontalAlignment="Right">
                   <Path Style="{StaticResource IconPath}" Data="{StaticResource IconQueue}"/>
                 </Button>
                 <TextBlock x:Name="NowPlayingText" Text="Now playing" FontSize="19" FontWeight="Bold" VerticalAlignment="Center" Margin="6,0,0,0"/>
@@ -196,7 +196,7 @@
                   </Border>
                   <StackPanel Grid.Row="1" Margin="0,16,0,0">
                     <TextBlock x:Name="NowTitle" FontSize="26" FontWeight="Bold" TextTrimming="CharacterEllipsis" TextAlignment="Center"/>
-                    <Button x:Name="NowArtist" Click="NowArtistClick" Style="{StaticResource TextButton}" HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0"/>
+                    <Button x:Name="NowArtist" Click="NowArtistClick" Style="{StaticResource TextButton}" HorizontalAlignment="Center" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" AutomationProperties.Name="{local:Localize Open artist}"/>
                     <TextBlock x:Name="NowHint" Text="Choose a song from your library." FontSize="13" Foreground="{DynamicResource MutedBrush}" TextAlignment="Center" Margin="0,6,0,0" Visibility="Collapsed"/>
                   </StackPanel>
                 </Grid>
@@ -213,32 +213,32 @@
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                    <Button x:Name="ShuffleButton" Style="{StaticResource IconButton}" Click="ShuffleClick" ToolTip="Shuffle">
+                    <Button x:Name="ShuffleButton" Style="{StaticResource IconButton}" Click="ShuffleClick" ToolTip="Shuffle" AutomationProperties.Name="Shuffle">
                       <Path Style="{StaticResource IconPath}" Data="{StaticResource IconShuffle}"/>
                     </Button>
-                    <Button x:Name="RepeatButton" Style="{StaticResource IconButton}" Click="RepeatClick" ToolTip="Repeat: off">
+                    <Button x:Name="RepeatButton" Style="{StaticResource IconButton}" Click="RepeatClick" ToolTip="Repeat: off" AutomationProperties.Name="Repeat: off">
                       <Path Style="{StaticResource IconPath}" Data="{StaticResource IconRepeat}"/>
                     </Button>
-                    <Button x:Name="FavoriteButton" Style="{StaticResource IconButton}" Click="FavoriteClick" ToolTip="Favorite">
+                    <Button x:Name="FavoriteButton" Style="{StaticResource IconButton}" Click="FavoriteClick" ToolTip="Favorite" AutomationProperties.Name="Favorite">
                       <Path Style="{StaticResource IconPath}" Data="{StaticResource IconHeart}"/>
                     </Button>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button x:Name="PreviousButton" Style="{StaticResource IconButton}" Click="PreviousClick" ToolTip="Previous">
+                    <Button x:Name="PreviousButton" Style="{StaticResource IconButton}" Click="PreviousClick" ToolTip="Previous" AutomationProperties.Name="Previous">
                       <Path Style="{StaticResource IconPath}" Data="{StaticResource IconPrevious}"/>
                     </Button>
-                    <Button x:Name="NowToggle" Style="{StaticResource PlayButton}" Click="ToggleClick" ToolTip="Play" Margin="8,0">
+                    <Button x:Name="NowToggle" Style="{StaticResource PlayButton}" Click="ToggleClick" ToolTip="Play" AutomationProperties.Name="Play" Margin="8,0">
                       <Path Style="{StaticResource IconPath}" Data="{StaticResource IconPlay}" Width="22" Height="22"/>
                     </Button>
-                    <Button x:Name="NextButton" Style="{StaticResource IconButton}" Click="NextClick" ToolTip="Next">
+                    <Button x:Name="NextButton" Style="{StaticResource IconButton}" Click="NextClick" ToolTip="Next" AutomationProperties.Name="Next">
                       <Path Style="{StaticResource IconPath}" Data="{StaticResource IconNext}"/>
                     </Button>
                   </StackPanel>
                   <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button x:Name="LyricsButton" Style="{StaticResource IconButton}" Click="LyricsToggleClick" ToolTip="Lyrics">
+                    <Button x:Name="LyricsButton" Style="{StaticResource IconButton}" Click="LyricsToggleClick" ToolTip="Lyrics" AutomationProperties.Name="Lyrics">
                       <Path Style="{StaticResource IconPath}" Data="{StaticResource IconLyrics}"/>
                     </Button>
-                    <Button x:Name="EditButton" Style="{StaticResource IconButton}" Click="EditClick" ToolTip="Edit song and lyrics">
+                    <Button x:Name="EditButton" Style="{StaticResource IconButton}" Click="EditClick" ToolTip="Edit song and lyrics" AutomationProperties.Name="Edit song and lyrics">
                       <Path Style="{StaticResource IconPath}" Data="{StaticResource IconEdit}"/>
                     </Button>
                   </StackPanel>
@@ -266,7 +266,7 @@
         <Border x:Name="MiniProgress" Height="3" VerticalAlignment="Top" Margin="12,1,12,0" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" HorizontalAlignment="Left" Width="0" IsHitTestVisible="False"/>
         <Grid Margin="10,8">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-        <Button x:Name="MiniOpenButton" Click="NowClick" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="4,2" Margin="0" ToolTip="Open the player">
+        <Button x:Name="MiniOpenButton" Click="NowClick" Background="Transparent" HorizontalContentAlignment="Stretch" Padding="4,2" Margin="0" ToolTip="Open the player" AutomationProperties.Name="Open the player">
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <Border x:Name="MiniArt" Width="40" Height="40" CornerRadius="12" Background="{DynamicResource SurfaceBrush}">
@@ -282,13 +282,13 @@
           <Button x:Name="MiniPreviousButton" Style="{StaticResource IconButton}" Click="PreviousClick" ToolTip="Previous" AutomationProperties.Name="Previous">
             <Path Style="{StaticResource IconPath}" Data="{StaticResource IconPrevious}"/>
           </Button>
-          <Button x:Name="MiniToggle" Style="{StaticResource PlayButton}" Click="ToggleClick" ToolTip="Play" Width="44" Height="44" MinWidth="44" MinHeight="44" Margin="4,0">
+          <Button x:Name="MiniToggle" Style="{StaticResource PlayButton}" Click="ToggleClick" ToolTip="Play" AutomationProperties.Name="Play" Width="44" Height="44" MinWidth="44" MinHeight="44" Margin="4,0">
             <Path Style="{StaticResource IconPath}" Data="{StaticResource IconPlay}" Width="18" Height="18"/>
           </Button>
-          <Button x:Name="MiniNextButton" Style="{StaticResource IconButton}" Click="NextClick" ToolTip="Next">
+          <Button x:Name="MiniNextButton" Style="{StaticResource IconButton}" Click="NextClick" ToolTip="Next" AutomationProperties.Name="Next">
             <Path Style="{StaticResource IconPath}" Data="{StaticResource IconNext}"/>
           </Button>
-          <Button x:Name="MiniQueueButton" Style="{StaticResource IconButton}" Click="QueueClick" ToolTip="Queue">
+          <Button x:Name="MiniQueueButton" Style="{StaticResource IconButton}" Click="QueueClick" ToolTip="Queue" AutomationProperties.Name="Queue">
             <Path Style="{StaticResource IconPath}" Data="{StaticResource IconQueue}"/>
           </Button>
           <Button x:Name="SoundButton" Style="{StaticResource IconButton}" Click="SoundClick" ToolTip="Mute" AutomationProperties.Name="Mute">

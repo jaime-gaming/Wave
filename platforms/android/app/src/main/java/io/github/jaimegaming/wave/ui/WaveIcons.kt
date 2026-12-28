@@ -17,11 +17,6 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-
-
-
-
-
 private val iconPaths = mapOf(
     "home" to listOf("M3.3 10.7C6 8.1 9 5.5 11.2 4a1.5 1.5 0 0 1 1.7 0c2.2 1.5 5.2 4.1 7.9 6.7", "M5.5 12.4v6.1a1.7 1.7 0 0 0 1.7 1.7h9.6a1.7 1.7 0 0 0 1.7-1.7v-6.1", "M9.7 20.1v-4a2.3 2.3 0 0 1 4.6 0v4"),
     "search" to listOf("M10.6 3.9a6.7 6.7 0 1 1-4.7 2a6.6 6.6 0 0 1 4.7-2", "M15.5 15.3l.9.9 4 3.9"),
@@ -109,10 +104,6 @@ fun WaveIcon(name: String, size: Dp = 22.dp, tint: Color = MaterialTheme.colorSc
         }
     }
 }
-
-
-
-
 
 @Composable
 fun WaveShuffleIcon(

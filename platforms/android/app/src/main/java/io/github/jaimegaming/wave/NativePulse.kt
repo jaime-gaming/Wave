@@ -5,14 +5,6 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.pow
 
-
-
-
-
-
-
-
-
 enum class DeviceProfile { LITE, BALANCED, FULL }
 
 data class DeviceSignals(
@@ -161,11 +153,6 @@ object NativePulse {
         }
         return best
     }
-
-
-
-
-
 
     fun plan(outgoing: Song, incoming: Song): MixPulsePlan? {
         if (outgoing.duration <= 8 || incoming.duration <= 8) return null

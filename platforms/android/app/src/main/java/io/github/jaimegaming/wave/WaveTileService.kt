@@ -4,12 +4,6 @@ import android.annotation.SuppressLint
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 
-
-
-
-
-
-
 class WaveTileService : TileService() {
     override fun onStartListening() {
         super.onStartListening()
@@ -20,8 +14,6 @@ class WaveTileService : TileService() {
             updateTile()
         }
     }
-
-
 
     @SuppressLint("StartActivityAndCollapseDeprecated")
     override fun onClick() {

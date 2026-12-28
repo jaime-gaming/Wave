@@ -143,10 +143,6 @@ public partial class MainWindow : Window
         if (preferences.FixVolume) ScanFixVolume();
     }
 
-
-
-
-
     private void UpdateSummary()
     {
         Summary.Visibility = Visibility.Visible;
@@ -163,10 +159,6 @@ public partial class MainWindow : Window
             _ => $"{NativeCollections.Count(tracks.Count, "song")} · {NativeCollections.Count(tracks.Where(s => !NativeCollections.AlbumIsArtist(s)).Select(AlbumKey).Distinct().Count(), "album")}",
         };
     }
-
-
-
-
 
     private void ApplyLanguage()
     {
@@ -223,12 +215,6 @@ public partial class MainWindow : Window
         HeaderScroll.ScrollToTop();
         StickySectionDock.Visibility = Visibility.Collapsed;
     }
-
-
-
-
-
-
 
     private void ContentScrolled(object sender, ScrollChangedEventArgs e)
     {
@@ -310,8 +296,6 @@ public partial class MainWindow : Window
         LayoutPage();
         if (expanded && Current == null) {
 
-
-
             NowTitle.Text = Localization.T("Nothing playing");
             NowArtist.Content = "";
             NowHint.Visibility = Visibility.Visible;
@@ -327,13 +311,6 @@ public partial class MainWindow : Window
         else if (changed) Motion.Rise(LibraryView, Motion.Enabled(preferences.Animations), 14, 240);
 
     }
-
-
-
-
-
-
-
 
     private void WindowResized(object sender, SizeChangedEventArgs e) => FitRail();
     private void FitRail()
@@ -588,12 +565,6 @@ public partial class MainWindow : Window
         SidebarWidth.Width = new GridLength(width);
     }
 
-
-
-
-
-
-
     private bool WholePage => page is "Home" or "Remix";
     private void LayoutPage()
     {
@@ -611,11 +582,6 @@ public partial class MainWindow : Window
         MiniHeight.Height = new GridLength(show ? 92 : 0);
     }
     private static readonly string[] AudioExtensions = [".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wma", ".aiff", ".aif", ".webm"];
-
-
-
-
-
 
     private void ImportClick(object sender, RoutedEventArgs e)
     {
@@ -933,13 +899,6 @@ public partial class MainWindow : Window
         if (DateTime.UtcNow - lastSave > TimeSpan.FromSeconds(5)) { SaveSession(); lastSave = DateTime.UtcNow; }
     }
 
-
-
-
-
-
-
-
     private void CountListening(double time)
     {
         if (Current is not { } song || !playing) { hearing = false; return; }
@@ -974,9 +933,6 @@ public partial class MainWindow : Window
     }
     private ListeningSummary ListeningNow() => Listening.Summarise(plays, tracks, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
 
-
-
-
     private void StyleLine(TextBlock line, bool sung) {
         line.SetResourceReference(TextBlock.ForegroundProperty, sung ? "AccentBrush" : "MutedBrush");
         line.FontWeight = sung ? FontWeights.Bold : FontWeights.Normal;
@@ -999,6 +955,7 @@ public partial class MainWindow : Window
         var trackChanged = !Equals(MiniTitle.Tag, Current.Id);
         MiniTitle.Tag = Current.Id;
         MiniTitle.Text = NowTitle.Text = Current.Title; MiniArtist.Text = Current.Artist; NowArtist.Content = Current.Artist; NowHint.Visibility = Visibility.Collapsed;
+        System.Windows.Automation.AutomationProperties.SetName(NowArtist, Localization.T("Open artist {artist}", new Dictionary<string, string> { ["artist"] = Current.Artist }));
         MiniTitle.ToolTip = NowTitle.ToolTip = Current.Title; MiniArtist.ToolTip = Current.Artist;
         if (trackChanged) {
             var motion = Motion.Enabled(preferences.Animations);

@@ -19,8 +19,6 @@ private func waveScreenMetrics(_ windowSize: CGSize) -> RemixMetrics {
     return WaveLayout.metrics(width: size.width, height: size.height, fontScale: scale)
 }
 
-
-
 struct ArtworkView: View {
     let image: UIImage?
     var size: CGFloat = 48

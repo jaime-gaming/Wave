@@ -1601,6 +1601,10 @@ public static partial class Localization {
             ["MP3, WAV, M4A, OGG, FLAC, Opus and WebM"] = "MP3, WAV, M4A, OGG, FLAC, Opus y WebM",
             ["MP3, WAV, M4A, OGG, FLAC, Opus and WebM."] = "MP3, WAV, M4A, OGG, FLAC, Opus y WebM.",
             ["MP3, WAV, M4A, OGG, FLAC, Opus and WebM from anywhere the phone can read."] = "MP3, WAV, M4A, OGG, FLAC, Opus y WebM desde cualquier sitio que el teléfono pueda leer.",
+            ["Searching LRCLIB…"] = "Buscando en LRCLIB…",
+            ["a device"] = "un dispositivo",
+            ["Back to the top"] = "Volver arriba",
+            ["Open artist"] = "Abrir artista",
         };
 
     public static string Choice { get; private set; } = "system";

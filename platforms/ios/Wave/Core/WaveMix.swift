@@ -1,11 +1,5 @@
 import Foundation
 
-
-
-
-
-
-
 public struct MixTrack: Sendable {
     public let duration: TimeInterval
     public let bpm: Double?
@@ -103,8 +97,6 @@ public enum WaveMix {
             )
         }
 
-
-
         let overlap = min(floorSeconds, outgoing.duration / 4, incoming.duration / 4)
         return MixPlan(
             mode: .crossfade,
@@ -117,9 +109,6 @@ public enum WaveMix {
             ending: ending
         )
     }
-
-
-
 
     public static func instrumentalPulse(outgoing: MixTrack, incoming: MixTrack) -> MixPlan? {
         let ending = WaveEnding.detect(
@@ -176,8 +165,6 @@ public enum WaveMix {
         )
     }
 
-
-
     public static func barPhase(_ time: TimeInterval, grid: PulseGrid) -> TimeInterval {
         let bar = grid.bar
         var phase = (time - grid.offset).truncatingRemainder(dividingBy: bar)
@@ -203,9 +190,6 @@ public enum WaveMix {
         }
         return best
     }
-
-
-
 
     public static func handoverGains(_ progress: Double) -> (outgoing: Float, incoming: Float) {
         let p = min(1, max(0, progress))

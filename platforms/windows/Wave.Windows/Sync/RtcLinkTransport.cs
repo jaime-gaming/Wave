@@ -226,7 +226,12 @@ public sealed class RtcLinkTransport
         if (open == null || open.readyState != RTCDataChannelState.open)
         {
             if (_closed) throw new InvalidOperationException("The connection closed.");
-            if (!_opened.Wait(TimeSpan.FromSeconds(30)))
+            // Never block a thread on the channel opening: poll with delays so the
+            // SendAsync caller stays asynchronous end to end.
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+            while (!_opened.IsSet && !_closed && DateTimeOffset.UtcNow < deadline)
+                await Task.Delay(100).ConfigureAwait(false);
+            if (!_opened.IsSet)
                 throw new InvalidOperationException("The connection closed.");
         }
         var active = _channel ?? throw new InvalidOperationException("The connection closed.");

@@ -2,12 +2,6 @@ import SwiftUI
 import UIKit
 import WaveCore
 
-
-
-
-
-
-
 enum WaveTheme {
     private static func adaptive(_ light: UIColor, _ dark: UIColor) -> Color {
         Color(uiColor: UIColor { traits in traits.userInterfaceStyle == .dark ? dark : light })

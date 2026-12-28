@@ -172,8 +172,6 @@ foreach (var recap in new[] { Listening.MonthlyRecap(weekPlays, new List<Song> {
 var thinWeek = Listening.Recap(new List<Play> { new("a", DaysAgo(0), 120, true) }, new List<Song> { a, b }, weekNow);
 Check(thinWeek.Songs.Select(s => s.Id).Distinct().Count() == thinWeek.Songs.Count, "a topped-up Remix never repeats a song");
 
-
-
 Localization.Init("es");
 Check(Localization.T("Play") == "Reproducir", "the Spanish table answers a known line");
 Check(Localization.T("Daily mix {number}", new Dictionary<string, string> { ["number"] = "3" }) == "Mezcla diaria 3", "placeholders fill in Spanish");
@@ -190,8 +188,6 @@ Check(boundedMixes.Count == 3 && boundedMixes.All(mix => mix.Songs.Count is >= 1
 var monthly = Listening.MonthlyRecap(weekPlays, new List<Song> { a, b }, weekNow);
 var yearly = Listening.YearlyRecap(weekPlays, new List<Song> { a, b }, weekNow);
 Check(monthly.Plays >= week.Plays && yearly.Plays >= monthly.Plays && yearly.Seconds == 820, "monthly and yearly Remix recaps aggregate plays cleanly");
-
-
 
 Check(NativePerformance.Profile(new DeviceSignals(ReducedMotion: true)) == NativeDeviceProfile.Lite, "reduced motion selects the automatic lite profile");
 Check(NativePerformance.Profile(new DeviceSignals(MemoryGB: 8, Cores: 8)) == NativeDeviceProfile.Full, "capable hardware keeps the full profile");

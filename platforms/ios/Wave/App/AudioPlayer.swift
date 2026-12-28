@@ -2,12 +2,6 @@ import Foundation
 import AVFoundation
 import WaveCore
 
-
-
-
-
-
-
 // AVAudioEngine-based transport. Two decks (current / arriving) run through
 // per-deck EQ nodes so Fix Volume can boost a quiet recording above unity
 // (AVAudioPlayer.volume caps at 1). Pause freezes a node; position is tracked
@@ -144,8 +138,6 @@ final class AudioPlayer: ObservableObject {
             return false
         }
     }
-
-
 
     @discardableResult
     func startMix(nextURL: URL, nextID: String, plan: MixPlan, fixGain: Float = 1, fixSections: [VolumeFixSection]? = nil) -> Bool {

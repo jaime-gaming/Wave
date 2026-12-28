@@ -12,15 +12,11 @@ public partial class MainWindow
         async Task Capture(string name) {
             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
 
-
-
             await Task.Delay(420);
             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             UpdateLayout();
             var root = (FrameworkElement)Content;
             if (root.ActualWidth < 1 || root.ActualHeight < 1) throw new Exception("Native root did not lay out.");
-
-
 
             if (root is Panel panel) panel.Background = Background;
             var bitmap = new RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, PixelFormats.Pbgra32); bitmap.Render(root);
@@ -72,8 +68,6 @@ public partial class MainWindow
         Check(TextsIn(SettingsBody).Any(text => text.Text == Localization.T("Pair this device with another Wave device to lend songs to each other on request. Pairing uses a one-time safety code you both compare; your audio travels directly between the two devices, never to the service that helps them find each other.")), "The devices page should explain linking.");
         await Capture("devices");
         RenderSettings();
-
-
 
         ShowPage("Now playing"); await Capture("now-playing");
         Check(NowView.Visibility == Visibility.Visible, "The player view should be the one on screen.");
