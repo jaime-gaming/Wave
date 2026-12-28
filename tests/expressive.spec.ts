@@ -167,7 +167,9 @@ test('persisted provider cooldown is visible and cannot be bypassed with a reloa
   await page.getByRole('button', { name: 'Play Dynamics by Wave Tests' }).click();
   await page.getByRole('button', { name: 'Open now playing' }).click();
   let full = page.getByRole('dialog', { name: 'Now playing' });
-  await full.getByRole('button', { name: 'Search again' }).click();
+  // The automatic lookup on play already spent the one allowed request and the
+  // persisted cooldown disables the manual retry — that is the thing under test.
+  await expect(full.getByRole('button', { name: 'Search again' })).toBeDisabled();
   await expect(full.getByText(/Try again in \d+ seconds/)).toBeVisible();
   expect(requests).toBe(1);
   await page.reload();

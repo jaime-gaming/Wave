@@ -149,7 +149,7 @@ test('library categories, song rows, menus and full player contain very long unb
   await page.setViewportSize({ width: 320, height: 568 });
   await page.getByRole('button', { name: 'Albums', exact: true }).click();
   await bounded(page, '.album-card,.album-card strong');
-  await page.getByRole('button', { name: `${album} ${artist}`, exact: true }).click();
+  await page.getByRole('button', { name: `${album} · ${artist} · 1 song`, exact: true }).click();
   await bounded(page, '.group-heading,.group-heading h2,.song-row');
   await page.getByRole('button', { name: 'Artists', exact: true }).click();
   await bounded(page, '.artist-card,.artist-card strong');

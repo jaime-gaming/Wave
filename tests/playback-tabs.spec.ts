@@ -8,11 +8,11 @@ test('playback moves between tabs and the previous tab stays paused', async ({ c
     .getByLabel('Import audio files')
     .setInputFiles({ name: 'Tabs.wav', mimeType: 'audio/wav', buffer: wav('Tabs', 60) });
   await expect(first.getByRole('status')).toContainText('1 track added');
-  await first.getByRole('button', { name: 'Play Tabs', exact: true }).click();
+  await first.getByRole('button', { name: 'Play Tabs by Wave Tests', exact: true }).click();
   await expect(first.getByRole('button', { name: 'Pause', exact: true }).first()).toBeVisible();
   const second = await context.newPage();
   await second.goto('/Library');
-  await second.getByRole('button', { name: 'Play Tabs', exact: true }).click();
+  await second.getByRole('button', { name: 'Play Tabs by Wave Tests', exact: true }).click();
   await expect(second.getByRole('button', { name: 'Pause', exact: true }).first()).toBeVisible();
   await expect(first.getByText('Your music is playing in another tab')).toBeVisible();
   await expect(first.getByRole('button', { name: 'Play', exact: true }).first()).toBeVisible();
@@ -32,10 +32,10 @@ test('tab handoff still works when BroadcastChannel is unavailable', async ({ co
     .getByLabel('Import audio files')
     .setInputFiles({ name: 'Fallback.wav', mimeType: 'audio/wav', buffer: wav('Fallback', 60) });
   await expect(first.getByRole('status')).toContainText('1 track added');
-  await first.getByRole('button', { name: 'Play Fallback', exact: true }).click();
+  await first.getByRole('button', { name: 'Play Fallback by Wave Tests', exact: true }).click();
   const second = await context.newPage();
   await second.goto('/Library');
-  await second.getByRole('button', { name: 'Play Fallback', exact: true }).click();
+  await second.getByRole('button', { name: 'Play Fallback by Wave Tests', exact: true }).click();
   await expect(first.getByText('Your music is playing in another tab')).toBeVisible();
   await expect(first.getByRole('button', { name: 'Play', exact: true }).first()).toBeVisible();
   await second.close();

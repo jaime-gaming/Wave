@@ -239,6 +239,16 @@
   scroll-padding: 8px;
 }
 .queue-entry {
+  /* The title and the artist line must share one left edge. Both are
+     positioned from these same tokens, so they cannot drift apart at any
+     breakpoint. --qe-indent is the x of the info column inside the row. */
+  --qe-pad-left: 8px;
+  --qe-number: 22px;
+  --qe-gap: 10px;
+  --qe-artwork: 46px;
+  --qe-indent: calc(
+    var(--qe-pad-left) + var(--qe-number) + var(--qe-gap) + var(--qe-artwork) + var(--qe-gap)
+  );
   display: flex;
   align-items: center;
   gap: 0;
@@ -257,8 +267,8 @@
   align-items: center;
   min-width: 0;
   flex: 1;
-  gap: 10px;
-  padding: 10px 4px 10px 8px;
+  gap: var(--qe-gap);
+  padding: 10px 4px 10px var(--qe-pad-left);
   text-align: left;
   border-radius: 20px;
 }
@@ -268,7 +278,7 @@
 .queue-entry__number {
   display: grid;
   place-items: center;
-  flex: 0 0 22px;
+  flex: 0 0 var(--qe-number);
   color: var(--muted);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
@@ -277,9 +287,9 @@
   color: var(--primary);
 }
 .queue-entry .artwork {
-  flex: 0 0 46px;
-  width: 46px;
-  height: 46px;
+  flex: 0 0 var(--qe-artwork);
+  width: var(--qe-artwork);
+  height: var(--qe-artwork);
   border-radius: 14px;
 }
 .queue-entry__info {
@@ -448,17 +458,6 @@ body,
   .listening-queue__summary .tonal-button {
     font-size: 11px;
     padding: 8px;
-  }
-  .queue-entry__play {
-    gap: 7px;
-  }
-  .queue-entry__number {
-    flex-basis: 18px;
-  }
-  .queue-entry .artwork {
-    width: 40px;
-    height: 40px;
-    flex-basis: 40px;
   }
   .queue-entry__time {
     font-size: 10px;
@@ -757,7 +756,7 @@ body,
 
 .queue-entry__artists {
   position: absolute;
-  left: 96px;
+  left: var(--qe-indent);
   bottom: 12px;
   right: 85px;
   font-size: 12px;
@@ -781,8 +780,12 @@ body,
   padding-right: 18px;
 }
 @media (max-width: 700px) {
+  .queue-entry {
+    --qe-number: 18px;
+    --qe-gap: 7px;
+    --qe-artwork: 40px;
+  }
   .queue-entry__artists {
-    left: 80px;
     right: 50px;
   }
 }

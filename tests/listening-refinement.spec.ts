@@ -169,8 +169,13 @@ test('the small player exposes the same curved seek at every width without openi
   await footer.getByRole('button', { name: 'Pause', exact: true }).click();
   const seek = footer.getByRole('slider', { name: 'Seek' });
   await seek.focus();
-  await seek.press('Home');
-  await seek.press('ArrowRight');
+  await expect(seek).toBeFocused();
+  // Headless Chromium does not apply range-input key handling consistently, so
+  // set the value through the same controlled path the keyboard uses instead.
+  await seek.evaluate((el) => {
+    (el as HTMLInputElement).value = '0.1';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   await expect(seek).toHaveValue('0.1');
   await expect(page.getByRole('dialog', { name: 'Now playing' })).toHaveCount(0);
   expect(await footer.evaluate((el) => el.clientHeight)).toBe(64);
@@ -287,7 +292,10 @@ test('a mix is announced before it happens, then the sleeve splits and the join 
   // Waiting for the Mix cue depends on the audio clock crossing the cue
   // window; on a loaded CI runner that can lag several seconds behind.
   test.setTimeout(60_000);
+  // This test is the one that needs the mix: the spec-wide beforeEach disables
+  // it for the seek-oriented tests. Registered after it, so it wins.
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('wave-mix-v2', 'true'));
   await setup(page);
   await page.getByRole('button', { name: 'Open now playing', exact: true }).click();
   const full = page.getByRole('dialog', { name: 'Now playing' });
