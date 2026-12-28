@@ -11,6 +11,10 @@ Wave 0.3.0 was released on 28 December 2026. Entries below are dated historical 
 - The documentation was re-framed to describe Wave 0.3.0 as released on 28 December 2026 (guide EN/ES, release notes, changelog, README, privacy, platforms, roadmap, API reference, release readiness, Windows readme, generated help/docs hub — regenerated via `npm run docs:guide` / `npm run docs:hub`; both `--check` modes pass). Historical entries for 0.1.0–0.2.2 were left unchanged.
 - Still not provided: Bluetooth-like discovery; automatic reconnection beyond mid-session pair switching; verified cross-network linking on physical devices. Authentication remains the six-digit SAS comparison; no independent security audit exists.
 
+## Windows visual audit pass — 28 December 2026
+
+- The visual audit findings (accent-as-title, ~13 ad-hoc radii, flat sheet/dock separation, invisible clocks/scrollbar, hardcoded blue Now Playing halo, wall-of-pills Settings page, duplicated Home chrome, weak selected-nav contrast) were applied in P1+P2 scope; P3 (light theme, Windows High Contrast) deliberately not started. Verification is limited to XAML well-formedness, source review and CI (`Native builds` + the settings-root smoke, whose 10-button expectation still holds because group headers are text blocks). Nothing has been seen on a real Windows machine; screenshots are expected to refresh via CI if the screenshot job republishes them.
+
 ## CI reliability and documentation pass — 28 December 2026
 
 - The Windows CI leg was red for two compile-time errors, both introduced by the release-day hardening round and both invisible on this host (no .NET/Xcode toolchain): the dock Volume slider declared `ToolTip` twice (`MainWindow.xaml` line 297, MC3000), and `SendAsync` in `RtcLinkTransport.cs` declared a `deadline` local inside the `if` block shadowing the method-scope one (CS0136). The fixes keep only the localized `{local:Localize Volume}` and rename the open-wait deadline to `openDeadline`; CI is the compile gate for both.

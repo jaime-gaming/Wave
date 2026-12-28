@@ -106,6 +106,8 @@ public partial class MainWindow : Window
     private Brush? idleArtBrush;
     private string? idleGlowCacheKey;
     private Brush? idleGlowBrush;
+    private Brush? nowGlowBrush;
+    private string? nowGlowCacheKey;
     private MediaKeys? mediaKeys;
     private NativeRemixMetrics RemixLayout => NativeLayout.Remix(
         Math.Max(460, ActualWidth), Math.Max(480, ActualHeight), FontSize / 15.0, profile);
@@ -557,13 +559,7 @@ public partial class MainWindow : Window
         string glowKey = song.Id;
         if (idleGlowBrush == null || idleGlowCacheKey != glowKey)
         {
-            var glow = Hsl(WaveHue(song.Id), .62, .60);
-            idleGlowBrush = new RadialGradientBrush(
-                new GradientStopCollection
-                {
-                    new GradientStop(Color.FromArgb(255, glow.R, glow.G, glow.B), 0),
-                    new GradientStop(Color.FromArgb(0, glow.R, glow.G, glow.B), 1),
-                });
+            idleGlowBrush = SleeveGlowBrush(song.Id);
             idleGlowCacheKey = glowKey;
         }
         IdleGlow.Fill = idleGlowBrush;
@@ -595,6 +591,17 @@ public partial class MainWindow : Window
         Songs.Visibility = whole ? Visibility.Collapsed : Visibility.Visible;
         UpdateDock();
     }
+    private Brush SleeveGlowBrush(string id)
+    {
+        var glow = Hsl(WaveHue(id), .62, .60);
+        return new RadialGradientBrush(
+            new GradientStopCollection
+            {
+                new GradientStop(Color.FromArgb(255, glow.R, glow.G, glow.B), 0),
+                new GradientStop(Color.FromArgb(0, glow.R, glow.G, glow.B), 1),
+            });
+    }
+
     private void UpdateDock()
     {
         bool show = Current != null && page != "Now playing";
@@ -984,6 +991,8 @@ public partial class MainWindow : Window
         }
         NowArt.Background = ArtworkBrush(Current.Artwork); ArtPlaceholder.Visibility = Current.Artwork == null ? Visibility.Visible : Visibility.Collapsed;
         MiniArt.Background = ArtworkBrush(Current.Artwork);
+        if (nowGlowCacheKey != Current.Id) { nowGlowBrush = SleeveGlowBrush(Current.Id); nowGlowCacheKey = Current.Id; }
+        if (NowGlow != null) NowGlow.Fill = nowGlowBrush;
 
 
         if (artShown != Current.Id) { Motion.Settle(NowArt, Motion.Enabled(preferences.Animations)); artShown = Current.Id; }

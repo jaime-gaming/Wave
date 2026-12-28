@@ -38,23 +38,40 @@ public partial class MainWindow
             back.Content = Iconography.With("chevron-left", Localization.T("Back"), 16, 6);
             back.Click += (_, _) => Safe(() => ShowPage(previousPage));
             SettingsBody.Children.Add(back);
-            foreach (var item in new[] { ("Appearance", "Theme, larger text and motion"), ("Playback", "Mix and local Autoplay"), ("Lyrics", "Optional automatic lyric search"), ("Library", "Song information and cover editing"), ("Privacy", "Online lyrics and documentation"), ("Devices", "Link devices and lend songs on request"), ("Backup", "Export and restore your Wave backup"), ("Storage", "Your original local files"), ("About", "Version, source and privacy") }) {
-                var row = new Grid { Margin = new Thickness(0) };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                words.Children.Add(Label(Localization.T(item.Item1), 17));
-                var detail = Label(Localization.T(item.Item2), 13);
-                detail.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
-                detail.Margin = new Thickness(2, 0, 2, 0);
-                words.Children.Add(detail);
-                row.Children.Add(words);
-                var chevron = Iconography.Draw("chevron-right", 17, 1.7, (Brush)Application.Current.Resources["MutedBrush"]);
-                Grid.SetColumn(chevron, 1);
-                row.Children.Add(chevron);
-                var button = new Button { Content = row, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(18, 12, 16, 12), Margin = new Thickness(0, 3, 0, 3), ToolTip = Localization.T(item.Item1) };
-                button.Click += (_, _) => Safe(() => RenderSettings(item.Item1));
-                SettingsBody.Children.Add(button);
+            var settingsGroups = new (string Group, (string Title, string Detail, string Icon)[] Items)[]
+            {
+                ("App settings", new[] { ("Appearance", "Theme, larger text and motion", "sliders-horizontal"), ("Playback", "Mix and local Autoplay", "play"), ("Lyrics", "Optional automatic lyric search", "lyrics"), ("About", "Version, source and privacy", "info") }),
+                ("Your music and files", new[] { ("Library", "Song information and cover editing", "library"), ("Storage", "Your original local files", "hard-drive") }),
+                ("Privacy and devices", new[] { ("Privacy", "Online lyrics and documentation", "shield-check"), ("Devices", "Link devices and lend songs on request", "smartphone"), ("Backup", "Export and restore your Wave backup", "save") }),
+            };
+            foreach (var (groupTitle, items) in settingsGroups) {
+                var group = new TextBlock { Text = Localization.T(groupTitle).ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.Bold, Opacity = 0.85, Margin = new Thickness(6, 12, 2, 8) };
+                group.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+                SettingsBody.Children.Add(group);
+                foreach (var (title, detail, icon) in items) {
+                    var row = new Grid { Margin = new Thickness(0) };
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    var glyph = Iconography.Draw(icon, 20, 1.7, (Brush)Application.Current.Resources["AccentBrush"]);
+                    glyph.VerticalAlignment = VerticalAlignment.Center;
+                    glyph.Margin = new Thickness(2, 0, 16, 0);
+                    row.Children.Add(glyph);
+                    var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                    words.Children.Add(Label(Localization.T(title), 17));
+                    var sub = Label(Localization.T(detail), 13);
+                    sub.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+                    sub.Margin = new Thickness(2, 0, 2, 0);
+                    words.Children.Add(sub);
+                    Grid.SetColumn(words, 1);
+                    row.Children.Add(words);
+                    var chevron = Iconography.Draw("chevron-right", 17, 1.7, (Brush)Application.Current.Resources["MutedBrush"]);
+                    Grid.SetColumn(chevron, 2);
+                    row.Children.Add(chevron);
+                    var button = new Button { Content = row, HorizontalContentAlignment = HorizontalAlignment.Stretch, Background = (Brush)Application.Current.Resources["TonalSoftBrush"], Padding = new Thickness(16, 10, 16, 10), Margin = new Thickness(0, 3, 0, 3), ToolTip = Localization.T(title) };
+                    button.Click += (_, _) => Safe(() => RenderSettings(title));
+                    SettingsBody.Children.Add(button);
+                }
             }
             return;
         }

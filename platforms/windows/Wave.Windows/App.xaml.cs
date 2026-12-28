@@ -24,6 +24,8 @@ public partial class App : Application
             ["AccentBrush"] = light ? "#2E4284" : "#AEBCEA",
             ["AccentTonalBrush"] = light ? "#CDD4EA" : "#2F395B",
             ["OnAccentBrush"] = light ? "#FFFFFF" : "#1C2440",
+            ["HairlineBrush"] = light ? "#1F4B536C" : "#33B1B6C9",
+            ["TonalSoftBrush"] = light ? "#A8D5D9E7" : "#A82B3040",
         };
         var fresh = new ResourceDictionary();
         bool replacedFrozen = false;

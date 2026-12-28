@@ -182,7 +182,7 @@ public partial class MainWindow
 
     private void RenderHome()
     {
-        CollectionHeader.Children.Add(SectionHeading(Localization.T("Your collection"), AddMusicButton()));
+        CollectionHeader.Children.Add(SectionHeading(Localization.T("Your collection")));
 
         var shortcuts = new UniformGrid { Columns = 5, Margin = new Thickness(0, 0, 0, 4) };
         shortcuts.SizeChanged += (_, e) => {
@@ -219,7 +219,7 @@ public partial class MainWindow
             var sleeve = new Border { Width = 54, Height = 54, CornerRadius = new CornerRadius(12), Background = (Brush)Application.Current.Resources["AccentBrush"], Opacity = .28, Margin = new Thickness(0, 0, 14, 0) };
             var content = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             content.Children.Add(sleeve); content.Children.Add(note);
-            var skeleton = new Border { MinHeight = 76, CornerRadius = new CornerRadius(16), Margin = new Thickness(2, 4, 2, 4), Padding = new Thickness(12), Background = (Brush)Application.Current.Resources["TonalBrush"], Child = content };
+            var skeleton = new Border { MinHeight = 76, CornerRadius = new CornerRadius(20), Margin = new Thickness(2, 4, 2, 4), Padding = new Thickness(12), Background = (Brush)Application.Current.Resources["TonalBrush"], Child = content };
             System.Windows.Automation.AutomationProperties.SetName(skeleton, Localization.T("Your daily mix is on its way"));
             if (Motion.Enabled(preferences.Animations)) {
                 sleeve.Loaded += (_, _) => sleeve.BeginAnimation(UIElement.OpacityProperty,
@@ -302,15 +302,8 @@ public partial class MainWindow
     {
         var row = new DockPanel { Tag = "section-heading", Margin = new Thickness(2, 18, 2, 10) };
         if (trailing != null) { DockPanel.SetDock(trailing, Dock.Right); row.Children.Add(trailing); }
-        row.Children.Add(new TextBlock { Text = text, FontSize = 19, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = text, FontSize = 22, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
         return row;
-    }
-    private Button AddMusicButton()
-    {
-        var button = new Button { Style = (Style)FindResource("AccentButton"), Padding = new Thickness(16, 9, 18, 9), ToolTip = Localization.T("Add music") };
-        button.Content = Iconography.With("plus", Localization.T("Add music"), 17, 8);
-        button.Click += ImportClick;
-        return button;
     }
     private Button TextAction(string text, string icon, Action action)
     {
@@ -356,7 +349,7 @@ public partial class MainWindow
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var art = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(14), Background = ArtworkBrush(artwork) };
+        var art = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(12), Background = ArtworkBrush(artwork) };
         if (artwork == null) art.Child = Iconography.Draw("song", 20, brush: (Brush)Application.Current.Resources["AccentBrush"]);
         row.Children.Add(art);
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
@@ -425,7 +418,7 @@ public partial class MainWindow
 
 
         var art = new Border {
-            Width = 140, Height = 140, CornerRadius = new CornerRadius(18),
+            Width = 140, Height = 140, CornerRadius = new CornerRadius(20),
             Background = ArtworkBrush(artwork),
             BorderThickness = new Thickness(1),
             BorderBrush = (Brush)Application.Current.Resources["TonalBrush"],

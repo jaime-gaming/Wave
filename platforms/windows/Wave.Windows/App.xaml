@@ -305,12 +305,13 @@
                  the web navigation has. Nothing here is a hard cut. -->
             <Grid RenderTransformOrigin="0,0.5">
               <Grid.RenderTransform><TranslateTransform x:Name="Slide" X="0"/></Grid.RenderTransform>
-              <Border x:Name="Hover" Background="{DynamicResource TonalBrush}" CornerRadius="14" Opacity="0"/>
-              <Border x:Name="Selected" Background="{DynamicResource AccentTonalBrush}" CornerRadius="14" Opacity="0"/>
-              <Border Background="{TemplateBinding Background}" CornerRadius="14" Padding="{TemplateBinding Padding}">
+              <Border x:Name="Hover" Background="{DynamicResource TonalBrush}" CornerRadius="12" Opacity="0"/>
+              <Border x:Name="Selected" Background="{DynamicResource AccentTonalBrush}" CornerRadius="12" Opacity="0"/>
+              <Border x:Name="Indicator" HorizontalAlignment="Left" Width="3" Margin="0,10,0,10" CornerRadius="2" Background="{DynamicResource AccentBrush}" Opacity="0"/>
+              <Border Background="{TemplateBinding Background}" CornerRadius="12" Padding="{TemplateBinding Padding}">
                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
               </Border>
-              <Border x:Name="FocusRing" BorderBrush="Transparent" BorderThickness="2" CornerRadius="14" IsHitTestVisible="False"/>
+              <Border x:Name="FocusRing" BorderBrush="Transparent" BorderThickness="2" CornerRadius="12" IsHitTestVisible="False"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
@@ -321,6 +322,9 @@
                       <DoubleAnimation Storyboard.TargetName="Selected" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18">
                         <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
                       </DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetName="Indicator" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18">
+                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.EnterActions>
@@ -328,6 +332,7 @@
                   <BeginStoryboard>
                     <Storyboard>
                       <DoubleAnimation Storyboard.TargetName="Selected" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.22"/>
+                      <DoubleAnimation Storyboard.TargetName="Indicator" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.22"/>
                     </Storyboard>
                   </BeginStoryboard>
                 </Trigger.ExitActions>
@@ -399,7 +404,7 @@
                   <Thumb>
                     <Thumb.Template>
                       <ControlTemplate TargetType="Thumb">
-                        <Border x:Name="Thumb" Background="{DynamicResource MutedBrush}" Opacity="0.26" CornerRadius="4" Margin="2,0"/>
+                        <Border x:Name="Thumb" Background="{DynamicResource MutedBrush}" Opacity="0.4" CornerRadius="4" Margin="2,0"/>
                       </ControlTemplate>
                     </Thumb.Template>
                   </Thumb>
@@ -424,7 +429,7 @@
                       <Thumb>
                         <Thumb.Template>
                           <ControlTemplate TargetType="Thumb">
-                            <Border x:Name="Thumb" Background="{DynamicResource MutedBrush}" Opacity="0.26" CornerRadius="4" Margin="2,0"/>
+                            <Border x:Name="Thumb" Background="{DynamicResource MutedBrush}" Opacity="0.4" CornerRadius="4" Margin="2,0"/>
                           </ControlTemplate>
                         </Thumb.Template>
                       </Thumb>
@@ -495,7 +500,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14" Padding="{TemplateBinding Padding}">
+            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" Padding="{TemplateBinding Padding}">
               <ScrollViewer x:Name="PART_ContentHost"/>
             </Border>
           </ControlTemplate>
@@ -529,7 +534,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ToolTip">
-            <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+            <Border Background="{TemplateBinding Background}" CornerRadius="12" Padding="{TemplateBinding Padding}">
               <ContentPresenter/>
             </Border>
           </ControlTemplate>
