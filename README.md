@@ -16,9 +16,8 @@ playlists, follow synced lyrics and rediscover your listening with Daily Mixes a
 a browser, or use the native apps for Windows, Android and iOS. There is no Wave account, streaming
 catalogue, ads or telemetry; local playback and listening history stay on your device.
 
-**0.3.0** was released on 28 December 2026 — the files are on the
-[releases](https://github.com/jaime-gaming/Wave/releases) page. Docs reviewed 28 December 2026; see
-[Validation](docs/VALIDATION.md) for verification status.
+**0.3.0** was released on 28 December 2026, the files are on the
+[releases](https://github.com/jaime-gaming/Wave/releases) page.
 
 ## Get started
 
