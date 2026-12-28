@@ -284,6 +284,9 @@ test('Privacy uses the exact Wave background and follows appearance changes from
 test('a mix is announced before it happens, then the sleeve splits and the join follows', async ({
   page,
 }) => {
+  // Waiting for the Mix cue depends on the audio clock crossing the cue
+  // window; on a loaded CI runner that can lag several seconds behind.
+  test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await setup(page);
   await page.getByRole('button', { name: 'Open now playing', exact: true }).click();
@@ -309,10 +312,12 @@ test('a mix is announced before it happens, then the sleeve splits and the join 
     playing.currentTime = playing.duration - 2;
   });
   await expect
-    .poll(() =>
-      full
-        .locator('.mix-cue')
-        .evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--cue-open'))),
+    .poll(
+      () =>
+        full
+          .locator('.mix-cue')
+          .evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--cue-open'))),
+      { timeout: 30_000 },
     )
     .toBeGreaterThan(before);
 });

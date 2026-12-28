@@ -57,9 +57,8 @@ jobs:
       # is never true after it — the report and the artifact below were skipped
       # every single run. They key off the step's outcome instead, which is still
       # "failure" and is the only thing that says what actually went red.
-      - name: Browser suite (known red, tracked separately)
+      - name: Browser suite
         id: e2e
-        continue-on-error: true
         run: npm run test:e2e
       - name: Report the failing browser tests
         if: steps.e2e.outcome == 'failure'

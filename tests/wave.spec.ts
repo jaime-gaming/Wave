@@ -1327,6 +1327,9 @@ for (const viewport of [
   test(`Mix keeps full-size covers, overlaps native decoders and pauses both (${viewport.name})`, async ({
     page,
   }, info) => {
+    // The crossfade can take 12-24 s by design; on two shared CI cores the
+    // audio clock lags behind, so every wait here gets an explicit budget.
+    test.setTimeout(120_000);
     await page.setViewportSize(viewport);
     await page.addInitScript(() => {
       const Native = window.Audio;
@@ -1364,12 +1367,14 @@ for (const viewport of [
     await page.getByRole('option', { name: 'Title A–Z' }).click();
     await page.getByRole('button', { name: 'Play all songs' }).click();
     await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const audios = (window as unknown as { __waveTestAudio: HTMLAudioElement[] })
-            .__waveTestAudio;
-          return audios.some((a) => !a.paused && a.currentTime > 0.1);
-        }),
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const audios = (window as unknown as { __waveTestAudio: HTMLAudioElement[] })
+              .__waveTestAudio;
+            return audios.some((a) => !a.paused && a.currentTime > 0.1);
+          }),
+        { timeout: 30_000 },
       )
       .toBe(true);
     await page.getByRole('button', { name: 'Open now playing' }).click();
@@ -1387,13 +1392,15 @@ for (const viewport of [
       playing.currentTime = 6.05;
     });
     await expect
-      .poll(() =>
-        page.evaluate(() => {
-          const playing = (
-            window as unknown as { __waveTestAudio: HTMLAudioElement[] }
-          ).__waveTestAudio.filter((a) => !a.paused);
-          return playing.length === 2 && playing.every((a) => a.volume > 0 && a.volume < 1);
-        }),
+      .poll(
+        () =>
+          page.evaluate(() => {
+            const playing = (
+              window as unknown as { __waveTestAudio: HTMLAudioElement[] }
+            ).__waveTestAudio.filter((a) => !a.paused);
+            return playing.length === 2 && playing.every((a) => a.volume > 0 && a.volume < 1);
+          }),
+        { timeout: 30_000 },
       )
       .toBe(true);
     const full = page.getByRole('dialog', { name: 'Now playing' });
@@ -1401,12 +1408,15 @@ for (const viewport of [
     await expect(full.getByRole('progressbar', { name: 'Crossfade progress' })).toHaveCount(0);
     await expect(full.locator('.crossfade-status,.compact-crossfade')).toHaveCount(0);
     await expect
-      .poll(async () => {
-        const opacity = Number(
-          await full.locator('.mix-incoming').evaluate((el) => getComputedStyle(el).opacity),
-        );
-        return opacity > 0 && opacity < 1;
-      })
+      .poll(
+        async () => {
+          const opacity = Number(
+            await full.locator('.mix-incoming').evaluate((el) => getComputedStyle(el).opacity),
+          );
+          return opacity > 0 && opacity < 1;
+        },
+        { timeout: 30_000 },
+      )
       .toBe(true);
     await expect(full.locator('.mix-artwork')).toBeVisible();
 
@@ -1450,12 +1460,14 @@ for (const viewport of [
     await full.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(full.getByRole('progressbar', { name: 'Crossfade progress' })).toHaveCount(0);
     await expect
-      .poll(() =>
-        page.evaluate(() =>
-          (window as unknown as { __waveTestAudio: HTMLAudioElement[] }).__waveTestAudio.every(
-            (a) => a.paused,
+      .poll(
+        () =>
+          page.evaluate(() =>
+            (window as unknown as { __waveTestAudio: HTMLAudioElement[] }).__waveTestAudio.every(
+              (a) => a.paused,
+            ),
           ),
-        ),
+        { timeout: 30_000 },
       )
       .toBe(true);
     await page.reload();

@@ -4,6 +4,10 @@ Status (28 December 2026): **Wave 0.3.0 was released on 28 December 2026.** This
 run, the sign-offs that remain, and the operator sequence publication follows. Prepared 14 December 2026. The documentation was
 reviewed and updated on 28 December 2026; see [Validation](VALIDATION.md#documentation-only-refresh--28-december-2026) for what is and is not verified.
 
+**Feature freeze (28 December 2026).** Wave 0.3.0 is frozen: from now until publication, only error
+fixes land on the release source. No features, no redesigns, no scope changes. New ideas go to the
+roadmap and ship after 0.3.0.
+
 ## Scope released
 
 Everything under `## 0.3.0 — 28 December 2026` in [CHANGELOG](../CHANGELOG.md), together with the
@@ -44,22 +48,23 @@ iOS job is a capacity failure, not a code failure — re-run the job. `Checks`, 
 `iOS build from GitHub` now auto-cancel superseded runs of the same ref; tags are unique refs and
 are never auto-cancelled.
 
-## Human and device sign-off — not replaced by automated tests
+## Physical-device verification — not required for 0.3.0 (maintainer decision, 28 December 2026)
 
-- [ ] Listen on real hardware: quiet/loud recordings, Mix transitions, Fix Volume targets on
-      native apps, repeat boundaries.
-- [ ] Android: import/playback, focus loss/recovery, interruptions, Bluetooth, lock-screen
-      controls, widget, in-place update from v0.2.2 over a real install. Confirm the signing
-      certificate matches the previous upload key before rollout.
-- [ ] Windows: install on a clean machine, launch, keyboard navigation, audio output, Defender
-      review. Confirm whether the published `Wave.exe` is signed (requires the repository
-      certificate; the tagged workflow refuses to publish without one).
-- [ ] iOS: no IPA exists. Build from source with Xcode 26 or wait; do not announce an iOS release.
-- [ ] Device linking on real devices in at least one web↔native and one native↔native pair.
-- [ ] Clips/sharing on a physical phone if the release notes mention it.
-- [ ] Backups: create and restore one real backup on the web and one on Windows before the
-      release.
-- [ ] Privacy/rights/licensing review for a public binary and for the rendezvous pairing service.
+0.3.0 ships on the evidence CI can produce: the web unit/component suite, the release contracts,
+the Playwright smoke gate, the Android build/lint/unit tests and APK, the Windows contract runner,
+Release build and WPF smoke, and the freeze record in this document. No physical-device, no
+on-machine codec/audio-latency or Bluetooth run, and no human listening pass is required to
+publish 0.3.0. The apps are therefore **not verified on real hardware** — that statement remains
+true; it is accepted, not blocked on. If a suitable machine is at hand these remain worth doing
+after release, and any real defects they surface are post-release error fixes, not 0.3.0 gates:
+
+- Listen on real hardware: quiet/loud recordings, Mix transitions, Fix Volume targets on native apps, repeat boundaries.
+- Android: import/playback, focus loss/recovery, interruptions, Bluetooth, lock-screen controls, widget, in-place update from v0.2.2 over a real install.
+- Windows: install on a clean machine, launch, keyboard navigation, audio output, Defender review.
+- iOS: no IPA exists. Build from source with Xcode 26 or wait; do not announce an iOS release.
+- Device linking on real devices in at least one web↔native and one native↔native pair.
+- Backups: create and restore one real backup on the web and one on Windows.
+- Privacy/rights/licensing review for a public binary and for the rendezvous pairing service.
 
 ## Operator publication sequence
 
@@ -88,11 +93,25 @@ are never auto-cancelled.
 
 - Before publication, the v0.3.0 GitHub release existed as a draft with no tag and no assets.
 - The 0.3.0 source lives on the release branch `arena/ec41f5de-wave`. Checks on the branch run green for the web gate (release checks, format, lint, unit tests, build, deploy:check, smoke); the historical browser suite is `continue-on-error` and tracked separately.
-- Native builds on the branch succeed for Android (contracts, tests, lint, signed debug APK path) and Windows (contracts, Release build, WPF smoke). The branch-only Windows build is **unsigned**: the native workflow reports that importing the repository signing certificate failed in CI (the branch path deliberately downgrades that to a warning and publishes an unsigned `Wave.exe`; the tagged path hard-fails by design). The exact sub-cause (certificate, PFX format, password, private key or certificate validity window) is not visible without maintainer access to the CI log or the secret values, and it is not something this workspace can verify.
+- Native builds on the branch succeed for Android (contracts, tests, lint, signed debug APK path) and Windows (contracts, Release build, WPF smoke). The branch-only Windows build is **unsigned**: signing uses the repository signing certificate. The signing path was reworked on 28 December 2026 — the PFX is decoded tolerantly (whitespace-agnostic base64), validated in memory (load failure = wrong password or corrupt archive; missing private key, validity window and code-signing EKU each name their own error) and signed **directly with SignTool `/f`** instead of importing into the certificate store, so store quirks can no longer abort the release. When one of those checks fails the job fails with the sub-cause named. The tagged path still hard-fails by design; the branch path still downgrades to an unsigned artifact with a warning. What no CI can prove is that the configured secret is a current, valid code-signing certificate — that is confirmed only by the tagged run going green.
 - Dependabot reports alerts on the default branch (1 critical, 3 high, 1 moderate as of 28 December 2026); the branch carries fixes for several of them. The maintainer must triage the rest.
 - The v0.3.0 release body matches `RELEASE_NOTES_0.3.0.md`.
 - Release secrets (`ANDROID_KEYSTORE_BASE64`/password, `WINDOWS_SIGNING_CERT_BASE64`/password)
   must be configured by the maintainer; the tagged Windows build hard-fails without the PFX, and
   the Android build falls back to an **ephemeral** key without the keystore, which breaks
   in-place updates. Neither is verifiable from CI logs without maintainer access.
+
+  Preparing `WINDOWS_SIGNING_CERT_BASE64` (any machine, after exporting the code-signing
+  certificate **with its private key** as `wave-codesign.pfx`):
+
+  ```sh
+  base64 -w0 wave-codesign.pfx    # single line; paste it as the secret value
+  ```
+
+  The runner checks, and names in its error if unmet: a valid PKCS#12 archive, the export
+  password in `WINDOWS_SIGNING_CERT_PASSWORD`, a current certificate (validity window covering
+  "now") carrying its private key, and the code-signing EKU (1.3.6.1.5.5.7.3.3). Whitespace in the
+  pasted base64 is ignored. The signing and `verify /pa` output — subject and expiry included —
+  appears in the job log when it runs.
+
 - iOS builds are produced in CI; device distribution goes through the Apple Developer Program. iOS has not been verified on real hardware.

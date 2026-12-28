@@ -1,5 +1,13 @@
 # Changelog
 
+## CI gate, Windows signing and feature freeze — 28 December 2026
+
+- The historical browser suite now **gates** Checks instead of running as `continue-on-error`: the two shared-core playback waits (the three-viewport Mix crossfade test and the "Mixing" cue test) get explicit 30 s `expect.poll` budgets and `test.setTimeout` headroom, the two-browser WebRTC device-linking file runs serially, and CI retries bumped from 1 to 2. The required Playwright smoke suite is unchanged and blocking. The CI host cannot run the browser download here, so this round is verified by CI itself, not locally — the Checks run on this commit is the evidence; any remaining environment-dependent failures are reported by name on the run.
+- Windows release signing reworked: the PFX is decoded tolerantly (whitespace-agnostic base64), validated in memory (load failure = wrong password or corrupt archive; missing private key, validity window and code-signing EKU each throw their own message naming the cause) and signed **directly with SignTool `/f`** instead of importing into the certificate store, so store quirks can no longer abort the release. Tagged releases still hard-fail without a working certificate; branch builds still warn and ship unsigned. The runner still cannot prove the configured secret is a valid current code-signing certificate — that is only confirmed by the tagged run going green.
+- **Wave 0.3.0 is feature-frozen (28 December 2026):** only error fixes land until publication; new work goes to the roadmap and ships after 0.3.0. Recorded in the release readiness runbook, the roadmap and the contributing guide.
+- Physical-device verification is explicitly **not a 0.3.0 gate** (maintainer decision, 28 December 2026): the release ships on CI evidence only. The apps remain not verified on real hardware, Bluetooth, audio latency or codecs — that statement is unchanged and accepted, not blocked on. Post-release defects in those areas are handled as error fixes.
+- Release remains **not published** (NO-GO).
+
 ## Immersive room, Settings sub-screens, animation sweep and managed TURN — 28 December 2026
 
 - Windows: the immersive idle room scales down instead of clipping on short windows and never covers the import overlay; the Settings sub-screens were rebuilt in the shared design language (tonal cards, captions, muted notes, sliding toggles), and the devices page dropped its duplicated title and highlights the pairing/SAS codes in accent-tinted cards.

@@ -234,6 +234,10 @@ test('cancelling preparation does not reopen the connection screen later', async
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+// The handshake waits in this file are CPU-sensitive on shared runners; running
+// them one at a time inside this file keeps the rendezvous responsive.
+test.describe.configure({ mode: 'serial' });
+
 test('six digits connect two browsers without exchanging a reply', async ({ browser, baseURL }) => {
   test.setTimeout(120_000);
   const first = await browser.newContext({ baseURL });

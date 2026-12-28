@@ -297,23 +297,20 @@ jobs:
           } else {
             # Release builds must be signed; branch-only builds publish an unsigned artifact with a warning instead.
             try {
-              if ([string]::IsNullOrEmpty($env:WINDOWS_SIGNING_CERT_PASSWORD)) { throw 'Windows signing certificate password is missing.' }
+              if ([string]::IsNullOrEmpty($env:WINDOWS_SIGNING_CERT_PASSWORD)) { throw 'Windows signing certificate password is missing (WINDOWS_SIGNING_CERT_PASSWORD).' }
               $pfxPath = Join-Path $env:RUNNER_TEMP 'wave-codesign.pfx'
-              $imported = @()
               try {
-                try { [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64)) }
-                catch { throw 'Windows certificate is not valid base64.' }
-                $password = ConvertTo-SecureString -String $env:WINDOWS_SIGNING_CERT_PASSWORD -Force -AsPlainText
-                try { $imported = @(Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $password) }
-                catch { throw 'Could not import Windows signing certificate. Check the PFX format, password and private key.' }
-                $candidates = @($imported | Where-Object { $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) -and $_.NotBefore -le (Get-Date) })
-                if ($candidates.Count -ne 1) { throw 'The PFX must contain exactly one current certificate with a private key.' }
+                # Strip all whitespace: GitHub secrets pasted from wrapped base64 (e.g. `base64` without -w0) would otherwise fail to decode.
+                $cleaned = ($env:WINDOWS_SIGNING_CERT_BASE64 -replace '\s', '')
+                [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($cleaned))
+              }
+              catch { throw 'WINDOWS_SIGNING_CERT_BASE64 is not valid base64. Paste the single-line base64 of the .pfx/.p12 file (e.g. `base64 -w0 wave-codesign.pfx`).' }
+              try {
                 $timestamp = if ([string]::IsNullOrWhiteSpace($env:WINDOWS_TIMESTAMP_URL)) { 'https://timestamp.digicert.com' } else { $env:WINDOWS_TIMESTAMP_URL }
-                & platforms/windows/scripts/Sign-Release.ps1 -ExecutablePath $exe -CertificateThumbprint $candidates[0].Thumbprint -TimestampServer $timestamp
+                & platforms/windows/scripts/Sign-Release.ps1 -ExecutablePath $exe -PfxPath $pfxPath -TimestampServer $timestamp
                 $signed = $true
               } finally {
                 Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
-                foreach ($cert in $imported) { Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -Force -ErrorAction SilentlyContinue }
               }
             } catch {
               $message = $_.Exception.Message -replace '%', '%25'
