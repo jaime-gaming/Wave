@@ -118,7 +118,7 @@ make optional network requests. [Why Wave](docs/WHY_WAVE.md) explains the trade-
 ## Learn more and contribute
 
 - [Documentation](docs/README.md) · [User guide](docs/USER_GUIDE.md) · [Platform comparison](docs/PLATFORMS.md)
-- [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Backup format](docs/BACKUP_FORMAT.md) · [Device linking (EN)](docs/PAIRING.md)
+- [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Backup format](docs/BACKUP_FORMAT.md) · [Device linking](docs/PAIRING.md)
 - [Contributing](.github/CONTRIBUTING.md) · [Development](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md)
 - [Why Wave](docs/WHY_WAVE.md) · [What’s new](CHANGELOG.md)
 
