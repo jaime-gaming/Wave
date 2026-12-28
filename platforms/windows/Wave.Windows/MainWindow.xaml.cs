@@ -992,7 +992,7 @@ public partial class MainWindow : Window
         NowArt.Background = ArtworkBrush(Current.Artwork); ArtPlaceholder.Visibility = Current.Artwork == null ? Visibility.Visible : Visibility.Collapsed;
         MiniArt.Background = ArtworkBrush(Current.Artwork);
         if (nowGlowCacheKey != Current.Id) { nowGlowBrush = SleeveGlowBrush(Current.Id); nowGlowCacheKey = Current.Id; }
-        if (NowGlow != null) NowGlow.Fill = nowGlowBrush;
+        if (NowGlow != null) NowGlow.Background = nowGlowBrush;
 
 
         if (artShown != Current.Id) { Motion.Settle(NowArt, Motion.Enabled(preferences.Animations)); artShown = Current.Id; }
