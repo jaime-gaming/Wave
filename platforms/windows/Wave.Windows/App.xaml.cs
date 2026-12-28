@@ -53,6 +53,21 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Best-effort crash log: keep the last failures next to the library on
+        // disk, then let the default behavior run (handled stays false) so the
+        // user still sees the failure instead of a silently broken app.
+        DispatcherUnhandledException += (_, args) =>
+        {
+            try
+            {
+                var folder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Wave");
+                Directory.CreateDirectory(folder);
+                var log = System.IO.Path.Combine(folder, "wave-crash.log");
+                if (!File.Exists(log) || new FileInfo(log).Length < 256 * 1024)
+                    File.AppendAllText(log, $"[{DateTimeOffset.UtcNow:O}] {args.Exception}\n\n");
+            }
+            catch { /* logging must never take the process down */ }
+        };
 
         ApplyBrushes(light: false);
         if (e.Args.Length == 2 && e.Args[0] == "--smoke-test") {
