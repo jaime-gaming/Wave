@@ -6,7 +6,7 @@
 
 Opening the web client on an Android, iOS or Windows device links browser libraries, not the installed apps' private libraries. Cross-app pairs follow the same conformance vectors on every app.
 
-**Honest verification status (28 December 2026):** linking is built and CI-checked everywhere, but real-world pairs (web ↔ Android, web ↔ iOS, web ↔ Windows, native ↔ native) have not been exercised end to end on physical devices — connecting, re-pairing, interruption, hostile peers and failure paths are unproven outside CI. On iOS additionally, **there is no Mac or Apple device available to development, so nothing has been verified on real hardware or even on a local simulator; iOS verification is limited to whatever hosted CI reports, and its CI legs are manual-dispatch-only/report-only.** The protocol has not had an independent security audit. Bluetooth-like discovery, a TURN service and automatic reconnection are not provided.
+**Verification status (28 December 2026):** linking is built and CI-checked everywhere; real-world pairs (web ↔ native, native ↔ native) are not exercised on physical devices, and iOS is limited to whatever hosted CI reports (manual-dispatch-only legs; no Mac/Apple device available). The protocol has no independent security audit. Bluetooth-like discovery, a TURN service and automatic reconnection are not provided.
 
 ## What linking gives you — three verbs
 
@@ -18,7 +18,7 @@ Pairing establishes a direct, encrypted peer-to-peer channel between two devices
 - Every connection derives fresh session keys for that one session. Nothing is linked until both devices compare the same six-digit SAS (short authentication string) and confirm it. New devices must be compared; previously remembered v2-confirmed keys can skip the comparison on later connections.
 - The connection code is a short-lived rendezvous locator, not authentication; the SAS comparison is the authentication. Pairing expires after two minutes. If the pairing service is unavailable, both devices can exchange a manual link instead.
 - v1 sessions are rejected, never silently downgraded. Previously remembered v1 keys must be compared again once.
-- Works in the web client, the Windows app, the Android app and the iOS app (iOS: unverified, see above).
+- Works in the web client, the Windows app, the Android app and the iOS app (iOS: CI-only, not verified on hardware).
 
 ### 2. Transferir (transfer)
 
@@ -36,7 +36,7 @@ Library sync merges two linked web libraries in both directions (new in 0.3.0):
 - **Merge semantics:** songs are keyed by content hash with an id fallback; favourites are unioned; conflicting edits keep the newer record; playlists reconcile by name. **No data is deleted, ever.** If the merge changed anything and the incoming snapshot was not itself a reply, the receiver pushes its own post-merge snapshot back once, so both sides converge to the same library in a single exchange.
 - **Audio never moves in a sync.** Tracks the peer cannot play locally can be requested afterwards through the loan flow.
 - **Native apps do not implement the sync frames yet.** On Windows, Android and iOS, linking and on-request transfers work, but "Sync libraries now" does not exist; to move a library involving a native app, use a WAVEBK2 backup file instead (see [BACKUP_FORMAT.md](BACKUP_FORMAT.md)).
-- Sync is new, needs both devices connected at the same time, no data is lost on conflict by design — but real-world sync pairs on physical devices remain unverified (see honest verification status above).
+- Sync is new, needs both devices connected at the same time, no data is lost on conflict by design — real-world pairs on physical devices remain unverified.
 
 ## Version 2
 
@@ -69,4 +69,4 @@ Implementation: `src/sync/transport.ts`, `signal.ts`, `pairing.ts`, `session.ts`
 
 ## Native work still required
 
-Native implementations must use precisely the v2 signalling, roles, nonce, key derivation, AAD, sequence and consent rules above. They also need storage limits, supported audio types, user-visible import, cancellation and cleanup, and explicit handling of offline, backgrounded, interrupted and hostile peers. A WebView on the hosted site alone is not a native library bridge. It must never receive unrestricted native file access or an exposed arbitrary JavaScript bridge. Do not ship a platform as linked until it has been tested with actual web ↔ Android, web ↔ iOS, and native ↔ native pairs, including failure and re-pairing cases. On iOS this is blocked today: **no Mac or Apple device is available to development, so even a simulator smoke pass has not been run by the developer; only hosted CI (macOS-26, manual-dispatch-only/report-only) exercises the build.**
+Native implementations must use precisely the v2 signalling, roles, nonce, key derivation, AAD, sequence and consent rules above. They also need storage limits, supported audio types, user-visible import, cancellation and cleanup, and explicit handling of offline, backgrounded, interrupted and hostile peers. A WebView on the hosted site alone is not a native library bridge. It must never receive unrestricted native file access or an exposed arbitrary JavaScript bridge. Do not ship a platform as linked until it has been tested with actual web ↔ Android, web ↔ iOS, and native ↔ native pairs, including failure and re-pairing cases (on iOS: blocked today — no Mac/Apple device; only hosted CI exercises the build).

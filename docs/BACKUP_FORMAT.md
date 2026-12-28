@@ -4,7 +4,7 @@
 
 **Status (reviewed 28 December 2026):** WAVEBK2 is implemented on the web, Windows, Android and iOS. Any modern browser — including on phones and tablets — can create and restore a WAVEBK2 in the web app. Two linked web devices can move a copy directly through the encrypted device link (Settings → Devices → Send a copy of your library; limited to 200 MiB; the receiving device confirms first, then saves the `.wavebackup` to its downloads, ready for the restore review). Windows, Android and iOS carry their own full export and restore implementations with rollback on failure. WAVEBK1 remains readable as a legacy, unencrypted and unsigned archive. Neither format is a cloud service. Keep original files and test recovery before relying on an export.
 
-Honest verification status: the web implementation is unit-tested (`backup-v2` specs; the browser suite is not the release gate). Windows passes its CI contract runner (an experimental WAVEBK2 verifier for the synthetic vector only — not an integrated backup feature), Release build and WPF smoke. Android carries unit tests (`BackupFormatTest`, `BackupRoundTripTest`) run in CI. iOS carries XCTest coverage (`WaveBackupTests`) and a simulator build in CI, but **the iPhone and iPad app has not been fully verified: there is no Mac or Apple device available to Wave's development, so on-device behaviour, interruptions, routes and Bluetooth are untested.** No cross-platform round trip (web → native, native → web, or native → native) has been verified end to end. Treat a restore on a new device as unproven until you have tested it with your own files.
+Verification status (28 December 2026): web unit-tested; Windows passes the CI contract runner (synthetic vector only), Release build and WPF smoke; Android carries unit tests run in CI; iOS carries XCTest and a CI simulator build, but is not verified on real hardware (no Mac/Apple device available). No cross-platform round trip is verified end to end — treat a restore on a new device as unproven until you have tested it with your own files.
 
 ## What a Wave backup guarantees
 
@@ -28,7 +28,7 @@ These properties hold when the restore succeeds; when verification or restoratio
 - **No recovery.** Wave cannot recover a forgotten password. Clearing app data changes the device identity; old signed backups remain decryptable but must be compared with the previously recorded fingerprint.
 - **No memory safety margin for huge libraries.** Encryption is chunked, but export/restore create complete Blob representations and duplicate detection hashes a complete song at a time (up to the 200 MiB import limit). Large collections need significant storage/memory and can fail safely; this is not an unbounded streaming archive.
 - **No selective repair.** Missing or corrupted chunks fail the whole restore; there is no partial salvage and no native interoperability shortcut. WAVEBK1 structure checks cannot prove integrity or source.
-- **Not verified end to end across platforms.** Round trips between web and native apps have not been tested with real files. On iOS, nothing beyond CI (simulator, when the macOS-26 legs run at all) has been verified — and there is no Mac or Apple device available to development to change that.
+- **Round trips are not verified end to end** (web ↔ native), nor anything on iOS beyond CI (no Mac/Apple device available). Test with your own files before relying on a restore.
 - **No TURN and no guarantee of reachability** for the linked-transfer path; some networks cannot connect.
 
 ## WAVEBK2 layout
@@ -52,12 +52,12 @@ The native restore flows mirror this: decrypt to a staging file, validate the wh
 
 ## Per-platform implementation status
 
-| Platform        | Export/restore | Implementation                                                                                                                                        | Verification honestly stated                                                                                                                                 |
-| --------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Web (reference) | Yes            | IndexedDB, single-transaction restore, duplicate review                                                                                               | Unit-tested (`backup-v2`, `linkBackup`); full browser suite is not a gate; round trips to native unverified                                                  |
-| Windows         | Yes            | `BackupArchive.cs` staging + atomic JSON with rolling `.bak`/`.corrupt` quarantine; `WaveBackup.cs` streaming decrypt; rollback deletes staged copies | CI contracts (experimental vector verifier only), Release build, WPF smoke; not built or exercised in this workspace                                         |
-| Android         | Yes            | `BackupArchive.kt` cache-dir staging, atomic JSON (`library.json`, `playlists.json`, `history.json`), resilient `optString` parse                     | Unit tests (`BackupFormatTest`, `BackupRoundTripTest`) in CI; no device pass; intermittent CI runner retries for Robolectric                                 |
-| iOS             | Yes            | `WaveBackup.swift` / `BackupArchive.swift` staging + atomic JSON; `WaveBackupTests.swift`                                                             | **Not fully verified — no Mac or Apple device available; CI simulator only, macOS-26 legs are manual-dispatch-only/report-only, never run on real hardware** |
+| Platform        | Export/restore | Implementation                                                                                                                                        | Verification                                                                                                                 |
+| --------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Web (reference) | Yes            | IndexedDB, single-transaction restore, duplicate review                                                                                               | Unit-tested (`backup-v2`, `linkBackup`); full browser suite is not a gate; round trips to native unverified                  |
+| Windows         | Yes            | `BackupArchive.cs` staging + atomic JSON with rolling `.bak`/`.corrupt` quarantine; `WaveBackup.cs` streaming decrypt; rollback deletes staged copies | CI contracts (experimental vector verifier only), Release build, WPF smoke; not built or exercised in this workspace         |
+| Android         | Yes            | `BackupArchive.kt` cache-dir staging, atomic JSON (`library.json`, `playlists.json`, `history.json`), resilient `optString` parse                     | Unit tests (`BackupFormatTest`, `BackupRoundTripTest`) in CI; no device pass; intermittent CI runner retries for Robolectric |
+| iOS             | Yes            | `WaveBackup.swift` / `BackupArchive.swift` staging + atomic JSON; `WaveBackupTests.swift`                                                             | CI simulator only; not verified on real hardware (no Mac/Apple device available)                                             |
 
 ## Moving a backup between devices
 
@@ -79,7 +79,7 @@ The backup feature ships in English and Spanish on every platform:
 The production export/import and safe rollback items below are now **implemented** on Windows, Android and iOS. What remains is verification and hardening, not construction:
 
 - End-to-end round trips in both directions on each pair of platforms, with real files, wrong passwords, tampering, truncation, quota exhaustion and interrupted restores.
-- Real-device passes on Android and Windows; on iOS, any pass at all — **blocked today: there is no Mac or Apple device available to development.**
+- Real-device passes on Android and Windows; on iOS, any pass at all (blocked today — no Mac/Apple device).
 - An independent security/cryptographic review of WAVEBK2 and its four implementations.
 - A decision on the native backup frames over the device link (currently web-only) and on sync frames (web-only).
 - Fingerprint confirmation UX on native that is as clear as the web review screen.

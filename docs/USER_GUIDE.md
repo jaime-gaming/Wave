@@ -24,7 +24,7 @@ Open Settings and choose Storage to see how much space Wave is using on this dev
 
 You can use Wave in a browser without installing it. Some features depend on the browser and your connection.
 
-Available Android and Windows apps are listed in public releases. The iPhone and iPad app is not available to download and has not been fully verified: there is no Mac or Apple device available to check it, so builds and tests run only in CI (simulator) and never on real hardware. Treat it as work in progress.
+Android and Windows apps are listed in public releases. The iOS app is source-only with simulator builds in CI — not verified on real hardware — treat it as work in progress.
 
 Apps have separate libraries and do not yet include all web features. Installing Wave on another device does not automatically copy your music.
 
@@ -32,7 +32,7 @@ To start in an app, keep your original files, copy them to the device and add th
 
 The 0.3.0 release provides a standalone Wave.exe. If Windows warns about an unknown app, do not turn off your computer's protection; verify the SHA-256 checksum published in the release notes, and the signature itself if the release is signed.
 
-You can cancel an import and read a report of what was added and what failed. On the web and in the Windows app this works as of 0.3.0; the Android app does not offer it yet, and neither does the iPhone or iPad app, which has also not been fully verified.
+You can cancel an import and read a report of what was added and what failed. On the web and in the Windows app this works as of 0.3.0; the Android and iOS apps do not offer it yet (iOS is also not verified on real hardware).
 
 ## Listen and organize
 
@@ -64,7 +64,7 @@ Keep the password and security code separately. In Settings → Storage on the w
 
 You can add a copy to your existing library without replacing it: restored songs are added to what you already have. If the same songs are already there, both copies may remain. Existing artist details and album order take priority. Close other Wave tabs and leave enough free space.
 
-Windows, Android and iOS carry their own export and restore, but a full round trip of a web copy restored on a native app (or the other way round) has not been verified end to end; try it with non-critical data before relying on it. The iPhone or iPad app has also not been fully verified: no Mac or Apple device is available to check it. Backups are not a cloud service and nothing uploads them on its own. Do not erase your old library until you have checked you can restore what you need on the destination.
+Cross-platform round trips have not been verified end to end — try it with non-critical data first, and note the iOS app is not verified on hardware either. Backups are not a cloud service and nothing uploads them on its own. Do not erase your old library until you have checked you can restore what you need on the destination.
 
 With two linked devices, send the copy straight from Settings → Devices: choose Send a copy of your library and pick the backup file. The other device asks before saving it to its downloads, where you can open it the usual way. Copies over the link are limited to 200 MB and are SHA-256 verified before they land; move larger copies as files. This device-to-device send works between two web clients today; the native apps do not implement the backup frames over the link yet.
 

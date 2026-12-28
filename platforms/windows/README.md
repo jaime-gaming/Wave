@@ -21,7 +21,7 @@ executable without it. Older releases contain an unsigned ZIP or no Windows asse
 may show a security warning for unsigned or unfamiliar files; do not disable your security
 protections to install it, and verify the SHA-256 checksum in the release notes.
 
-**Verification status (28 December 2026), honestly:** no tagged 0.3.0 build exists, so there is no release artifact to verify; CI has verified the branch candidate builds (contracts, Release build, WPF smoke on Windows runners). This development host does not have the .NET SDK or Windows, so the app has not been built or run here, and there is no physical-device validation of install, playback, codecs, display scaling or media keys for any Windows build yet. The post-0.3.0 Windows work committed on the branch (dock progress line, media-key handling, the Mixing cue, WM_APPCOMMAND handling) is likewise unbuilt and untested on real hardware; see `CHANGELOG.md` and `VALIDATION.md`.
+**Verification status (28 December 2026):** no tagged 0.3.0 build exists, so there is no release artifact to verify; CI has verified the branch candidate builds (contracts, Release build, WPF smoke on Windows runners). This development host does not have the .NET SDK or Windows, so the app has not been built or run here, and there is no physical-device validation of install, playback, codecs, display scaling or media keys for any Windows build yet. The post-0.3.0 Windows work committed on the branch (dock progress line, media-key handling, the Mixing cue, WM_APPCOMMAND handling) is likewise unbuilt and untested on real hardware; see `CHANGELOG.md` and `VALIDATION.md`.
 
 ## Build from source
 

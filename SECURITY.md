@@ -32,8 +32,8 @@ Keep your original audio files and use a long unique backup password. For signed
 verify the device fingerprint through a separate trusted channel; signatures do not identify a
 person on their own. Windows, Android and iOS implement their own WAVEBK2 export/restore, but a
 web backup restored on a native app (or the reverse) has not been verified end to end — test with
-non-critical data first. The iOS app has not been fully verified at all: there is no Mac or Apple
-device available to development. Third-party services and providers
+non-critical data first. The iOS app is not verified at all (no Mac/Apple device
+available to development). Third-party services and providers
 have their own policies; do not put credentials or private data in public playlist links. See
 [Privacy](PRIVACY.md), [backup safety](docs/BACKUP_FORMAT.md) and
 [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -24,7 +24,7 @@ Abre Ajustes y elige Almacenamiento para ver cuánto espacio usa Wave en este di
 
 En el navegador puedes usar Wave sin instalarlo. La disponibilidad de algunas funciones depende del navegador y de la conexión.
 
-Las aplicaciones de Android y Windows disponibles se encuentran en las versiones publicadas. La aplicación para iPhone y iPad no se ofrece para descargar y no se ha verificado por completo: no se dispone de un Mac ni de un dispositivo Apple para comprobarla, así que las compilaciones y las pruebas se ejecutan solo en CI (simulador) y nunca en un dispositivo real. Tómala como un trabajo en curso.
+Las aplicaciones de Android y Windows disponibles están en las versiones publicadas. La app de iOS es solo código fuente con compilaciones de simulador en CI — sin verificación en hardware real — trátala como un trabajo en curso.
 
 Las aplicaciones tienen bibliotecas separadas y no incluyen todavía todas las funciones de la web. Instalar Wave en otro dispositivo no copia tu música automáticamente.
 
@@ -32,7 +32,7 @@ Para empezar en una aplicación, conserva tus archivos originales, cópialos al 
 
 La versión 0.3.0 ofrece un Wave.exe independiente. Si Windows avisa de una aplicación desconocida, no desactives la protección de tu equipo; verifica la suma SHA-256 publicada en las notas de la versión y la firma misma si la versión está firmada.
 
-Puedes cancelar una importación y leer qué se añadió y qué falló. En la web y en la aplicación de Windows funciona desde 0.3.0; la aplicación de Android todavía no la ofrece y la de iPhone o iPad tampoco, y además no se ha verificado por completo.
+Puedes cancelar una importación y leer qué se añadió y qué falló. En la web y en la aplicación de Windows funciona desde 0.3.0; las apps de Android e iOS todavía no la ofrecen (iOS tampoco está verificada en hardware real).
 
 ## Escuchar y organizar
 
@@ -64,7 +64,7 @@ Guarda la contraseña y el código de seguridad por separado. En Ajustes → Alm
 
 Puedes añadir una copia a tu biblioteca sin reemplazarla: las canciones restauradas se añaden a lo que ya tenías. Si ya están las mismas canciones, pueden quedar dos copias. Se conservan los datos de artistas y el orden de álbumes que ya tenías. Cierra las demás pestañas de Wave y deja suficiente espacio libre.
 
-Windows, Android e iOS incluyen su propia exportación y restauración, pero un recorrido completo de una copia web restaurada en una app nativa (o al revés) no se ha verificado de principio a fin; pruébalo con datos que no sean críticos antes de confiar en él. La aplicación de iOS, además, no se ha verificado por completo: no se dispone de un Mac ni de un dispositivo Apple. Las copias no son un servicio en la nube y nada se sube por sí solo. No borres tu biblioteca anterior hasta comprobar que puedes recuperar lo que necesitas en el destino.
+Los recorridos entre plataformas no se han verificado de principio a fin — pruébalo con datos que no sean críticos y ten en cuenta que la app de iOS tampoco está verificada en hardware. Las copias no son un servicio en la nube y nada se sube por sí solo. No borres tu biblioteca anterior hasta comprobar que puedes recuperar lo que necesitas en el destino.
 
 Con dos dispositivos enlazados, envía la copia directamente desde Ajustes → Dispositivos: elige Enviar una copia de tu biblioteca y selecciona el archivo de la copia. El otro dispositivo pregunta antes de guardarla en sus descargas, desde donde puedes abrirla como siempre. Las copias por el enlace están limitadas a 200 MB y se verifican con SHA-256 antes de guardarse; para las más grandes, usa un archivo. Este envío entre dispositivos funciona hoy solo entre dos webs; las apps nativas aún no implementan los mensajes de envío de copias por el enlace.
 

@@ -1,7 +1,7 @@
 # Wave 0.3.0 — release readiness
 
 Status (28 December 2026): **0.3.0 is the release candidate planned for 28 December 2026. It has not been released: the v0.3.0 GitHub release is a draft, there is no tag and there are no published assets; v0.2.2 is the latest published version.** Prepared 14 December 2026. Publication is explicit and separate from this document. The documentation was
-reviewed and updated on 28 December 2026; see [Validation](VALIDATION.md#documentation-only-refresh--28-december-2026) for what is and is not verified (notably iOS: no Mac or Apple device is available).
+reviewed and updated on 28 December 2026; see [Validation](VALIDATION.md#documentation-only-refresh--28-december-2026) for what is and is not verified.
 
 ## Scope being released
 

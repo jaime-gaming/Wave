@@ -6,16 +6,13 @@
 
 Wave es un reproductor privado y local para los archivos que ya tienes. Añade tu música, crea
 listas, sigue las letras sincronizadas y redescubre lo que escuchas con Daily Mixes y Remix.
-También puedes usar las aplicaciones nativas para Windows, Android e iOS (la de iOS aún no se ha verificado por
-completo: no se dispone de un Mac ni de un dispositivo Apple). Sin cuenta ni suscripción de
+También puedes usar las aplicaciones nativas para Windows, Android e iOS (la de iOS es solo código fuente y compilaciones de simulador en CI, sin verificación en hardware real). Sin cuenta ni suscripción de
 Wave, sin catálogo de streaming, sin anuncios ni telemetría: la reproducción local y tu historial
 se quedan en tu dispositivo.
 
 **Candidata a publicación:** Wave **0.3.0** describe este código y está prevista para el 28 de diciembre de 2026. Aún no está publicada — la release v0.3.0 de GitHub es un borrador y no existe la etiqueta; comprueba la
 [página de versiones](https://github.com/jaime-gaming/Wave/releases) para ver los archivos adjuntos
-cuando se publique; la versión 0.2.2 es la última publicada. La web pública puede ir por delante o por detrás. **Documentación revisada
-el 28 de diciembre de 2026** — indica claramente qué no está verificado, incluida la app de iOS
-(no se dispone de un Mac ni de un dispositivo Apple para el desarrollo).
+cuando se publique; la versión 0.2.2 es la última publicada. La web pública puede ir por delante o por detrás. **Documentación revisada el 28 de diciembre de 2026.**
 
 ## Empezar
 
@@ -33,7 +30,7 @@ Cada aplicación nativa tiene su **biblioteca independiente** (instalar otra no 
 | ----------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Android** | Descarga el APK desde [Releases](https://github.com/jaime-gaming/Wave/releases).                       | Las actualizaciones sobre una instalación existente requieren la misma clave de firma.                                                                                                                                                                                 |
 | **Windows** | Descarga `Wave.exe` desde [Releases](https://github.com/jaime-gaming/Wave/releases). Un único archivo. | Si Windows avisa de una aplicación desconocida, no desactives la protección: verifica la suma SHA-256.                                                                                                                                                                 |
-| **iOS**     | Compila el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                | Sin IPA firmado todavía: solo código fuente y simulador. Un dispositivo físico necesita tu propia firma. **No verificada por completo: no se dispone de un Mac ni de un dispositivo Apple para el desarrollo de Wave, así que nada se ha ejecutado en hardware real.** |
+| **iOS**     | Compila el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                | Sin IPA firmado todavía: solo código fuente y simulador; no verificada en hardware real (sin Mac/dispositivo Apple). Un dispositivo físico necesita tu propia firma.                                                                                                        |
 
 Detalles y límites por plataforma: [comparativa de plataformas](PLATFORMS.md).
 

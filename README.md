@@ -16,11 +16,9 @@ playlists, follow synced lyrics and rediscover your listening with Daily Mixes a
 a browser, or use the native apps for Windows, Android and iOS. There is no Wave account, streaming
 catalogue, ads or telemetry; local playback and listening history stay on your device.
 
-**Release candidate:** Wave **0.3.0** describes this source and is planned for 28 December 2026.
-It has not been released yet — the v0.3.0 GitHub release is a draft and there is no tag; check the
-[releases](https://github.com/jaime-gaming/Wave/releases) page for the files attached when it is
-published. v0.2.2 is the latest published version. **Documentation reviewed 28 December 2026** — it states
-plainly what is not verified, including the iOS app (no Mac or Apple device is available to development).
+**Release candidate:** **0.3.0** is planned for 28 December 2026 and has not been published yet — the GitHub release is a draft and there is no tag; the files appear on the
+[releases](https://github.com/jaime-gaming/Wave/releases) page when it is published (v0.2.2 is the current published version). Docs reviewed 28 December 2026; see
+[Validation](docs/VALIDATION.md) for verification status.
 
 ## Get started
 
@@ -33,11 +31,11 @@ an app removes Wave’s stored copies. Codec and storage support vary by browser
 
 Native apps, each with its **own independent library** (you have to link them first):
 
-| Platform    | How to start                                                                                     | Good to know                                                                                                                                                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Android** | Download the APK from [Releases](https://github.com/jaime-gaming/Wave/releases).                 | In-place updates need the same signing key; check the release notes before installing.                                                                                                                                         |
-| **Windows** | Download `Wave.exe` from [Releases](https://github.com/jaime-gaming/Wave/releases). Single-file. | If Windows warns about an unknown app, keep your protections on and verify the SHA-256 published.                                                                                                                              |
-| **iOS**     | Build the [SwiftUI app for iPhone and iPad](platforms/ios/README.md) from source with Xcode 26.  | Source and simulator builds only, no App Store upload. A physical device needs your own signing. **Not fully verified: there is no Mac or Apple device available to Wave's development, so nothing has run on real hardware.** |
+| Platform    | How to start                                                                                     | Good to know                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Android** | Download the APK from [Releases](https://github.com/jaime-gaming/Wave/releases).                 | In-place updates need the same signing key; check the release notes before installing.                                                                          |
+| **Windows** | Download `Wave.exe` from [Releases](https://github.com/jaime-gaming/Wave/releases). Single-file. | If Windows warns about an unknown app, keep your protections on and verify the SHA-256 published.                                                               |
+| **iOS**     | Build the [SwiftUI app for iPhone and iPad](platforms/ios/README.md) from source with Xcode 26.  | Source and simulator builds only, no App Store upload. A physical device needs your own signing. Not verified on real hardware (no Mac/Apple device available). |
 
 Details and per-platform limits: [platform comparison](docs/PLATFORMS.md).
 

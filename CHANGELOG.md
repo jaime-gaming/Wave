@@ -1,5 +1,12 @@
 # Changelog
 
+## CI reliability and documentation pass — 28 December 2026
+
+- Windows build fixed (two compile errors from the release-day hardening round, both caught by the Windows CI leg — this host has no .NET toolchain): `MainWindow.xaml` carried the `ToolTip` attribute twice on the dock Volume slider (MC3000; the English literal is removed, the localized `{local:Localize Volume}` stays), and `SendAsync` in `RtcLinkTransport.cs` declared `deadline` in the channel-open wait shadowing the method-scope buffer-wait local (CS0136; renamed to `openDeadline`).
+- All dispatch-only jobs across the five workflows now carry human-readable names ("iOS build (manual run only)", "iOS artifacts (manual run only)", "iOS captures (manual run only)", "Web checks (gate)", "Validate the tagged source"), so skipped or dormant legs are self-explanatory in the Actions UI instead of showing as unnamed ghost jobs. iOS legs remain manual-dispatch-only by design (hosted macOS-26 capacity); the `Native builds` workflow remains path-filtered; superseded runs of the same ref remain auto-cancelled by the `concurrency` policy; both are the expected behaviour, not failures.
+- Documentation was reviewed again on 28 December 2026 and now states its verification limits plainly, without the self-deprecating "honest" framing: the user guide (EN/ES), backup format (EN/ES), pairing (EN/ES), platforms, security, architecture, release readiness and the iOS/Android/Windows platform readmes all carry dated, factual verification statements; the generated help and docs-hub pages were regenerated (`npm run docs:guide`, `npm run docs:hub`).
+- `npm run format:check` is clean; the documentation edits in this pass had drifted from Prettier and were reformatted.
+
 ## Release-day polish — 28 December 2026
 
 - Native crash logging: Android (WaveApplication) and Windows (App.OnStartup) append a bounded `wave-crash.log` next to the library (256 KB cap) and then hand off to the previous/default handler; logging never swallows the failure. Nothing is sent anywhere; the log stays on the device. iOS has no equivalent (no new third-party SDK, no on-device verification).
