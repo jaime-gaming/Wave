@@ -1,6 +1,6 @@
 # Changelog
 
-## Immersive room, Settings sub-screens and managed TURN — 28 December 2026
+## Immersive room, Settings sub-screens, animation sweep and managed TURN — 28 December 2026
 
 - Windows: the immersive idle room scales down instead of clipping on short windows and never covers the import overlay; the Settings sub-screens were rebuilt in the shared design language (tonal cards, captions, muted notes, sliding toggles), and the devices page dropped its duplicated title and highlights the pairing/SAS codes in accent-tinted cards.
 - Optional TURN gained a managed backend (Cloudflare Realtime TURN) selected via `TURN_KEY_ID`/`TURN_API_TOKEN` when coturn is not configured; coturn remains preferred when both are set. Mint rate limit and TTL clamp are configurable (`TURN_RATE_PER_MIN`, `TURN_TTL`); upstream failures answer 502 and clients fall back to STUN-only. See `docs/TURN.md`.

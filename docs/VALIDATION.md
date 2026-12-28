@@ -11,6 +11,12 @@ Wave 0.3.0 was released on 28 December 2026. Entries below are dated historical 
 - The documentation was re-framed to describe Wave 0.3.0 as released on 28 December 2026 (guide EN/ES, release notes, changelog, README, privacy, platforms, roadmap, API reference, release readiness, Windows readme, generated help/docs hub — regenerated via `npm run docs:guide` / `npm run docs:hub`; both `--check` modes pass). Historical entries for 0.1.0–0.2.2 were left unchanged.
 - Still not provided: Bluetooth-like discovery; automatic reconnection beyond mid-session pair switching; verified cross-network linking on physical devices. Authentication remains the six-digit SAS comparison; no independent security audit exists.
 
+## Windows animation sweep — 28 December 2026
+
+- Sticky browse section titles no longer animate a detached transform: the scroll handler recreates `RenderTransform` every frame, which silently discarded the entry translation, so the title now fades element-level (the fade is what actually reached the screen) — easing, durations and design language unchanged otherwise.
+- Immersive room in/out (morph and hide) now respect the OS client-area animation flag (`Motion.Enabled`) in addition to the in-app Animations toggle, like every other motion call site.
+- The shared-element morph helpers and the room background deepening now use the same QuinticEase/EaseOut family as the rest of the motion language; the home "daily mix is on its way" skeleton pulse was eased (SineEase EaseInOut) instead of a hard linear reversal. XAML hover/press fades in App.xaml were reviewed and kept (60–220 ms ease-out micro-feedback, consistent cubic chrome). Not yet run on a real Windows machine; verified by CI only.
+
 ## Immersive idle room and Settings sub-screens, and the Cloudflare TURN backend — 28 December 2026
 
 - The immersive idle room no longer clips on short windows (window minimum is 480 px but the room needed ~620 px): its content sits in a `Viewbox` with `StretchDirection="DownOnly"` so art, credits and clock shrink as one unit. The room also stays hidden while the import overlay is open (previously an opaque full-window layer could hide the Cancel button), and the sleeve art in the room carries the same hairline border as the rest of the design system.
