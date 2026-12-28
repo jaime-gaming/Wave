@@ -1,6 +1,6 @@
 # Wave roadmap
 
-**Release candidate: 0.3.0 (28 December 2026, not released yet); documentation reviewed 28 December 2026.** This is a prioritized plan,
+**0.3.0 (released 28 December 2026); documentation reviewed 28 December 2026.** This is a prioritized plan,
 not a release schedule. Features described here may still need real-device validation.
 [Platform status](PLATFORMS.md) is the source of truth for differences between clients;
 [the changelog](../CHANGELOG.md) records release history.
@@ -88,7 +88,7 @@ The following is the complete earlier roadmap, retained for historical context. 
 
 # Wave Roadmap
 
-**Working version: 0.3.0 · Release candidate, planned for 28 December 2026; not released yet.**
+**Working version: 0.3.0 · Released 28 December 2026.**
 
 Wave includes local Mix and mood features, Daily Mixes, Remix recaps, optional YouTube lookup and native app projects. Native parity, real-device behavior and cross-platform interoperability are not complete; see [PLATFORMS](PLATFORMS.md).
 

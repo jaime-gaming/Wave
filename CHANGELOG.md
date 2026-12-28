@@ -1,5 +1,13 @@
 # Changelog
 
+## Device linking: optional TURN relay and transport reconnection — 28 December 2026
+
+- The pairing rendezvous Worker gained `POST /api/pair/turn` (same-origin, POST-only, before the rooms/rate-limit checks): it mints ephemeral coturn REST credentials (`username` = `<expiry>:wave`, `credential` = base64 HMAC-SHA1 of the username with `TURN_SECRET`) and returns `turn:host:3478?transport=udp|tcp` and `turns:host:5349?transport=tcp` with the requested TTL (default 1800 s, clamped to [60, 86400]). With `TURN_SECRET`/`TURN_HOST` unset it returns `{"configured":false}`. No credential is derived on the client and no long-lived TURN password exists. Verified by `src/worker/pairingRelay.test.ts` (mint shape, TTL clamp, host validation, independent HMAC check, cross-origin rejection) — 4/4 pass.
+- All four transports fetch the grant **before** opening the peer and add it as a TURN ICE server alongside the public STUN entries; on any failure (offline relay, malformed grant, missing configuration) they fall back to STUN-only and linking proceeds as before. Web: new `src/sync/iceServers.ts` (strict grant validation + `resolveIceServers()`) feeding `createTransport({ iceServers })`; unit-tested in `src/sync/iceServers.test.ts`. Android: `WaveRelayClient.turnGrant()` + `WaveRtcTransport`. iOS: `WaveRelayClient.turnGrant()` + `WaveSyncTransport`. Windows: `SyncRelayClient.TurnGrant()` + `RtcLinkTransport` (fetch happens off the UI thread). Windows/Android/iOS remain CI-only — no toolchain on the development host, no device verification.
+- Verified and corrected an architectural fact rather than ship a no-op: Wave exchanges candidates inside the pairing SDP and the rendezvous rooms expire after two minutes, so **an ICE restart can never be signalled** — `restartIce()` only takes effect on the next `createOffer()`, which never happens after pairing. An earlier draft of this change set an ICE-restart flag on failure, which would have silently stranded the link in `connecting`; it was reverted, and all four transports keep the fail-closed behaviour (a permanently failed ICE closes the session and the devices pair again). What live sessions do get from TURN is that relayed candidates are gathered at pairing time, so ICE can switch between already-gathered pairs (host ↔ srflx ↔ relay) if the network changes mid-session — the extent of what is possible without a post-pairing signaling channel.
+- **TURN is not deployed yet.** Enabling it requires a coturn server (`use-auth-secret`) and the `TURN_SECRET` secret plus `TURN_HOST`/`TURN_PORT`/`TURN_TLS_PORT`/`TURN_TTL` variables on the `wave` Worker — see `docs/TURN.md` / `docs/TURN.es.md`. Until then, and on networks where STUN fails, linking cannot establish a connection; Wave does not and cannot guarantee connectivity across every pair of networks. No Bluetooth-like discovery exists; reconnection is limited to ICE restarts within a live session.
+- The documentation was re-framed to describe Wave 0.3.0 as the release shipped on 28 December 2026 (guide, release notes, changelog, README, privacy, platforms, roadmap, API reference, release readiness, generated help/docs-hub pages). Historical entries for 0.1.0–0.2.2 are unchanged.
+
 ## CI reliability and documentation pass — 28 December 2026
 
 - Windows build fixed (two compile errors from the release-day hardening round, both caught by the Windows CI leg — this host has no .NET toolchain): `MainWindow.xaml` carried the `ToolTip` attribute twice on the dock Volume slider (MC3000; the English literal is removed, the localized `{local:Localize Volume}` stays), and `SendAsync` in `RtcLinkTransport.cs` declared `deadline` in the channel-open wait shadowing the method-scope buffer-wait local (CS0136; renamed to `openDeadline`).
@@ -27,7 +35,7 @@
 
 ## 0.3.0 — 28 December 2026
 
-**Release candidate, planned for 28 December 2026. It has not been released: the v0.3.0 GitHub release is a draft, there is no tag and no published asset; v0.2.2 is the latest published version.** The entries below describe the source this candidate is built from.
+**Released 28 December 2026.** The entries below describe the source shipped as v0.3.0.
 
 - Harden the release across the apps: the Android widget receiver now requires
   the system `BIND_APPWIDGET` permission, a force-unwrapped safety-code read was removed

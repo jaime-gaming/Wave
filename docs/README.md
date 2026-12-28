@@ -18,6 +18,7 @@
 ## Build and maintain
 
 - [Platforms](PLATFORMS.md) — current capability matrix, platform limits and builds.
+- [TURN relay](TURN.md) — optional relay for restrictive networks.
 - [Screenshot capture](SCREENSHOTS.md) — demo data, reproducible captures and CI publication.
 - Native guides: [Android](../platforms/android/README.md), [Windows](../platforms/windows/README.md) and [iOS](../platforms/ios/README.md).
 - [Development](DEVELOPMENT.md) — setup, checks and contribution workflow.
@@ -29,7 +30,7 @@
 
 ## Releases and history
 
-- [Release notes 0.3.0](RELEASE_NOTES_0.3.0.md) — the Wave 0.3.0 release candidate (28 December 2026; not released yet).
+- [Release notes 0.3.0](RELEASE_NOTES_0.3.0.md) — the Wave 0.3.0 release (28 December 2026).
 - [Release readiness 0.3.0](RELEASE_READINESS_0.3.0.md) — publication checklist and current status.
 - [Changelog](../CHANGELOG.md) — release history; older release notes and readiness reports remain alongside these guides for stable links.
 - [Specification 1.1](SPEC_1.1.md) — historical specification, not a claim of current parity.

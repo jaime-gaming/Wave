@@ -10,9 +10,8 @@ También puedes usar las aplicaciones nativas para Windows, Android e iOS (la de
 Wave, sin catálogo de streaming, sin anuncios ni telemetría: la reproducción local y tu historial
 se quedan en tu dispositivo.
 
-**Candidata a publicación:** Wave **0.3.0** describe este código y está prevista para el 28 de diciembre de 2026. Aún no está publicada — la release v0.3.0 de GitHub es un borrador y no existe la etiqueta; comprueba la
-[página de versiones](https://github.com/jaime-gaming/Wave/releases) para ver los archivos adjuntos
-cuando se publique; la versión 0.2.2 es la última publicada. La web pública puede ir por delante o por detrás. **Documentación revisada el 28 de diciembre de 2026.**
+**Publicado:** Wave **0.3.0** se lanzó el 28 de diciembre de 2026; los archivos están en la
+[página de versiones](https://github.com/jaime-gaming/Wave/releases). La web pública puede ir por delante o por detrás. **Documentación revisada el 28 de diciembre de 2026.**
 
 ## Empezar
 
@@ -33,6 +32,7 @@ Cada aplicación nativa tiene su **biblioteca independiente** (instalar otra no 
 | **iOS**     | Compila el [proyecto SwiftUI](../platforms/ios/README.md) con Xcode 26.                                | Sin IPA firmado todavía: solo código fuente y simulador; no verificada en hardware real (sin Mac/dispositivo Apple). Un dispositivo físico necesita tu propia firma. |
 
 Detalles y límites por plataforma: [comparativa de plataformas](PLATFORMS.md).
+Relay opcional para redes restrictivas: [retransmisor TURN](TURN.es.md).
 
 ## Qué puedes hacer
 

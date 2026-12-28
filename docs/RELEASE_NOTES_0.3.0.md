@@ -1,7 +1,6 @@
 # Wave 0.3.0
 
-**Release candidate planned for 28 December 2026 — not released yet (documentation reviewed 28 December 2026).** The v0.3.0 GitHub release is a draft, there is no `v0.3.0` tag and no published asset; v0.2.2 is the latest published version. The web client is published at [wave.jaime-gaming.com](https://wave.jaime-gaming.com).
-Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files attached when it is published.
+**Released 28 December 2026 (documentation reviewed 28 December 2026).** The web client is published at [wave.jaime-gaming.com](https://wave.jaime-gaming.com); the native files are attached to the v0.3.0 release on the [releases page](https://github.com/jaime-gaming/Wave/releases).
 
 ## Highlights
 
@@ -83,7 +82,7 @@ See [Platforms](PLATFORMS.md), [Privacy](../PRIVACY.md) and [Validation](VALIDAT
 
 ## Release assets
 
-No asset has been published for 0.3.0 yet. When the release is published, these are the assets and their rules:
+The 0.3.0 release publishes these assets, with these rules:
 
 - **Wave.apk** — signed Android package. In-place updates over v0.2.2 require the release to be
   signed with the same persistent upload key. Verify with

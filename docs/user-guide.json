@@ -8,7 +8,7 @@
     "language": "Read in English",
     "source": "Ver el proyecto y las versiones disponibles",
     "privacy": "Privacidad y derechos",
-    "notice": "Esta guía describe Wave 0.3.0, la candidata a publicación prevista para el 28 de diciembre de 2026, aún no publicada; esta documentación se revisó el 28 de diciembre de 2026. Consulta las notas de cada versión antes de instalarla.",
+    "notice": "Esta guía describe Wave 0.3.0, publicada el 28 de diciembre de 2026; esta documentación se revisó el 28 de diciembre de 2026. Consulta las notas de cada versión antes de instalarla.",
     "sections": [
       {
         "id": "empezar",
@@ -109,7 +109,7 @@
     "language": "Leer en español",
     "source": "Project and available releases",
     "privacy": "Privacy & rights",
-    "notice": "This guide describes Wave 0.3.0, the release candidate planned for 28 December 2026, not released yet; this documentation was reviewed on 28 December 2026. Check the notes for each release before installing.",
+    "notice": "This guide describes Wave 0.3.0, released 28 December 2026; this documentation was reviewed on 28 December 2026. Check the notes for each release before installing.",
     "sections": [
       {
         "id": "start",
