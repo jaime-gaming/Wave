@@ -17,13 +17,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * WebRTC data-channel transport for v2 pairing, mirroring src/sync/transport.ts:
- * non-trickle gathering (candidates land inside the SDP), STUN only, one ordered
- * channel called `wave-sync`. All callbacks arrive on WebRTC's threads and are
+ * non-trickle gathering (candidates land inside the SDP), STUN plus the relay's
+ * ephemeral TURN grant when one is available, one ordered channel called `wave-sync`. All callbacks arrive on WebRTC's threads and are
  * funnelled into coroutines. Close is idempotent.
  */
 internal class WaveRtcTransport(
     private val context: Context,
     private val polite: Boolean,
+    private val turn: WaveRelayClient.TurnGrant? = null,
 ) : WaveLinkTransport {
     override var onMessage: ((String) -> Unit)? = null
     override var onState: ((LinkTransportState) -> Unit)? = null
@@ -58,15 +59,25 @@ internal class WaveRtcTransport(
     }
 
     private fun createPeer(): PeerConnection {
-        val config = PeerConnection.RTCConfiguration(
-            listOf(
-                PeerConnection.IceServer.builder(listOf(STUN_GOOGLE, STUN_CLOUDFLARE)).createIceServer(),
-            ),
+        val servers = mutableListOf(
+            PeerConnection.IceServer.builder(listOf(STUN_GOOGLE, STUN_CLOUDFLARE)).createIceServer(),
         )
+        // Ephemeral coturn credentials from the relay; lets the link survive
+        // symmetric NATs and two different networks. STUN-only otherwise.
+        turn?.let { grant ->
+            servers += PeerConnection.IceServer.builder(grant.urls)
+                .setUsername(grant.username)
+                .setPassword(grant.credential)
+                .createIceServer()
+        }
+        val config = PeerConnection.RTCConfiguration(servers)
         val observer = object : PeerConnection.Observer {
             override fun onSignalingChange(signalingState: PeerConnection.SignalingState) {}
             override fun onIceConnectionChange(connectionState: PeerConnection.IceConnectionState) {
                 when (connectionState) {
+                    // No renegotiation path exists after pairing, so ICE cannot
+                    // restart; a permanent failure closes the session and the
+                    // devices pair again.
                     PeerConnection.IceConnectionState.FAILED,
                     PeerConnection.IceConnectionState.CLOSED -> shutdown()
                     PeerConnection.IceConnectionState.CHECKING -> setState(LinkTransportState.Connecting)

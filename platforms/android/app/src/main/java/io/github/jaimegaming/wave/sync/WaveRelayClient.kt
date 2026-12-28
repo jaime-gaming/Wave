@@ -12,6 +12,50 @@ import java.util.Base64
 internal class WaveRelayClient(private val base: String = "https://wave.jaime-gaming.com/api/pair") {
     data class Room(val code: String, val host: String)
     data class Joined(val offer: String, val guest: String)
+    data class TurnGrant(val urls: List<String>, val username: String, val credential: String, val ttl: Long)
+
+    /**
+     * Ephemeral TURN credentials minted by the relay (coturn REST scheme). Null
+     * when the deployment has no relay configured or the grant is malformed;
+     * callers fall back to STUN-only and linking still works on friendly NATs.
+     */
+    fun turnGrant(): TurnGrant? {
+        return try {
+            val body = SyncJson.write(emptyMap<String, String>()).toByteArray(Charsets.UTF_8)
+            val connection = URL("$base/turn").openConnection() as HttpURLConnection
+            try {
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                connection.connectTimeout = 4000
+                connection.readTimeout = 4000
+                connection.setRequestProperty("content-type", "application/json")
+                connection.outputStream.use { it.write(body) }
+                if (connection.responseCode !in 200..299) return null
+                val text = connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+                val parsed = SyncJson.parse(text) as? Map<*, *> ?: return null
+                if (parsed["configured"] != true) return null
+                val urls = (parsed["urls"] as? List<*>)?.mapNotNull { it as? String } ?: return null
+                val urlRegex = Regex("^turns?:[a-z0-9][a-z0-9.-]{0,252}[a-z0-9](:([0-9]{1,5}))?(\\?transport=(udp|tcp))?$")
+                if (urls.isEmpty() || urls.size > 8) return null
+                for (url in urls) {
+                    val m = urlRegex.find(url) ?: return null
+                    val port = m.groups[2]?.value?.toIntOrNull()
+                    if (port != null && (port < 1 || port > 65535)) return null
+                }
+                val username = parsed["username"] as? String ?: return null
+                if (!Regex("^\d{1,12}:wave$").matches(username)) return null
+                val credential = parsed["credential"] as? String ?: return null
+                if (credential.isEmpty() || credential.length > 128) return null
+                val ttl = (parsed["ttl"] as? Number)?.toLong() ?: return null
+                if (ttl < 60 || ttl > 86400) return null
+                TurnGrant(urls, username, credential, ttl)
+            } finally {
+                connection.disconnect()
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private fun post(action: String, body: Map<String, String>, timeoutMs: Int = 5000): Map<*, *> {
         val payload = SyncJson.write(body).toByteArray(Charsets.UTF_8)

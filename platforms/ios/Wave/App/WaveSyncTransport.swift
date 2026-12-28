@@ -3,7 +3,8 @@ import WebRTC
 import WaveCore
 
 /// WebRTC data-channel transport for v2 pairing, mirroring src/sync/transport.ts:
-/// non-trickle gathering (candidates land inside the SDP), STUN only, one ordered
+/// non-trickle gathering (candidates land inside the SDP), STUN plus the relay's
+/// ephemeral TURN grant when one is available, one ordered
 /// channel called `wave-sync`. Sends are serialized through a task chain and the
 /// channel honours the 256 KiB low-water mark before more bytes are queued.
 final class WaveSyncTransport: NSObject {
@@ -12,6 +13,7 @@ final class WaveSyncTransport: NSObject {
     }
 
     private let polite: Bool
+    private let turn: WaveRelayClient.TurnGrant?
     private var factory: RTCPeerConnectionFactory?
     private var peer: RTCPeerConnection?
     private var channel: RTCDataChannel?
@@ -27,8 +29,9 @@ final class WaveSyncTransport: NSObject {
         didSet { onState?(state) }
     }
 
-    init(polite: Bool) {
+    init(polite: Bool, turn: WaveRelayClient.TurnGrant? = nil) {
         self.polite = polite
+        self.turn = turn
         super.init()
     }
 
@@ -60,7 +63,13 @@ final class WaveSyncTransport: NSObject {
 
     private func createPeer() throws -> RTCPeerConnection {
         let configuration = RTCConfiguration()
-        configuration.iceServers = [RTCIceServer(urlStrings: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"])]
+        var iceServers = [RTCIceServer(urlStrings: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"])]
+        // Ephemeral coturn credentials from the relay; lets the link survive
+        // symmetric NATs and two different networks. STUN-only otherwise.
+        if let turn {
+            iceServers.append(RTCIceServer(urlStrings: turn.urls, username: turn.username, credential: turn.credential))
+        }
+        configuration.iceServers = iceServers
         let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
         guard let created = ensureFactory().peerConnection(with: configuration, constraints: constraints, delegate: self) else {
             throw WaveSync.SyncError.notPaired
@@ -258,6 +267,8 @@ extension WaveSyncTransport: RTCPeerConnectionDelegate {
 
     func peerConnection(_ peerConnection: RTCPeerConnection, didChange state: RTCIceConnectionState) {
         switch state {
+        // No renegotiation path exists after pairing, so ICE cannot restart;
+        // a permanent failure closes the session and the devices pair again.
         case .failed, .closed:
             close()
         case .checking:

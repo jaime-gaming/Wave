@@ -55,6 +55,11 @@ async function post(
     throw new Error('That code is no longer available. Ask for a new one.');
   return result as Record<string, unknown>;
 }
+/** Ephemeral TURN grant from the same rendezvous service; null when not configured. */
+export async function turnServers(abort: AbortSignal): Promise<Record<string, unknown>> {
+  return post('turn', {}, abort);
+}
+
 export async function createRoom(offer: string, abort: AbortSignal) {
   const result = await post('create', { offer }, abort);
   if (!number(result.code) || !token(result.host)) throw new Error('unavailable');

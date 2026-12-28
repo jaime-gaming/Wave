@@ -18,6 +18,49 @@ public sealed class SyncRelayClient
 
     public sealed record Room(string Code, string Host);
     public sealed record Joined(string Offer, string Guest);
+    public sealed record TurnGrant(IReadOnlyList<string> Urls, string Username, string Credential, long Ttl);
+
+    private static readonly Regex TurnGrantUrlPattern = new(@"^turns?:[a-z0-9][a-z0-9.-]{0,252}[a-z0-9](:([0-9]{1,5}))?(\?transport=(udp|tcp))?$", RegexOptions.Compiled | RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+    private static readonly Regex TurnUsernamePattern = new(@"^\d{1,12}:wave$", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    /// Ephemeral TURN credentials minted by the relay (coturn REST scheme).
+    /// Null when the deployment has no relay configured or the grant is
+    /// malformed; callers fall back to STUN-only and linking still works.
+    /// </summary>
+    public TurnGrant? TurnGrant()
+    {
+        try
+        {
+            var parsed = Post("turn", new Dictionary<string, string>(), timeoutMs: 4000);
+            if (parsed.GetValueOrDefault("configured") is not bool configured || !configured) return null;
+            if (parsed.GetValueOrDefault("urls") is not System.Collections.IList rawUrls) return null;
+            var urls = new List<string>();
+            foreach (var item in rawUrls)
+            {
+                if (item is not string value) return null;
+                urls.Add(value);
+            }
+            if (urls.Count < 1 || urls.Count > 8) return null;
+            foreach (var url in urls)
+            {
+                var match = TurnGrantUrlPattern.Match(url);
+                if (!match.Success) return null;
+                var portText = match.Groups[2].Value;
+                if (portText.Length > 0 && (!int.TryParse(portText, out var port) || port < 1 || port > 65535)) return null;
+            }
+            var username = parsed.GetValueOrDefault("username") as string;
+            if (username is null || !TurnUsernamePattern.IsMatch(username)) return null;
+            var credential = parsed.GetValueOrDefault("credential") as string;
+            if (credential is null || credential.Length < 1 || credential.Length > 128) return null;
+            if (parsed.GetValueOrDefault("ttl") is not long ttl || ttl < 60 || ttl > 86400) return null;
+            return new TurnGrant(urls, username, credential, ttl);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
 
     public SyncRelayClient(string? baseUrl = null, HttpClient? http = null)
     {

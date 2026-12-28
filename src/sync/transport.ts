@@ -25,8 +25,12 @@ interface Wire {
   mode: 'offer' | 'answer';
 }
 
+export const DEFAULT_ICE_SERVERS: RTCIceServer[] = [
+  { urls: [STUN_URL, 'stun:stun.cloudflare.com:3478'] },
+];
+
 export function createTransport(
-  { polite }: { polite: boolean },
+  { polite, iceServers }: { polite: boolean; iceServers?: RTCIceServer[] },
   handlers: {
     onMessage: (payload: string) => void;
     onState: (state: TransportState) => void;
@@ -34,7 +38,7 @@ export function createTransport(
 ): Transport {
   if (!onlineFeaturesEnabled()) throw new Error('Online features are off in Privacy.');
   const peer = new RTCPeerConnection({
-    iceServers: [{ urls: [STUN_URL, 'stun:stun.cloudflare.com:3478'] }],
+    iceServers: iceServers && iceServers.length > 0 ? iceServers : DEFAULT_ICE_SERVERS,
   });
   let channel: RTCDataChannel | null = null;
   let state: TransportState = 'idle';
@@ -97,6 +101,9 @@ export function createTransport(
 
   peer.ondatachannel = (event) => attach(event.channel);
   peer.onconnectionstatechange = () => {
+    // No renegotiation path exists after pairing (candidates live inside the
+    // exchanged SDP and the relay rooms expire), so ICE cannot restart: a
+    // permanent failure closes the session and the devices pair again.
     if (peer.connectionState === 'failed' || peer.connectionState === 'closed') shutdown();
     if (peer.connectionState === 'connecting') setState('connecting');
   };

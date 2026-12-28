@@ -19,6 +19,16 @@ export interface Namespace {
 export interface PairEnvironment {
   PAIR_ROOMS?: Namespace;
   PAIR_LIMITS?: Namespace;
+  /** Shared secret for the coturn "TURN REST API" (use-auth-secret). */
+  TURN_SECRET?: string;
+  /** Public host name of the TURN relay (e.g. turn.example.com). */
+  TURN_HOST?: string;
+  /** UDP/TCP port for plain TURN (default 3478). */
+  TURN_PORT?: string;
+  /** TLS port for TURN over TLS (default 5349). */
+  TURN_TLS_PORT?: string;
+  /** Seconds each credential is valid (default 1800, clamped to [60, 86400]). */
+  TURN_TTL?: string;
 }
 
 const TTL = 120_000;
@@ -117,7 +127,59 @@ export class PairingRateLimit {
   }
 }
 
+const base64 = (bytes: Uint8Array) => {
+  let out = '';
+  for (const byte of bytes) out += String.fromCharCode(byte);
+  return btoa(out);
+};
+const turnConfig = (env: PairEnvironment) => {
+  const secret = env.TURN_SECRET,
+    host = env.TURN_HOST;
+  if (!secret || !host) return undefined;
+  const port = Math.min(Math.max(Number(env.TURN_PORT ?? 3478) || 3478, 1), 65535);
+  const tlsPort = Math.min(Math.max(Number(env.TURN_TLS_PORT ?? 5349) || 5349, 1), 65535);
+  // The host is public configuration, not a secret; keep it to a bare host name.
+  if (!/^[a-z0-9][a-z0-9.-]{0,252}[a-z0-9]$/iu.test(host)) return undefined;
+  if (/[/:@]/u.test(host)) return undefined;
+  const ttl = Math.min(Math.max(Number(env.TURN_TTL ?? 1800) || 1800, 60), 86400);
+  const urls = [
+    `turn:${host}:${port}?transport=udp`,
+    `turn:${host}:${port}?transport=tcp`,
+    `turns:${host}:${tlsPort}?transport=tcp`,
+  ];
+  return { secret, urls, ttl };
+};
+export async function mintTurnCredentials(env: PairEnvironment) {
+  const config = turnConfig(env);
+  if (!config) return { configured: false as const };
+  const expires = Math.floor(Date.now() / 1000) + config.ttl;
+  const username = `${expires}:wave`;
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(config.secret),
+    { name: 'HMAC', hash: 'SHA-1' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(username));
+  return {
+    configured: true as const,
+    urls: config.urls,
+    username,
+    credential: base64(new Uint8Array(signature)),
+    ttl: config.ttl,
+  };
+}
+
 export async function handlePairing(request: Request, env: PairEnvironment): Promise<Response> {
+  // TURN credentials are compute-only; they are served before the room machinery
+  // so a missing Durable Object namespace never breaks linking across networks.
+  if (new URL(request.url).pathname.split('/').pop() === 'turn') {
+    const origin = request.headers.get('origin');
+    if (origin && origin !== new URL(request.url).origin) return json({ error: 'origin' }, 403);
+    if (request.method !== 'POST') return json({ error: 'method' }, 405);
+    return json(await mintTurnCredentials(env));
+  }
   const rooms = env.PAIR_ROOMS,
     limits = env.PAIR_LIMITS;
   if (!rooms || !limits) return json({ error: 'unavailable' }, 503);
@@ -154,7 +216,7 @@ export async function handlePairing(request: Request, env: PairEnvironment): Pro
     return json({ error: 'invalid' }, 400);
   }
   const action = new URL(request.url).pathname.split('/').pop();
-  if (!['create', 'join', 'answer', 'poll', 'cancel'].includes(action ?? ''))
+  if (!['create', 'join', 'answer', 'poll', 'cancel', 'turn'].includes(action ?? ''))
     return json({ error: 'invalid' }, 404);
   const address = request.headers.get('cf-connecting-ip') || 'local';
   const group = action === 'create' || action === 'join' ? 'lookup' : 'exchange';

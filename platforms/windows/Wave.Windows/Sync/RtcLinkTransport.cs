@@ -8,7 +8,7 @@ public enum LinkTransportState { Idle, Gathering, Waiting, Connecting, Open, Clo
 /**
  * WebRTC data-channel transport for v2 pairing, mirroring src/sync/transport.ts
  * and WaveRtcTransport.kt: non-trickle gathering (candidates land inside the
- * SDP), STUN only, one ordered channel called `wave-sync`. All callbacks arrive
+ * SDP), STUN plus the relay's ephemeral TURN grant when one is available, one ordered channel called `wave-sync`. All callbacks arrive
  * on SIPSorcery's threads; the engine funnels them. Close is idempotent.
  */
 public sealed class RtcLinkTransport
@@ -25,6 +25,7 @@ public sealed class RtcLinkTransport
     public Action<LinkTransportState>? OnState { get; set; }
 
     private readonly bool _polite;
+    private readonly SyncRelayClient.TurnGrant? _turn;
     private RTCPeerConnection? _pc;
     private RTCDataChannel? _channel;
     private string _phase = "new"; // new | preparing | waiting-answer | answered | complete
@@ -32,7 +33,11 @@ public sealed class RtcLinkTransport
     private readonly ManualResetEventSlim _opened = new(false);
     private volatile bool _closed;
 
-    public RtcLinkTransport(bool polite) => _polite = polite;
+    public RtcLinkTransport(bool polite, SyncRelayClient.TurnGrant? turn = null)
+    {
+        _polite = polite;
+        _turn = turn;
+    }
 
     private void SetState(LinkTransportState next)
     {
@@ -44,9 +49,20 @@ public sealed class RtcLinkTransport
 
     private RTCPeerConnection CreatePeer()
     {
+        var servers = new List<RTCIceServer>
+        {
+            new RTCIceServer { urls = StunGoogle },
+            new RTCIceServer { urls = StunCloudflare },
+        };
+        // Ephemeral coturn credentials from the relay; lets the link survive
+        // symmetric NATs and two different networks. STUN-only otherwise.
+        if (_turn is { } grant)
+        {
+            servers.Add(new RTCIceServer { urls = string.Join(",", grant.Urls), username = grant.Username, credential = grant.Credential });
+        }
         var config = new RTCConfiguration
         {
-            iceServers = new List<RTCIceServer> { new RTCIceServer { urls = StunGoogle }, new RTCIceServer { urls = StunCloudflare } },
+            iceServers = servers,
             X_GatherTimeoutMs = GatherTimeoutMs,
         };
         var pc = new RTCPeerConnection(config);
@@ -54,6 +70,9 @@ public sealed class RtcLinkTransport
         {
             switch (state)
             {
+                // No renegotiation path exists after pairing, so ICE cannot
+                // restart; a permanent failure closes the session and the
+                // devices pair again.
                 case RTCIceConnectionState.failed:
                 case RTCIceConnectionState.closed:
                     Shutdown();

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { DeviceLink, type LinkStatus, type PeerLibrary } from '../sync/link';
 import { createTransport, type Transport } from '../sync/transport';
+import { resolveIceServers } from '../sync/iceServers';
 import { decodeSignal } from '../sync/signal';
 import { createRoom, joinRoom, answerRoom, pollRoom, cancelRoom, delay } from '../sync/rendezvous';
 import { loadIdentity } from '../sync/identity';
@@ -330,8 +331,12 @@ export function useDevices(tracks: Track[]) {
         },
         identity,
       );
+      // STUN always works when both devices can route; the relay's ephemeral TURN
+      // grant is added when the deployment provides one, so links across two NATs
+      // or two networks keep working. Any failure leaves STUN-only, never blocks.
+      const iceServers = await resolveIceServers();
       const wire = createTransport(
-        { polite },
+        { polite, iceServers },
         { onMessage: () => undefined, onState: () => undefined },
       );
       linkRef.current = device;

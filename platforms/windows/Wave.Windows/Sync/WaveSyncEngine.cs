@@ -279,7 +279,17 @@ public sealed class WaveSyncEngine
             Role = polite ? "guest" : "host",
             Remembered = _identityStore.RememberedDevices(),
         });
-        var transport = new RtcLinkTransport(polite);
+        _ = Task.Run(async () => await LaunchPairingCore(polite, work).ConfigureAwait(false));
+    }
+
+    private async Task LaunchPairingCore(bool polite, Func<RtcLinkTransport, Task> work)
+    {
+        // Ask the relay for ephemeral TURN credentials before opening the peer.
+        // Fails to null on any problem; STUN-only linking still works.
+        var turn = _relay.TurnGrant();
+        // The user may have cancelled while the grant was being fetched.
+        if (_ui.Phase != SyncPhase.Connecting) return;
+        var transport = new RtcLinkTransport(polite, turn);
         _transport = transport;
         // The session is built before any frame can arrive.
         transport.OnMessage = payload => _session?.Receive(payload);
@@ -323,18 +333,15 @@ public sealed class WaveSyncEngine
         _session = session;
         session.Start();
         StartTicker();
-        _ = Task.Run(async () =>
+        try
         {
-            try
-            {
-                Set(ui => ui with { Phase = polite ? SyncPhase.Joining : SyncPhase.Hosting });
-                await work(transport).ConfigureAwait(false);
-            }
-            catch (Exception error)
-            {
-                if (ReferenceEquals(_transport, transport)) Fail(error.Message ?? "The connection could not be opened.");
-            }
-        });
+            Set(ui => ui with { Phase = polite ? SyncPhase.Joining : SyncPhase.Hosting });
+            await work(transport).ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            if (ReferenceEquals(_transport, transport)) Fail(error.Message ?? "The connection could not be opened.");
+        }
     }
 
     private void StartTicker()

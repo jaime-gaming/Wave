@@ -228,7 +228,18 @@ internal class WaveSyncEngine(
     private fun launchPairing(polite: Boolean, work: suspend (WaveRtcTransport) -> Unit) {
         teardown()
         ui = ui.copy(phase = Phase.Connecting, role = if (polite) "guest" else "host", error = null, sas = null, sasKnown = false, remoteTracks = emptyList(), remoteComplete = false, selected = emptySet(), replyCode = "", linkCode = "", shortCode = "", awaitingReply = false)
-        val t = WaveRtcTransport(context, polite)
+        // Ask the relay for ephemeral TURN credentials before opening the peer.
+        // Fails to null on any problem; STUN-only linking still works.
+        scope.launch(Dispatchers.IO) {
+            val grant = runCatching { relay.turnGrant() }.getOrNull()
+            withContext(Dispatchers.Main) { beginPairing(polite, grant, work) }
+        }
+    }
+
+    private fun beginPairing(polite: Boolean, turn: WaveRelayClient.TurnGrant?, work: suspend (WaveRtcTransport) -> Unit) {
+        // The user may have cancelled while the grant was being fetched.
+        if (ui.phase != Phase.Connecting) return
+        val t = WaveRtcTransport(context, polite, turn)
         transport = t
         // The session is built before any frame can arrive.
         t.onMessage = { payload -> session?.receive(payload) }

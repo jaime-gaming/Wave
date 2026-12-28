@@ -45,6 +45,42 @@ struct WaveLinkUI {
 final class WaveRelayClient {
     struct Room { let code: String; let host: String }
     struct Joined { let offer: String; let guest: String }
+    struct TurnGrant { let urls: [String]; let username: String; let credential: String; let ttl: Int }
+
+    /// Ephemeral TURN credentials minted by the relay (coturn REST scheme).
+    /// Nil when the deployment has no relay configured or the grant is
+    /// malformed; callers fall back to STUN-only.
+    func turnGrant() async -> TurnGrant? {
+        guard let url = URL(string: "\(base)/turn") else { return nil }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "content-type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: [String: String]())
+        request.timeoutInterval = 4
+        do {
+            let (data, response) = try await session.data(for: request)
+            guard data.count <= 24_000,
+                  let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode),
+                  let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  object["configured"] as? Bool == true,
+                  let urls = object["urls"] as? [String], !urls.isEmpty, urls.count <= 8,
+                  let username = object["username"] as? String, username.range(of: "^\\d{1,12}:wave$", options: .regularExpression) != nil,
+                  let credential = object["credential"] as? String, !credential.isEmpty, credential.count <= 128,
+                  let ttl = object["ttl"] as? Int, ttl >= 60, ttl <= 86400 else { return nil }
+            let urlRegex = try! NSRegularExpression(pattern: "^turns?:[a-z0-9][a-z0-9.-]{0,252}[a-z0-9](:([0-9]{1,5}))?(\\?transport=(udp|tcp))?$", options: [])
+            for candidate in urls {
+                let range = NSRange(candidate.startIndex..., in: candidate)
+                guard let match = urlRegex.firstMatch(in: candidate, options: [], range: range) else { return nil }
+                if match.range(at: 2).location != NSNotFound {
+                    let portText = (candidate as NSString).substring(with: match.range(at: 2))
+                    guard let port = Int(portText), (1...65535).contains(port) else { return nil }
+                }
+            }
+            return TurnGrant(urls: urls, username: username, credential: credential, ttl: ttl)
+        } catch {
+            return nil
+        }
+    }
 
     private let base = "https://wave.jaime-gaming.com/api/pair"
     private let session: URLSession
@@ -322,7 +358,20 @@ final class WaveLinkController: ObservableObject {
         ui = WaveLinkUI(remembered: remembered.all())
         ui.phase = .connecting
         ui.role = polite ? "guest" : "host"
-        let transport = WaveSyncTransport(polite: polite)
+        // Ask the relay for ephemeral TURN credentials before opening the peer.
+        // Fails to nil on any problem; STUN-only linking still works.
+        Task { [weak self] in
+            guard let self else { return }
+            let grant = await self.relay.turnGrant()
+            await MainActor.run { self.beginPairing(polite: polite, turn: grant, work: work) }
+        }
+    }
+
+    @MainActor
+    private func beginPairing(polite: Bool, turn: WaveRelayClient.TurnGrant?, work: @escaping (WaveSyncTransport) async throws -> Void) {
+        // The user may have cancelled while the grant was being fetched.
+        guard ui.phase == .connecting else { return }
+        let transport = WaveSyncTransport(polite: polite, turn: turn)
         self.transport = transport
         transport.onMessage = { [weak self] payload in
             DispatchQueue.main.async { self?.session?.receive(payload) }
