@@ -183,7 +183,9 @@ const normalizeIceServers = (payload: unknown) => {
   ) as Record<string, unknown>[];
   for (const entry of entries) {
     const listed = entry.urls;
-    const urls = (Array.isArray(listed) ? listed : typeof listed === 'string' ? [listed] : []) as unknown[];
+    const urls = (
+      Array.isArray(listed) ? listed : typeof listed === 'string' ? [listed] : []
+    ) as unknown[];
     const turnUrls: string[] = [];
     for (const url of urls) {
       if (typeof url !== 'string') continue;

@@ -64,7 +64,7 @@ public partial class MainWindow
         ShowPage("Settings");
         Check(SettingsBody.Children.OfType<Button>().Count() == 10, "Expected Back and nine Settings sections."); await Capture("settings");
         RenderSettings("Devices");
-        Check(TextsIn(SettingsBody).Any(text => text.Text == Localization.T("Devices")), "The devices page should render in settings.");
+        Check(SettingsBody.Children.OfType<Button>().Any(button => (button.Content as string) == Localization.T("Show a code to link")), "The devices page should offer the link action.");
         Check(TextsIn(SettingsBody).Any(text => text.Text == Localization.T("Pair this device with another Wave device to lend songs to each other on request. Pairing uses a one-time safety code you both compare; your audio travels directly between the two devices, never to the service that helps them find each other.")), "The devices page should explain linking.");
         await Capture("devices");
         RenderSettings();
