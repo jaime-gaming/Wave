@@ -11,6 +11,35 @@ public partial class MainWindow
     private DispatcherTimer? searchCommitTimer;
     private static string AlbumKey(Song song) => song.Artist + "\u001f" + song.Album;
     private static TextBlock Label(string text, double size = 15) => new() { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 6, 2, 6) };
+    private static TextBlock SettingsCaption(string text) => new()
+    {
+        Text = Localization.T(text).ToUpperInvariant(),
+        FontSize = 11,
+        FontWeight = FontWeights.Bold,
+        Opacity = 0.85,
+        Margin = new Thickness(6, 12, 2, 8),
+        Foreground = (Brush)Application.Current.Resources["MutedBrush"],
+    };
+    private static TextBlock SettingsNote(string text) => new()
+    {
+        Text = text,
+        FontSize = 13,
+        TextWrapping = TextWrapping.Wrap,
+        Margin = new Thickness(6, 0, 6, 10),
+        Foreground = (Brush)Application.Current.Resources["MutedBrush"],
+    };
+    // The row container shared with the Settings root: soft tonal fill, hairline
+    // border, 20 px radius. Used for toggle rows and content cards.
+    private static Border SettingsCard(UIElement child, Thickness? padding = null, Thickness? margin = null) => new()
+    {
+        Background = (Brush)Application.Current.Resources["TonalSoftBrush"],
+        BorderBrush = (Brush)Application.Current.Resources["HairlineBrush"],
+        BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(20),
+        Padding = padding ?? new Thickness(14, 10, 14, 10),
+        Margin = margin ?? new Thickness(0, 3, 0, 3),
+        Child = child,
+    };
     private static string SongCount(int count) => Localization.T(count == 1 ? "{count} song" : "{count} songs", new Dictionary<string, string> { ["count"] = count.ToString() });
     private Button ActionButton(string text, Action action)
     {

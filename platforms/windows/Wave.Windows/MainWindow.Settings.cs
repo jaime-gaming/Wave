@@ -90,7 +90,7 @@ public partial class MainWindow
             double progress = state ? 1.0 : 0.0;
             const double travel = 22.0;
 
-            var row = new Grid { Margin = new Thickness(2, 6, 2, 6), Cursor = System.Windows.Input.Cursors.Hand };
+            var row = new Grid { Cursor = System.Windows.Input.Cursors.Hand };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
@@ -116,18 +116,30 @@ public partial class MainWindow
             };
             System.Windows.Automation.AutomationProperties.SetName(track, text);
 
-            void Paint(double p) {
+            void Paint(double p, bool moveThumb = true) {
                 bool on = p >= 0.5;
                 track.Background = (Brush)Application.Current.Resources[on ? "AccentBrush" : "TonalBrush"];
                 track.BorderBrush = (Brush)Application.Current.Resources[on ? "AccentBrush" : "MutedBrush"];
                 thumb.Background = (Brush)Application.Current.Resources[on ? "OnAccentBrush" : "MutedBrush"];
-                thumbShift.X = Math.Clamp(p, 0, 1) * travel;
+                if (moveThumb) thumbShift.X = Math.Clamp(p, 0, 1) * travel;
             }
             void Commit(bool next) {
                 if (next == state) { Paint(state ? 1.0 : 0.0); return; }
                 state = next;
                 progress = state ? 1.0 : 0.0;
-                Paint(progress);
+                Paint(progress, moveThumb: false);
+                double from = thumbShift.X;
+                double to = progress * travel;
+                if (Motion.Enabled(preferences.Animations)) {
+                    var slide = new System.Windows.Media.Animation.DoubleAnimation(from, to, TimeSpan.FromMilliseconds(190))
+                    {
+                        EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                    };
+                    thumbShift.BeginAnimation(TranslateTransform.XProperty, slide);
+                } else {
+                    thumbShift.BeginAnimation(TranslateTransform.XProperty, null);
+                    thumbShift.X = to;
+                }
                 changed(state);
                 preferencesDirty = true;
                 SaveSession();
@@ -135,6 +147,7 @@ public partial class MainWindow
             Paint(progress);
 
             track.MouseLeftButtonDown += (_, args) => {
+                thumbShift.BeginAnimation(TranslateTransform.XProperty, null);
                 dragging = true;
                 moved = false;
                 startX = args.GetPosition(track).X;
@@ -164,35 +177,37 @@ public partial class MainWindow
 
             Grid.SetColumn(track, 1);
             row.Children.Add(track);
-            SettingsBody.Children.Add(row);
+            SettingsBody.Children.Add(SettingsCard(row, new Thickness(16, 8, 12, 8)));
         }
         switch (section) {
             case "Appearance":
-                var themes = new WrapPanel();
+                SettingsBody.Children.Add(SettingsCaption("Theme"));
+                var themes = new WrapPanel { Margin = new Thickness(2, 0, 0, 0) };
                 foreach (string theme in new[] { "dark", "light" }) themes.Children.Add(ActionButton(Localization.T(theme == "dark" ? "Dark" : "Light"), () => { preferences = preferences with { Theme = theme }; preferencesDirty = true; ApplyTheme(); SaveSession(); }));
                 SettingsBody.Children.Add(themes);
 
 
-                var languages = new WrapPanel();
+                SettingsBody.Children.Add(SettingsCaption("Language"));
+                var languages = new WrapPanel { Margin = new Thickness(2, 0, 0, 0) };
                 foreach (string option in new[] { "system", "en", "es" }) languages.Children.Add(ActionButton(option == "system" ? Localization.T("System") : option == "en" ? "English" : "Español", () => SetLanguage(option)));
                 SettingsBody.Children.Add(languages);
                 Toggle(Localization.T("Larger text"), preferences.LargerText, value => { preferences = preferences with { LargerText = value }; ApplyTheme(); });
                 Toggle(Localization.T("Animations"), preferences.Animations, value => preferences = preferences with { Animations = value }); break;
             case "Playback":
                 Toggle(Localization.T("Mix"), MixEnabled, value => { preferences = preferences with { Mix = value }; CancelFade(); PrepareNext(); });
-                SettingsBody.Children.Add(Label(Localization.T("Automatically choose a short overlap for each pair. Original audio files and pitch stay unchanged.")));
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Automatically choose a short overlap for each pair. Original audio files and pitch stay unchanged.")));
                 Toggle(Localization.T("Autoplay"), preferences.Autoplay, value => preferences = preferences with { Autoplay = value });
-                SettingsBody.Children.Add(Label(Localization.T("Continue with another song from your local library when the queue ends.")));
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Continue with another song from your local library when the queue ends.")));
                 Toggle(Localization.T("Fix volume"), preferences.FixVolume, value => { preferences = preferences with { FixVolume = value }; ApplyFixGains(); if (value) ScanFixVolume(); else UpdateFixVolumeLabel(); });
-                SettingsBody.Children.Add(Label(Localization.T("Gently raises quiet recordings to a balanced listening level while leaving loud tracks untouched.")));
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Gently raises quiet recordings to a balanced listening level while leaving loud tracks untouched.")));
                 fixVolumeStatus = Label(""); SettingsBody.Children.Add(fixVolumeStatus);
                 fixVolumeCounts = Label(""); fixVolumeCounts.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush"); fixVolumeCounts.FontSize = 13; SettingsBody.Children.Add(fixVolumeCounts);
                 fixVolumeNote = Label(""); fixVolumeNote.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush"); fixVolumeNote.FontSize = 13; fixVolumeNote.Visibility = Visibility.Collapsed; SettingsBody.Children.Add(fixVolumeNote);
-                SettingsBody.Children.Add(Label(Localization.T("Applies to local songs, including future imports. Turn it off to hear original levels.")));
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Applies to local songs, including future imports. Turn it off to hear original levels.")));
                 UpdateFixVolumeLabel();
-                SettingsBody.Children.Add(Label(Localization.T("Sleep timer"), 17));
-                sleepStatus = Label(""); UpdateSleepStatus(); SettingsBody.Children.Add(sleepStatus);
-                var sleepButtons = new WrapPanel();
+                SettingsBody.Children.Add(SettingsCaption("Sleep timer"));
+                sleepStatus = SettingsNote(""); UpdateSleepStatus(); SettingsBody.Children.Add(sleepStatus);
+                var sleepButtons = new WrapPanel { Margin = new Thickness(2, 0, 0, 0) };
                 foreach (int minutes in new[] { 0, 15, 30, 60 }) {
                     int choice = minutes;
                     sleepButtons.Children.Add(ActionButton(choice == 0 ? Localization.T("Off") : $"{choice} min", () => SetSleepTimer(choice)));
@@ -200,15 +215,15 @@ public partial class MainWindow
                 SettingsBody.Children.Add(sleepButtons); break;
             case "Lyrics":
                 Toggle(Localization.T("Automatic lyrics"), preferences.OnlineLyrics, value => preferences = preferences with { OnlineLyrics = value });
-                SettingsBody.Children.Add(Label(Localization.T("Optional LRCLIB lookup sends song metadata and connection IP, never audio. Saved lyrics work offline. Manual search remains available in song options without starting playback."))); break;
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Optional LRCLIB lookup sends song metadata and connection IP, never audio. Saved lyrics work offline. Manual search remains available in song options without starting playback."))); break;
             case "Privacy":
                 Toggle(Localization.T("Automatic lyrics"), preferences.OnlineLyrics, value => preferences = preferences with { OnlineLyrics = value });
-                SettingsBody.Children.Add(Label(Localization.T("Shares song names to find lyrics; never audio.")));
-                SettingsBody.Children.Add(Label(Localization.T("Manual searches still connect when you choose them.")));
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Shares song names to find lyrics; never audio.")));
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Manual searches still connect when you choose them.")));
                 SettingsBody.Children.Add(ActionButton(Localization.T("Documentation"), () => Process.Start(new ProcessStartInfo("https://wave.jaime-gaming.com/docs/") { UseShellExecute = true }))); break;
             case "Library":
                 Toggle(Localization.T("Enable library editing"), preferences.Editor, value => preferences = preferences with { Editor = value });
-                SettingsBody.Children.Add(Label(Localization.T("Edit titles, artists, albums and covers in song options. These changes never rewrite your original audio."))); break;
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Edit titles, artists, albums and covers in song options. These changes never rewrite your original audio."))); break;
             case "Storage":
                 int linkedCount = tracks.Count(s => s.Linked || !repository.IsManagedCopy(s, preferences));
                 int copiedCount = tracks.Count - linkedCount;
@@ -223,13 +238,13 @@ public partial class MainWindow
                     }
                     catch { }
                 }
-                SettingsBody.Children.Add(Label(Localization.T("{linked} linked in place · {copied} copied in Wave storage.", new Dictionary<string, string> { ["linked"] = linkedCount.ToString(), ["copied"] = copiedCount.ToString() })));
-                SettingsBody.Children.Add(Label(Localization.T("Wave keeps {copiedSize} inside its storage folder; {linkedSize} stays where your files live.", new Dictionary<string, string> { ["copiedSize"] = FormatBytes(copiedBytes), ["linkedSize"] = FormatBytes(linkedBytes) })));
+                SettingsBody.Children.Add(SettingsNote(Localization.T("{linked} linked in place · {copied} copied in Wave storage.", new Dictionary<string, string> { ["linked"] = linkedCount.ToString(), ["copied"] = copiedCount.ToString() })));
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Wave keeps {copiedSize} inside its storage folder; {linkedSize} stays where your files live.", new Dictionary<string, string> { ["copiedSize"] = FormatBytes(copiedBytes), ["linkedSize"] = FormatBytes(linkedBytes) })));
                 Toggle(Localization.T("Copy imported files to storage folder"), preferences.CopyFilesToLibrary, value => { preferences = preferences with { CopyFilesToLibrary = value }; RenderSettings("Storage"); });
-                SettingsBody.Children.Add(Label(Localization.T("Off by default: Wave links files and folders where they live without duplicating them into AppData. Removing a linked song from Wave never deletes your original file.")));
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Off by default: Wave links files and folders where they live without duplicating them into AppData. Removing a linked song from Wave never deletes your original file.")));
                 string activeStorage = repository.ResolveAudioFolder(preferences);
-                SettingsBody.Children.Add(Label(Localization.T("Copy storage folder: {folder}", new Dictionary<string, string> { ["folder"] = activeStorage })));
-                var storageActions = new WrapPanel();
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Copy storage folder: {folder}", new Dictionary<string, string> { ["folder"] = activeStorage })));
+                var storageActions = new WrapPanel { Margin = new Thickness(2, 0, 0, 0) };
                 storageActions.Children.Add(ActionButton(Localization.T("Choose storage folder…"), () => {
                     var picker = new OpenFolderDialog { Title = Localization.T("Choose a storage folder for copied audio"), Multiselect = false };
                     if (picker.ShowDialog() == true) {
@@ -246,16 +261,23 @@ public partial class MainWindow
                 SettingsBody.Children.Add(storageActions);
                 var watched = preferences.WatchedFolders ?? [];
                 if (watched.Count > 0) {
-                    SettingsBody.Children.Add(Label(Localization.T("Remembered music folders"), 17));
+                    SettingsBody.Children.Add(SettingsCaption("Remembered music folders"));
                     foreach (var folderPath in watched.ToList()) {
-                        var folderRow = new WrapPanel { Margin = new Thickness(0, 2, 0, 2) };
-                        folderRow.Children.Add(Label(folderPath, 13));
-                        folderRow.Children.Add(ActionButton(Localization.T("Forget"), () => {
+                        var path = new TextBlock { Text = folderPath, FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+                        path.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+                        var forget = ActionButton(Localization.T("Forget"), () => {
                             var updated = (preferences.WatchedFolders ?? []).Where(f => !string.Equals(f, folderPath, StringComparison.OrdinalIgnoreCase)).ToList();
                             preferences = preferences with { WatchedFolders = updated };
                             preferencesDirty = true; SaveSession(); RenderSettings("Storage");
-                        }));
-                        SettingsBody.Children.Add(folderRow);
+                        });
+                        var row = new Grid();
+                        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                        row.Children.Add(path);
+                        Grid.SetColumn(forget, 1);
+                        forget.Margin = new Thickness(0);
+                        row.Children.Add(forget);
+                        SettingsBody.Children.Add(SettingsCard(row));
                     }
                     SettingsBody.Children.Add(ActionButton(Localization.T("Rescan folders"), () => _ = RescanWatchedFolders()));
                 }
@@ -264,15 +286,16 @@ public partial class MainWindow
                 var assembly = System.Reflection.Assembly.GetExecutingAssembly();
                 var release = assembly.GetName().Version;
                 var metadata = assembly.GetCustomAttributes<System.Reflection.AssemblyMetadataAttribute>().ToDictionary(item => item.Key, item => item.Value);
-                SettingsBody.Children.Add(Label($"Wave {release?.Major}.{release?.Minor}.{release?.Build}", 23));
+                SettingsBody.Children.Add(SettingsCaption("Version"));
+                SettingsBody.Children.Add(new TextBlock { Text = $"Wave {release?.Major}.{release?.Minor}.{release?.Build}", FontSize = 26, FontWeight = FontWeights.Bold, Margin = new Thickness(2, 0, 2, 2) });
                 if (metadata.TryGetValue("WaveTechnicalVersion", out var platformVersion) && metadata.TryGetValue("WaveNativeVersion", out var nativeVersion))
-                    SettingsBody.Children.Add(Label($"{platformVersion} · {nativeVersion}"));
-                SettingsBody.Children.Add(Label(Localization.T("Your music. Your collection. No account required.")));
+                    SettingsBody.Children.Add(SettingsNote($"{platformVersion} · {nativeVersion}"));
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Your music. Your collection. No account required.")));
                 SettingsBody.Children.Add(ActionButton(Localization.T("Source code"), () => Process.Start(new ProcessStartInfo("https://github.com/jaime-gaming/Wave") { UseShellExecute = true })));
                 SettingsBody.Children.Add(ActionButton(Localization.T("Wave on the web · link devices"), () => Process.Start(new ProcessStartInfo("https://wave.jaime-gaming.com/Settings") { UseShellExecute = true })));
                 SettingsBody.Children.Add(ActionButton(Localization.T("Wave for Android"), () => Process.Start(new ProcessStartInfo("https://github.com/jaime-gaming/Wave/releases/latest") { UseShellExecute = true })));
                 SettingsBody.Children.Add(ActionButton(Localization.T("Documentation"), () => Process.Start(new ProcessStartInfo("https://wave.jaime-gaming.com/docs/") { UseShellExecute = true })));
-                SettingsBody.Children.Add(Label(Localization.T("Use audio and lyrics you may lawfully access. See the repository privacy information."))); break;
+                SettingsBody.Children.Add(SettingsNote(Localization.T("Use audio and lyrics you may lawfully access. See the repository privacy information."))); break;
         }
     }
     private void EditClick(object sender, RoutedEventArgs e) { if (Current != null) EditSong(Current); }
@@ -324,15 +347,15 @@ public partial class MainWindow
     }
     private void RenderBackup()
     {
-        SettingsBody.Children.Add(Label(Localization.T("Library backup"), 17));
-        SettingsBody.Children.Add(Label(Localization.T("Exports a single encrypted file with your songs, artwork, playlists and listening history. Settings, linked devices and folder locations are never part of a backup.")));
+        SettingsBody.Children.Add(SettingsCaption("Library backup"));
+        SettingsBody.Children.Add(SettingsNote(Localization.T("Exports a single encrypted file with your songs, artwork, playlists and listening history. Settings, linked devices and folder locations are never part of a backup.")));
         string fingerprint = WaveBackup.DeviceFingerprint(repository.Folder);
-        SettingsBody.Children.Add(Label(Localization.T("This device fingerprint")));
+        SettingsBody.Children.Add(SettingsCaption("Fingerprint"));
         var fingerprintBlock = new TextBox { Text = FormatFingerprint(fingerprint), IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new Thickness(0), Background = Brushes.Transparent, Foreground = (Brush)Application.Current.Resources["MutedBrush"], FontSize = 13, Margin = new Thickness(0, 0, 0, 10) };
         SettingsBody.Children.Add(fingerprintBlock);
-        SettingsBody.Children.Add(Label(Localization.T("Wave cannot recover a forgotten backup password. Keep the password and the fingerprint somewhere safe.")));
+        SettingsBody.Children.Add(SettingsNote(Localization.T("Wave cannot recover a forgotten backup password. Keep the password and the fingerprint somewhere safe.")));
 
-        var actions = new WrapPanel();
+        var actions = new WrapPanel { Margin = new Thickness(2, 0, 0, 0) };
         var exportButton = ActionButton(Localization.T("Export backup"), () => _ = ExportBackupAsync());
         var restoreButton = ActionButton(Localization.T("Restore backup"), () => _ = RestoreBackupAsync());
         actions.Children.Add(exportButton);

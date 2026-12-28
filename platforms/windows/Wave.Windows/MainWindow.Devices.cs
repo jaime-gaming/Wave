@@ -74,7 +74,6 @@ public partial class MainWindow
         var back = SettingsBody.Children.OfType<Button>().FirstOrDefault(button => (button.Tag as string) == "settings-back");
         SettingsBody.Children.Clear();
         if (back is not null) SettingsBody.Children.Add(back);
-        SettingsBody.Children.Add(SectionTitle(Localization.T("Devices")));
         switch (ui.Phase)
         {
             case Sync.SyncPhase.Idle:
@@ -93,18 +92,6 @@ public partial class MainWindow
                 DevicesPaired(ui);
                 break;
         }
-    }
-
-    private TextBlock SectionTitle(string text)
-    {
-        var title = new TextBlock
-        {
-            Text = text,
-            FontSize = 26,
-            FontWeight = FontWeights.Bold,
-            Margin = new Thickness(2, 0, 2, 10),
-        };
-        return title;
     }
 
     private TextBlock MutedText(string text)
@@ -153,8 +140,8 @@ public partial class MainWindow
 
         SettingsBody.Children.Add(DevicesAction(Localization.T("Show a code to link"), () => LinkEngine.StartHost()));
 
-        SettingsBody.Children.Add(new TextBlock { Text = Localization.T("Code"), FontSize = 15, Margin = new Thickness(2, 10, 2, 4) });
-        var entry = new TextBox { Text = linkEntryText, Margin = new Thickness(0, 2, 0, 2), MinHeight = 40 };
+        SettingsBody.Children.Add(SettingsCaption("Code"));
+        var entry = new TextBox { Text = linkEntryText, Margin = new Thickness(0, 0, 0, 2), MinHeight = 44, FontSize = 16 };
         entry.TextChanged += (_, _) => { linkEntryText = entry.Text; };
         SettingsBody.Children.Add(entry);
 
@@ -176,15 +163,16 @@ public partial class MainWindow
             else if (ui.ShortCode.Length > 0)
             {
                 SettingsBody.Children.Add(MutedText(Localization.T("On the other device, choose Link devices and enter this code:")));
-                SettingsBody.Children.Add(new TextBlock
+                var code = new TextBlock
                 {
                     Text = ui.ShortCode,
                     FontFamily = new FontFamily("Consolas, Courier New, monospace"),
                     FontSize = 34,
                     FontWeight = FontWeights.Bold,
                     TextAlignment = TextAlignment.Center,
-                    Margin = new Thickness(2, 10, 2, 10),
-                });
+                };
+                code.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+                SettingsBody.Children.Add(SettingsCard(code, new Thickness(14, 16, 14, 16), new Thickness(0, 4, 0, 8)));
                 SettingsBody.Children.Add(CopyButton(ui.ShortCode));
                 SettingsBody.Children.Add(MutedText(Localization.T("The code works once and expires after two minutes.")));
             }
@@ -241,15 +229,16 @@ public partial class MainWindow
         SettingsBody.Children.Add(MutedText(Localization.T("Both devices show a six-digit code. If they match, the connection is private between them. If they do not match, stop and nothing was linked.")));
         var sas = ui.Sas ?? "";
         var formatted = sas.Length == 6 ? sas[..3] + " " + sas[3..] : sas;
-        SettingsBody.Children.Add(new TextBlock
+        var sasBlock = new TextBlock
         {
             Text = formatted,
             FontFamily = new FontFamily("Consolas, Courier New, monospace"),
             FontSize = 40,
             FontWeight = FontWeights.Bold,
             TextAlignment = TextAlignment.Center,
-            Margin = new Thickness(2, 16, 2, 16),
-        });
+        };
+        sasBlock.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+        SettingsBody.Children.Add(SettingsCard(sasBlock, new Thickness(14, 16, 14, 16), new Thickness(0, 4, 0, 8)));
         var peer = ui.PeerName ?? Localization.T("the other device");
         SettingsBody.Children.Add(MutedText(Localization.T("Code for {name}", new Dictionary<string, string> { ["name"] = peer })));
         SettingsBody.Children.Add(DevicesAction(Localization.T("The numbers match"), () => LinkEngine.ConfirmPair()));
@@ -298,7 +287,7 @@ public partial class MainWindow
         }
         else
         {
-            SettingsBody.Children.Add(new TextBlock { Text = Localization.T("Songs on the other device"), FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 10, 2, 2) });
+            SettingsBody.Children.Add(SettingsCaption("Songs on the other device"));
             SettingsBody.Children.Add(MutedText(Localization.T("{count} songs on the other device", new Dictionary<string, string> { ["count"] = ui.RemoteTracks.Count.ToString() })));
             foreach (var track in ui.RemoteTracks.Take(150))
             {
@@ -325,7 +314,7 @@ public partial class MainWindow
 
     private UIElement RemoteTrackRow(Sync.SyncProtocol.LibraryEntry track, bool selected)
     {
-        var row = new Grid { Margin = new Thickness(0, 2, 0, 2), Cursor = System.Windows.Input.Cursors.Hand };
+        var row = new Grid { Cursor = System.Windows.Input.Cursors.Hand };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
@@ -365,7 +354,7 @@ public partial class MainWindow
         row.Children.Add(words);
 
         row.MouseLeftButtonUp += (_, _) => Safe(() => LinkEngine.Select(track.TrackId));
-        return row;
+        return SettingsCard(row, new Thickness(12, 8, 12, 8));
     }
 
     private void DevicesRemembered(Sync.WaveSyncEngine.SyncUi ui)
@@ -375,10 +364,10 @@ public partial class MainWindow
             SettingsBody.Children.Add(MutedText(Localization.T("No device linked yet. Devices you link stay in this list until you remove them.")));
             return;
         }
-        SettingsBody.Children.Add(new TextBlock { Text = Localization.T("Remembered devices"), FontSize = 17, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 12, 2, 2) });
+        SettingsBody.Children.Add(SettingsCaption("Remembered devices"));
         foreach (var device in ui.Remembered)
         {
-            var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+            var row = new Grid();
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -392,7 +381,7 @@ public partial class MainWindow
             forget.Click += (_, _) => Safe(() => LinkEngine.Forget(deviceId));
             Grid.SetColumn(forget, 1);
             row.Children.Add(forget);
-            SettingsBody.Children.Add(row);
+            SettingsBody.Children.Add(SettingsCard(row, new Thickness(14, 8, 12, 8)));
         }
     }
 
