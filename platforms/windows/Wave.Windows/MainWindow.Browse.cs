@@ -253,7 +253,8 @@ public partial class MainWindow
             if (Motion.Enabled(preferences.Animations)) {
                 sleeve.Loaded += (_, _) => sleeve.BeginAnimation(UIElement.OpacityProperty,
                     new System.Windows.Media.Animation.DoubleAnimation(.2, .52, TimeSpan.FromSeconds(1.3)) {
-                        AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever });
+                        AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+                        EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut } });
                 sleeve.Unloaded += (_, _) => sleeve.BeginAnimation(UIElement.OpacityProperty, null);
             }
             CollectionHeader.Children.Add(skeleton);

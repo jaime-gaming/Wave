@@ -262,7 +262,9 @@ public partial class MainWindow : Window
         if (StickySectionTitle.Text != activeTitle)
         {
             StickySectionTitle.Text = activeTitle;
-            Motion.Rise(StickySectionTitle, Motion.Enabled(preferences.Animations), 8, 200);
+            // The scroll handler recreates StickySectionTitle.RenderTransform every frame, so a
+            // transform-based entry would animate a discarded target; fade instead (element-level).
+            Motion.Fade(StickySectionTitle, Motion.Enabled(preferences.Animations), 0, 180);
         }
         StickySectionTitle.RenderTransform = new TranslateTransform(0, -push);
         StickySectionActions.Visibility = ActualWidth >= 560 ? Visibility.Visible : Visibility.Collapsed;
@@ -396,7 +398,7 @@ public partial class MainWindow : Window
     {
         if (!idleStageVisible) return;
         idleStageVisible = false;
-        if (!preferences.Animations)
+        if (!Motion.Enabled(preferences.Animations))
         {
             IdleStage.Visibility = Visibility.Collapsed;
             IdleStage.Opacity = 1;
@@ -435,7 +437,7 @@ public partial class MainWindow : Window
             source.Top - destination.Top);
         element.RenderTransform = new TransformGroup { Children = { scale, translate } };
         element.Opacity = 0;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
         var storyboard = new Storyboard();
         AddMorphAnimation(storyboard, scale, ScaleTransform.ScaleXProperty, 1, duration, ease);
         AddMorphAnimation(storyboard, scale, ScaleTransform.ScaleYProperty, 1, duration, ease);
@@ -457,7 +459,7 @@ public partial class MainWindow : Window
     {
         element.RenderTransform = new TranslateTransform(0, 16);
         element.Opacity = 0;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var ease = new QuinticEase { EasingMode = EasingMode.EaseOut };
         var storyboard = new Storyboard();
         var translate = (TranslateTransform)element.RenderTransform;
         AddMorphAnimation(storyboard, translate, TranslateTransform.YProperty, 0, duration, ease);
@@ -502,7 +504,7 @@ public partial class MainWindow : Window
                 IdleStage.Background = clone;
                 var fade = new DoubleAnimation(1, TimeSpan.FromMilliseconds(520))
                 {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                    EasingFunction = new QuinticEase { EasingMode = EasingMode.EaseOut },
                 };
                 clone.BeginAnimation(SolidColorBrush.OpacityProperty, fade);
             }
@@ -564,7 +566,7 @@ public partial class MainWindow : Window
             idleGlowCacheKey = glowKey;
         }
         IdleGlow.Fill = idleGlowBrush;
-        if (morph && preferences.Animations)
+        if (morph && Motion.Enabled(preferences.Animations))
             RunIdleMorphIn();
     }
 
