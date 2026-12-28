@@ -43,7 +43,7 @@ internal class WaveRelayClient(private val base: String = "https://wave.jaime-ga
                     if (port != null && (port < 1 || port > 65535)) return null
                 }
                 val username = parsed["username"] as? String ?: return null
-                if (!Regex("^\d{1,12}:wave$").matches(username)) return null
+                if (!Regex("^\\d{1,12}:wave$").matches(username)) return null
                 val credential = parsed["credential"] as? String ?: return null
                 if (credential.isEmpty() || credential.length > 128) return null
                 val ttl = (parsed["ttl"] as? Number)?.toLong() ?: return null

@@ -28,7 +28,7 @@ public sealed class SyncRelayClient
     /// Null when the deployment has no relay configured or the grant is
     /// malformed; callers fall back to STUN-only and linking still works.
     /// </summary>
-    public TurnGrant? TurnGrant()
+    public TurnGrant? MintTurnGrant()
     {
         try
         {

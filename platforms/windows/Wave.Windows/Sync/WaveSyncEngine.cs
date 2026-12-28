@@ -286,7 +286,7 @@ public sealed class WaveSyncEngine
     {
         // Ask the relay for ephemeral TURN credentials before opening the peer.
         // Fails to null on any problem; STUN-only linking still works.
-        var turn = _relay.TurnGrant();
+        var turn = _relay.MintTurnGrant();
         // The user may have cancelled while the grant was being fetched.
         if (_ui.Phase != SyncPhase.Connecting) return;
         var transport = new RtcLinkTransport(polite, turn);
