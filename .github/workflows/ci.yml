@@ -37,34 +37,28 @@ jobs:
         id: smoke
         run: npm run test:smoke
       - name: Report failing release smoke checks
-        if: failure() && steps.smoke.outcome == 'failure'
+        if: always() && steps.smoke.conclusion == 'failure'
         run: node scripts/e2e-failures.mjs
       - uses: actions/upload-artifact@v4
-        if: failure() && steps.smoke.outcome == 'failure'
+        if: always() && steps.smoke.conclusion == 'failure'
         with:
           name: release-smoke-report
           path: |
             playwright-report/
             test-results/
           retention-days: 7
-      # The browser suite is known red and tracked on its own: it was already failing
-      # before this release and the failures are a mix of stale selectors, tests that
-      # wait on a real audio clock and lookups this runner cannot reach. It runs on
-      # every push and reports, but it does not paint the whole check red while that
-      # work is outstanding — that is what made every run look broken. The report is
-      # still written and uploaded, and docs/VALIDATION.md says the suite is red.
-      # `continue-on-error` makes the step's conclusion a success, so `failure()`
-      # is never true after it — the report and the artifact below were skipped
-      # every single run. They key off the step's outcome instead, which is still
-      # "failure" and is the only thing that says what actually went red.
+      # The browser suite is a hard gate (flipped from continue-on-error on
+      # 28 December 2026). The report and the artifact below key off the step's
+      # conclusion with always(), so a red suite always names its failing tests
+      # in the run and uploads the Playwright report instead of painting green.
       - name: Browser suite
         id: e2e
         run: npm run test:e2e
       - name: Report the failing browser tests
-        if: steps.e2e.outcome == 'failure'
+        if: always() && steps.e2e.conclusion == 'failure'
         run: node scripts/e2e-failures.mjs
       - uses: actions/upload-artifact@v4
-        if: steps.e2e.outcome == 'failure'
+        if: always() && steps.e2e.conclusion == 'failure'
         with:
           name: browser-test-report
           path: |

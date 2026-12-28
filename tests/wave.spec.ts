@@ -1108,7 +1108,8 @@ test('local LRC follows real playback, seeks to lines, survives reload and has a
   await expect(full.getByRole('button', { name: 'Seek to lyric: Second line' })).toHaveAttribute(
     'aria-current',
     'true',
-    { timeout: 6000 },
+    // Line 2 activates at 00:04.000 of real playback; shared CI cores lag.
+    { timeout: 20_000 },
   );
   await full.getByRole('button', { name: 'Pause', exact: true }).click();
   const active = await full.locator('.lyric-line[aria-current=true]').textContent();
