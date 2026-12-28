@@ -13,6 +13,7 @@ export const AUDIO_EXTENSIONS = [
   'aif',
   'aiff',
   'wma',
+  'webm',
 ] as const;
 
 export const MAX_FOLDER_FILES = 20_000;

@@ -38,7 +38,24 @@ import { youtubeTrack, youtubeMergeTarget } from '../domain/youtubeTrack';
 import { fetchVideoMeta, fetchYouTubePlaylist } from '../services/videoMeta';
 import type { Track, TrackMetadata } from '../domain/types';
 
-export type ImportFailureReason = 'format' | 'legacy' | 'too-large' | 'empty' | 'unreadable';
+export type ImportFailureReason =
+  'format' | 'legacy' | 'too-large' | 'empty' | 'unreadable' | 'save-failed';
+
+/**
+ * Best-effort check for storage/quota failures (IndexedDB, caches). Anything
+ * else is an ordinary failure: the import keeps going and the file lands in
+ * the failed list with its reason.
+ */
+export function isStorageError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const record = error as { name?: unknown; code?: unknown; message?: unknown };
+  if (typeof record.name === 'string' && /quota|storage|disk/i.test(record.name)) return true;
+  if (typeof record.code === 'number' && record.code === 22) return true;
+  const message = typeof record.message === 'string' ? record.message : '';
+  return /quota|not enough (space|storage)|exceeded.*(storage|quota)|disk (is )?full|no space/iu.test(
+    message,
+  );
+}
 
 export interface ImportFailure {
   name: string;
@@ -118,7 +135,8 @@ export function useLibrary() {
         rejected = 0,
         wrongFormat = 0,
         failed = 0,
-        outOfSpace = false;
+        outOfSpace = false,
+        unexpectedStop = false;
 
       const importedTracks: Track[] = [];
       const failures: ImportFailure[] = [];
@@ -207,9 +225,14 @@ export function useLibrary() {
                 if (pending.length >= 8 || performance.now() - lastPublish >= 250) publish();
                 added++;
                 importedTracks.push(saved);
-              } catch {
-                outOfSpace = true;
-                break;
+              } catch (error) {
+                if (isStorageError(error)) {
+                  outOfSpace = true;
+                  break;
+                }
+                failed++;
+                failures.push({ name: file.name, reason: 'save-failed' });
+                retryFiles.current.push(file);
               }
             } else if (prepared) {
               duplicates++;
@@ -219,15 +242,20 @@ export function useLibrary() {
           setProgress({ done: index + 1, total: files.length, fileName: file.name, added });
           await new Promise<void>((resolve) => setTimeout(resolve, 0));
         }
-      } catch {
-        outOfSpace = true;
+      } catch (error) {
+        if (isStorageError(error)) outOfSpace = true;
+        else unexpectedStop = true;
       } finally {
         publish();
         if (outOfSpace)
           setError(
             'Import stopped: browser storage is unavailable or full. Files already added are safe.',
           );
-        const summary = `${added} ${added === 1 ? 'track' : 'tracks'} added${merged ? ` · ${merged} linked to a YouTube song` : ''}${duplicates ? ` · ${duplicates} already in your library` : ''}${rejected ? ` · ${rejected} skipped (${IMPORT_FORMAT_HINT}, up to 200 MB)` : ''}${failed ? ` · ${failed} could not be read` : ''}${wrongFormat ? ` · ${wrongFormat} in a format Wave no longer imports` : ''}.`;
+        else if (unexpectedStop)
+          setError(
+            'Import stopped: something went wrong on this device. Files already added are safe.',
+          );
+        const summary = `${added} ${added === 1 ? 'track' : 'tracks'} added${merged ? ` · ${merged} linked to a YouTube song` : ''}${duplicates ? ` · ${duplicates} already in your library` : ''}${rejected ? ` · ${rejected} skipped (${IMPORT_FORMAT_HINT}, up to 200 MB)` : ''}${failed ? ` · ${failed} could not be imported` : ''}${wrongFormat ? ` · ${wrongFormat} in a format Wave no longer imports` : ''}.`;
         setMessage(cancelled ? `${summary} Stopped by you.` : summary);
         setProgress(null);
         importing.current = false;

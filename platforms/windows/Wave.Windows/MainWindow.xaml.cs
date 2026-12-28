@@ -610,7 +610,7 @@ public partial class MainWindow : Window
         MiniPlayer.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         MiniHeight.Height = new GridLength(show ? 92 : 0);
     }
-    private static readonly string[] AudioExtensions = [".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wma", ".aiff", ".aif"];
+    private static readonly string[] AudioExtensions = [".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wma", ".aiff", ".aif", ".webm"];
 
 
 
@@ -632,7 +632,7 @@ public partial class MainWindow : Window
 
     private async Task ImportFiles()
     {
-        var picker = new OpenFileDialog { Multiselect = true, Filter = "Audio|*.mp3;*.wav;*.flac;*.m4a;*.aac;*.ogg;*.oga;*.opus;*.wma;*.aiff;*.aif" };
+        var picker = new OpenFileDialog { Multiselect = true, Filter = "Audio|*.mp3;*.wav;*.flac;*.m4a;*.aac;*.ogg;*.oga;*.opus;*.wma;*.aiff;*.aif;*.webm" };
         if (picker.ShowDialog() != true) return;
         await ImportPaths(picker.FileNames);
     }

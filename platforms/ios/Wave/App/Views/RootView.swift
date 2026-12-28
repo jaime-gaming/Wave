@@ -181,7 +181,7 @@ struct RootView: View {
             }
             .fileImporter(
                 isPresented: $importing,
-                allowedContentTypes: [.audio],
+                allowedContentTypes: [.audio, UTType(filenameExtension: "webm") ?? .audio, UTType(filenameExtension: "opus") ?? .audio],
                 allowsMultipleSelection: true
             ) { result in
                 if let urls = try? result.get() { state.importFiles(urls) }

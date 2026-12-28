@@ -12,6 +12,7 @@ const FAILURE_REASONS: Record<ImportFailure['reason'], string> = {
   'too-large': 'Files larger than 200 MB cannot be imported',
   empty: 'The file is empty',
   unreadable: 'The file could not be read',
+  'save-failed': 'The song could not be saved',
 };
 
 const PREVIEW_COUNT = 6;

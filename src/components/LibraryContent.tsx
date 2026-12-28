@@ -94,7 +94,7 @@ export const LibraryContent = memo(function LibraryContent({
         icon={<FolderOpen size={42} strokeWidth={1.4} />}
         title={t('No songs yet')}
         description={t('Import your own files, or add a song from YouTube by link.')}
-        hint={t('MP3, WAV, M4A, OGG and FLAC')}
+        hint={t('MP3, WAV, M4A, OGG, FLAC, Opus and WebM')}
         actions={
           <button className="filled-button" disabled={busy} onClick={onAdd}>
             <Plus size={20} />

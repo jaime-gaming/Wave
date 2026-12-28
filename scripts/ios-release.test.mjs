@@ -234,7 +234,10 @@ test('the SwiftUI surface covers library, import, queue, Mix, lyrics, artwork an
     /persistence|fileName/,
   );
   has('platforms/ios/Wave/App/Views/RootView.swift', /\.fileImporter/);
-  has('platforms/ios/Wave/App/Views/RootView.swift', /allowedContentTypes: \[\.audio\]/);
+  has('platforms/ios/Wave/App/Views/RootView.swift', /allowedContentTypes: \[\.audio/);
+  // Opus and WebM are accepted explicitly alongside the generic audio type.
+  has('platforms/ios/Wave/App/Views/RootView.swift', /UTType\(filenameExtension: "webm"\)/);
+  has('platforms/ios/Wave/App/Views/RootView.swift', /UTType\(filenameExtension: "opus"\)/);
   has('platforms/ios/Wave/App/Views/RootView.swift', /RemixView\(\)/);
   has('platforms/ios/Wave/App/Views/NowPlayingView.swift', /WaveLyrics\.displayLines/);
   has('platforms/ios/Wave/App/Views/NowPlayingView.swift', /\.fileImporter/);

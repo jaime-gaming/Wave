@@ -63,7 +63,7 @@ describe('library workflow', () => {
     expect(saveTrack).toHaveBeenCalledTimes(1);
     expect(result.current.message).toContain('1 already');
     expect(result.current.message).toContain(
-      '1 skipped (MP3, WAV, M4A, OGG or FLAC, up to 200 MB)',
+      '1 skipped (MP3, WAV, M4A, OGG, FLAC, Opus or WebM, up to 200 MB)',
     );
     expect(result.current.progress).toBeNull();
   });
@@ -215,7 +215,36 @@ describe('library workflow', () => {
       ]);
     });
     expect(result.current.tracks).toHaveLength(1);
-    expect(result.current.message).toContain('could not be read');
+    expect(result.current.message).toContain('could not be imported');
+    expect(result.current.error).toBe('');
+  });
+  it('reports a quota failure as full storage and stops the import', async () => {
+    const { result } = renderHook(useLibrary);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(saveTrack).mockRejectedValue(
+      new DOMException('The quota has been exceeded.', 'QuotaExceededError'),
+    );
+    await act(async () => {
+      await result.current.importFiles([new File(['a'], 'a.wav'), new File(['b'], 'b.wav')]);
+    });
+    const report = result.current.importReport;
+    expect(report?.outOfSpace).toBe(true);
+    expect(saveTrack).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toContain('storage is unavailable or full');
+    expect(result.current.tracks).toHaveLength(0);
+  });
+  it('keeps importing other files and offers retry when a save fails without a storage error', async () => {
+    const { result } = renderHook(useLibrary);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(saveTrack).mockRejectedValueOnce(new Error('indexedDB blew up'));
+    await act(async () => {
+      await result.current.importFiles([new File(['a'], 'one.wav'), new File(['b'], 'two.wav')]);
+    });
+    const report = result.current.importReport;
+    expect(report?.outOfSpace).toBe(false);
+    expect(report?.added.map((track) => track.title)).toEqual(['Signal']);
+    expect(report?.failed).toEqual([{ name: 'one.wav', reason: 'save-failed' }]);
+    expect(report?.retryable).toBe(1);
     expect(result.current.error).toBe('');
   });
   it('reports initialization errors instead of hanging', async () => {

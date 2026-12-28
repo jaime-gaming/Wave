@@ -596,6 +596,6 @@ class Library(private val context: Context) {
     private companion object {
         const val MAX_BYTES = 200L * 1024 * 1024
         const val MAX_FILES = 2000
-        val AUDIO_EXTENSIONS = setOf("mp3", "wav", "m4a", "ogg", "flac", "opus", "aac")
+        val AUDIO_EXTENSIONS = setOf("mp3", "wav", "m4a", "ogg", "flac", "opus", "aac", "webm")
     }
 }

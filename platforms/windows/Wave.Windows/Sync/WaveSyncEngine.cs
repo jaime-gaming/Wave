@@ -808,6 +808,7 @@ public sealed class WaveSyncEngine
         "audio/flac" => "flac",
         "audio/opus" => "opus",
         "audio/aac" => "aac",
+        "audio/webm" => "webm",
         _ => "audio",
     };
 
@@ -820,6 +821,7 @@ public sealed class WaveSyncEngine
         ".flac" => "audio/flac",
         ".opus" => "audio/opus",
         ".aac" => "audio/aac",
+        ".webm" => "audio/webm",
         _ => "application/octet-stream",
     };
 }

@@ -542,6 +542,7 @@ internal class WaveSyncEngine(
         "audio/flac" -> "flac"
         "audio/opus" -> "opus"
         "audio/aac" -> "aac"
+        "audio/webm" -> "webm"
         else -> "audio"
     }
 
@@ -553,6 +554,7 @@ internal class WaveSyncEngine(
         "flac" -> "audio/flac"
         "opus" -> "audio/opus"
         "aac" -> "audio/aac"
+        "webm" -> "audio/webm"
         else -> "application/octet-stream"
     }
 }

@@ -82,11 +82,17 @@ function sourceFiles(dir: string): string[] {
 
 it('translates every sentence the app asks for into Spanish', () => {
   const missing = new Map<string, string[]>();
-  const pattern = /\bt\(\s*'((?:[^'\\]|\\.)*)'/g;
+  // Single-quoted, double-quoted and backtick keys without interpolation are
+  // all matched; interpolated keys (with `${…}`) cannot be checked statically
+  // and are skipped.
+  const pattern = /\bt\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`$\\]|\\.)*)`)/g;
   for (const file of sourceFiles(join(process.cwd(), 'src'))) {
     const text = readFileSync(file, 'utf8');
     for (const match of text.matchAll(pattern)) {
-      const key = match[1].replace(/\\'/g, "'");
+      const key = (match[1] ?? match[2] ?? match[3])
+        .replace(/\\'/g, "'")
+        .replace(/\\"/g, '"')
+        .replace(/\\`/g, '`');
       if (!(key in spanish)) {
         if (!missing.has(key)) missing.set(key, []);
         missing.get(key)!.push(file);

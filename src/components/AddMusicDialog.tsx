@@ -297,7 +297,7 @@ export function AddMusicDialog({
                 >
                   <FolderOpen size={24} aria-hidden="true" />
                   <strong>{t(inline ? 'Files' : 'From this device')}</strong>
-                  <span>{t('MP3, WAV, M4A, OGG, FLAC.')}</span>
+                  <span>{t('MP3, WAV, M4A, OGG, FLAC, Opus and WebM.')}</span>
                 </button>
                 <button
                   type="button"

@@ -115,7 +115,7 @@ fun AddMusicSheet(
         }
         SheetAction(
             label = "Choose files",
-            detail = "MP3, WAV, M4A, OGG and FLAC from anywhere the phone can read.",
+            detail = "MP3, WAV, M4A, OGG, FLAC, Opus and WebM from anywhere the phone can read.",
             onClick = onFiles,
         )
         SheetAction(

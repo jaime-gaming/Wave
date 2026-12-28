@@ -6,9 +6,9 @@ import { readArtwork } from './artwork';
 import { embeddedLyrics } from '../domain/lyrics';
 import type { Track } from '../domain/types';
 
-export const AUDIO_EXTENSIONS = ['mp3', 'wav', 'm4a', 'ogg', 'flac'];
+export const AUDIO_EXTENSIONS = ['mp3', 'wav', 'm4a', 'ogg', 'flac', 'opus', 'webm'];
 
-export const LEGACY_AUDIO_EXTENSIONS = ['aac', 'opus', 'aiff', 'aif', 'webm'];
+export const LEGACY_AUDIO_EXTENSIONS = ['aac', 'aiff', 'aif'];
 export const AUDIO_ACCEPT = AUDIO_EXTENSIONS.map((ext) => `.${ext}`).join(',');
 export const MAX_FILE_SIZE = 200 * 1024 * 1024;
 
@@ -22,7 +22,7 @@ export function isAudioFile(file: File): boolean {
 export function isLegacyAudioFile(file: File): boolean {
   return LEGACY_AUDIO_EXTENSIONS.includes(fileExtension(file.name));
 }
-export const IMPORT_FORMAT_HINT = 'MP3, WAV, M4A, OGG or FLAC';
+export const IMPORT_FORMAT_HINT = 'MP3, WAV, M4A, OGG, FLAC, Opus or WebM';
 export async function fileIdentity(file: File): Promise<string> {
   const bytes = new TextEncoder().encode(`${file.name}\0${file.size}\0${file.lastModified}`);
   const digest = await crypto.subtle.digest('SHA-256', bytes);

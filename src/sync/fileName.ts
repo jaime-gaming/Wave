@@ -11,6 +11,8 @@ const extensions: Record<string, string> = {
   'audio/x-m4a': 'm4a',
   'audio/aac': 'aac',
   'audio/webm': 'webm',
+  'audio/opus': 'opus',
+  'audio/x-opus': 'opus',
 };
 
 export function borrowedName(title: string | undefined, mime: string) {

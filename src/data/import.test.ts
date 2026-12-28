@@ -9,8 +9,13 @@ describe('audio import', () => {
     expect(isAudioFile(new File(['x'], 'track.wav'))).toBe(true);
     expect(isAudioFile(new File(['x'], 'track.M4A'))).toBe(true);
     expect(isAudioFile(new File(['x'], 'track.ogg'))).toBe(true);
+    expect(isAudioFile(new File(['x'], 'track.opus'))).toBe(true);
+    expect(isAudioFile(new File(['x'], 'track.webm'))).toBe(true);
+    expect(isAudioFile(new File(['x'], 'track.WEBM'))).toBe(true);
     expect(isLegacyAudioFile(new File(['x'], 'track.flac'))).toBe(false);
-    expect(isLegacyAudioFile(new File(['x'], 'track.opus'))).toBe(true);
+    expect(isLegacyAudioFile(new File(['x'], 'track.opus'))).toBe(false);
+    expect(isLegacyAudioFile(new File(['x'], 'track.webm'))).toBe(false);
+    expect(isLegacyAudioFile(new File(['x'], 'track.aac'))).toBe(true);
     expect(isLegacyAudioFile(new File(['x'], 'track.mp3'))).toBe(false);
     expect(isAudioFile(new File(['x'], 'track.txt', { type: 'audio/mpeg' }))).toBe(false);
   });

@@ -140,7 +140,7 @@
                       </Grid>
                       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Content="{Binding Album}" Tag="{Binding}" Click="SongAlbumClick" Style="{StaticResource TextButton}" FontSize="12.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,14,0" MaxWidth="180" ToolTip="{Binding Album}"/>
-                        <Button Tag="{Binding}" Click="SongFavoriteClick" ToolTip="{local:Localize Toggle favorite}" Width="36" Height="36" MinWidth="36" MinHeight="36">
+                        <Button Tag="{Binding}" Click="SongFavoriteClick" ToolTip="{local:Localize Toggle favorite}" AutomationProperties.Name="{local:Localize Toggle favorite}" Width="36" Height="36" MinWidth="36" MinHeight="36">
                           <Button.Style>
                             <Style TargetType="Button" BasedOn="{StaticResource IconButton}">
                               <Style.Triggers>
@@ -153,7 +153,7 @@
                           </Button.Style>
                           <Path Data="{StaticResource IconHeart}" Style="{StaticResource IconPath}" Width="18" Height="18"/>
                         </Button>
-                        <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="SongOptionsClick" ToolTip="{local:Localize Song options}" Width="36" Height="36" MinWidth="36" MinHeight="36">
+                        <Button Style="{StaticResource IconButton}" Tag="{Binding}" Click="SongOptionsClick" ToolTip="{local:Localize Song options}" AutomationProperties.Name="{local:Localize Song options}" Width="36" Height="36" MinWidth="36" MinHeight="36">
                           <TextBlock Text="⋯" FontSize="19" VerticalAlignment="Center"/>
                         </Button>
                       </StackPanel>

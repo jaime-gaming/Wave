@@ -264,8 +264,6 @@
 "Lyrics file" = "Archivo de letra";
 "Lyrics search needs a connection. Anything already saved still shows." = "Buscar letras necesita conexión. Lo que ya está guardado se sigue viendo.";
 "Lyrics search preview" = "Vista previa de la búsqueda de letras";
-"MP3, WAV, M4A, OGG and FLAC" = "MP3, WAV, M4A, OGG y FLAC";
-"MP3, WAV, M4A, OGG, FLAC." = "MP3, WAV, M4A, OGG, FLAC.";
 "Matching lyrics found. Use the result to replace the draft, then Save lyrics." = "Hay una letra que coincide. Usa el resultado para sustituir el borrador y luego Guardar letra.";
 "Merge failed." = "No se pudo unir.";
 "Metadata pages" = "Páginas de datos";
@@ -632,7 +630,6 @@
 "Choose files" = "Elegir archivos";
 "Edit details and lyrics" = "Editar los datos y la letra";
 "Look up lyrics online" = "Buscar letras en internet";
-"MP3, WAV, M4A, OGG and FLAC from anywhere the phone can read." = "MP3, WAV, M4A, OGG y FLAC desde cualquier sitio que el teléfono pueda leer.";
 "Name" = "Nombre";
 "New playlist with this song" = "Nueva lista con esta canción";
 "No match" = "Sin coincidencias";
@@ -1186,7 +1183,6 @@
 "Your local music stays on this device unless you choose to share it." = "Tu música guardada permanece en este dispositivo salvo que decidas compartirla.";
 "Keep a copy of your music" = "Guarda una copia de tu música";
 "Save your songs, playlists and listening history together. Your settings, connected devices and chosen folders are not included." = "Guarda juntas tus canciones, listas e historial de escucha. No se incluyen tus ajustes, dispositivos conectados ni carpetas elegidas.";
-"You can open this copy in an empty Wave library in a browser. It will not replace a library that already has songs. Close other Wave tabs first." = "Puedes abrir esta copia en una biblioteca vacía de Wave en un navegador. No sustituirá una biblioteca que ya tenga canciones. Cierra antes las demás pestañas de Wave.";
 "Choose a password to protect your copy. Keep it safe: Wave cannot recover it for you." = "Elige una contraseña para proteger tu copia. Guárdala bien: Wave no puede recuperarla por ti.";
 "Your security code" = "Tu código de seguridad";
 "Password for your copy" = "Contraseña de tu copia";
@@ -1206,7 +1202,6 @@
 "Compare this code with the one you saved when making the copy. A matching code alone does not tell you who made it." = "Compara este código con el que guardaste al hacer la copia. Que coincidan no garantiza por sí solo quién la ha hecho.";
 "I compared the security code." = "He comparado el código de seguridad.";
 "Your songs are saved when you add them, even before you play them. Wave keeps one copy of each file and does not change the sound." = "Tus canciones se guardan al añadirlas, incluso antes de escucharlas. Wave conserva una copia de cada archivo y no cambia el sonido.";
-"To open a copy, first use Wave in a browser with an empty library." = "Para abrir una copia, usa primero Wave en un navegador con una biblioteca vacía.";
 "Wave does not come with songs. Add your own music or listen on YouTube." = "Wave no incluye canciones. Añade tu música o escucha en YouTube.";
 "Wave does not come with songs. Add music from this device to get started." = "Wave no incluye canciones. Añade música de este dispositivo para empezar.";
 "15 minutes" = "15 minutos";
@@ -1592,3 +1587,8 @@
 "No month to look back on yet. Play a song and this page fills in: your month in one number, and a list of what you actually played." = "Aún no hay ningún mes que repasar. Reproduce una canción y esta página se llena: tu mes en un número y una lista de lo que de verdad has escuchado.";
 "No year to look back on yet. Play a song and this page fills in: your year in one number, and a list of what you actually played." = "Aún no hay ningún año que repasar. Reproduce una canción y esta página se llena: tu año en un número y una lista de lo que de verdad has escuchado.";
 "Toggle favorite" = "Añadir o quitar de favoritos";
+"The song could not be saved" = "No se pudo guardar la canción";
+"Import stopped: something went wrong on this device. Files already added are safe." = "La importación se detuvo: algo falló en este dispositivo. Las canciones ya añadidas están a salvo.";
+"MP3, WAV, M4A, OGG, FLAC, Opus and WebM" = "MP3, WAV, M4A, OGG, FLAC, Opus y WebM";
+"MP3, WAV, M4A, OGG, FLAC, Opus and WebM." = "MP3, WAV, M4A, OGG, FLAC, Opus y WebM.";
+"MP3, WAV, M4A, OGG, FLAC, Opus and WebM from anywhere the phone can read." = "MP3, WAV, M4A, OGG, FLAC, Opus y WebM desde cualquier sitio que el teléfono pueda leer.";

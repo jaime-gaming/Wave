@@ -685,6 +685,7 @@ final class WaveLinkController: ObservableObject {
         case "audio/flac": return "flac"
         case "audio/opus": return "opus"
         case "audio/aac": return "aac"
+        case "audio/webm": return "webm"
         default: return "audio"
         }
     }
@@ -698,6 +699,7 @@ final class WaveLinkController: ObservableObject {
         case "flac": return "audio/flac"
         case "opus": return "audio/opus"
         case "aac": return "audio/aac"
+        case "webm": return "audio/webm"
         default: return "application/octet-stream"
         }
     }
