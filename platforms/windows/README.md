@@ -14,14 +14,14 @@ reproduce it.
 ## Install
 
 See [GitHub Releases](https://github.com/jaime-gaming/Wave/releases) for available Windows assets
-and their instructions. Wave 0.3.0 (23 December 2026) is the current release; its tagged build
+and their instructions. Wave 0.3.0 is the release candidate planned for 28 December 2026; no tagged build exists yet; the branch build
 produces a standalone `Wave.exe`. Whether that asset is signed depends on the repository
 certificate being configured — the tagged workflow refuses to publish an update-incompatible
 executable without it. Older releases contain an unsigned ZIP or no Windows asset at all. Windows
 may show a security warning for unsigned or unfamiliar files; do not disable your security
 protections to install it, and verify the SHA-256 checksum in the release notes.
 
-**Verification status (28 December 2026), honestly:** the 0.3.0 tagged build is what CI verified (contracts, Release build, WPF smoke on Windows runners). This development host does not have the .NET SDK or Windows, so the app has not been built or run here, and there is no physical-device validation of install, playback, codecs, display scaling or media keys for any Windows build yet. Post-0.3.0 fixes in the working tree (dock progress line, media-key handling, the Mixing cue) are unbuilt and untested.
+**Verification status (28 December 2026), honestly:** no tagged 0.3.0 build exists, so there is no release artifact to verify; CI has verified the branch candidate builds (contracts, Release build, WPF smoke on Windows runners). This development host does not have the .NET SDK or Windows, so the app has not been built or run here, and there is no physical-device validation of install, playback, codecs, display scaling or media keys for any Windows build yet. The post-0.3.0 Windows work committed on the branch (dock progress line, media-key handling, the Mixing cue, WM_APPCOMMAND handling) is likewise unbuilt and untested on real hardware; see `CHANGELOG.md` and `VALIDATION.md`.
 
 ## Build from source
 

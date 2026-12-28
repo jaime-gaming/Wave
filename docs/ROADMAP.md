@@ -1,6 +1,6 @@
 # Wave roadmap
 
-**Current release: 0.3.0 (23 December 2026); documentation reviewed 28 December 2026.** This is a prioritized plan,
+**Release candidate: 0.3.0 (28 December 2026, not released yet); documentation reviewed 28 December 2026.** This is a prioritized plan,
 not a release schedule. Features described here may still need real-device validation.
 [Platform status](PLATFORMS.md) is the source of truth for differences between clients;
 [the changelog](../CHANGELOG.md) records release history.
@@ -27,12 +27,14 @@ home on every screen. Features should be understandable without technical knowle
 
 ## Library, privacy and safety
 
-- [x] Local import, metadata editing, search and playlists; web backup restores only into
-      an empty library and excludes settings, links and folder permissions.
+- [x] Local import, metadata editing, search and playlists; the web backup restore merges into
+      the existing library without overwriting and excludes settings, links and folder permissions.
 - [x] Web reset asks for confirmation and clears Wave's local data before restarting.
       Closing other Wave tabs may be necessary; a failed reset can be partial and retried.
 - [ ] Validate backup and reset with large libraries, interrupted writes, blocked tabs,
-      limited storage and offline restarts. Design compatible native backups before claiming parity.
+      limited storage and offline restarts, across the web and the native implementations.
+      Cross-platform round trips have not been verified end to end; keep testing them with
+      real files before claiming parity.
 - [x] Web import cancellation with an import report (added songs, duplicates, failed files and
       reasons, added bytes) and safe retry of failed files without duplicating the library.
       Windows alignment is CI-verified (contract runner, Release build, WPF smoke) as of 0.3.0.
@@ -86,7 +88,7 @@ The following is the complete earlier roadmap, retained for historical context. 
 
 # Wave Roadmap
 
-**Working version: 0.3.0 · Released 23 December 2026.**
+**Working version: 0.3.0 · Release candidate, planned for 28 December 2026; not released yet.**
 
 Wave includes local Mix and mood features, Daily Mixes, Remix recaps, optional YouTube lookup and native app projects. Native parity, real-device behavior and cross-platform interoperability are not complete; see [PLATFORMS](PLATFORMS.md).
 
@@ -136,7 +138,7 @@ High priority after the initial player:
 - [x] Version-1 library migration and atomic pruning of deleted playlist references.
 - [x] Add unique tracks to the current queue without replacing it.
 - [x] Drag-and-drop queue reordering on web.
-- [x] Web library backup and restore into an empty library, including original local audio, playlists and history; settings, device links and folder permissions are excluded. Windows backup export and restore (into the existing library) landed in 0.3.0; Android and iOS backup export and restore are implemented on the same format (the native workflows run their unit tests on each push).
+- [x] Web library backup and restore, including original local audio, playlists and history; settings, device links and folder permissions are excluded. The restore merges into the existing library without overwriting; the storage-layer default is empty-library-only and merge is explicit. Windows backup export and restore (into the existing library) landed in 0.3.0; Android and iOS backup export and restore are implemented on the same format (the native workflows run their unit tests on each push).
 - [x] Web storage usage, quota information, and persistence requests (subject to browser support).
 - [x] Import cancellation on the web; metadata work still runs on the main thread. A worker
       remains optional. Windows cancellation is CI-verified as of 0.3.0.
@@ -212,7 +214,7 @@ Use the [issue tracker](https://github.com/jaime-gaming/Wave/issues) to propose 
 
 Release 0.2.0 is dated 3 November 2026; published assets and tag identity are recorded on the GitHub Release. There is no released 1.0.0 or completed Android parity.
 
-Immediate import persistence, exact-byte renamed-file deduplication, compact covers/lyrics and browser-controlled eviction protection are implemented. Web backup/export is implemented for an empty-library restore; lossless reduction of original audio storage is not implemented and original bytes occupy their original size.
+Immediate import persistence, exact-byte renamed-file deduplication, compact covers/lyrics and browser-controlled eviction protection are implemented. Web backup/export is implemented with a merge-into-existing-library restore; lossless reduction of original audio storage is not implemented and original bytes occupy their original size.
 
 ## Three-platform update
 

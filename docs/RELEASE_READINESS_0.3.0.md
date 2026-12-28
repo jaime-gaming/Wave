@@ -1,12 +1,13 @@
 # Wave 0.3.0 — release readiness
 
-Status (28 December 2026): **0.3.0 was released on 23 December 2026.** Prepared 14 December 2026; launch-day date
-was 23 December 2026. Publication is explicit and separate from this document. The documentation was
+Status (28 December 2026): **0.3.0 is the release candidate planned for 28 December 2026. It has not been released: the v0.3.0 GitHub release is a draft, there is no tag and there are no published assets; v0.2.2 is the latest published version.** Prepared 14 December 2026. Publication is explicit and separate from this document. The documentation was
 reviewed and updated on 28 December 2026; see [Validation](VALIDATION.md#documentation-only-refresh--28-december-2026) for what is and is not verified (notably iOS: no Mac or Apple device is available).
 
 ## Scope being released
 
-Everything under `## 0.3.0 — 23 December 2026` in [CHANGELOG](../CHANGELOG.md): import
+Nothing is released yet; this describes the candidate.
+
+Everything under `## 0.3.0 — 28 December 2026` in [CHANGELOG](../CHANGELOG.md): import
 cancellation and report (web, Windows 11), Windows 11 Settings → Devices (v2 linking) and
 storage totals, web playlist migration, explicit YouTube selection, encrypted web backups,
 onboarding polish (Enter to advance, fused import status, personal greeting), AutoPlay and
@@ -15,7 +16,7 @@ and CI for superseded runs.
 
 Version `0.3.0`; Windows assembly/file `0.3.0.0`; Android `versionCode 7`.
 `npm run release:check` validates these against the tag; `npm run test:release` (47 tests)
-validates the release contracts. Both pass in this workspace as of 14 December 2026.
+validates the release contracts. Both pass in this workspace as of 28 December 2026.
 
 ## Repeatable technical gates (run against the exact release commit)
 
@@ -81,16 +82,15 @@ are never auto-cancelled.
    assets (they query the GitHub releases API, non-draft/non-prerelease only).
 8. Keep v0.2.2 marked and available for rollback; do not relabel, move the tag or edit old assets.
 
-## Current status at time of writing (14 December 2026)
+## Current status at time of writing (28 December 2026)
 
-- Code merged queue: Fix Volume native port landed and is CI-verified (Android/Windows/iOS) with
-  Checks web green and the onboarding iOS leg green; the docs-commit iOS leg was cancelled by
-  runner capacity and re-run is requested.
-- `npm audit` on the branch: 0 vulnerabilities. The four Dependabot alerts affecting the default
-  branch are all fixed on this branch and close when it merges.
-- Draft release v0.3.0 exists (body updated at preparation time; no assets yet; no tag yet).
+- **No 0.3.0 tag exists and nothing has been published.** The v0.3.0 GitHub release is a draft; v0.2.2 is the latest published version.
+- The 0.3.0 source lives on the release-candidate branch `arena/ec41f5de-wave`. Checks on the candidate run green for the web gate (release checks, format, lint, unit tests, build, deploy:check, smoke); the historical browser suite is `continue-on-error` and tracked separately.
+- Native builds on the branch succeed for Android (contracts, tests, lint, signed debug APK path) and Windows (contracts, Release build, WPF smoke). The branch-only Windows build is **unsigned**: the native workflow reports that importing the repository signing certificate failed in CI (the branch path deliberately downgrades that to a warning and publishes an unsigned `Wave.exe`; the tagged path hard-fails by design). The exact sub-cause (certificate, PFX format, password, private key or certificate validity window) is not visible without maintainer access to the CI log or the secret values, and it is not something this workspace can verify.
+- Dependabot reports alerts on the default branch (1 critical, 3 high, 1 moderate as of 28 December 2026); the branch carries fixes for several of them. The maintainer must triage the rest before publishing.
+- Draft release v0.3.0 exists (no assets yet; no tag yet). Release body matches `RELEASE_NOTES_0.3.0.md`.
 - Release secrets (`ANDROID_KEYSTORE_BASE64`/password, `WINDOWS_SIGNING_CERT_BASE64`/password)
   must be configured by the maintainer; the tagged Windows build hard-fails without the PFX, and
   the Android build falls back to an **ephemeral** key without the keystore, which breaks
   in-place updates. Neither is verifiable from CI logs without maintainer access.
-- iOS builds are produced in CI; device distribution goes through the Apple Developer Program.
+- iOS builds are produced in CI; device distribution goes through the Apple Developer Program. iOS has not been verified on real hardware.

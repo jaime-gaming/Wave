@@ -1,13 +1,17 @@
 # Wave 0.3.0
 
-**Release date: 23 December 2026 (documentation reviewed 28 December 2026).** The web client is published at [wave.jaime-gaming.com](https://wave.jaime-gaming.com).
-Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files attached to this tag.
+**Release candidate planned for 28 December 2026 — not released yet (documentation reviewed 28 December 2026).** The v0.3.0 GitHub release is a draft, there is no `v0.3.0` tag and no published asset; v0.2.2 is the latest published version. The web client is published at [wave.jaime-gaming.com](https://wave.jaime-gaming.com).
+Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files attached when it is published.
 
 ## Highlights
 
 - Web imports can be cancelled mid-run; an import report lists the songs added, files already in
   the library, failed files with the reason, and the added audio bytes. Failed files can be
   retried without duplicating the library, and storage usage is shown next to the totals.
+- Imports admit **Opus and WebM** audio in the web app and in every app picker: the web `accept`
+  and extension checks, the Windows file dialog, the Android MediaStore/picker check and the iOS
+  document picker all accept `.opus` and `.webm`, and the format wording across the apps and the
+  guides matches. Legacy-format messaging now covers AAC, AIFF and AIF only.
 - Windows 11 now offers the same import cancellation and report flow, storage byte totals in
   Settings → Storage, and up to five persisted recent searches with a Clear action. The Windows CI
   job passes the contract runner, the Release build and the WPF smoke.
@@ -16,8 +20,8 @@ Check [Releases](https://github.com/jaime-gaming/Wave/releases) for the files at
   correction. Public lists and online results may be incomplete or unavailable.
 - YouTube search requires an explicit result selection; player and interrupted-navigation
   safeguards improve reliability without downloading YouTube audio.
-- Password-encrypted, device-signed backups with fingerprint review; the web restore adds to an
-  empty library. Legacy backups are readable but unencrypted. Windows restores backups into the
+- Password-encrypted, device-signed backups with fingerprint review; the web restore merges into the existing
+  library without overwriting existing records. Legacy backups are readable but unencrypted. Windows restores backups into the
   existing library without overwriting it. Android and iOS export and restore the same format into the existing library, with duplicate skipping and rollback on failure. See [backup safety](BACKUP_FORMAT.md).
 - Device linking is wired into every app: Settings → Devices in the web player, the Windows app,
   the Android app and the iOS app, all on the same v2 pairing protocol (one-time code, six-digit
@@ -79,6 +83,8 @@ See [Platforms](PLATFORMS.md), [Privacy](../PRIVACY.md) and [Validation](VALIDAT
 
 ## Release assets
 
+No asset has been published for 0.3.0 yet. When the release is published, these are the assets and their rules:
+
 - **Wave.apk** — signed Android package. In-place updates over v0.2.2 require the release to be
   signed with the same persistent upload key. Verify with
   `apksigner verify --print-certs Wave.apk` and compare the signer certificate before installing.
@@ -109,6 +115,7 @@ See [Platforms](PLATFORMS.md), [Privacy](../PRIVACY.md) and [Validation](VALIDAT
 - Native device linking (Windows, Android, iOS) ships in this release on the same v2 protocol as the web reference.
 - iOS has no signed build; simulator and unsigned device artifacts only, distributed through the App Store path when signing is available.
 - Windows, Android and iOS restore encrypted backups into the existing library with duplicate skipping and rollback on failure. Cross-platform round trips between the web and the native apps have not been verified end-to-end.
+- Opus and WebM imports are accepted and stored untouched; playback depends on the codecs available to the browser or app (Safari does not play either natively in `<audio>`).
 - YouTube, lyric and metadata providers are third parties; availability and terms vary by region
   and change without notice. Wave does not download YouTube audio.
 - Accessibility keeps improving: keyboard, screen-reader, large-text and reduced-motion coverage is expanding every release.

@@ -1,14 +1,23 @@
 # Changelog
 
+## Release-day polish — 28 December 2026
+
+- Imports admit **Opus and WebM** in the web app and every app picker: `AUDIO_EXTENSIONS`/`accept` on the web, the folder scan set, the Windows file dialog (`.opus` was already admitted; `.webm` joins it), the Android picker/MediaStore extension check and the iOS document importer. The format wording in the apps and the guides matches ("MP3, WAV, M4A, OGG, FLAC, Opus and WebM"), the legacy-format messaging now covers AAC, AIFF and AIF only, and unit tests cover the new acceptance.
+- Backup documentation was brought to a single position everywhere: Windows, Android and iOS export and restore the same backup format into the existing library (merge, duplicate skip, rollback on failure); cross-platform round trips remain unverified end to end; iOS remains unverified. Removed the contradictory "native release track" / "not a native interchange format" claims from `PRIVACY.md`, `ARCHITECTURE.md`, `API_REFERENCE.md` and the public privacy pages. The guides also pointed native backups at "Settings → Storage"; the native apps actually expose backup under **Settings → Backup** (Windows) and **Settings → Library backup** (Android/iOS) — corrected in the guides (English and Spanish), `BACKUP_FORMAT*.md` and the generated help pages.
+- The docs hub was regenerated: public pages carried a stale "0.3.0, released on 23 December 2026" line that claimed a release that does not exist; they now read release candidate planned for 28 December 2026, not released yet. Sitemap `lastmod` re-dated; PLATFORMS.md banner moved to 0.3.0.
+- Dates in current-status documentation banners all read 28 December 2026; historical release dates (0.1.0–0.2.2) are unchanged on purpose.
+
 ## Documentation refresh — 28 December 2026
 
 - All documentation was reviewed and dated 28 December 2026 and now states plainly what is not verified. The iPhone and iPad app is described everywhere as **not fully verified, because there is no Mac or Apple device available to development** — hosted CI (manual-dispatch-only/report-only) is the only evidence and is not a certification.
 - Linking documentation was restructured around the three things linking does: **Emparejar (pair)**, **Transferir (transfer/loan and consented library copies over the link)** and **Sincronizar (sync — web-only; native apps do not implement the sync frames)**. English and Spanish versions: `docs/PAIRING.md` / `docs/PAIRING.es.md`.
 - Backup documentation was expanded with explicit guarantees (confidentiality, integrity verified before any write, device-signature authenticity, all-or-nothing restore with rollback, consent before transfer, multilingual screens on all four platforms) and explicit non-guarantees (no independent audit, signatures do not prove identity, no cloud, cross-platform round trips unverified end to end). New bilingual references: `docs/BACKUP_FORMAT.md` / `docs/BACKUP_FORMAT.es.md`.
 - The user guide (English and Spanish) and the generated public help/docs pages were updated and regenerated accordingly; backup and linking sections now state the Windows-only, web-only and platform-limited pieces honestly, and the iOS caveat.
-- No user-facing code changed in this documentation refresh. Uncommitted Windows continuity work in the tree (dock progress line, media-key handling, the Mixing cue) is not part of any release and is unbuilt and untested.
+- No user-facing code changed in this documentation refresh. The post-0.3.0 Windows continuity work (dock progress line, media-key handling, the Mixing cue) was committed on this branch as 22079ce during the release-candidate review; it is not built or run on the development host and is not part of any published release until a tagged build passes.
 
-## 0.3.0 — 23 December 2026
+## 0.3.0 — 28 December 2026
+
+**Release candidate, planned for 28 December 2026. It has not been released: the v0.3.0 GitHub release is a draft, there is no tag and no published asset; v0.2.2 is the latest published version.** The entries below describe the source this candidate is built from.
 
 - Harden the release across the apps: the Android widget receiver now requires
   the system `BIND_APPWIDGET` permission, a force-unwrapped safety-code read was removed
@@ -137,14 +146,14 @@
   page re-renders when the actual selection changes, not just its size.
 
 - Organize GitHub community files, the backup module and historical guides; refresh Architecture and Development.
-- Add password-encrypted, device-signed web backups with fingerprint review, corruption checks and optional exact-duplicate handling. Legacy backups remain readable; restore still requires an empty web library and is not yet native-compatible.
+- Add password-encrypted, device-signed web backups with fingerprint review, corruption checks and optional exact-duplicate handling. Legacy backups remain readable; the web restore adds the copy to the existing library without overwriting (the storage-layer default refuses a nonempty library unless merge is explicit). Web-to-native interoperability is not verified.
 - Improve LRC compatibility across Android, Windows and iOS; device playback validation remains necessary.
 
 - Refine web welcome, light surfaces, Storage and the player transition; welcome previews reflect selected settings and support Enter.
-- Add web library backup/empty-library restore and a confirmed local reset; originals and other devices are not erased.
+- Add web library backup and restore (merges into the existing library without overwriting) and a confirmed local reset; originals and other devices are not erased.
 - Improve local search ranking and add optional manual MusicBrainz and Deezer metadata suggestions alongside Apple Music. Provider availability and real-device UI validation remain open.
 
-- Publish future Windows releases as an unsigned standalone `Wave.exe` without requiring a signing certificate.
+- Keep tagged Windows release builds fail-closed without a valid signing certificate: if the certificate is missing or cannot be imported (PFX format, password, private key, validity window), the release stops with an error instead of publishing an update-incompatible executable; branch-only builds record a warning and publish an unsigned `Wave.exe`, and the build prints the SHA-256 of the exact artifact.
 
 - Add native listening cards for sharing song details and the Wave website without sharing the audio file.
 - Improve the iOS simulator capture workflow and build fixes.

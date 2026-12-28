@@ -42,8 +42,9 @@
         <p class="intro">Your music, your way. Start here and find answers to common questions.</p>
       </header>
       <p class="notice">
-        This guide describes Wave 0.3.0, released on 23 December 2026; this documentation was
-        reviewed on 28 December 2026. Check the notes for each release before installing.
+        This guide describes Wave 0.3.0, the release candidate planned for 28 December 2026, not
+        released yet; this documentation was reviewed on 28 December 2026. Check the notes for each
+        release before installing.
       </p>
       <nav class="guide-contents" aria-label="In this guide">
         <h2>In this guide</h2>
@@ -67,7 +68,7 @@
         <p>
           Open Wave, choose Add music and select your songs. You can also select a folder if your
           browser or app offers that choice. Large folders can take time; keep Wave open until it
-          finishes.
+          finishes. Wave imports MP3, WAV, M4A, OGG, FLAC, Opus and WebM files, up to 200 MB each.
         </p>
         <p>
           The /start address is a direct alias for Home: opening it shows Home without starting any
@@ -186,11 +187,12 @@
         <p>
           On the web, open Settings and then Storage to save a copy of songs, playlists and
           listening history. Windows, Android and iOS also export and restore the same encrypted
-          format from Settings → Storage. Settings, linked devices and chosen folders are not
-          included on any platform.
+          format — Settings → Backup on Windows, Settings → Library backup on Android and iOS.
+          Settings, linked devices and chosen folders are not included on any platform.
         </p>
         <p>
-          Keep the password and security code separately. In Settings → Storage, choose Open a copy,
+          Keep the password and security code separately. In Settings → Storage on the web (Settings
+          → Backup on Windows; Settings → Library backup on Android and iOS), choose Open a copy,
           enter the password, compare the code and review the contents before restoring. Copies are
           encrypted with AES-256-GCM and signed with the device identity that exported them; Wave
           rejects malformed, altered or truncated data, and a wrong password never writes anything

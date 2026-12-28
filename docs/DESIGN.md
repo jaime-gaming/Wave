@@ -197,7 +197,7 @@ Sync now distinguishes three magnitudes of drift. Below 0.15 s nothing happens. 
 ## Saying less
 
 Every sheet in this round lost a paragraph. Add music is three choices with a four-word line under
-each — "MP3, WAV, M4A, OGG, FLAC", "Everything inside it, at any depth", "Paste a link" — because a
+each — "MP3, WAV, M4A, OGG, FLAC, Opus and WebM", "Everything inside it, at any depth", "Paste a link" — because a
 listener who has opened "Add music" has already decided to add music and does not need to be told
 what a local file is. The playlist sheet is one line of instruction, one field and two buttons; its
 footnote is a list of file types, not a policy. Song details in Settings is a switch, one sentence

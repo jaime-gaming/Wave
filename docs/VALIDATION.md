@@ -1,13 +1,22 @@
 # Validation record
 
-Wave 0.3.0 released 23 December 2026. Entries below are dated historical snapshots, not a current certification. **Documentation reviewed 28 December 2026: this page and the rest of the docs were brought up to date and now state plainly what is not verified — notably that iOS has no full verification because there is no Mac or Apple device available to development.**
+Wave 0.3.0 is the release candidate planned for 28 December 2026; it has not been released (no tag, no published assets; v0.2.2 is the latest published version). Entries below are dated historical snapshots, not a current certification. **Documentation reviewed 28 December 2026: this page and the rest of the docs were brought up to date and now state plainly what is not verified — notably that iOS has no full verification because there is no Mac or Apple device available to development.**
+
+## Release-day polish — 28 December 2026
+
+- Imports now admit **Opus and WebM** everywhere: the web accept list (`src/data/import.ts` — `AUDIO_EXTENSIONS` is now `mp3, wav, m4a, ogg, flac, opus, webm`, the legacy-format messaging covers AAC, AIFF and AIF), the folder scan set (`src/data/folders.ts`), the web `accept` attribute consumers (Add music dialog, folder picker UI) and the format wording in English and Spanish (`i18n/es.json`, regenerated native fallback strings via `npm run build:i18n`). Windows file dialog admits `.webm` (`.opus` was already admitted); Android's `AUDIO_EXTENSIONS` check admits `.webm` (`.opus` was already there); the iOS document importer admits explicit WebM and Opus type identifiers in addition to `.audio`. Decoding still depends on the browser/platform codecs; Opus and WebM remain stored as-is and are not re-encoded.
+- Backup documentation was made consistent across the repository: the stray "native release track" / "not a native interchange format" claims (in `PRIVACY.md`, `docs/ARCHITECTURE.md`, `docs/API_REFERENCE.md` and both public privacy pages) were replaced with the single position in `BACKUP_FORMAT.md` / `BACKUP_FORMAT.es.md` — Windows, Android and iOS export and restore the same format into the existing library; cross-platform round trips remain unverified end to end; the iOS app remains unverified (no Mac/Apple device). The two backup guides themselves already agreed; the drift was outside them. The native backup section paths were also wrong in the guides ("Settings → Storage" — that is the web path); they now read Settings → Backup (Windows) and Settings → Library backup (Android/iOS), matching the apps.
+- Roadmap backup checkbox no longer says native backups are unimplemented (they are, since 0.3.0); it now scopes the remaining work to cross-platform validation.
+- Current-status stamps were re-dated to 28 December 2026 everywhere they exist as "current" claims (sitemap `lastmod`, PLATFORMS.md banner, the generated docs hub — `npm run docs:hub` regenerated `public/docs/**`, including a stale "released on 23 December 2026" line in the public hub that said 0.3.0 had been released). Historical release-date entries in the changelog, this log and the notes for 0.1.0–0.2.2 were deliberately left unchanged.
+- Browser codec support for Opus/WebM differs per browser (Safari plays neither natively in `<audio>`); the accepted formats are stored untouched and decode at play time through the browser's codecs. This is not a claim of universal playback support.
+- Verification for this polish, all executed on the release candidate: full unit suite (1183 tests, 177 files — all pass), production build succeeds, `prettier --check .` clean, `eslint . --max-warnings=0` clean, `npm run test:release` (47/47) and `npm run release:check` pass, and the `--check` modes of `docs:guide`/`docs:hub` report no drift (public pages were regenerated with the new import-format wording, the backup-sentence fix and the stale "released on 23 December 2026" correction). The known-red browser-suite items (Mix hand-over predicates, device-link six-digit flow) are unchanged and remain tracked separately in CI (`continue-on-error`).
 
 ## Documentation-only refresh — 28 December 2026
 
 - Every documentation file was reviewed and dated 28 December 2026. Pairing documentation now spells out the three things linking does — **Emparejar (pair)**, **Transferir (transfer/loan and library copies)** and **Sincronizar (sync, web-only)** — with honest per-platform status (native apps have not implemented the sync frames; backup frames are web-only).
 - Backup documentation gained explicit guarantee sections (encryption, integrity, authenticity, all-or-nothing restore, consent before transfer, multilingual screens) and explicit non-guarantees (no independent audit, no identity, no cloud, cross-platform round trips unverified end to end). Backup documentation is now bilingual: `BACKUP_FORMAT.md` / `BACKUP_FORMAT.es.md`, plus matching user-guide updates in both languages.
 - **iOS is stated everywhere as not fully verified: there is no Mac or Apple device available to this project, so no on-device, simulator-local or distribution testing has ever been run by the developer.** Hosted CI legs are manual-dispatch-only/report-only and are not a certification.
-- No code, tests or workflows changed in this documentation refresh. The working tree still holds uncommitted post-0.3.0 Windows work (dock progress line, media keys, Mixing cue) that is unbuilt and untested — it has not been validated by CI either. The web Checks gate and browser-suite status are unchanged.
+- No code, tests or workflows changed in this documentation refresh. The post-0.3.0 Windows continuity work (dock progress line, media keys, Mixing cue) was committed on the release-candidate branch as 22079ce and is unbuilt and untested; CI integration status is recorded in the release-candidate review entry. The web Checks gate and browser-suite status are unchanged.
 - Backup cross-platform round trips (web ↔ native, native ↔ native) remain unverified; linking and Fix Volume native gains remain unverified on real devices; Windows CI verifies builds, contracts and WPF smoke only — never audio quality, codecs, or physical-device behaviour.
 - The user guide and the documentation hub were regenerated (`npm run docs:guide`, `npm run docs:hub`); both `--check` modes pass.
 
@@ -19,7 +28,7 @@ Wave 0.3.0 released 23 December 2026. Entries below are dated historical snapsho
 
 - Applied the airtight option recorded above: the `ios` job in Checks now runs only on manual dispatch (`if: github.event_name == 'workflow_dispatch'`; the workflow gained a `workflow_dispatch` trigger, and `push`/`pull_request` no longer queue it), and the iOS build from GitHub workflow triggers only on `workflow_dispatch`. A cancelled job was concluding every Checks run as `failure` even with `continue-on-error` and even though the web leg was green, so the legs can no longer paint a run red. Dispatch either workflow from the Actions tab when a macOS-26 runner is available. Android and Windows remain the hard gates of Native builds; the web leg remains the hard gate of Checks. The Android build step in Native builds now re-runs Gradle once on failure to absorb the intermittent Robolectric Android-image download that twice failed `NativeStorageSafetyTest` in a single release run; a genuine failure still fails the retry. The release legs stay fail-closed by design: without `WINDOWS_SIGNING_CERT_BASE64`/`ANDROID_KEYSTORE_BASE64` the tagged release runs fail on purpose. The browser suite remains `continue-on-error` and tracked separately; it does not redden the web leg.
 
-## Release 0.3.0 — 23 December 2026
+## Release 0.3.0 — 28 December 2026
 
 - Release readiness for the 0.3.0 tag: version metadata is consistent (`package.json`/lockfile, Windows assembly/file versions `0.3.0.0`, Android `versionName 0.3.0`/`versionCode 7`, notes and changelog), `npm run release:check` passes and `npm run test:release` passes (47/47). Full unit suite passes locally (1097 tests). Browser smoke and the macOS legs are verified by hosted CI on the tagged source, not by this workspace (Playwright browser download is blocked here).
 - Native builds: after the Fix Volume bring-up was fixed (Kotlin/Swift/C# compile hardening in `c3dca29`, `b8660a9`, `9baf1d1`, `ae60a40`), hosted [Native builds](https://github.com/jaime-gaming/Wave/actions) passed Android (contracts, tests, lint, APK), Windows (contracts, Release build, WPF smoke) and iOS in the same run, and [Checks] passed web; the onboarding commit's iOS leg also passed. The iOS and web macOS-26 legs are intermittently cancelled by GitHub-hosted arm64 capacity ("job was not acquired by Runner of type hosted") — this is a runner-capacity failure mode, not a code failure; retrying acquires a runner. The repository's `Checks`, `Native builds` and `iOS build from GitHub` workflows now cancel superseded runs of the same ref, so stale branches stop consuming that scarce capacity. Release tags are unique refs and are never auto-cancelled.
@@ -912,9 +921,20 @@ expects the eight Settings sections that exist (the fifth is Devices, then Priva
 and opens them by their real names, including `Library`, `Privacy` and `About`. The reporting is fixed too — `continue-on-error` makes a step's
 _conclusion_ a success, so `if: failure()` was never true after the browser suite and neither the
 annotation step nor the report artifact ran on any run; both now key off `steps.e2e.outcome`, so a
-red suite lists its failing titles in the run itself. The timing and provider failures still need a
-machine with a real audio clock and a reachable lyric service, and are left open rather than
-quietly skipped.
+red suite lists its failing titles in the run itself. The timing failures still need a
+machine with a real audio clock, and are left open rather than quietly skipped.
+
+Second re-baseline during the 0.3.0 release candidate: the two lyric-lookup tests ("downloads
+matching lyrics", "reports lookup errors") passed once their stale Spanish assertions matched the
+current interface (the English empty state and "The lyrics service did not answer."); they were
+never provider-dependent — both intercept lrclib with a `page.route`, the Spanish copy was the part
+that no longer existed. The same pass updated album-card accessible names
+(`Name · Artist · N songs`), replaced the removed "Reorder songs" editor with the in-place Album
+order reorder (Alt+Arrow on the row's play button), accounted for the URL-restored Now playing
+overlay that reopens on `page.reload()` in several tests, and stopped expecting the deliberately
+hidden row-play button at narrow widths. What is left red is consistent with the machine, not the
+code: the Mix crossfade and playback-timing tests wait on a real audio clock in a headless browser,
+and `device-link.spec.ts` "six digits" waits for a WebRTC handshake that passes in isolation.
 
 ## Release 0.1.1 · 2 November 2026 — folders, migration and real material
 

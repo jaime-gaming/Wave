@@ -16,9 +16,10 @@ playlists, follow synced lyrics and rediscover your listening with Daily Mixes a
 a browser, or use the native apps for Windows, Android and iOS. There is no Wave account, streaming
 catalogue, ads or telemetry; local playback and listening history stay on your device.
 
-**Released:** Wave **0.3.0** (23 December 2026) describes this source. Check the
-[releases](https://github.com/jaime-gaming/Wave/releases) page for the files attached to the tag;
-the live website may lag or lead the tag. **Documentation reviewed 28 December 2026** — it states
+**Release candidate:** Wave **0.3.0** describes this source and is planned for 28 December 2026.
+It has not been released yet — the v0.3.0 GitHub release is a draft and there is no tag; check the
+[releases](https://github.com/jaime-gaming/Wave/releases) page for the files attached when it is
+published. v0.2.2 is the latest published version. **Documentation reviewed 28 December 2026** — it states
 plainly what is not verified, including the iOS app (no Mac or Apple device is available to development).
 
 ## Get started
@@ -42,7 +43,7 @@ Details and per-platform limits: [platform comparison](docs/PLATFORMS.md).
 
 ## What you can do
 
-- **Organize your collection** — songs, albums (reorder in Album order), artists, favourites, playlists with cover art; import MP3, WAV, M4A, OGG and FLAC.
+- **Organize your collection** — songs, albums (reorder in Album order), artists, favourites, playlists with cover art; import MP3, WAV, M4A, OGG, FLAC, Opus and WebM.
 - **Search everything** — titles, artists, albums, genres, years and your saved lyrics, locally, without sending queries anywhere.
 - **Listen on your terms** — queue, Mix transitions, local Daily Mixes, Remix listening recaps. Quality depends on the recordings and the device.
 - **Follow the words** — import LRC or plain text; optional online lookup sends song metadata to the provider you choose (off by default).

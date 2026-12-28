@@ -4,13 +4,13 @@
 
 Tu música, a tu manera. Una guía para empezar y resolver las dudas más habituales.
 
-> Esta guía describe Wave 0.3.0, publicado el 23 de diciembre de 2026; esta documentación se revisó el 28 de diciembre de 2026. Consulta las notas de cada versión antes de instalarla.
+> Esta guía describe Wave 0.3.0, la candidata a publicación prevista para el 28 de diciembre de 2026, aún no publicada; esta documentación se revisó el 28 de diciembre de 2026. Consulta las notas de cada versión antes de instalarla.
 
 ## Empezar
 
 Wave no incluye un catálogo de canciones. Añade música que ya tengas o escucha vídeos de YouTube cuando esa opción esté disponible.
 
-Abre Wave, elige Añadir música y selecciona tus canciones. También puedes elegir una carpeta si tu navegador o aplicación ofrece esa opción. Las carpetas grandes pueden tardar; mantén Wave abierto mientras termina.
+Abre Wave, elige Añadir música y selecciona tus canciones. También puedes elegir una carpeta si tu navegador o aplicación ofrece esa opción. Las carpetas grandes pueden tardar; mantén Wave abierto mientras termina. Wave importa archivos MP3, WAV, M4A, OGG, FLAC, Opus y WebM de hasta 200 MB cada uno.
 
 La dirección /start es un alias directo de Inicio: abrirla muestra Inicio sin iniciar ningún recorrido ni cambiar ningún ajuste.
 
@@ -58,9 +58,9 @@ Antes de crear el clip puedes elegir el estilo y dejar que Wave elija el momento
 
 Conserva siempre tus archivos originales. Si borras los datos del navegador o desinstalas una aplicación, puedes perder las copias que Wave guarda.
 
-En la web, abre Ajustes y después Almacenamiento para guardar una copia de canciones, listas e historial. Windows, Android e iOS también crean y restauran el mismo formato cifrado desde Ajustes → Almacenamiento. Los ajustes, los dispositivos vinculados y las carpetas elegidas no se incluyen en ninguna plataforma.
+En la web, abre Ajustes y después Almacenamiento para guardar una copia de canciones, listas e historial. Windows, Android e iOS también crean y restauran el mismo formato cifrado — en Windows en Ajustes → Backup; en Android e iOS en Ajustes → Copia de la biblioteca. Los ajustes, los dispositivos vinculados y las carpetas elegidas no se incluyen en ninguna plataforma.
 
-Guarda la contraseña y el código de seguridad por separado. En Ajustes → Almacenamiento, elige Abrir una copia, escribe la contraseña, compara el código y revisa el contenido antes de recuperarlo. Las copias se cifran con AES-256-GCM y se firman con la identidad del dispositivo que las creó; Wave rechaza datos con formato incorrecto, alterados o truncados, y una contraseña errónea nunca escribe nada en tu biblioteca. La restauración es todo o nada: si algo falla, no se conservan cambios parciales y los archivos temporales se eliminan. El código por sí solo no demuestra quién creó la copia; compara la huella completa (SHA-256 de la clave pública) por un canal en el que confíes. Wave no puede recuperar tu contraseña.
+Guarda la contraseña y el código de seguridad por separado. En Ajustes → Almacenamiento en la web (en Windows en Ajustes → Backup; en Android e iOS en Ajustes → Copia de la biblioteca), elige Abrir una copia, escribe la contraseña, compara el código y revisa el contenido antes de recuperarlo. Las copias se cifran con AES-256-GCM y se firman con la identidad del dispositivo que las creó; Wave rechaza datos con formato incorrecto, alterados o truncados, y una contraseña errónea nunca escribe nada en tu biblioteca. La restauración es todo o nada: si algo falla, no se conservan cambios parciales y los archivos temporales se eliminan. El código por sí solo no demuestra quién creó la copia; compara la huella completa (SHA-256 de la clave pública) por un canal en el que confíes. Wave no puede recuperar tu contraseña.
 
 Puedes añadir una copia a tu biblioteca sin reemplazarla: las canciones restauradas se añaden a lo que ya tenías. Si ya están las mismas canciones, pueden quedar dos copias. Se conservan los datos de artistas y el orden de álbumes que ya tenías. Cierra las demás pestañas de Wave y deja suficiente espacio libre.
 

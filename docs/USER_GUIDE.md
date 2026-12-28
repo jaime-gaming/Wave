@@ -4,13 +4,13 @@
 
 Your music, your way. Start here and find answers to common questions.
 
-> This guide describes Wave 0.3.0, released on 23 December 2026; this documentation was reviewed on 28 December 2026. Check the notes for each release before installing.
+> This guide describes Wave 0.3.0, the release candidate planned for 28 December 2026, not released yet; this documentation was reviewed on 28 December 2026. Check the notes for each release before installing.
 
 ## Get started
 
 Wave does not include a catalogue of songs. Add music you already have, or listen to YouTube videos where available.
 
-Open Wave, choose Add music and select your songs. You can also select a folder if your browser or app offers that choice. Large folders can take time; keep Wave open until it finishes.
+Open Wave, choose Add music and select your songs. You can also select a folder if your browser or app offers that choice. Large folders can take time; keep Wave open until it finishes. Wave imports MP3, WAV, M4A, OGG, FLAC, Opus and WebM files, up to 200 MB each.
 
 The /start address is a direct alias for Home: opening it shows Home without starting any setup flow or changing any setting.
 
@@ -58,9 +58,9 @@ Before creating a clip, choose a look and let Wave pick the moment or choose and
 
 Always keep your original files. Clearing browser data or uninstalling an app can remove the copies Wave stores.
 
-On the web, open Settings and then Storage to save a copy of songs, playlists and listening history. Windows, Android and iOS also export and restore the same encrypted format from Settings → Storage. Settings, linked devices and chosen folders are not included on any platform.
+On the web, open Settings and then Storage to save a copy of songs, playlists and listening history. Windows, Android and iOS also export and restore the same encrypted format — Settings → Backup on Windows, Settings → Library backup on Android and iOS. Settings, linked devices and chosen folders are not included on any platform.
 
-Keep the password and security code separately. In Settings → Storage, choose Open a copy, enter the password, compare the code and review the contents before restoring. Copies are encrypted with AES-256-GCM and signed with the device identity that exported them; Wave rejects malformed, altered or truncated data, and a wrong password never writes anything to your library. Restoring is all or nothing: on failure, no partial changes are kept and temporary staging files are deleted. The code alone does not prove who made the copy — compare the full fingerprint (SHA-256 of the public key) through a channel you trust. Wave cannot recover your password.
+Keep the password and security code separately. In Settings → Storage on the web (Settings → Backup on Windows; Settings → Library backup on Android and iOS), choose Open a copy, enter the password, compare the code and review the contents before restoring. Copies are encrypted with AES-256-GCM and signed with the device identity that exported them; Wave rejects malformed, altered or truncated data, and a wrong password never writes anything to your library. Restoring is all or nothing: on failure, no partial changes are kept and temporary staging files are deleted. The code alone does not prove who made the copy — compare the full fingerprint (SHA-256 of the public key) through a channel you trust. Wave cannot recover your password.
 
 You can add a copy to your existing library without replacing it: restored songs are added to what you already have. If the same songs are already there, both copies may remain. Existing artist details and album order take priority. Close other Wave tabs and leave enough free space.
 

@@ -1,12 +1,12 @@
 # Wave internal API reference
 
-**Reviewed 28 December 2026 · version 0.3.0 (released 23 December 2026).** This is a source map, not a stable public API. Interfaces can change; use the linked source and tests as the authority. The web and native apps are separate implementations, not interchangeable APIs. For user instructions see [the guide](USER_GUIDE.md); for platform differences see [the matrix](PLATFORMS.md).
+**Reviewed 28 December 2026 · version 0.3.0 (release candidate, planned for 28 December 2026; not released yet).** This is a source map, not a stable public API. Interfaces can change; use the linked source and tests as the authority. The web and native apps are separate implementations, not interchangeable APIs. For user instructions see [the guide](USER_GUIDE.md); for platform differences see [the matrix](PLATFORMS.md).
 
 ## Web library
 
 - `src/domain/types.ts` defines `Track`, `TrackMetadata`, `Playlist`, `ArtistProfile` and `AlbumOrder`. A `Track` can have an optional local `blob` or a YouTube source; it may carry artwork, lyrics, audio information, album artist and editing history. Do not assume every track has local audio.
 - `src/data/library.ts` opens the `wave-library` IndexedDB database (version 5). It stores tracks, playlists, artists, album orders, plays and remembered folders. Metadata edits affect the Wave library, not original files.
-- `src/data/import.ts` accepts MP3, WAV, M4A, OGG and FLAC, with a 200 MiB file limit. `readTrack` reads local tags including `albumartist`, and falls back to file or folder information when necessary.
+- `src/data/import.ts` accepts MP3, WAV, M4A, OGG, FLAC, Opus and WebM, with a 200 MiB file limit. `readTrack` reads local tags including `albumartist`, and falls back to file or folder information when necessary.
 - `src/domain/collections.ts` groups albums using album artist when present, otherwise the song artist, together with the album name. Each song retains its own artist. Existing tracks without an album artist are not automatically re-read from their files.
 - `src/hooks/useLibrary.ts`, `usePlaylists.ts` and `useCustomizations.ts` coordinate persistent state and UI updates. The database operations in `src/data/` are asynchronous and may fail.
 
@@ -21,7 +21,7 @@
 
 `src/data/backup/index.ts` exports `exportLibrary`, `importLibrary`, `prepareLibrary`, `encryptBackup`, `decryptBackup`, `deviceFingerprint` and `isEncryptedBackup`. `prepareLibrary` validates an archive and reports counts; `restore(skipDuplicates?, merge?)` writes in one transaction. The default requires an empty database; the web UI explicitly opts into non-destructive merge. Duplicate detection is within the copy, not against existing songs; colliding IDs are remapped and existing artist profiles and album order take priority. Settings, remembered folders and device links are not included. See [backup format](BACKUP_FORMAT.md) for authentication, limits and caveats.
 
-WAVEBK2/WAVEBK1 is the backup format shared by the web, Windows and Android clients: all export a device-signed archive (the web restores into an empty library; Windows and Android restore into the existing library without overwriting, skipping duplicates on request). iOS backup restore is on the native release track. Backup is not cross-platform synchronization.
+WAVEBK2/WAVEBK1 is the backup format shared by the web, Windows, Android and iOS clients: all export a device-signed archive (the web adds the copy to the existing library without overwriting; Windows, Android and iOS restore into the existing library without overwriting, skipping duplicates on request). Cross-platform round trips have not been verified end to end. Backup is not cross-platform synchronization.
 
 ## Worker routes
 

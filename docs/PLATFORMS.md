@@ -1,6 +1,6 @@
 # Wave platforms
 
-**Documentation reviewed 28 December 2026.** Wave 0.3.0 is the current release (23 December 2026). The web, Windows, Android and iOS clients have independent
+**Documentation reviewed 28 December 2026.** Wave 0.3.0 is the release candidate planned for 28 December 2026; it has not been released yet. The web, Windows, Android and iOS clients have independent
 implementations and local libraries; they are **not yet functionally equivalent**, and installing
 an app does not automatically synchronize its library with the others. The web remains the
 reference for capabilities not yet implemented natively.
@@ -48,7 +48,7 @@ web/Windows/Android baseline and is retained for its detailed historical compari
 
 ## 0.2.2 baseline
 
-**Release 0.2.2, prepared 16 November 2026.** Wave has three independent implementations, not WebView/Electron wrappers. The web client is the most complete; Windows 11 follows its structure with native C#/WPF controls, while Android uses Kotlin/Compose. Libraries are separate and never synchronized or silently migrated.
+**Release candidate 0.3.0 (planned for 28 December 2026; not released yet), documentation reviewed 28 December 2026.** Wave has three independent implementations, not WebView/Electron wrappers. The web client is the most complete; Windows 11 follows its structure with native C#/WPF controls, while Android uses Kotlin/Compose. Libraries are separate and never synchronized or silently migrated.
 
 | Capability                          | Web                                                                               | Windows 11                                                        | Android                                                         |
 | ----------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -96,7 +96,7 @@ The Worker entry is `src/worker/index.ts`. Static assets use the `ASSETS` bindin
 
 For development you need Windows and the .NET 10 SDK. To _use_ it you need neither: the intended new release deliverable is a single self-contained **`Wave.exe`**. Once published, download it and open it directly — no ZIP, no loose DLLs, no installer, no elevation.
 
-**Verification status (28 December 2026), honestly:** the 0.3.0 tagged build is what CI verified (contracts, Release build, WPF smoke on Windows runners). This development host does not have the .NET SDK or Windows, so the app has not been built or run here; work done in the working tree after the 0.3.0 release (dock progress line, media keys and related continuity fixes) is unbuilt and untested, and is not part of any published build. Nothing Windows-related should be called physically verified until it has run on a real Windows machine with real codecs.
+**Verification status (28 December 2026), honestly:** no tagged 0.3.0 build exists; CI has verified the branch candidate builds (contracts, Release build, WPF smoke on Windows runners). This development host does not have the .NET SDK or Windows, so the app has not been built or run here; the post-0.3.0 Windows work committed on the release-candidate branch (dock progress line, media keys and related continuity fixes) is unbuilt and untested, and is not part of any published build. Nothing Windows-related should be called physically verified until it has run on a real Windows machine with real codecs.
 
 ```powershell
 dotnet run --project platforms/windows/Wave.Contracts.Tests -c Release

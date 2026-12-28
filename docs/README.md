@@ -29,7 +29,7 @@
 
 ## Releases and history
 
-- [Release notes 0.3.0](RELEASE_NOTES_0.3.0.md) — the 0.3.0 release (23 December 2026).
+- [Release notes 0.3.0](RELEASE_NOTES_0.3.0.md) — the Wave 0.3.0 release candidate (28 December 2026; not released yet).
 - [Release readiness 0.3.0](RELEASE_READINESS_0.3.0.md) — publication checklist and current status.
 - [Changelog](../CHANGELOG.md) — release history; older release notes and readiness reports remain alongside these guides for stable links.
 - [Specification 1.1](SPEC_1.1.md) — historical specification, not a claim of current parity.

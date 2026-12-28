@@ -51,7 +51,7 @@ The CI iOS screenshots use an in-memory simulator-only demo fixture; native capt
 
 [Backup format](BACKUP_FORMAT.md) specifies WAVEBK1 and WAVEBK2. Test wrong passwords, tampered signatures and chunks, truncated files, foreign fingerprints, duplicate IDs and audio, full storage, reset and concurrent tabs. The fingerprint must be checked against a separately trusted value, not merely read from the backup. The browser creates a distinct non-extractable signing key; clearing site data or resetting Wave changes its identity. Never add private keys, real music, passwords or personal backups to fixtures.
 
-A restore is reviewed before it writes, and only succeeds atomically into an empty library. It does not currently merge into an existing library. Legacy archives are unsigned and unencrypted; warn rather than inventing verification. Native clients do not yet implement this format. Compare designs and test vectors before claiming cross-platform compatibility.
+A restore is reviewed before it writes, and commits atomically in one transaction. The web restore adds the copy to the existing library without overwriting existing records (the storage-layer default still refuses a nonempty library unless merge is explicit). Legacy archives are unsigned and unencrypted; warn rather than inventing verification. Native clients implement the same format (Windows with rollback; Android and iOS with duplicate skipping and rollback); cross-platform round trips have not been verified end to end. Compare designs and test vectors before claiming cross-platform compatibility.
 
 ## Manual QA
 

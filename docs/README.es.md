@@ -11,9 +11,9 @@ completo: no se dispone de un Mac ni de un dispositivo Apple). Sin cuenta ni sus
 Wave, sin catálogo de streaming, sin anuncios ni telemetría: la reproducción local y tu historial
 se quedan en tu dispositivo.
 
-**Publicación:** Wave **0.3.0** (23 de diciembre de 2026) describe este código. Comprueba la
-[página de versiones](https://github.com/jaime-gaming/Wave/releases) para ver los archivos
-adjuntos a la etiqueta; la web pública puede ir por delante o por detrás. **Documentación revisada
+**Candidata a publicación:** Wave **0.3.0** describe este código y está prevista para el 28 de diciembre de 2026. Aún no está publicada — la release v0.3.0 de GitHub es un borrador y no existe la etiqueta; comprueba la
+[página de versiones](https://github.com/jaime-gaming/Wave/releases) para ver los archivos adjuntos
+cuando se publique; la versión 0.2.2 es la última publicada. La web pública puede ir por delante o por detrás. **Documentación revisada
 el 28 de diciembre de 2026** — indica claramente qué no está verificado, incluida la app de iOS
 (no se dispone de un Mac ni de un dispositivo Apple para el desarrollo).
 
@@ -39,7 +39,7 @@ Detalles y límites por plataforma: [comparativa de plataformas](PLATFORMS.md).
 
 ## Qué puedes hacer
 
-- **Organizar tu colección** — canciones, álbumes (reordenables con "Orden de álbum"), artistas, favoritos y listas con portada; importa MP3, WAV, M4A, OGG y FLAC.
+- **Organizar tu colección** — canciones, álbumes (reordenables con "Orden de álbum"), artistas, favoritos y listas con portada; importa MP3, WAV, M4A, OGG, FLAC, Opus y WebM.
 - **Buscar en todo** — títulos, artistas, álbumes, géneros, años y tus letras guardadas, en local, sin enviar consultas a ningún servicio.
 - **Escuchar a tu manera** — cola, transiciones Mix, Daily Mixes locales y Resúmenes Remix. La calidad depende de las grabaciones y del dispositivo.
 - **Seguir las letras** — importa LRC o texto plano; la búsqueda en línea opcional envía los datos de la canción al proveedor que elijas (desactivada por defecto).

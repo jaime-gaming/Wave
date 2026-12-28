@@ -62,7 +62,7 @@ The native restore flows mirror this: decrypt to a staging file, validate the wh
 ## Moving a backup between devices
 
 - **Linked web devices:** Settings → Devices → Send a copy of your library. The sending device offers the exact file you pick; the receiving device confirms first, then the copy streams with SHA-256 verification and lands in its downloads. The backup stays encrypted with the password you chose when creating it — the link never carries the password or the plaintext. The receiving device then restores through Settings → Storage like any other copy. Both devices must run the web app on 0.3.0 or later. Native apps do not implement the backup frames over the link yet (the frames stay web-only).
-- **Any other combination (native apps, different browsers, offline machines):** copy the `.wavebackup` file itself. On the destination, open the web app, go to Settings → Storage, choose Open a copy and follow the review — or use the destination app's own restore flow (Settings → Storage in Windows, Android and iOS). Treat the destination restore as unverified until you have checked with non-critical data.
+- **Any other combination (native apps, different browsers, offline machines):** copy the `.wavebackup` file itself. On the destination, open the web app, go to Settings → Storage, choose Open a copy and follow the review — or use the destination app's own restore flow (Settings → Backup on Windows; Settings → Library backup on Android and iOS). Treat the destination restore as unverified until you have checked with non-critical data.
 - **Libraries that are too large for the link (over 200 MiB):** move the file itself. The file path is the same review flow.
 
 ## Multilanguage support
