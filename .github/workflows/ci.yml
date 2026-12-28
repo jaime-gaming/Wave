@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   web:
+    name: Web checks (gate)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -148,6 +149,7 @@ jobs:
           exit 0
 
   ios:
+    name: iOS build (manual run only)
     # Report-only by decision (docs/VALIDATION.md), and as of 23 December
     # 2026 manual-dispatch-only: failures here do not redden the run or
     # email a failure. The hosted macos-26 queue is starved often enough

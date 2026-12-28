@@ -32,6 +32,7 @@ concurrency:
 
 jobs:
   android:
+    name: Android APK (ubuntu)
     runs-on: ubuntu-24.04
     # The screens this job renders are documentation assets, published at the end.
     # A pull request from a fork gets a read-only token and skips that step.
@@ -178,6 +179,7 @@ jobs:
           gh release upload "$RELEASE_TAG" artifacts/android/Wave.apk --clobber
 
   windows:
+    name: Windows build (windows-latest)
     runs-on: windows-latest
     permissions:
       contents: write
@@ -357,6 +359,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
   ios-captures:
+    name: iOS captures (manual run only)
     # Never on push/PR: the macos-26 queue is starved often enough that the
     # job sits un-acquired, and every superseded run gets cancelled — which
     # paints the whole Native builds run red and emails the failure

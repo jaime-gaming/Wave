@@ -294,7 +294,7 @@
           <Button x:Name="SoundButton" Style="{StaticResource IconButton}" Click="SoundClick" ToolTip="Mute" AutomationProperties.Name="Mute">
             <Path Style="{StaticResource IconPath}" Data="{StaticResource IconVolume}"/>
           </Button>
-          <Slider x:Name="Volume" Style="{StaticResource WaveSlider}" ToolTip="{local:Localize Volume}" AutomationProperties.Name="{local:Localize Volume}" Width="96" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" ValueChanged="VolumeChanged" VerticalAlignment="Center" Margin="10,0,4,0" ToolTip="Volume" PreviewMouseLeftButtonDown="SliderTrackClick"/>
+          <Slider x:Name="Volume" Style="{StaticResource WaveSlider}" ToolTip="{local:Localize Volume}" AutomationProperties.Name="{local:Localize Volume}" Width="96" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" ValueChanged="VolumeChanged" VerticalAlignment="Center" Margin="10,0,4,0" PreviewMouseLeftButtonDown="SliderTrackClick"/>
         </StackPanel>
         </Grid>
       </Grid>

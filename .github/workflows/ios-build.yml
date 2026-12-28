@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   ios-artifacts:
+    name: iOS artifacts (manual run only)
     # Report-only by decision (docs/VALIDATION.md): failures here do not
     # redden the run or email a failure. When a runner is available it
     # runs and publishes the unsigned simulator/device artifacts. This
