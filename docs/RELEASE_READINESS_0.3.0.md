@@ -81,8 +81,10 @@ after release, and any real defects they surface are post-release error fixes, n
 4. Wait for `validate` then `native`: Android contracts/tests/lint/assemble + `apksigner verify`;
    Windows contracts + WPF smoke + single-file publish + signing + Defender scan. Assets are
    attached to the release automatically.
-5. **Verify the artifacts**: Android signer certificate matches v0.2.2; Windows signature and
-   SHA-256 match the job summary; sizes plausible; checksums recorded in the release body.
+5. **Verify the artifacts**: Android signer certificate matches v0.2.2 (enforced automatically on
+   tagged runs - the job downloads v0.2.2's `Wave.apk` and fails before attaching anything if the
+   signer differs); Windows signature and SHA-256 match the job summary; sizes plausible; checksums
+   recorded in the release body.
 6. Deploy the website separately with Cloudflare Workers (`npm run deploy` / your usual process);
    `deploy:check` is a dry run, never a deployment. Publishing a tag does not deploy the web app.
 7. Verify the public `/api/download/android` and `/api/download/windows` redirects serve the new
@@ -113,5 +115,21 @@ after release, and any real defects they surface are post-release error fixes, n
   "now") carrying its private key, and the code-signing EKU (1.3.6.1.5.5.7.3.3). Whitespace in the
   pasted base64 is ignored. The signing and `verify /pa` output - subject and expiry included -
   appears in the job log when it runs.
+
+  Preparing `ANDROID_KEYSTORE_BASE64` (on a machine holding the upload key v0.2.2 was signed
+  with):
+
+  ```sh
+  base64 -w0 wave-release.jks    # or your .p12 - single line; paste it as the secret value
+  ```
+
+  Secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (defaults
+  to `wave`) and `ANDROID_KEY_PASSWORD` (defaults to the keystore password). CI strips
+  whitespace before decoding, loads the keystore with the password and checks the alias before
+  building - each failure names its sub-cause. On tagged runs the Android job downloads the
+  published v0.2.2 `Wave.apk` and fails before attaching anything if the signer does not match.
+  Branch builds print the signer fingerprint as a notice so it can be compared against v0.2.2
+  ahead of time; `apksigner verify --print-certs Wave.apk` prints the same digest where the
+  Android SDK build-tools are installed.
 
 - iOS builds are produced in CI; device distribution goes through the Apple Developer Program. iOS has not been verified on real hardware.

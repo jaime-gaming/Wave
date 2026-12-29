@@ -192,7 +192,7 @@ Requirements: JDK 17, SDK/build tools 36, Gradle 8.13 and Android Studio support
 gradle -p platforms/android testDebugUnitTest lintDebug assembleRelease
 ```
 
-Output: a single signed **`Wave.apk`** verified via `apksigner verify` in CI (using the repository keystore when `ANDROID_KEYSTORE_BASE64` is configured, or a generated 4096-bit PKCS12 signing key for branch-only test builds; tagged releases require the persistent keystore). The pinned Ubuntu CI runner provides the SDK and runs unit tests, lint, Compose screenshot verification and release APK signing. Tests cover the LRC, search, mix and listening contracts.
+Output: a single signed **`Wave.apk`** verified via `apksigner verify --print-certs` in CI (using the repository keystore when `ANDROID_KEYSTORE_BASE64` is configured, or a generated 4096-bit PKCS12 signing key for branch-only test builds; tagged releases require the persistent keystore). The pasted base64 is decoded whitespace-tolerantly, and the keystore is validated before building - load failure, wrong password, missing alias and each sub-cause are named in the job log. On tagged runs the job also downloads the published v0.2.2 `Wave.apk` and fails before attaching anything if the signer does not match, because Android refuses in-place updates across signing keys (uninstalling deletes the app's stored copies). The pinned Ubuntu CI runner provides the SDK and runs unit tests, lint, Compose screenshot verification and release APK signing. Tests cover the LRC, search, mix and listening contracts.
 
 The web client does not promote Android on Home and no longer opens an automatic download sheet. Settings → About keeps quiet **Wave for Android** and **Wave for Windows** links; `ANDROID_APP_URL` points to Releases.
 
