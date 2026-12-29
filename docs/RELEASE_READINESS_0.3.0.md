@@ -1,8 +1,8 @@
 # Wave 0.3.0 — release readiness
 
-Status (28 December 2026): **Wave 0.3.0 was released on 28 December 2026.** This document is the release record and runbook: the gates that were
+Status (30 December 2026): **Wave 0.3.0 was released on 30 December 2026.** This document is the release record and runbook: the gates that were
 run, the sign-offs that remain, and the operator sequence publication follows. Prepared 14 December 2026. The documentation was
-reviewed and updated on 28 December 2026; see [Validation](VALIDATION.md#documentation-only-refresh--28-december-2026) for what is and is not verified.
+reviewed and updated on 30 December 2026; see [Validation](VALIDATION.md#documentation-only-refresh--28-december-2026) for what is and is not verified.
 
 **Feature freeze (28 December 2026).** Wave 0.3.0 is frozen: from now until publication, only error
 fixes land on the release source. No features, no redesigns, no scope changes. New ideas go to the
@@ -10,7 +10,7 @@ roadmap and ship after 0.3.0.
 
 ## Scope released
 
-Everything under `## 0.3.0 — 28 December 2026` in [CHANGELOG](../CHANGELOG.md), together with the
+Everything under `## 0.3.0 — 30 December 2026` in [CHANGELOG](../CHANGELOG.md), together with the
 dated 28 December 2026 integration and hardening entries that follow it in the same file (documentation
 refresh, release-day polish, CI reliability pass, device linking with optional TURN relay and transport
 reconnection, the Windows visual audit pass, and the immersive-room/Settings/animation/managed-TURN pass): import
@@ -22,7 +22,7 @@ and CI for superseded runs.
 
 Version `0.3.0`; Windows assembly/file `0.3.0.0`; Android `versionCode 7`.
 `npm run release:check` validates these against the tag; `npm run test:release` (47 tests)
-validates the release contracts. Both pass in this workspace as of 28 December 2026.
+validates the release contracts. Both pass in this workspace as of 30 December 2026.
 
 ## Repeatable technical gates (run against the exact release commit)
 

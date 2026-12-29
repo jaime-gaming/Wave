@@ -1,6 +1,6 @@
 # Wave 0.3.0
 
-**Released 28 December 2026 (documentation reviewed 28 December 2026).** The web client is published at [wave.jaime-gaming.com](https://wave.jaime-gaming.com); the native files are attached to the v0.3.0 release on the [releases page](https://github.com/jaime-gaming/Wave/releases).
+**Released 30 December 2026 (documentation reviewed 30 December 2026).** The web client is published at [wave.jaime-gaming.com](https://wave.jaime-gaming.com); the native files are attached to the v0.3.0 release on the [releases page](https://github.com/jaime-gaming/Wave/releases).
 
 ## Highlights
 

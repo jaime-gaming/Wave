@@ -4,7 +4,7 @@
 
 Your music, your way. Start here and find answers to common questions.
 
-> This guide describes Wave 0.3.0, released 28 December 2026; this documentation was reviewed on 28 December 2026. Check the notes for each release before installing.
+> This guide describes Wave 0.3.0, released 30 December 2026; this documentation was reviewed on 30 December 2026. Check the notes for each release before installing.
 
 ## Get started
 

@@ -1,6 +1,10 @@
 <p align="center"><img src="public/wave-wordmark.svg" alt="Wave" width="240" /></p>
 <p align="center"><strong>Your music, played properly.</strong></p>
 <p align="center">
+  <a href="https://github.com/jaime-gaming/Wave/actions/workflows/ci.yml"><img alt="Checks" src="https://github.com/jaime-gaming/Wave/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-89a9ec" /></a>
+</p>
+<p align="center">
   <a href="https://wave.jaime-gaming.com"><strong>Open Wave</strong></a> ·
   <a href="https://github.com/jaime-gaming/Wave/releases">Downloads</a> ·
   <a href="docs/README.es.md">Español</a> ·
@@ -11,12 +15,14 @@
 
 ![Wave's web Home with a music collection and daily mixes](docs/media/home-desktop.png)
 
+<p align="center"><sub>Wave on the web — your collection, daily mixes and listening recaps, played entirely on your device.</sub></p>
+
 Wave is a private, local music player for the files you already have. Add your own audio, make
 playlists, follow synced lyrics and rediscover your listening with Daily Mixes and Remix. Run it in
 a browser, or use the native apps for Windows, Android and iOS. There is no Wave account, streaming
 catalogue, ads or telemetry; local playback and listening history stay on your device.
 
-**0.3.0** was released on 28 December 2026, the files are on the
+**0.3.0** was released on 30 December 2026, the files are on the
 [releases](https://github.com/jaime-gaming/Wave/releases) page.
 
 ## Get started

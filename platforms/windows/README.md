@@ -14,14 +14,14 @@ reproduce it.
 ## Install
 
 See [GitHub Releases](https://github.com/jaime-gaming/Wave/releases) for available Windows assets
-and their instructions. Wave 0.3.0 (released 28 December 2026) publishes a standalone `Wave.exe` from the tagged workflow; branch
+and their instructions. Wave 0.3.0 (released 30 December 2026) publishes a standalone `Wave.exe` from the tagged workflow; branch
 builds produce the same standalone executable. Whether that asset is signed depends on the repository
 certificate being configured — the tagged workflow refuses to publish an update-incompatible
 executable without it. Older releases contain an unsigned ZIP or no Windows asset at all. Windows
 may show a security warning for unsigned or unfamiliar files; do not disable your security
 protections to install it, and verify the SHA-256 checksum in the release notes.
 
-**Verification status (28 December 2026):** the v0.3.0 tag pipeline produces the Windows asset; CI has verified the branch builds (contracts, Release build, WPF smoke on Windows runners). This development host does not have the .NET SDK or Windows, so the app has not been built or run here, and there is no physical-device validation of install, playback, codecs, display scaling or media keys for any Windows build yet. The post-0.3.0 Windows work committed on the branch (dock progress line, media-key handling, the Mixing cue, WM_APPCOMMAND handling) is likewise unbuilt and untested on real hardware; see `CHANGELOG.md` and `VALIDATION.md`.
+**Verification status (30 December 2026):** the v0.3.0 tag pipeline produces the Windows asset; CI has verified the branch builds (contracts, Release build, WPF smoke on Windows runners). This development host does not have the .NET SDK or Windows, so the app has not been built or run here, and there is no physical-device validation of install, playback, codecs, display scaling or media keys for any Windows build yet. The post-0.3.0 Windows work committed on the branch (dock progress line, media-key handling, the Mixing cue, WM_APPCOMMAND handling) is likewise unbuilt and untested on real hardware; see `CHANGELOG.md` and `VALIDATION.md`.
 
 ## Build from source
 

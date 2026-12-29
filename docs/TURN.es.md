@@ -2,7 +2,7 @@
 
 **Read in English: [TURN.md](TURN.md).**
 
-**Revisado el 28 de diciembre de 2026.** El enlazado de dispositivos de Wave conecta dos dispositivos con WebRTC. En redes amigables los servidores STUN públicos bastan; en redes restrictivas (NATs simétricos, algunos operadores móviles, algunos cortafuegos corporativos) solo un retransmisor TURN puede llevar el tráfico. Este documento es el runbook de despliegue para habilitar ese retransmisor. Es opcional: sin él, todo funciona salvo las parejas que STUN no puede atravesar.
+**Revisado el 30 de diciembre de 2026.** El enlazado de dispositivos de Wave conecta dos dispositivos con WebRTC. En redes amigables los servidores STUN públicos bastan; en redes restrictivas (NATs simétricos, algunos operadores móviles, algunos cortafuegos corporativos) solo un retransmisor TURN puede llevar el tráfico. Este documento es el runbook de despliegue para habilitar ese retransmisor. Es opcional: sin él, todo funciona salvo las parejas que STUN no puede atravesar.
 
 ## Qué incluye Wave
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Release date moved to 30 December 2026 and presentation polish — 29 December 2026
+
+- The 0.3.0 release date is now **30 December 2026** everywhere Current-status documentation states one (README, the `## 0.3.0` header below, release notes, platforms, privacy, roadmap, API reference, release readiness, the user guide EN/ES and the generated help/docs-hub pages, and sitemap `lastmod`). Historical entries dated 28 December 2026 and the two decision dates (feature freeze; physical-device verification not a gate) are unchanged.
+- Presentation pass for an industry-grade first impression: the Open Graph share card was rebuilt from the real web Home capture (wordmark, tagline, screenshot on the deep navy brand background; 1200×630) and the `og:image` alt text now describes it; CI and MIT badges were added to both READMEs; a branded `public/404.html` was added for static hosts. Nothing about the player itself changed.
+- Re-verified locally after the edits (1189/1189 unit tests in 178 files, 47/47 release-contract tests, `release:check`, `deploy:check` dry run, production build, prettier, docs `--check`). Publication remains **not published** (NO-GO).
+
 ## CI gate, Windows signing and feature freeze — 28 December 2026
 
 - The historical browser suite now **gates** Checks instead of running as `continue-on-error`: the two shared-core playback waits (the three-viewport Mix crossfade test and the "Mixing" cue test) get explicit 30 s `expect.poll` budgets and `test.setTimeout` headroom, the two-browser WebRTC device-linking file runs serially, and CI retries bumped from 1 to 2. The required Playwright smoke suite is unchanged and blocking. The CI host cannot run the browser download here, so this round is verified by CI itself, not locally — the Checks run on this commit is the evidence; any remaining environment-dependent failures are reported by name on the run.
@@ -54,9 +60,9 @@
 - The user guide (English and Spanish) and the generated public help/docs pages were updated and regenerated accordingly; backup and linking sections now state the Windows-only, web-only and platform-limited pieces honestly, and the iOS caveat.
 - No user-facing code changed in this documentation refresh. The post-0.3.0 Windows continuity work (dock progress line, media-key handling, the Mixing cue) was committed on this branch as 22079ce during the release-candidate review; it is not built or run on the development host and is not part of any published release until a tagged build passes.
 
-## 0.3.0 — 28 December 2026
+## 0.3.0 — 30 December 2026
 
-**Released 28 December 2026.** The entries below describe the source shipped as v0.3.0.
+**Released 30 December 2026.** The entries below describe the source shipped as v0.3.0.
 
 - Harden the release across the apps: the Android widget receiver now requires
   the system `BIND_APPWIDGET` permission, a force-unwrapped safety-code read was removed

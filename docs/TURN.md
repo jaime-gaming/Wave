@@ -2,7 +2,7 @@
 
 **Leer en español: [TURN.es.md](TURN.es.md).**
 
-**Reviewed 28 December 2026.** Wave's device linking connects two devices with WebRTC. On friendly
+**Reviewed 30 December 2026.** Wave's device linking connects two devices with WebRTC. On friendly
 networks the public STUN servers are enough; on restrictive networks (symmetric NATs, some mobile
 carriers, some corporate firewalls) only a TURN relay can carry the traffic. This document is the
 deployment runbook for enabling that relay. It is optional: without it, everything works except the

@@ -1,6 +1,6 @@
 # Screenshots and demo data
 
-**Reviewed 28 December 2026.** [Project overview and gallery](../README.md#screenshots) · [Galería en español](README.es.md#capturas) · [Platform builds](PLATFORMS.md)
+**Reviewed 30 December 2026.** [Project overview and gallery](../README.md#screenshots) · [Galería en español](README.es.md#capturas) · [Platform builds](PLATFORMS.md)
 
 The gallery documents the **0.3.0 release source**, not necessarily the latest public release. The
 fixtures use generated or in-memory demo libraries; never use personal music, account details or

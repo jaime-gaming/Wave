@@ -1,8 +1,15 @@
 # Wave: tu música, en tu espacio
 
+<p>
+  <a href="https://github.com/jaime-gaming/Wave/actions/workflows/ci.yml"><img alt="Checks" src="https://github.com/jaime-gaming/Wave/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
+  <a href="../LICENSE"><img alt="Licencia: MIT" src="https://img.shields.io/badge/License-MIT-89a9ec" /></a>
+</p>
+
 [**Abrir Wave**](https://wave.jaime-gaming.com) · [Descargas](https://github.com/jaime-gaming/Wave/releases) · [English](../README.md) · [Documentación](README.md) · [Guía de uso](USER_GUIDE.es.md) · [Cambios](../CHANGELOG.md)
 
 ![Inicio de Wave en la web con una colección de música](media/home-desktop.png)
+
+<p align="center"><sub>Wave en la web: tu colección, mezclas diarias y resúmenes de escucha, reproducidos por completo en tu dispositivo.</sub></p>
 
 Wave es un reproductor privado y local para los archivos que ya tienes. Añade tu música, crea
 listas, sigue las letras sincronizadas y redescubre lo que escuchas con Daily Mixes y Remix.
@@ -10,8 +17,8 @@ También puedes usar las aplicaciones nativas para Windows, Android e iOS (la de
 Wave, sin catálogo de streaming, sin anuncios ni telemetría: la reproducción local y tu historial
 se quedan en tu dispositivo.
 
-**Publicado:** Wave **0.3.0** se lanzó el 28 de diciembre de 2026; los archivos están en la
-[página de versiones](https://github.com/jaime-gaming/Wave/releases). La web pública puede ir por delante o por detrás. **Documentación revisada el 28 de diciembre de 2026.**
+**Publicado:** Wave **0.3.0** se lanzó el 30 de diciembre de 2026; los archivos están en la
+[página de versiones](https://github.com/jaime-gaming/Wave/releases). La web pública puede ir por delante o por detrás. **Documentación revisada el 30 de diciembre de 2026.**
 
 ## Empezar
 
