@@ -1,6 +1,6 @@
 # Wave 0.3.0 — release readiness
 
-Status (30 December 2026): **Wave 0.3.0 was released on 30 December 2026.** This document is the release record and runbook: the gates that were
+Status (30 December 2026): **Wave 0.3.0 is feature-frozen and prepared for publication; it is not yet released** (the v0.3.0 entry on the releases page is an unpublished draft; v0.2.2 remains the latest published release). This document is the release record and runbook: the gates that were
 run, the sign-offs that remain, and the operator sequence publication follows. Prepared 14 December 2026. The documentation was
 reviewed and updated on 30 December 2026; see [Validation](VALIDATION.md#documentation-only-refresh--28-december-2026) for what is and is not verified.
 

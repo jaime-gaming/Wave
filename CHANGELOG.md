@@ -62,7 +62,7 @@
 
 ## 0.3.0 — 30 December 2026
 
-**Released 30 December 2026.** The entries below describe the source shipped as v0.3.0.
+**Prepared for publication; publication is pending maintainer approval.** The entries below describe the source for v0.3.0.
 
 - Harden the release across the apps: the Android widget receiver now requires
   the system `BIND_APPWIDGET` permission, a force-unwrapped safety-code read was removed

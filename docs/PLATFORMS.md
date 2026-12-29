@@ -1,6 +1,6 @@
 # Wave platforms
 
-**Documentation reviewed 30 December 2026.** Wave 0.3.0 was released on 30 December 2026. The web, Windows, Android and iOS clients have independent
+**Documentation reviewed 30 December 2026.** Wave 0.3.0 is feature-frozen and prepared for publication; it is not yet released (the v0.3.0 entry on the releases page is an unpublished draft; v0.2.2 remains the latest published release). The web, Windows, Android and iOS clients have independent
 implementations and local libraries; they are **not yet functionally equivalent**, and installing
 an app does not automatically synchronize its library with the others. The web remains the
 reference for capabilities not yet implemented natively.
@@ -48,7 +48,7 @@ web/Windows/Android baseline and is retained for its detailed historical compari
 
 ## 0.2.2 baseline
 
-**0.3.0 (released 30 December 2026), documentation reviewed 30 December 2026.** Wave has three independent implementations, not WebView/Electron wrappers. The web client is the most complete; Windows 11 follows its structure with native C#/WPF controls, while Android uses Kotlin/Compose. Libraries are separate and never synchronized or silently migrated.
+**0.3.0 (prepared for publication, not yet released), documentation reviewed 30 December 2026.** Wave has three independent implementations, not WebView/Electron wrappers. The web client is the most complete; Windows 11 follows its structure with native C#/WPF controls, while Android uses Kotlin/Compose. Libraries are separate and never synchronized or silently migrated.
 
 | Capability                          | Web                                                                               | Windows 11                                                        | Android                                                         |
 | ----------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------- |
