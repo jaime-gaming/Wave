@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Wave",
   "short_name": "Wave",
-  "description": "Your music, on your wavelength. A private, local music player.",
+  "description": "Your music, played properly. A private, local music player.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
