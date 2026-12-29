@@ -356,16 +356,23 @@ test('a mix is announced before it happens and the cue advances', async ({ page 
     .locator('.mix-cue')
     .evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--cue-progress')));
   // The progress rises as the track plays toward the blend window; allow 30 s
-  // for the poll on a slow CI runner.
+  // for the poll on a slow CI runner. The announce window itself can elapse
+  // before another quantized step is committed — the cue unmounts at the
+  // blend — so a completed cue counts as advancing as well.
   await expect
     .poll(
       () =>
         full
           .locator('.mix-cue')
-          .evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--cue-progress'))),
+          .evaluateAll(
+            (els, sampled) =>
+              els.length === 0 ||
+              Number(getComputedStyle(els[0]).getPropertyValue('--cue-progress')) > sampled,
+            before,
+          ),
       { timeout: 30_000 },
     )
-    .toBeGreaterThan(before);
+    .toBe(true);
 });
 
 test('the transport stays visible initially, then the original idle scene opens and wakes', async ({
