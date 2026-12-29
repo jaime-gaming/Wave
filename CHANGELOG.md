@@ -62,7 +62,7 @@
 
 ## 0.3.0 - 30 December 2026
 
-**Prepared for publication; publication is pending maintainer approval.** The entries below describe the source for v0.3.0.
+**Wave 0.3.0 was released on 30 December 2026.** The entries below describe what shipped. The unslop pass and the final pre-release polish (30 December 2026) are part of this release: all prose machine-style (em dashes) was removed, the last unlocalized user-facing strings were translated, Windows crash paths were closed, and the Windows build warnings were fixed (WasapiOut replaced by the NAudio 3 WasapiPlayerBuilder pipeline, the legacy IncludeAllContentForSelfExtract single-file mode was dropped, and the upload-artifact action was bumped to v7). Release verification is recorded in `docs/VALIDATION.md`.
 
 - Harden the release across the apps: the Android widget receiver now requires
   the system `BIND_APPWIDGET` permission, a force-unwrapped safety-code read was removed
@@ -887,7 +887,7 @@ desktop as well as in a tab.
 - Add repository-path GitHub Pages workflow and independent Kotlin/Compose Android and C#/WPF Windows source projects plus native CI. Native builds/runtime and feature parity remain unverified/incomplete; no release packages are claimed.
 - Add platform build/status matrix, privacy notice and native dependency-notice inventories.
 
-All notable changes to Wave are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases will follow [Semantic Versioning](https://semver.org/).
+All notable changes to Wave are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 

@@ -87,7 +87,7 @@ jobs:
           fi
           ditto -c -k --keepParent "$RUNNER_TEMP/wave-device/Build/Products/Release-iphoneos/Wave.app" "$RUNNER_TEMP/Wave-iOS-device-unsigned.zip"
       - name: Save builds from this run
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Wave-iOS-unsigned
           path: |

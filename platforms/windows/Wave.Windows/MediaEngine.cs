@@ -110,10 +110,14 @@ internal sealed class WaveEngine : IDisposable
         safety = new LimiterSampleProvider(mixer, -0.3, 0, MixRate);
         try
         {
-            var device = new WasapiOut(AudioClientShareMode.Shared, true, 100);
-            device.Init(new SampleToWaveProvider(safety));
-            device.Play();
-            output = device;
+            var player = new WasapiPlayerBuilder()
+                .WithSharedMode()
+                .WithEventSync()
+                .WithLatency(100)
+                .Build();
+            player.Init(new SampleToWaveProvider(safety));
+            player.Play();
+            output = player;
             Available = true;
         }
         catch

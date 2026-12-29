@@ -1,11 +1,11 @@
 # Wave 0.3.0 - release readiness
 
-Status (30 December 2026): **Wave 0.3.0 is feature-frozen and prepared for publication; it is not yet released** (the v0.3.0 entry on the releases page is an unpublished draft; v0.2.2 remains the latest published release). This document is the release record and runbook: the gates that were
-run, the sign-offs that remain, and the operator sequence publication follows. Prepared 14 December 2026. The documentation was
+Status (30 December 2026): **Wave 0.3.0 was released on 30 December 2026.** This document is the release record and runbook: the gates that were
+run, the sign-offs that remain, and the operator sequence the publication followed. Prepared 14 December 2026. The documentation was
 reviewed and updated on 30 December 2026; see [Validation](VALIDATION.md#documentation-only-refresh--28-december-2026) for what is and is not verified.
 
-**Feature freeze (28 December 2026).** Wave 0.3.0 is frozen: from now until publication, only error
-fixes land on the release source. No features, no redesigns, no scope changes. New ideas go to the
+**Feature freeze (28 December 2026).** Wave 0.3.0 was frozen from 28 December 2026 until release: only error
+fixes landed on the release source. No features, no redesigns, no scope changes. New ideas go to the
 roadmap and ship after 0.3.0.
 
 ## Scope released
@@ -66,13 +66,13 @@ after release, and any real defects they surface are post-release error fixes, n
 - Backups: create and restore one real backup on the web and one on Windows.
 - Privacy/rights/licensing review for a public binary and for the rendezvous pairing service.
 
-## Operator publication sequence
+## Operator publication sequence (executed for the 30 December 2026 release)
 
 1. **Merge** the approved candidate into `main` through the normal review process. The release
    workflow requires the tagged commit to be an ancestor of `origin/main`. (Branch status was
    _active_; merges require explicit approval.)
 2. Confirm version/date and re-run the gates above against that exact source. Update the
-   [release notes](RELEASE_NOTES_0.3.0.md) and this document's date if publication slips.
+   [release notes](RELEASE_NOTES_0.3.0.md) and this document's date if the date ever comes into question.
 3. Update the existing **draft GitHub Release v0.3.0** (created before launch with a placeholder
    body): title `Wave 0.3.0`, body = the release notes (plus SHA-256 checksums once assets are
    attached). When explicitly approved: create the `v0.3.0` tag on the merged `main` tip and

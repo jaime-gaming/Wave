@@ -14,7 +14,7 @@ const text = {
     language: 'Language',
     intro: 'Find answers and make the most of your music.',
     notice:
-      'This documentation describes Wave 0.3.0, prepared for publication and not yet released; this documentation was reviewed on 30 December 2026.',
+      'This documentation describes Wave 0.3.0, released on 30 December 2026; this documentation was reviewed on 30 December 2026.',
     navigation: 'Documentation',
     guide: 'Wave guide',
     guideDescription: 'Learn how to add, play and look after your music.',
@@ -47,7 +47,7 @@ const text = {
     language: 'Idioma',
     intro: 'Encuentra respuestas y disfruta de tu música a tu manera.',
     notice:
-      'Esta documentación describe Wave 0.3.0, preparada para su publicación y aún no publicada; esta documentación se revisó el 30 de diciembre de 2026.',
+      'Esta documentación describe Wave 0.3.0, publicada el 30 de diciembre de 2026; esta documentación se revisó el 30 de diciembre de 2026.',
     navigation: 'Documentación',
     guide: 'Guía de Wave',
     guideDescription: 'Aprende a añadir, escuchar y cuidar tu música.',

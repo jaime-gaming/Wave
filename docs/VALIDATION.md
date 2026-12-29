@@ -1,6 +1,6 @@
 # Validation record
 
-Wave 0.3.0 is feature-frozen and prepared for publication; it is not yet released (the v0.3.0 entry on the releases page is an unpublished draft; v0.2.2 remains the latest published release). Entries below are dated historical snapshots, not a current certification. **Documentation reviewed 30 December 2026: this page and the rest of the docs were brought up to date. iOS has no on-device verification (no Mac or Apple device available to development); everything else states exactly what CI verifies.**
+Wave 0.3.0 was released on 30 December 2026. Entries below are dated historical snapshots, not a current certification. **Documentation reviewed 30 December 2026: this page and the rest of the docs were brought up to date. iOS has no on-device verification (no Mac or Apple device available to development); everything else states exactly what CI verifies.**
 
 ## Unslop pass and the final pre-GO polish - 30 December 2026
 

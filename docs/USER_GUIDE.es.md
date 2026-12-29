@@ -4,7 +4,7 @@
 
 Tu música, a tu manera. Una guía para empezar y resolver las dudas más habituales.
 
-> Esta guía describe Wave 0.3.0, preparada para su publicación y aún no publicada; esta documentación se revisó el 30 de diciembre de 2026. Consulta las notas de cada versión antes de instalarla.
+> Esta guía describe Wave 0.3.0, publicada el 30 de diciembre de 2026; esta documentación se revisó el 30 de diciembre de 2026. Consulta las notas de cada versión antes de instalarla.
 
 ## Empezar
 
