@@ -130,6 +130,7 @@ struct HomeView: View {
                     Button(WaveTheme.loc("All albums")) { state.openLibrary(.albums) }
                         .font(.subheadline.weight(.semibold))
                 }
+                .padding(.horizontal)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 12) {
                         ForEach(Array(albums.prefix(6))) { album in
@@ -147,9 +148,9 @@ struct HomeView: View {
                             .buttonStyle(.plain)
                         }
                     }
+                    .padding(.horizontal)
                 }
             }
-            .padding(.horizontal)
         }
     }
 
@@ -161,6 +162,7 @@ struct HomeView: View {
                 Text(WaveTheme.loc("Daily Mix"))
                     .font(.title3.bold())
                     .foregroundStyle(WaveTheme.text)
+                    .padding(.horizontal)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
                         ForEach(Array(mixes.enumerated()), id: \.offset) { index, mix in
@@ -185,9 +187,9 @@ struct HomeView: View {
                             .buttonStyle(.plain)
                         }
                     }
+                    .padding(.horizontal)
                 }
             }
-            .padding(.horizontal)
         }
     }
 

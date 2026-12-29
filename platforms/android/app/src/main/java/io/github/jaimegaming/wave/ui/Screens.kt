@@ -231,7 +231,7 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                         state.shelf = Shelf.Albums
                         state.destination = Destination.Library
                     }
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 14.dp)) {
                         items(albums.take(6), key = { "album-" + it.key }) { entry ->
                             val (interaction, pressed) = rememberPress()
                             Column(
@@ -430,6 +430,7 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
                     .fillMaxWidth()
                     .padding(top = 10.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(end = 14.dp),
             ) {
                 items(SearchKinds) { label ->
                     val selected = kind == label
@@ -485,7 +486,7 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
             }
             if (state.recentSearches.isNotEmpty()) {
                 item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(end = 14.dp)) {
                         items(state.recentSearches) { term ->
                             val (interaction, pressed) = rememberPress()
                             Text(
@@ -592,6 +593,7 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
             LazyRow(
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(end = 14.dp),
             ) {
                 items(Shelf.values().toList()) { shelf ->
                     val selected = state.shelf == shelf
