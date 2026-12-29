@@ -1453,8 +1453,13 @@ for (const viewport of [
     for (const size of coverSizes) {
       expect(size.width).toBeCloseTo(size.layerWidth, 0);
       expect(size.height).toBeCloseTo(size.layerHeight, 0);
-      expect(size.layerWidth).toBeCloseTo(size.frameWidth, 0);
-      expect(size.layerHeight).toBeCloseTo(size.frameHeight, 0);
+      // The arrive/leave morph scales layers (incoming up to 1.055, outgoing
+      // down to 0.95); getBoundingClientRect includes transforms, so allow the
+      // documented morph range instead of demanding pixel equality.
+      expect(size.layerWidth).toBeGreaterThan(size.frameWidth * 0.94);
+      expect(size.layerWidth).toBeLessThan(size.frameWidth * 1.06);
+      expect(size.layerHeight).toBeGreaterThan(size.frameHeight * 0.94);
+      expect(size.layerHeight).toBeLessThan(size.frameHeight * 1.06);
       expect(size.frameWidth).toBeCloseTo(size.coverWidth, 0);
       expect(size.frameHeight).toBeCloseTo(size.coverHeight, 0);
     }
