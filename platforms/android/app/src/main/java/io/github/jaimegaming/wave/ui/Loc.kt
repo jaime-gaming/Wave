@@ -1610,6 +1610,8 @@ object Loc {
             "a device" to "un dispositivo",
             "Back to the top" to "Volver arriba",
             "Open artist" to "Abrir artista",
+            "playlist" to "lista",
+            "{time} listened all time · {plays} · counted on this device, never uploaded." to "{time} en total · {plays} · contados en este dispositivo, nunca subidos.",
         )
 
         var choice: String by mutableStateOf("system")

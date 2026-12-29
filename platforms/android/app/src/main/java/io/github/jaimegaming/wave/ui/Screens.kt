@@ -71,12 +71,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.jaimegaming.wave.DailyMix
 import io.github.jaimegaming.wave.DaySlice
-import io.github.jaimegaming.wave.count
 import io.github.jaimegaming.wave.Playlist
 import io.github.jaimegaming.wave.Song
 import io.github.jaimegaming.wave.WavePerformance
 import io.github.jaimegaming.wave.WeekRecap
-import io.github.jaimegaming.wave.listeningTime
 import io.github.jaimegaming.wave.matchesSearch
 import io.github.jaimegaming.wave.monthRange
 import io.github.jaimegaming.wave.rankNames
@@ -592,7 +590,7 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
             )
 
             LazyRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(Shelf.values().toList()) { shelf ->
@@ -612,13 +610,13 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(32.dp))
                                 .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
-                                .clickable(interactionSource = interaction, indication = null) { state.shelf = shelf }
+                                .selectable(selected = selected, role = Role.Tab, interactionSource = interaction, indication = null) { state.shelf = shelf }
                                 .padding(horizontal = 20.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                shelf.label,
+                                Loc.t(shelf.label),
                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 fontSize = 14.sp,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -1083,7 +1081,7 @@ fun RemixScreen(state: WaveState) {
                     ) {
                         Column(Modifier.weight(1f).padding(bottom = 4.dp)) {
                             Text(
-                                text = listeningTime(shownRecap.seconds),
+                                text = time(shownRecap.seconds),
                                 fontSize = metrics.heroSp.sp,
                                 lineHeight = (metrics.heroSp * 1.08f).sp,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -1100,7 +1098,7 @@ fun RemixScreen(state: WaveState) {
                             val delta = shownRecap.seconds - shownRecap.previousSeconds
                             if (shownRecap.previousSeconds > 0) {
                                 Text(
-                                    text = (if (delta >= 0) "+" else "−") + listeningTime(kotlin.math.abs(delta)) + " vs last week",
+                                    text = (if (delta >= 0) "+" else "−") + Loc.t("{time} vs last week", mapOf("time" to time(kotlin.math.abs(delta)))),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (delta >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 6.dp),
@@ -1250,7 +1248,7 @@ fun RemixScreen(state: WaveState) {
                     Column(Modifier.weight(1f)) {
                         Text(weekRange(week.start, week.end), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            listeningTime(week.seconds) + " · " + count(week.plays, "play"),
+                            time(week.seconds) + " · " + count(week.plays, "play"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1271,8 +1269,10 @@ fun RemixScreen(state: WaveState) {
         }
         item {
             Text(
-                text = "${listeningTime(state.summary.totalSeconds)} listened all time · " +
-                    "${count(state.plays.size, "play")} · counted on this device, never uploaded.",
+                text = Loc.t(
+                    "{time} listened all time · {plays} · counted on this device, never uploaded.",
+                    mapOf("time" to time(state.summary.totalSeconds), "plays" to count(state.plays.size, "play")),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
@@ -1340,7 +1340,7 @@ private fun WeekBars(days: List<DaySlice>) {
                     modifier = Modifier
                         .weight(1f)
                         .height(64.dp)
-                        .semantics { contentDescription = "$dayName: ${listeningTime(day.seconds)}" }
+                        .semantics { contentDescription = "$dayName: ${time(day.seconds)}" }
                         .clickable { selected = index },
                     contentAlignment = Alignment.BottomCenter,
                 ) {
@@ -1366,7 +1366,7 @@ private fun WeekBars(days: List<DaySlice>) {
         val day = selected?.let { days.getOrNull(it) } ?: days.maxByOrNull { it.seconds }
         if (day != null && day.seconds > 0) {
             val label = java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()).format(java.util.Date(day.at))
-            Body(if (selected == null) "Most on $label, ${listeningTime(day.seconds)}" else "$label · ${listeningTime(day.seconds)} · ${count(day.plays, "play")}", Modifier.padding(top = 10.dp))
+            Body(if (selected == null) Loc.t("Most on {day}, {time}", mapOf("day" to label, "time" to time(day.seconds))) else "$label · ${time(day.seconds)} · ${count(day.plays, "play")}", Modifier.padding(top = 10.dp))
         }
     }
 }
@@ -1582,3 +1582,12 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
         }
     }
 }
+
+// Localized "N noun" for the library shelves and section headers; the plain
+// English counterpart in Contracts.kt stays for non-UI callers.
+private fun count(value: Int, singular: String, plural: String = singular + "s"): String =
+    "$value ${Loc.t(if (value == 1) singular else plural)}"
+
+// Composed durations pass through Loc.t untouched; only the English phrase
+// for sub-minute listening has a dictionary entry.
+private fun time(seconds: Int): String = Loc.t(io.github.jaimegaming.wave.listeningTime(seconds))

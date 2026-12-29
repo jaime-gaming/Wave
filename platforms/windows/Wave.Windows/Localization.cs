@@ -1608,6 +1608,8 @@ public static partial class Localization {
             ["a device"] = "un dispositivo",
             ["Back to the top"] = "Volver arriba",
             ["Open artist"] = "Abrir artista",
+            ["playlist"] = "lista",
+            ["{time} listened all time · {plays} · counted on this device, never uploaded."] = "{time} en total · {plays} · contados en este dispositivo, nunca subidos.",
         };
 
     public static string Choice { get; private set; } = "system";

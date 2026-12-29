@@ -686,5 +686,3 @@ fun rememberWaveState(context: Context): WaveState {
     }
 }
 
-/** The listening page's headline number, in words. */
-fun ListeningSummary.weekLabel(): String = io.github.jaimegaming.wave.listeningTime(weekSeconds)
