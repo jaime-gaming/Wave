@@ -14,7 +14,7 @@ pairs that STUN cannot traverse.
   POST-only, served before the rooms/rate-limit checks, with a best-effort per-IP mint limit
   (`TURN_RATE_PER_MIN`, default 60/minute per isolate). It mints **ephemeral** credentials using one
   of two backends:
-  1. **coturn** (self-hosted) when `TURN_SECRET` + `TURN_HOST` are set — the coturn REST scheme:
+  1. **coturn** (self-hosted) when `TURN_SECRET` + `TURN_HOST` are set - the coturn REST scheme:
   - `username` = `<unix-expiry-seconds>:wave`
   - `credential` = base64 of HMAC-SHA1 over the username with `TURN_SECRET`
   - `ttl` = the requested lifetime, default 1800 s, clamped to [60, 86400]
@@ -22,23 +22,23 @@ pairs that STUN cannot traverse.
     `turn:<host>:<TURN_PORT>?transport=udp`, `turn:<host>:<TURN_PORT>?transport=tcp` and
     `turns:<host>:<TURN_TLS_PORT>?transport=tcp`
   2. **Cloudflare Realtime TURN** (managed) when coturn is **not** configured and
-     `TURN_KEY_ID` + `TURN_API_TOKEN` are set — the Worker calls
+     `TURN_KEY_ID` + `TURN_API_TOKEN` are set - the Worker calls
      `https://rtc.live.cloudflare.com/v1/turn/keys/<key-id>/credentials/generate-ice-servers`
      (bearer auth, 4 s timeout) and forwards the `turn:`/`turns:` urls (the `stun:` entries are
-     dropped — the apps always add their own STUN defaults) under the same response contract.
+     dropped - the apps always add their own STUN defaults) under the same response contract.
      `TURN_TTL` clamps the requested lifetime to [60, 86400] (default 1800).
      Upstream failures answer HTTP 502 `{error: "upstream"}`; clients fall back to STUN-only.
 - With neither backend configured (or with invalid values), the endpoint answers `{configured: false}` and
   every app falls back to STUN-only exactly as before.
 - All four transports fetch the grant **before** opening the peer connection and add it alongside
   the public STUN entries (`src/sync/iceServers.ts` on the web; `WaveRelayClient.turnGrant()` in the
-  Android, iOS and Windows apps). Any failure — offline relay, malformed grant, missing
-  configuration — leaves the STUN-only defaults; linking never breaks because the TURN lookup failed.
+  Android, iOS and Windows apps). Any failure - offline relay, malformed grant, missing
+  configuration - leaves the STUN-only defaults; linking never breaks because the TURN lookup failed.
 - The grant is validated strictly on the client (URL shape and port range, username and
-  credential shape — coturn looks like `<expiry>:wave`, Cloudflare mints opaque printable ASCII —
+  credential shape - coturn looks like `<expiry>:wave`, Cloudflare mints opaque printable ASCII -
   and TTL range). Anything unexpected is discarded and the STUN defaults are used.
 - ICE can switch between candidate pairs gathered at pairing time (host ↔ srflx ↔ relay)
-  if the network changes mid-session, but an ICE restart can never be signalled after pairing —
+  if the network changes mid-session, but an ICE restart can never be signalled after pairing -
   a permanently failed link closes and must be paired again. There is no Bluetooth-like discovery.
 - No long-lived TURN password ever exists and no credential is derived on the client; the secret
   never leaves the Worker.
@@ -63,27 +63,27 @@ pairs that STUN cannot traverse.
 No server to run; Cloudflare's global TURN fleet carries the relay traffic. You need a Cloudflare
 account with **Workers** on it (the `wave` Worker already runs there) and the **Calls** product.
 
-1. Dashboard → **Calls** (Realtime; names in the dashboard change from time to time — search the
+1. Dashboard → **Calls** (Realtime; names in the dashboard change from time to time - search the
    dashboard for "TURN"). Create a TURN app/service and note its **Key ID** and generate an
    **API token** with permission to create TURN credentials.
 2. Dashboard → **Workers & Pages** → the `wave` Worker → **Settings** → **Variables and Secrets** →
    add two secrets:
-   - `TURN_KEY_ID` — the Key ID from step 1
-   - `TURN_API_TOKEN` — the API token (stored encrypted; it is never logged or returned)
+   - `TURN_KEY_ID` - the Key ID from step 1
+   - `TURN_API_TOKEN` - the API token (stored encrypted; it is never logged or returned)
      Optional: `TURN_TTL` (seconds, default 1800, clamped to [60, 86400]) and
      `TURN_RATE_PER_MIN` (mint allowance per source IP per minute, default 60, max 600).
 3. Verify: `curl -s -X POST https://<your-wave-host>/api/pair/turn -H 'content-type: application/json' -d '{}'`
    expects `{"configured":true,"urls":["turn:...",...],"username":"...","credential":"...","ttl":1800}`.
    If you get `{configured:false}`, one of the two secrets is missing. If you get HTTP 502
    `{error:"upstream"}`, the key id/token are wrong, the TURN app is disabled, or Cloudflare's
-   Realtime API is unreachable from the Worker — check the Calls dashboard.
+   Realtime API is unreachable from the Worker - check the Calls dashboard.
 4. Region/billing: Realtime has a free allowance and then usage-based pricing; check the current
    pricing in the dashboard before enabling on a public deployment. TURN relay minutes follow the
    same model whatever the client.
 
 Cloudflare's own ICE hostnames appear in the granted urls; the URL regex on clients only accepts
 `turn:`/`turns:` with a valid port range, so an unexpected API response is discarded client-side and
-STUN-only is used. Either backend can be removed at any time by deleting its secrets — with both
+STUN-only is used. Either backend can be removed at any time by deleting its secrets - with both
 deleted the answer is `{configured: false}` and clients silently go back to STUN-only. When both
 are configured, coturn is used (documented order).
 
@@ -160,7 +160,7 @@ The conformance-style test in `src/worker/pairingRelay.test.ts` does exactly thi
 - HTTP 502 `{error:"upstream"}` with Cloudflare Realtime: the Key ID is not a TURN key, the token
   lacks TURN permissions, or the Realtime API rejected the request; check the token and the Calls
   dashboard. The gateway answers 502 instead of caching a bad grant, and clients fall back to STUN.
-- Relaying audio-sized video — Wave only relays data-channel traffic (library metadata and, on
+- Relaying audio-sized video - Wave only relays data-channel traffic (library metadata and, on
   request, audio chunks); mirror your STUN policy accordingly.
 
 ## Privacy

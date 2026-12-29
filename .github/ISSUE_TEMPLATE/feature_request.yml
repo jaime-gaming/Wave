@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Wave stays a simple, private, pleasant player. Before proposing a feature, skim the
-        [roadmap](https://github.com/jaime-gaming/Wave/blob/main/docs/ROADMAP.md) — significant
+        [roadmap](https://github.com/jaime-gaming/Wave/blob/main/docs/ROADMAP.md) - significant
         architecture changes are discussed there first.
   - type: textarea
     id: use-case

@@ -290,7 +290,7 @@ struct CatalogueView: View {
                     dismiss()
                 }
             } message: {
-                Text(selected.map { "\($0.trackName) — \($0.artistName)" } ?? "")
+                Text(selected.map { "\($0.trackName) - \($0.artistName)" } ?? "")
             }
         }
     }

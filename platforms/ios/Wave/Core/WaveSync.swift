@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import Security
 
-/// Wave device-linking protocol v2 — offline cryptographic core and session state machine.
+/// Wave device-linking protocol v2 - offline cryptographic core and session state machine.
 /// Transport-agnostic: deliver incoming frames to `receive`, transmit outgoing frames via `send`.
 /// Mirrors src/sync/session.ts. The v2 protocol has not had an independent security audit.
 /// This type performs no network, Bluetooth or UI work; native interoperability still needs a
@@ -49,7 +49,7 @@ public enum WaveSync {
             self.privateKey = privateKey
         }
 
-        /// 65-byte uncompressed P-256 point — the same raw format WebCrypto exports.
+        /// 65-byte uncompressed P-256 point - the same raw format WebCrypto exports.
         public var publicKeyBytes: Data {
             privateKey.publicKey.x963Representation
         }
@@ -95,7 +95,7 @@ public enum WaveSync {
         let peer = try P256.KeyAgreement.PublicKey(x963Representation: peerPublicKey)
         let shared = try identity.privateKey.sharedSecretFromKeyAgreement(with: peer)
         let salt = ordered(identity.publicKeyBytes + localNonce, peerPublicKey + peerNonce)
-        // HKDF-SHA-256 over the raw ECDH secret — identical to feeding
+        // HKDF-SHA-256 over the raw ECDH secret - identical to feeding
         // SymmetricKey(data: raw secret) into HKDF<SHA256>.deriveKey.
         return shared.hkdfDerivedSymmetricKey(
             using: SHA256.self,

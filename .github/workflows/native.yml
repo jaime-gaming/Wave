@@ -358,7 +358,7 @@ jobs:
   ios-captures:
     name: iOS captures (manual run only)
     # Never on push/PR: the macos-26 queue is starved often enough that the
-    # job sits un-acquired, and every superseded run gets cancelled — which
+    # job sits un-acquired, and every superseded run gets cancelled - which
     # paints the whole Native builds run red and emails the failure
     # (continue-on-error does not cover a cancelled job). On this branch it
     # ran to a cancellation, never to a green or red result, every push.
@@ -373,7 +373,7 @@ jobs:
     # has repeatedly sat in the queue for ~15 minutes and been cancelled
     # with zero steps (android/windows pass, the run went red, every push
     # notified "Native builds workflow run failed"). It is a documentation
-    # screenshot publisher, not a quality gate — the iOS compile gate lives in
+    # screenshot publisher, not a quality gate - the iOS compile gate lives in
     # the Checks and iOS build workflows. If it fails or is cancelled, the
     # screenshots are just stale until the next run; don't block the branch.
     continue-on-error: true

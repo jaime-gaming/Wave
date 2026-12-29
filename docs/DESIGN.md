@@ -184,7 +184,7 @@ is read. A song kept from the other device says so in a line that fades by itsel
 
 ## YouTube songs in the interface
 
-Adding music starts with a question — _From this device_ or _From YouTube_ — because the two kinds of song behave differently and the difference is not cosmetic: one is a file Wave holds, the other is a video YouTube streams. Both land in the same library rows, but a YouTube song shows `YouTube` as its album and its video is always visible behind Now Playing, with a provider link and an honest status line ("YouTube · press play" until the embed actually starts). The Film toggle is disabled for these songs, since the video is the source rather than a backdrop.
+Adding music starts with a question - _From this device_ or _From YouTube_ - because the two kinds of song behave differently and the difference is not cosmetic: one is a file Wave holds, the other is a video YouTube streams. Both land in the same library rows, but a YouTube song shows `YouTube` as its album and its video is always visible behind Now Playing, with a provider link and an honest status line ("YouTube · press play" until the embed actually starts). The Film toggle is disabled for these songs, since the video is the source rather than a backdrop.
 
 The stage treats the embed as the master clock, so there is no drift to correct in both directions: Wave reads the position the player reports, interpolates between updates so the seek bar moves smoothly, and sends play/pause/seek/volume commands. If autoplay policy blocks the video, the status line says so instead of pretending.
 
@@ -192,12 +192,12 @@ The stage treats the embed as the master clock, so there is no drift to correct 
 
 Clips are discovered, not pasted. The backdrop searches once per song, shows what it is doing ("Looking for this song on YouTube…"), opens the match by itself, and only falls back to the manual link form when no provider answers or nothing matches. Search failures are shown as temporary, never as an error about the song.
 
-Sync now distinguishes three magnitudes of drift. Below 0.15 s nothing happens. Between 0.15 s and 1.1 s the muted clip is played slightly faster or slower, which closes the gap without a visible jump; because the clip has no audible role, a temporary rate change costs nothing. At 1.1 s or more — or when the clip is not playing at all — Wave seeks, then waits out a cooldown. After a seek the rate always returns to 1.
+Sync now distinguishes three magnitudes of drift. Below 0.15 s nothing happens. Between 0.15 s and 1.1 s the muted clip is played slightly faster or slower, which closes the gap without a visible jump; because the clip has no audible role, a temporary rate change costs nothing. At 1.1 s or more - or when the clip is not playing at all - Wave seeks, then waits out a cooldown. After a seek the rate always returns to 1.
 
 ## Saying less
 
 Every sheet in this round lost a paragraph. Add music is three choices with a four-word line under
-each — "MP3, WAV, M4A, OGG, FLAC, Opus and WebM", "Everything inside it, at any depth", "Paste a link" — because a
+each - "MP3, WAV, M4A, OGG, FLAC, Opus and WebM", "Everything inside it, at any depth", "Paste a link" - because a
 listener who has opened "Add music" has already decided to add music and does not need to be told
 what a local file is. The playlist sheet is one line of instruction, one field and two buttons; its
 footnote is a list of file types, not a policy. Song details in Settings is a switch, one sentence
@@ -206,7 +206,7 @@ about the state of the library, and the songs themselves.
 The rule behind the trimming: a line stays if it changes what the listener does. "Cannot be
 undone" stays. "Your files never leave the device" moves to Privacy, where somebody reading about
 privacy will find it and somebody pressing Add will not have to skip it. Nothing technical remains
-in the interface — no "cross-origin", no "directory handle", no "provider", no file-size limits in
+in the interface - no "cross-origin", no "directory handle", no "provider", no file-size limits in
 the copy of a button.
 
 ## Bringing a library across
@@ -217,7 +217,7 @@ Two ways in, both of them deliberate and neither of them silent.
 where a directory handle can be kept, the choice promises the folder will be remembered and read
 again later; where it cannot, it says the folder will have to be chosen again and does not pretend
 otherwise. Reading shows the folder's name where the button was, so a large folder never looks like
-a dead click. Remembered folders are a short list of rows — name, the date it was last read, and
+a dead click. Remembered folders are a short list of rows - name, the date it was last read, and
 two text actions, _Allow and read again_ and _Forget_. The browser's own permission prompt is the
 only thing that ever asks for access, and it is always behind a click.
 
@@ -227,17 +227,17 @@ may be, because that is the whole job. Reading it produces a preview rather than
 A matched row names the local song it became, an ambiguous one says the closest song needs a listen,
 a missing one is simply dimmed and left out. The playlist name is prefilled from the file. The
 confirm button states the number it will write, and the done state says what is now in the library
-and that nothing was moved. Links are answered honestly and immediately — the list behind a Spotify
-or YouTube link lives behind an account Wave does not have — instead of a spinner that ends nowhere.
+and that nothing was moved. Links are answered honestly and immediately - the list behind a Spotify
+or YouTube link lives behind an account Wave does not have - instead of a spinner that ends nowhere.
 
 The list rises once on arrival with the reveal fade; rows do not animate individually, because a
 hundred staggered rows is a performance problem dressed as a mood.
 
 ### The same movement on Windows and Android
 
-The motion tokens are not a web-only idea. Windows keeps three shapes in `Motion.cs` — `Rise` for
+The motion tokens are not a web-only idea. Windows keeps three shapes in `Motion.cs` - `Rise` for
 a page arriving, `Settle` for a cover that becomes a new song, and `Fade` for content that changes
-in place — each with the same short ease the site uses (`CubicEase` for the rise, a 0.12-amplitude
+in place - each with the same short ease the site uses (`CubicEase` for the rise, a 0.12-amplitude
 `BackEase` for the settle, which is the WPF translation of the web's one-overshoot spring). Both the
 Animations preference and Windows' own "show animations" setting collapse them to nothing, and no
 code path waits on one to finish. Android's page change adds the same rise under its cross-fade on
@@ -247,7 +247,7 @@ a non-bouncing spring, so a screen arrives from a few pixels below rather than d
 
 Movement is split by purpose, not by size. Springs carry anything the user operates: cards, rows, sheets and artwork, so they settle with a little weight. Eased fades carry pure appearance changes: lyrics, veils, overlays and colour, so they never overshoot. The stage uses a restrained `cinematic` spring, while ordinary entrances keep text sharp without blur; lists use one parent with staggered children so a grid arrives as a group and not as noise. Every token collapses to `{ duration: 0 }` under reduced motion, and the variants drop their offsets, so the layout does not move at all.
 
-The native builds follow the same principle with platform springs, not the web's numbers — a native control that overshoots less than a browser control still settles on the same curve families (Compose `spring`, SwiftUI spring, WPF cubic/quintic eases), and each collapses to instant under the system reduced-motion/animations switch. For colour, the native shells derive their palette from the same hue-226 HSL family the web HSL tokens use, rather than hand-picking hex values: iOS states the HSL numbers directly, Android computes them in the theme, WPF declares them per theme. Artwork-driven chrome (the immersive idle room glow, playlist sleeves) takes its hue from the same FNV-1a hash of the item id on all four surfaces, so the same song glows the same way everywhere.
+The native builds follow the same principle with platform springs, not the web's numbers - a native control that overshoots less than a browser control still settles on the same curve families (Compose `spring`, SwiftUI spring, WPF cubic/quintic eases), and each collapses to instant under the system reduced-motion/animations switch. For colour, the native shells derive their palette from the same hue-226 HSL family the web HSL tokens use, rather than hand-picking hex values: iOS states the HSL numbers directly, Android computes them in the theme, WPF declares them per theme. Artwork-driven chrome (the immersive idle room glow, playlist sleeves) takes its hue from the same FNV-1a hash of the item id on all four surfaces, so the same song glows the same way everywhere.
 
 ## Native Mix engine
 
@@ -273,18 +273,18 @@ The decoder reports duration with its source track ID, so late metadata cannot o
 
 ### Icons, the clip stage and the two cards
 
-Every icon in the app is drawn in `src/components/Glyphs.tsx` with the same pen as the wordmark — one stroke weight, round caps, shapes that lean off the grid — instead of being taken
+Every icon in the app is drawn in `src/components/Glyphs.tsx` with the same pen as the wordmark - one stroke weight, round caps, shapes that lean off the grid - instead of being taken
 from an icon pack, because a screen of grid-perfect glyphs reads as a template. With a clip playing,
 `.player-normal-view.clip-live` lays everything over the picture: the sleeve and the song's text in
 the top-left corner, with the artist and the album on one line under the title; the words of the song
 in the bottom-right corner; and one compact transport along the foot. Two soft gradients, one at the
 head and one at the foot, carry the type over a bright frame, and the middle of the picture is left
 to the video. Closed, the words keep only their toggle in their own column, so nothing jumps when
-they open. It is one grid and a rule per width — narrower windows shrink the side columns, and below
+they open. It is one grid and a rule per width - narrower windows shrink the side columns, and below
 860 px the record and the words drop under the picture while the transport keeps its place. An embed
 of someone else's player is sound and picture only: the frame takes no clicks, no focus and no
 hover, a paused clip is dimmed and softened so YouTube's own overlay cannot be read through it, and
-a still — an audio upload, an art track, a cover-art video — is skipped rather than shown, because
+a still - an audio upload, an art track, a cover-art video - is skipped rather than shown, because
 Wave's sleeve is already on screen. Three things keep the picture honest: the palette's spectral wash is switched off at the
 root (`data-clip="live"`) because it used to paint a colour gradient over someone else's footage; the
 veil is a vignette around the edges rather than a blanket over the middle; and on a phone held upright
@@ -395,11 +395,11 @@ Provider coordination relies on the same origin and available browser capabiliti
 
 ## The Remix page
 
-Remix is a page, not a panel bolted onto the player. It answers one question — what was this
-week — and stops there. The card at the top holds the time, the plays, the songs and the
+Remix is a page, not a panel bolted onto the player. It answers one question - what was this
+week - and stops there. The card at the top holds the time, the plays, the songs and the
 artists, plus one line comparing it with the week before. Under it, Your Remix: the songs
 played most, in the order they were played, with Play Remix and Save as playlist. Then the
-artists behind the week, and finally the three weeks that came before it — a range, the time
+artists behind the week, and finally the three weeks that came before it - a range, the time
 and plays each one held, and a line to play it again. A page about the past is worth keeping
 more than seven days of.
 
@@ -413,7 +413,7 @@ people look at once and leave; fewer numbers, read faster, is the better page.
 
 The counts read as words, not as clocks: "3 min", "1 h 30 min", "less than a minute". A
 listening total is a quantity, and a quantity formatted as `0:03:00` reads like a track length
-that has been left running. Only one action sits near the numbers — clear history — because
+that has been left running. Only one action sits near the numbers - clear history - because
 everything else would be a button looking for a reason.
 
 The only colour on the page belongs to the week: the sleeve of the top song, with the runner-up
@@ -441,7 +441,7 @@ Three defects that had survived several rounds of polish were all the same defec
 written twice, or written once per platform.
 
 **Headings on Home.** The collection, the daily mixes, the recent albums and the shelves below
-them each carried their own size — 18, 24, 22 and 20 pixels — and `.home-content > section +
+them each carried their own size - 18, 24, 22 and 20 pixels - and `.home-content > section +
 section` was declared twice, at 36 and at 24, so the later copy silently won and the daily
 mixes sat against the cards above them. One rule now sets the size and the gap for the whole
 home column, and the page reads as one page with four sections rather than four pages stacked.
@@ -460,7 +460,7 @@ now carry the same one-line description, and the phone's hub lost a "Back" strip
 level, where back had nowhere to go.
 
 The empty player says the same thing everywhere too: _Nothing playing_, and under it
-_Choose a song from your library._ — on the web as a paragraph, on Windows as a hint that is
+_Choose a song from your library._ - on the web as a paragraph, on Windows as a hint that is
 hidden again the moment a song starts.
 
 ## The language, decided once and never mentioned
@@ -474,8 +474,9 @@ the system.
 The dictionary (`i18n/es.json`) is keyed by the English sentence itself rather than by an
 invented identifier. Two things follow. A screen that has not been translated yet still reads as
 correct English instead of showing `settings.appearance.title`, and a translator never has to
-open the code to know which string they are changing. Placeholders are braces — `{count} songs`
-— so word order can move, which Spanish needs more often than English does.
+open the code to know which string they are changing. Placeholders are braces - `{count} songs`
+
+- so word order can move, which Spanish needs more often than English does.
 
 The same file is the source for the phone and the window: `scripts/build-i18n.mjs` turns it into
 the lookup tables those apps compile in, so the three versions cannot drift into three different

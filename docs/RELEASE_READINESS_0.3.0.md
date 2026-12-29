@@ -1,4 +1,4 @@
-# Wave 0.3.0 — release readiness
+# Wave 0.3.0 - release readiness
 
 Status (30 December 2026): **Wave 0.3.0 is feature-frozen and prepared for publication; it is not yet released** (the v0.3.0 entry on the releases page is an unpublished draft; v0.2.2 remains the latest published release). This document is the release record and runbook: the gates that were
 run, the sign-offs that remain, and the operator sequence publication follows. Prepared 14 December 2026. The documentation was
@@ -10,7 +10,7 @@ roadmap and ship after 0.3.0.
 
 ## Scope released
 
-Everything under `## 0.3.0 — 30 December 2026` in [CHANGELOG](../CHANGELOG.md), together with the
+Everything under `## 0.3.0 - 30 December 2026` in [CHANGELOG](../CHANGELOG.md), together with the
 dated 28 December 2026 integration and hardening entries that follow it in the same file (documentation
 refresh, release-day polish, CI reliability pass, device linking with optional TURN relay and transport
 reconnection, the Windows visual audit pass, and the immersive-room/Settings/animation/managed-TURN pass): import
@@ -44,17 +44,17 @@ npm run deploy:check
 `test:smoke` is a blocking step in both Checks and Release assets. The historical browser suite
 is `continue-on-error` in CI (see [VALIDATION](VALIDATION.md)). The iOS
 and web macOS-26 jobs are intermittently cancelled by GitHub-hosted arm64 capacity; a cancelled
-iOS job is a capacity failure, not a code failure — re-run the job. `Checks`, `Native builds` and
+iOS job is a capacity failure, not a code failure - re-run the job. `Checks`, `Native builds` and
 `iOS build from GitHub` now auto-cancel superseded runs of the same ref; tags are unique refs and
 are never auto-cancelled.
 
-## Physical-device verification — not required for 0.3.0 (maintainer decision, 28 December 2026)
+## Physical-device verification - not required for 0.3.0 (maintainer decision, 28 December 2026)
 
 0.3.0 ships on the evidence CI can produce: the web unit/component suite, the release contracts,
 the Playwright smoke gate, the Android build/lint/unit tests and APK, the Windows contract runner,
 Release build and WPF smoke, and the freeze record in this document. No physical-device, no
 on-machine codec/audio-latency or Bluetooth run, and no human listening pass is required to
-publish 0.3.0. The apps are therefore **not verified on real hardware** — that statement remains
+publish 0.3.0. The apps are therefore **not verified on real hardware** - that statement remains
 true; it is accepted, not blocked on. If a suitable machine is at hand these remain worth doing
 after release, and any real defects they surface are post-release error fixes, not 0.3.0 gates:
 
@@ -93,7 +93,7 @@ after release, and any real defects they surface are post-release error fixes, n
 
 - Before publication, the v0.3.0 GitHub release existed as a draft with no tag and no assets.
 - The 0.3.0 source lives on the release branch `arena/ec41f5de-wave`. Checks on the branch run green for the web gate (release checks, format, lint, unit tests, build, deploy:check, smoke); the historical browser suite is `continue-on-error` and tracked separately.
-- Native builds on the branch succeed for Android (contracts, tests, lint, signed debug APK path) and Windows (contracts, Release build, WPF smoke). The branch-only Windows build is **unsigned**: signing uses the repository signing certificate. The signing path was reworked on 28 December 2026 — the PFX is decoded tolerantly (whitespace-agnostic base64), validated in memory (load failure = wrong password or corrupt archive; missing private key, validity window and code-signing EKU each name their own error) and signed **directly with SignTool `/f`** instead of importing into the certificate store, so store quirks can no longer abort the release. When one of those checks fails the job fails with the sub-cause named. The tagged path still hard-fails by design; the branch path still downgrades to an unsigned artifact with a warning. What no CI can prove is that the configured secret is a current, valid code-signing certificate — that is confirmed only by the tagged run going green.
+- Native builds on the branch succeed for Android (contracts, tests, lint, signed debug APK path) and Windows (contracts, Release build, WPF smoke). The branch-only Windows build is **unsigned**: signing uses the repository signing certificate. The signing path was reworked on 28 December 2026 - the PFX is decoded tolerantly (whitespace-agnostic base64), validated in memory (load failure = wrong password or corrupt archive; missing private key, validity window and code-signing EKU each name their own error) and signed **directly with SignTool `/f`** instead of importing into the certificate store, so store quirks can no longer abort the release. When one of those checks fails the job fails with the sub-cause named. The tagged path still hard-fails by design; the branch path still downgrades to an unsigned artifact with a warning. What no CI can prove is that the configured secret is a current, valid code-signing certificate - that is confirmed only by the tagged run going green.
 - Dependabot reports alerts on the default branch (1 critical, 3 high, 1 moderate as of 28 December 2026); the branch carries fixes for several of them. The maintainer must triage the rest.
 - The v0.3.0 release body matches `RELEASE_NOTES_0.3.0.md`.
 - Release secrets (`ANDROID_KEYSTORE_BASE64`/password, `WINDOWS_SIGNING_CERT_BASE64`/password)
@@ -111,7 +111,7 @@ after release, and any real defects they surface are post-release error fixes, n
   The runner checks, and names in its error if unmet: a valid PKCS#12 archive, the export
   password in `WINDOWS_SIGNING_CERT_PASSWORD`, a current certificate (validity window covering
   "now") carrying its private key, and the code-signing EKU (1.3.6.1.5.5.7.3.3). Whitespace in the
-  pasted base64 is ignored. The signing and `verify /pa` output — subject and expiry included —
+  pasted base64 is ignored. The signing and `verify /pa` output - subject and expiry included -
   appears in the job log when it runs.
 
 - iOS builds are produced in CI; device distribution goes through the Apple Developer Program. iOS has not been verified on real hardware.

@@ -252,7 +252,7 @@ test('daily mixes open a browsable playlist without playback and save an indepen
   const savedName = (await page.locator('.playlist-detail h2').textContent())?.trim() ?? '';
   expect(savedName).toMatch(/^\d{2}\/\d{2}\/\d{4}'s Daily Mix$/);
   expect(await page.locator('.song-name strong').allTextContents()).toEqual(order);
-  // Saving lands on the playlist page, not Home — boot fresh at Home instead
+  // Saving lands on the playlist page, not Home - boot fresh at Home instead
   // of reloading whatever route the app happened to be on.
   await page.goto('/');
   await page.locator('.home-shortcut').filter({ hasText: 'Playlists' }).click();

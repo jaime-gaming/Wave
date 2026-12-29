@@ -6,7 +6,7 @@ import { useT } from '../i18n';
 import type { AlbumGroup } from '../domain/collections';
 
 /**
- * The header of an album view: the cover, who made it and what it is — the
+ * The header of an album view: the cover, who made it and what it is - the
  * album-shaped counterpart to the playlist header, read-only. Spotify-shaped
  * but unmistakably Wave: oversized type on the cover-tinted surface, the
  * artist row beneath the title, no counters and no wasted space. The track

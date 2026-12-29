@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for reporting a bug. For possible security vulnerabilities, do not open a public
-        issue — follow the [security reporting policy](https://github.com/jaime-gaming/Wave/blob/main/SECURITY.md) instead.
+        issue - follow the [security reporting policy](https://github.com/jaime-gaming/Wave/blob/main/SECURITY.md) instead.
 
         Search [existing issues](https://github.com/jaime-gaming/Wave/issues) first; a small,
         reproducible fixture you are allowed to share is more useful than a large collection.

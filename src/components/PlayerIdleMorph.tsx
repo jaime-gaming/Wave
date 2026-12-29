@@ -69,8 +69,8 @@ function measureElement(element: Element | null, withRadius: boolean): Box | nul
 /**
  * Shared-element morph between the ordinary Now Playing layout and the
  * immersive idle scene. The idle stage and the normal view swap underneath,
- * while these ghosts travel from one geometry to the other — cover, credits,
- * Mix cue, timeline and the lyrics surface — so the transition reads as one
+ * while these ghosts travel from one geometry to the other - cover, credits,
+ * Mix cue, timeline and the lyrics surface - so the transition reads as one
  * object settling rather than a hard cut. Destinations stay hidden until the
  * ghosts land. Rendered inside the player modal; inert when animation is
  * disabled by the caller.

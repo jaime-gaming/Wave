@@ -34,7 +34,7 @@ export function ArtistSuggestField({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
 
-  // "A; B" — the dropdown autocompletes the trailing credit only.
+  // "A; B" - the dropdown autocompletes the trailing credit only.
   const { prefix, segment } = useMemo(() => {
     const cut = Math.max(value.lastIndexOf(';'), value.lastIndexOf(','));
     if (cut < 0) return { prefix: '', segment: value };

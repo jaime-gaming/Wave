@@ -14,7 +14,7 @@ picture behind the player, and the box you type into when you are looking for so
 Two songs now meet the way a person with two turntables would join them: the new record comes in on a
 bar, both play for a few bars, and the old one leaves with its bass closing and its top rolling off.
 The overlap lasts twelve to twenty-four seconds when the tempos are close, and gets shorter when they
-are far enough apart that the two pulses would drift — no song is ever sped up, slowed down, or bent
+are far enough apart that the two pulses would drift - no song is ever sped up, slowed down, or bent
 to fit another.
 
 - The new song enters where it is already playing. An intro that ends in a held chord or a filtered
@@ -30,7 +30,7 @@ to fit another.
 
 - Everything Wave draws is on top of the picture: the sleeve and the song's text in the top-left
   corner, the words of the song in the bottom-right, one compact transport along the foot. The video
-  reaches every edge of the window — no panel, no frame, no square sitting darker than the rest.
+  reaches every edge of the window - no panel, no frame, no square sitting darker than the rest.
 - A still is not a clip. Official audio, art tracks, lyric videos and "cover art" uploads are skipped,
   because Wave already shows the sleeve and reading a second set of lyrics over a frozen frame is
   worse than no picture.
@@ -52,7 +52,7 @@ to fit another.
 Dead air is now measured against the loudest tenth of the song, has to hold for a third of a second
 before a lead-in counts as finished, and is never trimmed past twenty seconds a side. The offer needs
 two and a half seconds at the front or four at the back, it appears over the bar and inside the open
-player, and accepting it only changes where playback starts and stops — the file keeps every sample.
+player, and accepting it only changes where playback starts and stops - the file keeps every sample.
 
 ## Smaller things worth knowing
 
@@ -64,7 +64,7 @@ player, and accepting it only changes where playback starts and stops — the fi
 - The phone card and the daily mixes on the home page share one spacing rhythm instead of sitting
   against the heading above them.
 - Two devices link to each other by QR code or by a pasted code, whichever two they are, when both
-  are the web client — which is the same client on a phone, on a desktop and in a tab. The
+  are the web client - which is the same client on a phone, on a desktop and in a tab. The
   installed Android and Windows builds cannot pair yet; that is the one row of `PLATFORMS.md` that
   still says "Not yet".
 - There is a short film of this version, recorded from the app itself rather than assembled
@@ -72,7 +72,7 @@ player, and accepting it only changes where playback starts and stops — the fi
   skip dead air are all shown happening.
 - Opening any dialog now locks the page behind it, so a full-screen player has no scrollbar beside it.
 - The site, the phone and the window all speak Spanish and English now: each follows its device
-  by default, and Settings → Appearance keeps a row — Sistema · English · Español — that pins one
+  by default, and Settings → Appearance keeps a row - Sistema · English · Español - that pins one
   language instead. One dictionary (`i18n/es.json`) feeds the three, and the release check
   refuses to ship native tables that lag behind it.
 

@@ -42,13 +42,13 @@ Relay opcional para redes restrictivas: [retransmisor TURN](TURN.es.md).
 
 ## Qué puedes hacer
 
-- **Organizar tu colección** — canciones, álbumes (reordenables con "Orden de álbum"), artistas, favoritos y listas con portada; importa MP3, WAV, M4A, OGG, FLAC, Opus y WebM.
-- **Buscar en todo** — títulos, artistas, álbumes, géneros, años y tus letras guardadas, en local, sin enviar consultas a ningún servicio.
-- **Escuchar a tu manera** — cola, transiciones Mix, Daily Mixes locales y Resúmenes Remix. La calidad depende de las grabaciones y del dispositivo.
-- **Seguir las letras** — importa LRC o texto plano; la búsqueda en línea opcional envía los datos de la canción al proveedor que elijas (desactivada por defecto).
-- **Traer listas de otros servicios (web)** — pega un enlace público de Spotify, YouTube o Deezer, una lista de texto o un archivo M3U/CSV; revisa las coincidencias antes de crearla. No se descarga audio.
-- **Crear un clip (web)** — 20 s de una canción local más un final de 5 s con el logo, exportado como MP4; descárgalo o compártelo donde sea compatible.
-- **Enlazar tus dispositivos** — enlazado v2 opcional en Ajustes → Dispositivos, en cada aplicación: **Emparejar** (código y verificación de seis dígitos), **transferir** (pedir canciones o enviar una copia cifrada de la biblioteca) y **sincronizar** bibliotecas — la sincronización es solo web hoy; las apps nativas implementan el emparejamiento y las transferencias.
+- **Organizar tu colección** - canciones, álbumes (reordenables con "Orden de álbum"), artistas, favoritos y listas con portada; importa MP3, WAV, M4A, OGG, FLAC, Opus y WebM.
+- **Buscar en todo** - títulos, artistas, álbumes, géneros, años y tus letras guardadas, en local, sin enviar consultas a ningún servicio.
+- **Escuchar a tu manera** - cola, transiciones Mix, Daily Mixes locales y Resúmenes Remix. La calidad depende de las grabaciones y del dispositivo.
+- **Seguir las letras** - importa LRC o texto plano; la búsqueda en línea opcional envía los datos de la canción al proveedor que elijas (desactivada por defecto).
+- **Traer listas de otros servicios (web)** - pega un enlace público de Spotify, YouTube o Deezer, una lista de texto o un archivo M3U/CSV; revisa las coincidencias antes de crearla. No se descarga audio.
+- **Crear un clip (web)** - 20 s de una canción local más un final de 5 s con el logo, exportado como MP4; descárgalo o compártelo donde sea compatible.
+- **Enlazar tus dispositivos** - enlazado v2 opcional en Ajustes → Dispositivos, en cada aplicación: **Emparejar** (código y verificación de seis dígitos), **transferir** (pedir canciones o enviar una copia cifrada de la biblioteca) y **sincronizar** bibliotecas - la sincronización es solo web hoy; las apps nativas implementan el emparejamiento y las transferencias.
 
 ## Dónde funciona
 

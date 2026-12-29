@@ -165,7 +165,7 @@ final class WaveSystemCenter: NSObject, ObservableObject {
 
     private func updateHandoff(song: Song?) {
         guard let handoff, let song else { return }
-        handoff.title = "\(song.title) — \(song.artist)"
+        handoff.title = "\(song.title) - \(song.artist)"
         handoff.userInfo = [
             "songID": song.id,
             "title": song.title,

@@ -71,7 +71,7 @@ test('filename fallback becomes usable metadata and tagged identities still take
   page,
 }) => {
   await page.getByLabel('Import audio files').setInputFiles({
-    name: '01 - Wrong Artist — Wrong Song.wav',
+    name: '01 - Wrong Artist - Wrong Song.wav',
     mimeType: 'audio/wav',
     buffer: wav('Actual Song', 120, 8000, 16, 'Actual Artist'),
   });
@@ -79,7 +79,7 @@ test('filename fallback becomes usable metadata and tagged identities still take
     page.getByRole('button', { name: 'Play Actual Song by Actual Artist' }),
   ).toBeVisible();
   await page.getByLabel('Import audio files').setInputFiles({
-    name: '02 - Local Artist — Local Song (Live).wav',
+    name: '02 - Local Artist - Local Song (Live).wav',
     mimeType: 'audio/wav',
     buffer: wav('', 120, 8000, 16, '', ''),
   });

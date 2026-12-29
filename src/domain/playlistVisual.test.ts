@@ -31,7 +31,7 @@ describe('Wave playlist sleeves', () => {
         20,
       ),
     );
-    // 70 chars fit the three lines at a smaller size — fitted, not clipped.
+    // 70 chars fit the three lines at a smaller size - fitted, not clipped.
     expect(fitted).toContain('font-size="14"');
     expect(fitted).not.toContain('…');
     const enormous = decodeURIComponent(playlistIcon('mix', longName, 'personal', 20));

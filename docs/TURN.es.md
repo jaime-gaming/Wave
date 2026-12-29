@@ -7,7 +7,7 @@
 ## Qué incluye Wave
 
 - `POST /api/pair/turn` en el Worker de rendezvous de Wave (`src/worker/pairingRelay.ts`). Mismo origen, solo POST, servido antes de las comprobaciones de sala/límite, con un límite por IP por minuto en la acuñación (`TURN_RATE_PER_MIN`, por defecto 60/minuto por aislamiento). Acuña credenciales **efímeras** con uno de dos backends:
-  1. **coturn** (autoalojado) cuando están `TURN_SECRET` + `TURN_HOST` — el esquema REST de coturn:
+  1. **coturn** (autoalojado) cuando están `TURN_SECRET` + `TURN_HOST` - el esquema REST de coturn:
   - `username` = `<expiración-unix-segundos>:wave`
   - `credential` = base64 de HMAC-SHA1 sobre el usuario con `TURN_SECRET`
   - `ttl` = vida útil solicitada, 1800 s por defecto, acotada a [60, 86400]
@@ -15,7 +15,7 @@
     `turn:<host>:<TURN_PORT>?transport=udp`, `turn:<host>:<TURN_PORT>?transport=tcp` y
     `turns:<host>:<TURN_TLS_PORT>?transport=tcp`
   2. **Cloudflare Realtime TURN** (gestionado) cuando coturn **no** está configurado pero sí
-     `TURN_KEY_ID` + `TURN_API_TOKEN` — el Worker llama a
+     `TURN_KEY_ID` + `TURN_API_TOKEN` - el Worker llama a
      `https://rtc.live.cloudflare.com/v1/turn/keys/<key-id>/credentials/generate-ice-servers`
      (auth bearer, 4 s de tiempo límite) y reenvía las urls `turn:`/`turns:` (las entradas `stun:`
      se descartan: las aplicaciones siempre añaden su propio STUN) bajo el mismo contrato de respuesta.
@@ -23,9 +23,9 @@
      Los fallos de upstream responden HTTP 502 `{error: "upstream"}`; los clientes vuelven a STUN-only.
 - Sin ninguno de los dos backends (o con valores inválidos), el endpoint responde `{configured: false}` y
   todas las aplicaciones vuelven a STUN-only como antes.
-- Los cuatro transportes piden la subvención **antes** de abrir la conexión y la añaden junto a las entradas STUN públicas (`src/sync/iceServers.ts` en la web; `WaveRelayClient.turnGrant()` en las apps de Android, iOS y Windows). Cualquier fallo — relay inalcanzable, subvención malformada, configuración ausente — deja los valores STUN por defecto; el enlazado nunca se rompe porque falle la consulta TURN.
-- La subvención se valida de forma estricta en el cliente (forma de URL y rango de puerto, forma del `username` y de la `credential` — coturn usa `<expiración>:wave`, Cloudflare emite tokens ASCII imprimibles opacos — y rango de `ttl`). Cualquier cosa inesperada se descarta y se usan los valores STUN por defecto.
-- ICE puede saltar entre pares de candidatos recolectados durante el emparejamiento (host ↔ srflx ↔ relay) si la red cambia a mitad de sesión, pero un reinicio ICE nunca puede señalizarse tras el emparejamiento — un enlace con fallo permanente se cierra y debe emparejarse de nuevo. No hay descubrimiento tipo Bluetooth.
+- Los cuatro transportes piden la subvención **antes** de abrir la conexión y la añaden junto a las entradas STUN públicas (`src/sync/iceServers.ts` en la web; `WaveRelayClient.turnGrant()` en las apps de Android, iOS y Windows). Cualquier fallo - relay inalcanzable, subvención malformada, configuración ausente - deja los valores STUN por defecto; el enlazado nunca se rompe porque falle la consulta TURN.
+- La subvención se valida de forma estricta en el cliente (forma de URL y rango de puerto, forma del `username` y de la `credential` - coturn usa `<expiración>:wave`, Cloudflare emite tokens ASCII imprimibles opacos - y rango de `ttl`). Cualquier cosa inesperada se descarta y se usan los valores STUN por defecto.
+- ICE puede saltar entre pares de candidatos recolectados durante el emparejamiento (host ↔ srflx ↔ relay) si la red cambia a mitad de sesión, pero un reinicio ICE nunca puede señalizarse tras el emparejamiento - un enlace con fallo permanente se cierra y debe emparejarse de nuevo. No hay descubrimiento tipo Bluetooth.
 - Nunca existe una contraseña TURN de larga duración ni se deriva credencial alguna en el cliente; el secreto no sale del Worker.
 
 ## Lo que esto **no** hace
@@ -39,20 +39,20 @@
 Sin servidor que ejecutar; la flota TURN global de Cloudflare lleva el tráfico del relay. Necesitas
 una cuenta de Cloudflare con **Workers** (el Worker `wave` ya corre ahí) y el producto **Calls**.
 
-1. Dashboard → **Calls** (Realtime; los nombres del dashboard cambian de vez en cuando — busca
+1. Dashboard → **Calls** (Realtime; los nombres del dashboard cambian de vez en cuando - busca
    "TURN" en el buscador del dashboard). Crea una app/servicio TURN y anota su **Key ID** y genera
    un **API token** con permiso para crear credenciales TURN.
 2. Dashboard → **Workers & Pages** → el Worker `wave` → **Settings** → **Variables and Secrets** →
    añade dos secretos:
-   - `TURN_KEY_ID` — el Key ID del paso 1
-   - `TURN_API_TOKEN` — el API token (se guarda cifrado; nunca se registra ni se devuelve)
+   - `TURN_KEY_ID` - el Key ID del paso 1
+   - `TURN_API_TOKEN` - el API token (se guarda cifrado; nunca se registra ni se devuelve)
      Opcional: `TURN_TTL` (segundos, por defecto 1800, acotado a [60, 86400]) y
      `TURN_RATE_PER_MIN` (acuñaciones permitidas por IP y minuto, por defecto 60, máximo 600).
 3. Verifica: `curl -s -X POST https://<tu-host-wave>/api/pair/turn -H 'content-type: application/json' -d '{}'`
    espera `{"configured":true,"urls":["turn:...",...],"username":"...","credential":"...","ttl":1800}`.
    Si sale `{configured:false}`, falta uno de los dos secretos. Si sale HTTP 502
    `{error:"upstream"}`, el Key ID/token son incorrectos, la app TURN está desactivada, o la API de
-   Realtime es inalcanzable desde el Worker — revisa el dashboard de Calls.
+   Realtime es inalcanzable desde el Worker - revisa el dashboard de Calls.
 4. Región/facturación: Realtime tiene una franja gratuita y después un precio por uso; consulta el
    precio actual en el dashboard antes de activarlo en un despliegue público. Los minutos de relay
    TURN siguen el mismo modelo venga del cliente que venga.
@@ -60,7 +60,7 @@ una cuenta de Cloudflare con **Workers** (el Worker `wave` ya corre ahí) y el p
 Los nombres de host de Cloudflare aparecen en las urls concedidas; la regex de URL de los clientes
 solo acepta `turn:`/`turns:` con puerto válido, así que una respuesta inesperada de la API se
 descarta en el cliente y se usa STUN-only. Cualquiera de los dos backends se puede eliminar en
-cualquier momento borrando sus secretos — con ambos borrados la respuesta es `{configured: false}`
+cualquier momento borrando sus secretos - con ambos borrados la respuesta es `{configured: false}`
 y los clientes vuelven en silencio a STUN-only. Con ambos configurados se usa coturn (orden documentado).
 
 ## Desplegar coturn

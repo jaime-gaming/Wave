@@ -1,6 +1,6 @@
 # Wave 0.3.0
 
-**Prepared for publication, not yet released (documentation reviewed 30 December 2026).** The web client is served at [wave.jaime-gaming.com](https://wave.jaime-gaming.com); the native files are not attached to any published release — v0.3.0 is an unpublished draft on the [releases page](https://github.com/jaime-gaming/Wave/releases), and v0.2.2 remains the latest published release.
+**Prepared for publication, not yet released (documentation reviewed 30 December 2026).** The web client is served at [wave.jaime-gaming.com](https://wave.jaime-gaming.com); the native files are not attached to any published release - v0.3.0 is an unpublished draft on the [releases page](https://github.com/jaime-gaming/Wave/releases), and v0.2.2 remains the latest published release.
 
 ## Highlights
 
@@ -35,7 +35,7 @@
 - The native Mix places its twelve-to-twenty-four-second overlap on the bar whenever both songs
   expose a tempo tag or steady LRC timings (the same pulse plan the web and iOS use), and falls
   back to the automatic window otherwise. Like iOS, the automatic Mix does not skip the incoming
-  song's intro — only the overlap is bar-aligned. CI-built and unit-tested. The Windows, Android and iOS chrome now uses the same hue-226 colour tokens as the
+  song's intro - only the overlap is bar-aligned. CI-built and unit-tested. The Windows, Android and iOS chrome now uses the same hue-226 colour tokens as the
   browser, including the immersive idle room glow following the current song's sleeve hue.
 - Onboarding is quicker to drive: Enter advances the welcome flow (or finishes it), the flow
   greets you by name as soon as you type it, and the import status is a fused, non-interactive
@@ -69,7 +69,7 @@
   `matchedGeometryEffect`, Compose `SharedTransitionLayout`, WPF FLIP). Any input wakes the
   ordinary layout.
 - Optional TURN relay for restrictive networks: the pairing rendezvous can mint ephemeral TURN
-  credentials (`POST /api/pair/turn`) — from a self-hosted coturn (`TURN_SECRET`/`TURN_HOST`) when
+  credentials (`POST /api/pair/turn`) - from a self-hosted coturn (`TURN_SECRET`/`TURN_HOST`) when
   configured, otherwise from the managed Cloudflare Realtime TURN backend
   (`TURN_KEY_ID`/`TURN_API_TOKEN`); coturn wins when both are set. Minting is rate-limited per
   source IP and the granted TTL is clamped; any upstream failure answers HTTP 502 and every app
@@ -96,15 +96,15 @@ See [Platforms](PLATFORMS.md), [Privacy](../PRIVACY.md) and [Validation](VALIDAT
 
 The 0.3.0 release publishes these assets, with these rules:
 
-- **Wave.apk** — signed Android package. In-place updates over v0.2.2 require the release to be
+- **Wave.apk** - signed Android package. In-place updates over v0.2.2 require the release to be
   signed with the same persistent upload key. Verify with
   `apksigner verify --print-certs Wave.apk` and compare the signer certificate before installing.
-- **Wave.exe** — self-contained single-file Windows 11 build. The tagged workflow requires the
+- **Wave.exe** - self-contained single-file Windows 11 build. The tagged workflow requires the
   repository signing certificate; without it the release build fails by design rather than
   publishing an update-incompatible executable. If the executable is unsigned, Windows or the
-  browser may warn — do not disable protections; verify the SHA-256 checksum published with the
+  browser may warn - do not disable protections; verify the SHA-256 checksum published with the
   release.
-- **iOS** — no IPA is produced. The source builds an unsigned device binary and simulator
+- **iOS** - no IPA is produced. The source builds an unsigned device binary and simulator
   artifacts in CI; physical-device use needs separate signing. There is no App Store or
   TestFlight build of 0.3.0.
 - The web client ships from the same source tag, but publishing the site is a separate Cloudflare
@@ -114,7 +114,7 @@ The 0.3.0 release publishes these assets, with these rules:
 
 - Android updates keep their library and settings as long as the install uses the same signing
   identity. If the 0.3.0 APK was signed with a different key, Android refuses the update and the
-  app must be uninstalled first — uninstalling deletes the app's stored copies, so keep your
+  app must be uninstalled first - uninstalling deletes the app's stored copies, so keep your
   original files and any web backups.
 - Windows: close Wave before replacing Wave.exe. Your library stays in the app's data folder; the
   originals are never touched.

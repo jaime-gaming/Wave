@@ -242,7 +242,7 @@ public partial class MainWindow
         var peer = ui.PeerName ?? Localization.T("the other device");
         SettingsBody.Children.Add(MutedText(Localization.T("Code for {name}", new Dictionary<string, string> { ["name"] = peer })));
         SettingsBody.Children.Add(DevicesAction(Localization.T("The numbers match"), () => LinkEngine.ConfirmPair()));
-        SettingsBody.Children.Add(DevicesAction(Localization.T("They don't match — cancel"), () => LinkEngine.DeclinePair(), accent: false));
+        SettingsBody.Children.Add(DevicesAction(Localization.T("They don't match - cancel"), () => LinkEngine.DeclinePair(), accent: false));
     }
 
     private void DevicesPaired(Sync.WaveSyncEngine.SyncUi ui)

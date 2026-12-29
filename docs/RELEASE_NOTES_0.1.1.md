@@ -30,7 +30,7 @@ unsigned CI packages remain test artifacts, not official signed installers.
 - Tempo is compared in the range where two records are actually the same speed. 174 BPM against
   87 BPM is a double-time relation, not a doubling of the song: the incoming song plays at its own
   rate and the cue says so.
-- A song that drifts instead of holding a grid — a live drummer, a rubato piano intro — is not
+- A song that drifts instead of holding a grid - a live drummer, a rubato piano intro - is not
   forced onto a beat. Below half the expected steadiness the handover becomes a long equal-power
   blend of twelve seconds, and the beat grid only decides where it starts.
 - Long intros are entered rather than skipped: when the first body of the incoming song begins
@@ -45,7 +45,7 @@ unsigned CI packages remain test artifacts, not official signed installers.
   browser cannot hand over a directory at all, the choice says so rather than doing nothing.
 - Playlists come over from another app without an account: paste the list, or choose the `.m3u` or
   `.csv` it exported. Wave answers how many songs are already here, which ones need a listen and
-  which ones it does not have, and only the confirmed matches become a playlist — in the list's
+  which ones it does not have, and only the confirmed matches become a playlist - in the list's
   order, reusing songs that were already in the library, and never removing anything.
 
 ## Video clips

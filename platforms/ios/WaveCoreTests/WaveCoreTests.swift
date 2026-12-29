@@ -336,7 +336,7 @@ final class WaveRecapTests: XCTestCase {
         XCTAssertEqual(recap.tracks, 2)
         XCTAssertEqual(recap.artists, 2)
         XCTAssertEqual(recap.songs.count, 2)
-        // Songs rank by plays, then seconds, then most recent play — "a" was played twice.
+        // Songs rank by plays, then seconds, then most recent play - "a" was played twice.
         XCTAssertEqual(recap.topSongs.first?.song.id, "a")
         XCTAssertEqual(recap.days.count, 7)
         XCTAssertEqual(recap.days.reduce(0, +), 350, accuracy: 0.001)

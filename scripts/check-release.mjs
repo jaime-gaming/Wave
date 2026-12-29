@@ -79,7 +79,7 @@ export function checkRelease(root, tag) {
   assert.ok(notes.startsWith(`# Wave ${pkg.version}\n`), 'Release notes version differs');
 
   const dated = new RegExp(
-    `^## ${pkg.version.replaceAll('.', '\\.')} — \\d{1,2} [A-Z][a-z]+ \\d{4}$`,
+    `^## ${pkg.version.replaceAll('.', '\\.')} - \\d{1,2} [A-Z][a-z]+ \\d{4}$`,
     'm',
   );
   assert.ok(dated.test(read('CHANGELOG.md')), `Changelog has no dated ${pkg.version} section`);

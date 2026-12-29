@@ -65,7 +65,7 @@ class Player(private val context: Context) {
     private var fadingSong: Song? = null
 
     // Pulse-aligned mix plan for the spare, computed when it is prepared. Only needs tempo tags or
-    // steady LRC on both songs. Automatic Mix uses it for a beat-aligned overlap window only — like
+    // steady LRC on both songs. Automatic Mix uses it for a beat-aligned overlap window only - like
     // iOS, the incoming song is not seeked past its intro. Null falls back to the automatic blend.
     private var pendingPulse: MixPulsePlan? = null
 

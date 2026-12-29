@@ -4,7 +4,7 @@ using System.Windows.Interop;
 
 namespace Wave.Windows;
 
-// Hardware media keys (play/pause, next, previous) — the desktop counterpart of
+// Hardware media keys (play/pause, next, previous) - the desktop counterpart of
 // the web build's MediaSession handlers. WM_APPCOMMAND is the command bus the
 // taskbar, the keyboard and the headset speak; anything that is not a media
 // command is passed on untouched. System Media Transport Controls (OSD, live

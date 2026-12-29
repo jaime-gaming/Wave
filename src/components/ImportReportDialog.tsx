@@ -20,7 +20,7 @@ const PREVIEW_COUNT = 6;
 /**
  * Shown when an import ends (or is cancelled): what was added, what failed and
  * how much space the import cost, with a retry that hands only the failed
- * files back to the importer — already-saved songs are never duplicated.
+ * files back to the importer - already-saved songs are never duplicated.
  */
 export function ImportReportDialog({
   report,

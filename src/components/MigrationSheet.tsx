@@ -343,7 +343,7 @@ export function MigrationSheet({
                             const track = tracks.find((item) => item.id === id);
                             return track ? (
                               <option key={id} value={id}>
-                                {track.title} — {track.artist} · {track.album}
+                                {track.title} · {track.artist} · {track.album}
                               </option>
                             ) : null;
                           })}
@@ -565,7 +565,7 @@ export function MigrationSheet({
                   <small>
                     {item.entry.artist || t('Unknown artist')} ·{' '}
                     {item.video
-                      ? `${item.video.artist} — ${item.video.title}${item.score < 0.82 ? ` · ${t('Check this match')}` : ''}`
+                      ? `${item.video.artist} · ${item.video.title}${item.score < 0.82 ? ` · ${t('Check this match')}` : ''}`
                       : t('No suitable YouTube match found')}
                   </small>
                   <span className="migration-match-actions">

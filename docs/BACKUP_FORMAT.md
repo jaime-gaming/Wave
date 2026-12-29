@@ -2,9 +2,9 @@
 
 **Leer en español: [BACKUP_FORMAT.es.md](BACKUP_FORMAT.es.md).**
 
-**Status (reviewed 30 December 2026):** WAVEBK2 is implemented on the web, Windows, Android and iOS. Any modern browser — including on phones and tablets — can create and restore a WAVEBK2 in the web app. Two linked web devices can move a copy directly through the encrypted device link (Settings → Devices → Send a copy of your library; limited to 200 MiB; the receiving device confirms first, then saves the `.wavebackup` to its downloads, ready for the restore review). Windows, Android and iOS carry their own full export and restore implementations with rollback on failure. WAVEBK1 remains readable as a legacy, unencrypted and unsigned archive. Neither format is a cloud service. Keep original files and test recovery before relying on an export.
+**Status (reviewed 30 December 2026):** WAVEBK2 is implemented on the web, Windows, Android and iOS. Any modern browser - including on phones and tablets - can create and restore a WAVEBK2 in the web app. Two linked web devices can move a copy directly through the encrypted device link (Settings → Devices → Send a copy of your library; limited to 200 MiB; the receiving device confirms first, then saves the `.wavebackup` to its downloads, ready for the restore review). Windows, Android and iOS carry their own full export and restore implementations with rollback on failure. WAVEBK1 remains readable as a legacy, unencrypted and unsigned archive. Neither format is a cloud service. Keep original files and test recovery before relying on an export.
 
-Verification status (30 December 2026): web unit-tested; Windows passes the CI contract runner (synthetic vector only), Release build and WPF smoke; Android carries unit tests run in CI; iOS carries XCTest and a CI simulator build, but is not verified on real hardware (no Mac/Apple device available). No cross-platform round trip is verified end to end — treat a restore on a new device as unproven until you have tested it with your own files.
+Verification status (30 December 2026): web unit-tested; Windows passes the CI contract runner (synthetic vector only), Release build and WPF smoke; Android carries unit tests run in CI; iOS carries XCTest and a CI simulator build, but is not verified on real hardware (no Mac/Apple device available). No cross-platform round trip is verified end to end - treat a restore on a new device as unproven until you have tested it with your own files.
 
 ## What a Wave backup guarantees
 
@@ -61,8 +61,8 @@ The native restore flows mirror this: decrypt to a staging file, validate the wh
 
 ## Moving a backup between devices
 
-- **Linked web devices:** Settings → Devices → Send a copy of your library. The sending device offers the exact file you pick; the receiving device confirms first, then the copy streams with SHA-256 verification and lands in its downloads. The backup stays encrypted with the password you chose when creating it — the link never carries the password or the plaintext. The receiving device then restores through Settings → Storage like any other copy. Both devices must run the web app on 0.3.0 or later. Native apps do not implement the backup frames over the link yet (the frames stay web-only).
-- **Any other combination (native apps, different browsers, offline machines):** copy the `.wavebackup` file itself. On the destination, open the web app, go to Settings → Storage, choose Open a copy and follow the review — or use the destination app's own restore flow (Settings → Backup on Windows; Settings → Library backup on Android and iOS). Treat the destination restore as unverified until you have checked with non-critical data.
+- **Linked web devices:** Settings → Devices → Send a copy of your library. The sending device offers the exact file you pick; the receiving device confirms first, then the copy streams with SHA-256 verification and lands in its downloads. The backup stays encrypted with the password you chose when creating it - the link never carries the password or the plaintext. The receiving device then restores through Settings → Storage like any other copy. Both devices must run the web app on 0.3.0 or later. Native apps do not implement the backup frames over the link yet (the frames stay web-only).
+- **Any other combination (native apps, different browsers, offline machines):** copy the `.wavebackup` file itself. On the destination, open the web app, go to Settings → Storage, choose Open a copy and follow the review - or use the destination app's own restore flow (Settings → Backup on Windows; Settings → Library backup on Android and iOS). Treat the destination restore as unverified until you have checked with non-critical data.
 - **Libraries that are too large for the link (over 200 MiB):** move the file itself. The file path is the same review flow.
 
 ## Multilanguage support
@@ -79,7 +79,7 @@ The backup feature ships in English and Spanish on every platform:
 The production export/import and safe rollback items below are now **implemented** on Windows, Android and iOS. What remains is verification and hardening, not construction:
 
 - End-to-end round trips in both directions on each pair of platforms, with real files, wrong passwords, tampering, truncation, quota exhaustion and interrupted restores.
-- Real-device passes on Android and Windows; on iOS, any pass at all (blocked today — no Mac/Apple device).
+- Real-device passes on Android and Windows; on iOS, any pass at all (blocked today - no Mac/Apple device).
 - An independent security/cryptographic review of WAVEBK2 and its four implementations.
 - A decision on the native backup frames over the device link (currently web-only) and on sync frames (web-only).
 - Fingerprint confirmation UX on native that is as clear as the web review screen.

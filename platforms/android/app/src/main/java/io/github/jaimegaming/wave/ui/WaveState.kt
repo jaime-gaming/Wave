@@ -523,7 +523,7 @@ class WaveState(
             playlists = repository.loadPlaylists()
             refreshAnalytics()
         }
-        notice = "${song.title} removed from this device."
+        notice = Loc.t("{title} removed from this device.", mapOf("title" to song.title))
     }
 
     fun saveRemix() {

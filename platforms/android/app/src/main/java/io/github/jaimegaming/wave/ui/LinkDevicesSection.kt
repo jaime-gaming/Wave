@@ -137,7 +137,7 @@ fun LinkDevicesSection(state: WaveState) {
                 Spacer(Modifier.height(12.dp))
                 PairButton(Loc.t("The numbers match")) { engine.confirmPair() }
                 Spacer(Modifier.height(8.dp))
-                CancelButton("They don't match — cancel") { engine.declinePair() }
+                CancelButton("They don't match - cancel") { engine.declinePair() }
             }
             io.github.jaimegaming.wave.sync.WaveSyncEngine.Phase.Paired -> {
                 SectionTitle("Link devices")

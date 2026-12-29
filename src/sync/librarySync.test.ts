@@ -87,7 +87,7 @@ describe('library snapshots', () => {
     expect(summary.tracksUnchanged).toBe(0);
     expect(summary.tracksUpdated).toBe(1);
     const [merged] = await getTracks();
-    expect(merged.id).toBe('local-id'); // kept — same audio, different device id
+    expect(merged.id).toBe('local-id'); // kept - same audio, different device id
     expect(merged.favorite).toBe(true); // union of favorites
   });
 
@@ -114,7 +114,7 @@ describe('library snapshots', () => {
     const [created] = await getTracks();
     expect(created.title).toBe('Far away');
     expect(created.blob).toBeUndefined();
-    // applying the same snapshot twice changes nothing — sync converges
+    // applying the same snapshot twice changes nothing - sync converges
     const again = await applyIncomingSnapshot(snapshot);
     expect(again.tracksAdded).toBe(0);
     expect(again.tracksUpdated).toBe(0);
@@ -183,7 +183,7 @@ describe('library snapshots', () => {
       ],
       playlists: [
         {
-          name: 'morning', // different case — still the same playlist
+          name: 'morning', // different case - still the same playlist
           description: 'a much longer description from the other device',
           trackKeys: [HASH_A, HASH_B],
           createdAt: 50,

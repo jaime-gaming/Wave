@@ -24,7 +24,7 @@ function stage(overrides: Partial<ComponentProps<typeof IdleStage>> = {}) {
   );
 }
 
-describe('IdleStage — the Wave 3.0 listening room', () => {
+describe('IdleStage - the Wave 3.0 listening room', () => {
   it('shows one lit sleeve and the credits, with no new controls', () => {
     const { container } = stage();
     const scene = container.querySelector('.idle-stage-v3');

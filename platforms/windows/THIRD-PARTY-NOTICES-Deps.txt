@@ -1,4 +1,4 @@
-Wave single-file dependencies — third-party notices
+Wave single-file dependencies - third-party notices
 ====================================================
 
 Wave.exe is published self-contained as a single file. It redistributes the

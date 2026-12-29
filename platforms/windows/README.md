@@ -16,7 +16,7 @@ reproduce it.
 See [GitHub Releases](https://github.com/jaime-gaming/Wave/releases) for available Windows assets
 and their instructions. Wave 0.3.0 (prepared for publication, not yet released) publishes a standalone `Wave.exe` from the tagged workflow; branch
 builds produce the same standalone executable. Whether that asset is signed depends on the repository
-certificate being configured — the tagged workflow refuses to publish an update-incompatible
+certificate being configured - the tagged workflow refuses to publish an update-incompatible
 executable without it. Older releases contain an unsigned ZIP or no Windows asset at all. Windows
 may show a security warning for unsigned or unfamiliar files; do not disable your security
 protections to install it, and verify the SHA-256 checksum in the release notes.

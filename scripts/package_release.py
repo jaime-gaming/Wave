@@ -51,7 +51,7 @@ def package_release(root: Path, output: Path) -> list[Path]:
         + "\n"
     ).encode()
     entries["README.txt"] = (
-        f"Wave {version} — web client\n\n"
+        f"Wave {version} - web client\n\n"
         "Serve this directory with a static HTTP(S) server; do not open index.html directly.\n"
         "Assets use relative URLs, supporting root and subdirectory hosting.\n"
         "Libraries belong to a browser profile and site origin; retain that origin when updating.\n"

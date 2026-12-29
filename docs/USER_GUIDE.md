@@ -24,7 +24,7 @@ Open Settings and choose Storage to see how much space Wave is using on this dev
 
 You can use Wave in a browser without installing it. Some features depend on the browser and your connection.
 
-Android and Windows apps are listed in public releases. The iOS app is source-only with simulator builds in CI — not verified on real hardware — treat it as work in progress.
+Android and Windows apps are listed in public releases. The iOS app is source-only with simulator builds in CI - not verified on real hardware - treat it as work in progress.
 
 Apps have separate libraries and do not yet include all web features. Installing Wave on another device does not automatically copy your music.
 
@@ -58,13 +58,13 @@ Before creating a clip, choose a look and let Wave pick the moment or choose and
 
 Always keep your original files. Clearing browser data or uninstalling an app can remove the copies Wave stores.
 
-On the web, open Settings and then Storage to save a copy of songs, playlists and listening history. Windows, Android and iOS also export and restore the same encrypted format — Settings → Backup on Windows, Settings → Library backup on Android and iOS. Settings, linked devices and chosen folders are not included on any platform.
+On the web, open Settings and then Storage to save a copy of songs, playlists and listening history. Windows, Android and iOS also export and restore the same encrypted format - Settings → Backup on Windows, Settings → Library backup on Android and iOS. Settings, linked devices and chosen folders are not included on any platform.
 
-Keep the password and security code separately. In Settings → Storage on the web (Settings → Backup on Windows; Settings → Library backup on Android and iOS), choose Open a copy, enter the password, compare the code and review the contents before restoring. Copies are encrypted with AES-256-GCM and signed with the device identity that exported them; Wave rejects malformed, altered or truncated data, and a wrong password never writes anything to your library. Restoring is all or nothing: on failure, no partial changes are kept and temporary staging files are deleted. The code alone does not prove who made the copy — compare the full fingerprint (SHA-256 of the public key) through a channel you trust. Wave cannot recover your password.
+Keep the password and security code separately. In Settings → Storage on the web (Settings → Backup on Windows; Settings → Library backup on Android and iOS), choose Open a copy, enter the password, compare the code and review the contents before restoring. Copies are encrypted with AES-256-GCM and signed with the device identity that exported them; Wave rejects malformed, altered or truncated data, and a wrong password never writes anything to your library. Restoring is all or nothing: on failure, no partial changes are kept and temporary staging files are deleted. The code alone does not prove who made the copy - compare the full fingerprint (SHA-256 of the public key) through a channel you trust. Wave cannot recover your password.
 
 You can add a copy to your existing library without replacing it: restored songs are added to what you already have. If the same songs are already there, both copies may remain. Existing artist details and album order take priority. Close other Wave tabs and leave enough free space.
 
-Cross-platform round trips have not been verified end to end — try it with non-critical data first, and note the iOS app is not verified on hardware either. Backups are not a cloud service and nothing uploads them on its own. Do not erase your old library until you have checked you can restore what you need on the destination.
+Cross-platform round trips have not been verified end to end - try it with non-critical data first, and note the iOS app is not verified on hardware either. Backups are not a cloud service and nothing uploads them on its own. Do not erase your old library until you have checked you can restore what you need on the destination.
 
 With two linked devices, send the copy straight from Settings → Devices: choose Send a copy of your library and pick the backup file. The other device asks before saving it to its downloads, where you can open it the usual way. Copies over the link are limited to 200 MB and are SHA-256 verified before they land; move larger copies as files. This device-to-device send works between two web clients today; the native apps do not implement the backup frames over the link yet.
 
@@ -72,7 +72,7 @@ Backups and their screens are available in English and Spanish on every platform
 
 ## Bring music to another device
 
-Pair: open Settings and then Devices in the Wave app on each device. Choose Start linking on each. On one device, show the code; on the other, enter its six digits — or scan it, on the web. Keep both apps open. The same flow works on the web, in the Windows app, in the Android app and in the iOS app. Every connection derives its own keys for that one session; nothing is linked until both devices compare the same six-digit safety code.
+Pair: open Settings and then Devices in the Wave app on each device. Choose Start linking on each. On one device, show the code; on the other, enter its six digits - or scan it, on the web. Keep both apps open. The same flow works on the web, in the Windows app, in the Android app and in the iOS app. Every connection derives its own keys for that one session; nothing is linked until both devices compare the same six-digit safety code.
 
 If a separate six-digit security check appears, compare both screens and confirm only if they match and you trust the other device. The connection code expires two minutes after it is created. If the service is unavailable, Wave offers a manual link exchange. Web-to-native and native-to-native pairs have not yet been exercised end to end on real devices, and reliability depends on the network (there is no relay server). The protocol has not had an independent security audit.
 

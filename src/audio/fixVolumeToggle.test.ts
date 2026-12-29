@@ -14,7 +14,7 @@
  *
  * Audio-device changes are exercised through the AudioContext
  * suspend/resume interruption path, which is the closest observable proxy a
- * browser exposes (the web client has no output-device selection API wired —
+ * browser exposes (the web client has no output-device selection API wired -
  * there is no setSinkId call anywhere in the app). OS-level device switching
  * and the native audio engines cannot be executed on this host.
  */

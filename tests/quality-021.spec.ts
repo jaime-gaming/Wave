@@ -210,7 +210,7 @@ test('Trim owns the audio while editing and releases its preview on close', asyn
 });
 
 // The auto-dismiss locator handler closes the import report before any
-// action-like operation runs — including expect().toBeVisible(), which waits
+// action-like operation runs - including expect().toBeVisible(), which waits
 // via waitForSelector and so re-triggers the handler. This one test asserts on
 // the report itself, so it is the one case that must opt out and close both
 // import reports explicitly.
@@ -283,7 +283,7 @@ test.describe('Fix volume import report', () => {
       timeout: 15000,
     });
     // The report for Future.wav opened at the end of this import and stays open
-    // until we close it — the auto-dismiss handler is off for this test.
+    // until we close it - the auto-dismiss handler is off for this test.
     const importReport = page.getByRole('dialog', { name: 'Import finished' });
     await expect(importReport).toBeVisible({ timeout: 15000 });
     await importReport.getByRole('button', { name: 'Done' }).click();

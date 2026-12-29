@@ -53,14 +53,14 @@ struct RemixView: View {
                     RemixCard(
                         id: "song",
                         title: WaveTheme.loc("Top song"),
-                        value: recap.topSongs.first?.song.title ?? "—",
+                        value: recap.topSongs.first?.song.title ?? "-",
                         detail: WaveTheme.loc("Most played"),
                         systemImage: "music.note"
                     ),
                     RemixCard(
                         id: "artist",
                         title: WaveTheme.loc("Top artist"),
-                        value: recap.topArtists.first?.name ?? "—",
+                        value: recap.topArtists.first?.name ?? "-",
                         detail: "\(recap.artists) \(WaveTheme.loc("Unique artists"))",
                         systemImage: "person.fill"
                     ),

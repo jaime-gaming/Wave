@@ -33,7 +33,7 @@ public partial class MainWindow : Window
     private WaveDeck active = new();
     private WaveDeck? spare, outgoing;
     // Pulse-aligned mix plan for the spare, when both songs expose grids (tempo tag or steady LRC).
-    // Automatic Mix uses it for a beat-aligned overlap window only — like iOS, the incoming song
+    // Automatic Mix uses it for a beat-aligned overlap window only - like iOS, the incoming song
     // is not seeked past its intro. Falls back to the automatic blend window otherwise.
     private NativeMixPulsePlan? pendingPulse;
     private bool ready, spareReady, playing, initialized, lookingUp, lyricsVisible = true, preferencesDirty;
@@ -131,15 +131,7 @@ public partial class MainWindow : Window
 
 
         var missingArtwork = tracks.Where(s => string.IsNullOrWhiteSpace(s.Artwork)).ToList();
-        _ = Task.Run(() => missingArtwork.Select(s => (s.Id, Art: Library.FindFolderArtwork(s.Path))).Where(x => x.Art != null).ToList())
-            .ContinueWith(task => {
-                if (task.Status != TaskStatus.RanToCompletion || task.Result.Count == 0) return;
-                Dispatcher.BeginInvoke(new Action(() => {
-                    var covers = task.Result.ToDictionary(x => x.Id, x => x.Art);
-                    tracks = tracks.Select(s => string.IsNullOrWhiteSpace(s.Artwork) && covers.TryGetValue(s.Id, out var art) ? s with { Artwork = art } : s).ToList();
-                    Refresh();
-                }));
-            });
+        _ = RefreshMissingArtworkAsync(missingArtwork);
         try {
             var session = NativeCollections.Load<ListeningSession>(repository.Folder, "session.json");
             if (session != null) {
@@ -149,6 +141,30 @@ public partial class MainWindow : Window
             }
         } catch (Exception error) { Notify(Localization.T("Could not restore your listening session: {message}", new Dictionary<string, string> { ["message"] = error.Message })); }
         if (preferences.FixVolume) ScanFixVolume();
+    }
+
+    private async Task RefreshMissingArtworkAsync(List<Song> missingArtwork)
+    {
+        List<(string Id, string Art)> found;
+        try
+        {
+            found = await Task.Run(() => missingArtwork
+                .Select(s => (s.Id, Art: Library.FindFolderArtwork(s.Path)))
+                .Where(x => x.Art != null)
+                .Select(x => (x.Id, Art: x.Art!))
+                .ToList());
+        }
+        catch (Exception)
+        {
+            return;
+        }
+        if (found.Count == 0) return;
+        await Dispatcher.InvokeAsync(() =>
+        {
+            var covers = found.ToDictionary(x => x.Id, x => x.Art);
+            tracks = tracks.Select(s => string.IsNullOrWhiteSpace(s.Artwork) && covers.TryGetValue(s.Id, out var art) ? s with { Artwork = art } : s).ToList();
+            Refresh();
+        });
     }
 
     private void UpdateSummary()
@@ -1289,12 +1305,16 @@ public partial class MainWindow : Window
 
     private async void AnalyzeFixVolume(Song song)
     {
-        var target = tracks.Find(t => t.Id == song.Id) ?? song;
-        var fix = await Task.Run(() => VolumeFixer.AnalyzeFile(target.Path));
-        if (fix == null) { Notify(Localization.T("Volume could not be adjusted.")); return; }
-        fixVolumeFailures.Remove(target.Id);
-        Update(target with { VolumeFix = fix });
-        Notify(Localization.T("Volume adjusted"));
+        try
+        {
+            var target = tracks.Find(t => t.Id == song.Id) ?? song;
+            var fix = await Task.Run(() => VolumeFixer.AnalyzeFile(target.Path));
+            if (fix == null) { Notify(Localization.T("Volume could not be adjusted.")); return; }
+            fixVolumeFailures.Remove(target.Id);
+            Update(target with { VolumeFix = fix });
+            Notify(Localization.T("Volume adjusted"));
+        }
+        catch (Exception error) { Notify(error.Message); }
     }
     private async Task Lookup(Song song)
     {
@@ -1365,7 +1385,7 @@ public partial class MainWindow : Window
             panel.Children.Add(heading);
             foreach (var song in report.Added)
             {
-                var line = Label($"{song.Title} — {song.Artist}", 13);
+                var line = Label($"{song.Title} - {song.Artist}", 13);
                 line.TextTrimming = TextTrimming.CharacterEllipsis;
                 panel.Children.Add(line);
             }
@@ -1388,7 +1408,7 @@ public partial class MainWindow : Window
                 };
                 var line = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 2) };
                 line.Inlines.Add(new Bold(new Run(failure.FileName)));
-                line.Inlines.Add(new Run($" — {reason}"));
+                line.Inlines.Add(new Run($" - {reason}"));
                 panel.Children.Add(line);
             }
         }

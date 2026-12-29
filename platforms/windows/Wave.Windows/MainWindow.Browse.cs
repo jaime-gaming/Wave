@@ -576,7 +576,7 @@ public partial class MainWindow
         lede.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         lede.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var copy = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-        var figure = Label(Listening.Time(recap.Seconds), layout.HeroSize);
+        var figure = Label(Localization.T(Listening.Time(recap.Seconds)), layout.HeroSize);
         figure.Foreground = (Brush)Application.Current.Resources["AccentBrush"];
         figure.Margin = new Thickness(2, 0, 2, 2);
         copy.Children.Add(figure);
@@ -589,7 +589,7 @@ public partial class MainWindow
                 "yearly" => "{time} vs last year",
                 _ => "{time} vs last week",
             };
-            var compare = Label(Localization.T(compareKey, new Dictionary<string, string> { ["time"] = $"{(delta >= 0 ? "+" : "\u2212")}{Listening.Time(Math.Abs(delta))}" }), 12);
+            var compare = Label(Localization.T(compareKey, new Dictionary<string, string> { ["time"] = $"{(delta >= 0 ? "+" : "\u2212")}{Localization.T(Listening.Time(Math.Abs(delta)))}" }), 12);
             if (delta >= 0) compare.Foreground = (Brush)Application.Current.Resources["AccentBrush"];
             copy.Children.Add(compare);
         }
@@ -692,7 +692,7 @@ public partial class MainWindow
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var pastCopy = new StackPanel();
                 pastCopy.Children.Add(Label(Listening.WeekRange(week.Start, week.End), 13));
-                var playsLabel = Label($"{Listening.Time(week.Seconds)}  \u00b7  {NativeCollections.Count(week.Plays, "play")}", 12.5);
+                var playsLabel = Label($"{Localization.T(Listening.Time(week.Seconds))}  \u00b7  {NativeCollections.Count(week.Plays, "play")}", 12.5);
                 playsLabel.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
                 pastCopy.Children.Add(playsLabel);
                 row.Children.Add(pastCopy);
@@ -711,7 +711,7 @@ public partial class MainWindow
         }
 
         var all = Listening.Summarise(plays, tracks, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        var foot = Label($"{Listening.Time(all.TotalSeconds)} {Localization.T("listened all time")} \u00b7 {NativeCollections.Count(all.WeekPlays, "play")} {Localization.T("this week")} \u00b7 {Localization.T("counted on this device, never uploaded.")}", 12.5);
+        var foot = Label($"{Localization.T(Listening.Time(all.TotalSeconds))} {Localization.T("listened all time")} \u00b7 {NativeCollections.Count(all.WeekPlays, "play")} {Localization.T("this week")} \u00b7 {Localization.T("counted on this device, never uploaded.")}", 12.5);
         foot.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         foot.Margin = new Thickness(2, 8, 2, 4);
         CollectionHeader.Children.Add(foot);
@@ -750,7 +750,7 @@ public partial class MainWindow
 
         var busiest = days.OrderByDescending(day => day.Seconds).First();
         var caption = Label(busiest.Seconds > 0
-            ? Localization.T("Most on {day}, {time}", new Dictionary<string, string> { ["day"] = DateTimeOffset.FromUnixTimeMilliseconds(busiest.At).LocalDateTime.ToString("dddd", System.Globalization.CultureInfo.CurrentCulture), ["time"] = Listening.Time(busiest.Seconds) })
+            ? Localization.T("Most on {day}, {time}", new Dictionary<string, string> { ["day"] = DateTimeOffset.FromUnixTimeMilliseconds(busiest.At).LocalDateTime.ToString("dddd", System.Globalization.CultureInfo.CurrentCulture), ["time"] = Localization.T(Listening.Time(busiest.Seconds)) })
             : Localization.T("Quiet week"), 12.5);
         caption.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         caption.Margin = new Thickness(4, 2, 4, 0);

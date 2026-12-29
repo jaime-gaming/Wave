@@ -67,7 +67,7 @@ jobs:
           retention-days: 7
       # The images the README and the docs pages show are photographs of the
       # built app. Taking them here, from the same code the checks just ran on,
-      # means they cannot describe a layout that no longer exists — and it means
+      # means they cannot describe a layout that no longer exists - and it means
       # a design change can be looked at in a browser even when the person making
       # it has none.
       - name: Photograph the built site
@@ -148,7 +148,7 @@ jobs:
     # email a failure. The hosted macos-26 queue is starved often enough
     # that the job is cancelled before it ever starts, and a cancelled
     # job still concludes the whole run as failed even with
-    # continue-on-error — so it no longer runs on push or pull requests.
+    # continue-on-error - so it no longer runs on push or pull requests.
     # Releases are unique refs and never auto-cancelled; dispatch it from
     # the Actions tab when a runner is available to get the Swift core
     # tests, the simulator playback tests and the unsigned build. The web

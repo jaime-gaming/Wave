@@ -130,7 +130,7 @@ public partial class MainWindow
 
     private FrameworkElement Sleeve(string name, int hue, double size, double radius, bool showTitle)
     {
-        // Mirrors the web sleeve: deep gradient, equalizer bars and the playlist's initials — no Wave mark.
+        // Mirrors the web sleeve: deep gradient, equalizer bars and the playlist's initials - no Wave mark.
         double scale = size / 140.0;
         var deep = Hsl(hue, .46, .22);
         var darker = Hsl(hue - 22, .34, .08);

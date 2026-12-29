@@ -13,7 +13,7 @@
 
 ![Wave's web Home with a music collection and daily mixes](docs/media/home-desktop.png)
 
-<p align="center"><sub>Wave on the web — your collection, daily mixes and listening recaps, played entirely on your device.</sub></p>
+<p align="center"><sub>Wave on the web - your collection, daily mixes and listening recaps, played entirely on your device.</sub></p>
 
 Wave is a private, local music player for the files you already have. Add your own audio, make
 playlists, follow synced lyrics and rediscover your listening with Daily Mixes and Remix. Run it in
@@ -45,13 +45,13 @@ Details and per-platform limits: [platform comparison](docs/PLATFORMS.md).
 
 ## What you can do
 
-- **Organize your collection** — songs, albums (reorder in Album order), artists, favourites, playlists with cover art; import MP3, WAV, M4A, OGG, FLAC, Opus and WebM.
-- **Search everything** — titles, artists, albums, genres, years and your saved lyrics, locally, without sending queries anywhere.
-- **Listen on your terms** — queue, Mix transitions, local Daily Mixes, Remix listening recaps. Quality depends on the recordings and the device.
-- **Follow the words** — import LRC or plain text; optional online lookup sends song metadata to the provider you choose (off by default).
-- **Bring playlists over (web)** — paste a public Spotify, YouTube or Deezer link, a text list or an M3U/CSV export; review matches before creating. No audio is downloaded.
-- **Make a clip (web)** — 20 s of a local song plus a 5 s Wave ending, exported as MP4; download it or share it where supported.
-- **Link your devices** — optional v2 pairing in Settings → Devices on every app: **pair** (Emparejar) with a code and a six-digit safety check, **transfer** (Transferir) songs on request or send an encrypted library copy, and **sync** (Sincronizar) libraries — sync is web-only today; the native apps implement pairing and transfers.
+- **Organize your collection** - songs, albums (reorder in Album order), artists, favourites, playlists with cover art; import MP3, WAV, M4A, OGG, FLAC, Opus and WebM.
+- **Search everything** - titles, artists, albums, genres, years and your saved lyrics, locally, without sending queries anywhere.
+- **Listen on your terms** - queue, Mix transitions, local Daily Mixes, Remix listening recaps. Quality depends on the recordings and the device.
+- **Follow the words** - import LRC or plain text; optional online lookup sends song metadata to the provider you choose (off by default).
+- **Bring playlists over (web)** - paste a public Spotify, YouTube or Deezer link, a text list or an M3U/CSV export; review matches before creating. No audio is downloaded.
+- **Make a clip (web)** - 20 s of a local song plus a 5 s Wave ending, exported as MP4; download it or share it where supported.
+- **Link your devices** - optional v2 pairing in Settings → Devices on every app: **pair** (Emparejar) with a code and a six-digit safety check, **transfer** (Transferir) songs on request or send an encrypted library copy, and **sync** (Sincronizar) libraries - sync is web-only today; the native apps implement pairing and transfers.
 
 ## Where it runs
 

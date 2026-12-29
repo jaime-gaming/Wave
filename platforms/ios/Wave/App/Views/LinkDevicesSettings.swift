@@ -141,7 +141,7 @@ private struct LinkDevicesContent: View {
             .foregroundStyle(WaveTheme.muted)
         Button(WaveTheme.loc("The numbers match")) { controller.confirmPair() }
             .tint(WaveTheme.accent)
-        Button(WaveTheme.loc("They don't match — cancel"), role: .destructive) { controller.declinePair() }
+        Button(WaveTheme.loc("They don't match - cancel"), role: .destructive) { controller.declinePair() }
     }
 
     @ViewBuilder

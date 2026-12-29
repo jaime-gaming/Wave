@@ -5,7 +5,7 @@ import CryptoKit
 /// Cross-platform backup vector pinned from the web suite (src/data/backup/fixtures/v2.json),
 /// plus synthetic round trips built and restored entirely inside WaveCore. If the fixture
 /// decrypted by these tests stops matching, the change is not wire-compatible with the
-/// web, Windows and Android implementations — do not "fix" the vector.
+/// web, Windows and Android implementations - do not "fix" the vector.
 final class WaveBackupTests: XCTestCase {
     private let fixturePassword = "fixture-only-password"
     private let fixtureFingerprint = "a82bcb1aca80c815dd69ee261a2f57ce3d062c6cc63eb753dca92136a6dabcc4"

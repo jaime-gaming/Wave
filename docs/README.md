@@ -6,31 +6,31 @@
 
 ## User help
 
-- [User guide](USER_GUIDE.md) · [Guía de uso en español](USER_GUIDE.es.md) — the same content as the website help pages.
+- [User guide](USER_GUIDE.md) · [Guía de uso en español](USER_GUIDE.es.md) - the same content as the website help pages.
 - Edit `user-guide.json`, then run `npm run docs:guide`; generated guides and public pages must be committed together. CI checks for drift.
 
 ## Experience and direction
 
-- [Why Wave](WHY_WAVE.md) — product principles and privacy.
-- [Design](DESIGN.md) — interface, motion and accessibility.
-- [Roadmap](ROADMAP.md) — priorities, including the shared native experience.
+- [Why Wave](WHY_WAVE.md) - product principles and privacy.
+- [Design](DESIGN.md) - interface, motion and accessibility.
+- [Roadmap](ROADMAP.md) - priorities, including the shared native experience.
 
 ## Build and maintain
 
-- [Platforms](PLATFORMS.md) — current capability matrix, platform limits and builds.
-- [TURN relay](TURN.md) — optional relay for restrictive networks.
-- [Screenshot capture](SCREENSHOTS.md) — demo data, reproducible captures and CI publication.
+- [Platforms](PLATFORMS.md) - current capability matrix, platform limits and builds.
+- [TURN relay](TURN.md) - optional relay for restrictive networks.
+- [Screenshot capture](SCREENSHOTS.md) - demo data, reproducible captures and CI publication.
 - Native guides: [Android](../platforms/android/README.md), [Windows](../platforms/windows/README.md) and [iOS](../platforms/ios/README.md).
-- [Development](DEVELOPMENT.md) — setup, checks and contribution workflow.
-- [Security policy](../SECURITY.md) — privately report a vulnerability.
-- [Architecture](ARCHITECTURE.md) and [API reference](API_REFERENCE.md) — implementation and contracts.
-- [Backup format](BACKUP_FORMAT.md) · [Formato de copia en español](BACKUP_FORMAT.es.md) — encryption, guarantees, device fingerprints, limits and restore; available in English and Spanish on every platform.
-- [Device linking: pair, transfer, sync](PAIRING.md) · [Enlazado de dispositivos en español](PAIRING.es.md) — what linking gives you (Emparejar, transferir, sincronizar), protocol and privacy boundaries.
-- [Validation](VALIDATION.md) — dated evidence and limitations.
+- [Development](DEVELOPMENT.md) - setup, checks and contribution workflow.
+- [Security policy](../SECURITY.md) - privately report a vulnerability.
+- [Architecture](ARCHITECTURE.md) and [API reference](API_REFERENCE.md) - implementation and contracts.
+- [Backup format](BACKUP_FORMAT.md) · [Formato de copia en español](BACKUP_FORMAT.es.md) - encryption, guarantees, device fingerprints, limits and restore; available in English and Spanish on every platform.
+- [Device linking: pair, transfer, sync](PAIRING.md) · [Enlazado de dispositivos en español](PAIRING.es.md) - what linking gives you (Emparejar, transferir, sincronizar), protocol and privacy boundaries.
+- [Validation](VALIDATION.md) - dated evidence and limitations.
 
 ## Releases and history
 
-- [Release notes 0.3.0](RELEASE_NOTES_0.3.0.md) — the Wave 0.3.0 release (30 December 2026).
-- [Release readiness 0.3.0](RELEASE_READINESS_0.3.0.md) — publication checklist and current status.
-- [Changelog](../CHANGELOG.md) — release history; older release notes and readiness reports remain alongside these guides for stable links.
-- [Specification 1.1](SPEC_1.1.md) — historical specification, not a claim of current parity.
+- [Release notes 0.3.0](RELEASE_NOTES_0.3.0.md) - the Wave 0.3.0 release (30 December 2026).
+- [Release readiness 0.3.0](RELEASE_READINESS_0.3.0.md) - publication checklist and current status.
+- [Changelog](../CHANGELOG.md) - release history; older release notes and readiness reports remain alongside these guides for stable links.
+- [Specification 1.1](SPEC_1.1.md) - historical specification, not a claim of current parity.

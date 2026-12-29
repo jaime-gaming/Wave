@@ -357,8 +357,8 @@ test('a mix is announced before it happens and the cue advances', async ({ page 
     .evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--cue-progress')));
   // The progress rises as the track plays toward the blend window; allow 30 s
   // for the poll on a slow CI runner. The announce window itself can elapse
-  // before another quantized step is committed — the cue unmounts at the
-  // blend — so a completed cue counts as advancing as well.
+  // before another quantized step is committed - the cue unmounts at the
+  // blend - so a completed cue counts as advancing as well.
   await expect
     .poll(
       () =>

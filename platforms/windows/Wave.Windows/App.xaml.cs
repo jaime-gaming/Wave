@@ -44,7 +44,7 @@ public partial class App : Application
                 foreach (var (key, brush) in palette) held[key] = brush;
                 return;
             } catch (InvalidOperationException) {
-
+                // Frozen brushes cannot be recoloured; fall through and rebuild the palette.
             }
         }
         Current.Resources.MergedDictionaries.Remove(held);

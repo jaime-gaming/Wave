@@ -37,7 +37,7 @@ export function PlaylistDialog({
   const busy = saving || imageBusy;
   const pickerTracks = creating ? (tracks ?? []) : [];
   // The song picker is a sub-step of creating a playlist, not a separate flow.
-  // It is always part of the wizard — with an empty library it shows the
+  // It is always part of the wizard - with an empty library it shows the
   // import hint instead of the wizard silently dropping the step.
   const twoStep = creating;
   const visible = rankTracks(twoStep ? pickerTracks : [], songQuery);

@@ -22,7 +22,7 @@ import org.junit.Test
  * ciphertext were produced once with WebCrypto and are pinned here unchanged.
  * The web suite pins them in `src/sync/conformance.test.ts`; the iOS suite in
  * `WaveConformanceTests.swift`. If this test fails after a protocol change,
- * the change is not wire-compatible — do not "fix" the vector.
+ * the change is not wire-compatible - do not "fix" the vector.
  */
 class WaveConformanceTest {
     private val scalarA = "51c140993a112b92ac9ea713d835be335ac0ac8fdc02bf8376a3a2b56cd175dc"

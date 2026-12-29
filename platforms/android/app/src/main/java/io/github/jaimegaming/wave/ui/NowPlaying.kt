@@ -247,7 +247,7 @@ private fun RecordBlock(
                 .size(coverSize)
                 .clip(RoundedCornerShape(26.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                .semantics { contentDescription = "${song.title} by ${song.artist}" },
+                .semantics { contentDescription = Loc.t("{title} by {artist}", mapOf("title" to song.title, "artist" to song.artist)) },
         ) {
             Cover(song, size = coverSize, radius = 26.dp)
         }

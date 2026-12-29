@@ -1117,7 +1117,7 @@ async function handleDownload(request: Request, platform: string): Promise<Respo
   return json(
     {
       error:
-        'Downloads are temporarily unavailable — the release may not be published yet. See https://github.com/jaime-gaming/Wave/releases for the current assets.',
+        'Downloads are temporarily unavailable: the release may not be published yet. See https://github.com/jaime-gaming/Wave/releases for the current assets.',
     },
     503,
   );

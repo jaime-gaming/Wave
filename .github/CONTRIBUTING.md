@@ -2,7 +2,7 @@
 
 **Reviewed 30 December 2026.** Thank you for your interest in improving Wave. Contributions should keep the player simple, private, and pleasant to use.
 
-**Feature freeze (28 December 2026):** Wave 0.3.0 is frozen until it publishes — please send error fixes only. Features and redesigns are welcome on the roadmap after the release ships.
+**Feature freeze (28 December 2026):** Wave 0.3.0 is frozen until it publishes - please send error fixes only. Features and redesigns are welcome on the roadmap after the release ships.
 
 ## Code of conduct
 

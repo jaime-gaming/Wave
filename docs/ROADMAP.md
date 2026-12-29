@@ -98,7 +98,7 @@ Build a welcoming, private home for local music: quick browsing, reliable playba
 
 This is a prioritized plan, not a release schedule. Checked items describe the current implementation; unchecked items are not available yet. A completed code item does not imply universal browser compatibility or a stable release.
 
-## Milestone 1 — Local web player
+## Milestone 1 - Local web player
 
 Implemented for the first development milestone:
 
@@ -126,7 +126,7 @@ Before declaring this milestone stable:
 - [ ] Review keyboard interaction, screen readers, contrast, and touch targets.
 - [ ] Validate real-device background interruption and media-key behavior.
 
-## Milestone 2 — Essential organization and reliability
+## Milestone 2 - Essential organization and reliability
 
 High priority after the initial player:
 
@@ -154,7 +154,7 @@ High priority after the initial player:
 
 Automatic device-wide scanning is not possible through ordinary browser file access. Any folder workflow must remain user-initiated.
 
-## Milestone 3 — Listening experience
+## Milestone 3 - Listening experience
 
 Subject to feasibility and performance testing:
 
@@ -180,7 +180,7 @@ Subject to feasibility and performance testing:
 
 These features must not upload audio or introduce undisclosed remote processing. Online lyrics sends metadata only and has a visible opt-out.
 
-## Milestone 4 — Optional integrations and platforms
+## Milestone 4 - Optional integrations and platforms
 
 Ideas requiring separate product and technical decisions:
 
@@ -262,7 +262,7 @@ Separate native Android (Kotlin/Compose), Windows (C#/WPF) and iOS (Swift/SwiftU
 - [ ] Statistics over longer windows (months, a year) once a real library has been listened to
       for long enough for the numbers to mean something.
 
-## Milestone 5 — Wave 1.1: sync, YouTube and playlist import
+## Milestone 5 - Wave 1.1: sync, YouTube and playlist import
 
 Planned scope agreed on 2 November 2026 and specified in
 [SPEC_1.1](SPEC_1.1.md). Foundation modules, protocol and tests are implemented;
@@ -303,7 +303,7 @@ no interface, provider client or Android port exists yet.
 
 - [x] Link parsing for watch/youtu.be/shorts/embed/live/music, playlists and start times.
 - [x] Privacy-enhanced embed URL and validated player-event handling.
-- [x] Provider row type (`source: youtube`) stored in the existing `tracks` store — no schema change, `blob` is simply absent, so existing playlist membership is untouched.
+- [x] Provider row type (`source: youtube`) stored in the existing `tracks` store - no schema change, `blob` is simply absent, so existing playlist membership is untouched.
 - [x] Embedded playback mode: the native element is released, Mix analysis and blending are skipped, and lyrics keep working against the embed clock.
 - [x] Explicit provider labelling and an "open on YouTube" link; no extraction, proxying or downloading of audio.
 - [ ] Offline-unavailable messaging for a YouTube song played without a connection.
@@ -342,7 +342,7 @@ downloads Spotify audio. YouTube audio is never extracted.
       details say what is missing in words.
 - [x] Online lookups off until switched on, and better at what they accept when they are on, down to
       finding where a song sits on its album.
-- [x] Search ranked everywhere: exact, prefix, word, letters, artist, album, file name — plus one
+- [x] Search ranked everywhere: exact, prefix, word, letters, artist, album, file name - plus one
       letter in the wrong place still finding the song, on the web, the phone and the Windows window.
 - [x] Lyrics matched across edition words a file did not keep, with live and acoustic takes still
       refused.

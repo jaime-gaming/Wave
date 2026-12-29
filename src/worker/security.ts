@@ -10,7 +10,7 @@
  * `src/worker/headers.test.ts` keeps this file identical to public/_headers.
  */
 // The one inline script index.html ships: the JSON-LD structured-data block.
-// Keep the hash in sync with that block — src/worker/headers.test.ts checks.
+// Keep the hash in sync with that block - src/worker/headers.test.ts checks.
 export const JSON_LD_SCRIPT_SHA256 = 'sha256-hZztHCJpRnNYmKqlOzodpsS66OupPTi7Musble7GbVE=';
 
 // Must stay identical to the Content-Security-Policy in public/_headers.
@@ -35,7 +35,7 @@ export const CONTENT_SECURITY_POLICY = [
   // production, and the directive would break the plain-http local preview.
 ].join('; ');
 
-// Fallbacks that match public/_headers — the assets layer serves the same
+// Fallbacks that match public/_headers - the assets layer serves the same
 // values, and tests/headers.test.ts keeps the two files in step.
 export const SECURITY_HEADERS: Record<string, string> = {
   'content-security-policy': CONTENT_SECURITY_POLICY,

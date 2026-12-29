@@ -80,7 +80,7 @@ describe('Fix volume', () => {
   });
 });
 
-describe('Fix volume — per-section lift', () => {
+describe('Fix volume - per-section lift', () => {
   const sectionSignal = () => {
     // 2 s loud body + 2 s quiet body, joined: a song with a quiet part.
     const loud = tone(0.42, 44100);

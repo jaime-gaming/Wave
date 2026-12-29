@@ -2510,7 +2510,7 @@ kbd {
   margin-bottom: 18px;
 }
 /* Spotify-style album hero on Wave's own tinted surface: cover, kicker, huge
-   title and the artist row — no counters, no boxed card, no wasted gaps. */
+   title and the artist row - no counters, no boxed card, no wasted gaps. */
 .album-detail {
   display: flex;
   align-items: flex-end;
