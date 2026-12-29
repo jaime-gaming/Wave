@@ -1395,18 +1395,21 @@ for (const viewport of [
       ).__waveTestAudio.find((a) => !a.paused)!;
       playing.currentTime = 6.05;
     });
+    // The Web Audio path carries the fade on gain nodes, so element.volume
+    // stays at master on both decks; what is observable everywhere is that
+    // both decoders are running at once.
     await expect
       .poll(
         () =>
-          page.evaluate(() => {
-            const playing = (
-              window as unknown as { __waveTestAudio: HTMLAudioElement[] }
-            ).__waveTestAudio.filter((a) => !a.paused);
-            return playing.length === 2 && playing.every((a) => a.volume > 0 && a.volume < 1);
-          }),
+          page.evaluate(
+            () =>
+              (window as unknown as { __waveTestAudio: HTMLAudioElement[] }).__waveTestAudio.filter(
+                (a) => !a.paused,
+              ).length,
+          ),
         { timeout: 30_000 },
       )
-      .toBe(true);
+      .toBe(2);
     const full = page.getByRole('dialog', { name: 'Now playing' });
     await expect(full.locator('.stage-track h3')).toHaveText('B');
     await expect(full.getByRole('progressbar', { name: 'Crossfade progress' })).toHaveCount(0);
@@ -1455,12 +1458,20 @@ for (const viewport of [
       expect(size.frameWidth).toBeCloseTo(size.coverWidth, 0);
       expect(size.frameHeight).toBeCloseTo(size.coverHeight, 0);
     }
-    const gains = await page.evaluate(() =>
-      (window as unknown as { __waveTestAudio: HTMLAudioElement[] }).__waveTestAudio
-        .filter((a) => !a.paused)
-        .reduce((sum, a) => sum + a.volume * a.volume, 0),
-    );
-    expect(gains).toBeCloseTo(1, 3);
+    // The outgoing deck is released once the fade completes; only the
+    // incoming song is left playing.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              (window as unknown as { __waveTestAudio: HTMLAudioElement[] }).__waveTestAudio.filter(
+                (a) => !a.paused,
+              ).length,
+          ),
+        { timeout: 30_000 },
+      )
+      .toBe(1);
     await full.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(full.getByRole('progressbar', { name: 'Crossfade progress' })).toHaveCount(0);
     await expect
