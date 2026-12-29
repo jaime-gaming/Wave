@@ -351,9 +351,12 @@ test('a mix is announced before it happens and the cue advances', async ({ page 
         ),
       };
     });
-    throw new Error(`mix-cue never appeared: ${JSON.stringify({ ...diagnostics, pageErrors })}`, {
-      cause: error,
-    });
+    throw new Error(
+      `mix-cue never appeared: ${JSON.stringify({ ...diagnostics, pageErrors: pageErrors.slice(0, 5) })}`,
+      {
+        cause: error,
+      },
+    );
   }
   await expect(full.getByText('Mixing', { exact: true })).toBeVisible();
 
