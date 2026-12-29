@@ -221,7 +221,10 @@ await home.getByRole('button', { name: 'Settings', exact: true }).click();
 await home.getByRole('button', { name: 'Playback', exact: true }).click();
 const volumeSettings = home.getByRole('region', { name: 'Volume balancing' });
 await volumeSettings.getByRole('switch', { name: 'Fix volume' }).click();
-await volumeSettings.getByRole('status').filter({ hasText: '9 of 9 recordings ready' }).waitFor();
+await volumeSettings
+  .getByRole('status')
+  .filter({ hasText: '9 of 9 recordings ready' })
+  .waitFor({ timeout: 120_000 });
 await shot(home, 'volume-fix-desktop.png');
 
 const mobileContext = await browser.newContext({
