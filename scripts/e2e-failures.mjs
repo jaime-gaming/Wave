@@ -40,8 +40,13 @@ function walk(suite, trail) {
 for (const suite of report.suites ?? []) walk(suite, []);
 
 for (const failure of failures) {
-  const detail = failure.error
-
+  // Browser launch logs are enormous and push the actionable call log past
+  // the annotation limit. Keep the failure itself and the call log.
+  const error = failure.error.replace(
+    /Browser logs:[\s\S]*?(?=\nCall log:|$)/,
+    'Browser logs: <omitted>\n',
+  );
+  const detail = error
     // eslint-disable-next-line no-control-regex
     .replace(/\x1b\[[0-9;]*m/g, '')
     .replaceAll('%', '%25')

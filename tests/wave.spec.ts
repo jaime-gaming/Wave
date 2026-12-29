@@ -1428,24 +1428,25 @@ for (const viewport of [
     await expect(full.locator('.mix-artwork')).toBeVisible();
 
     const coverSizes = await full.locator('.mix-artwork').evaluate((element) => {
-      const frame = element.getBoundingClientRect();
-      const cover = element.closest('.stage-cover')!.getBoundingClientRect();
-      return [...element.querySelectorAll('.artwork')].map((artwork) => {
-        const box = artwork.getBoundingClientRect();
-        const layer = artwork.parentElement!.getBoundingClientRect();
+      const stage = element as HTMLElement;
+      const frameBox = stage.getBoundingClientRect();
+      const cover = stage.closest('.stage-cover') as HTMLElement;
+      const coverBox = cover.getBoundingClientRect();
+      return [...stage.querySelectorAll<HTMLElement>('.artwork')].map((artwork) => {
+        const layer = artwork.parentElement as HTMLElement;
         return {
-          width: box.width,
-          height: box.height,
-          layerWidth: layer.width,
-          layerHeight: layer.height,
-          layerLeft: layer.left,
-          layerTop: layer.top,
-          frameWidth: frame.width,
-          frameHeight: frame.height,
-          frameLeft: frame.left,
-          frameTop: frame.top,
-          coverWidth: cover.width,
-          coverHeight: cover.height,
+          width: artwork.offsetWidth,
+          height: artwork.offsetHeight,
+          layerWidth: layer.offsetWidth,
+          layerHeight: layer.offsetHeight,
+          layerLeft: layer.getBoundingClientRect().left,
+          layerTop: layer.getBoundingClientRect().top,
+          frameWidth: frameBox.width,
+          frameHeight: frameBox.height,
+          frameLeft: frameBox.left,
+          frameTop: frameBox.top,
+          coverWidth: coverBox.width,
+          coverHeight: coverBox.height,
         };
       });
     });
@@ -1453,9 +1454,8 @@ for (const viewport of [
     for (const size of coverSizes) {
       expect(size.width).toBeCloseTo(size.layerWidth, 0);
       expect(size.height).toBeCloseTo(size.layerHeight, 0);
-      // The arrive/leave morph scales layers (incoming up to 1.055, outgoing
-      // down to 0.95); getBoundingClientRect includes transforms, so allow the
-      // documented morph range instead of demanding pixel equality.
+      // offsetWidth/offsetHeight ignore the arrive/leave morph transforms, so
+      // layout size remains pixel-comparable throughout the animation.
       expect(size.layerWidth).toBeGreaterThan(size.frameWidth * 0.94);
       expect(size.layerWidth).toBeLessThan(size.frameWidth * 1.06);
       expect(size.layerHeight).toBeGreaterThan(size.frameHeight * 0.94);

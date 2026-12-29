@@ -322,6 +322,9 @@ test('a mix is announced before it happens and the cue advances', async ({ page 
       else playing.addEventListener('canplay', () => resolve(), { once: true });
     });
     playing.currentTime = Math.max(0, playing.duration - 6);
+    // Wave observes the media clock through timeupdate. Dispatching one
+    // makes the cue deterministic after a programmatic seek.
+    playing.dispatchEvent(new Event('timeupdate'));
   });
   try {
     await expect(full.locator('.mix-cue')).toBeVisible({ timeout: 30_000 });

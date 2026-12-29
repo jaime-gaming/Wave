@@ -35,6 +35,9 @@ test('fresh Home, real Settings page, consent off and lyrics reopen on expansion
   });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
+  // The Home heading can paint while the startup overlay is exiting. Waiting
+  // for the overlay to detach keeps the click from racing the transition.
+  await expect(page.locator('.boot-screen')).toHaveCount(0, { timeout: 30_000 });
   try {
     await page.getByRole('button', { name: 'Open settings' }).click({ timeout: 20_000 });
   } catch (error) {
