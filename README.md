@@ -1,8 +1,6 @@
 <p align="center"><img src="public/wave-wordmark.svg" alt="Wave" width="240" /></p>
 <p align="center"><strong>Your music, played properly.</strong></p>
 <p align="center">
-  <a href="https://github.com/jaime-gaming/Wave/actions/workflows/ci.yml"><img alt="Checks" src="https://github.com/jaime-gaming/Wave/actions/workflows/ci.yml/badge.svg?branch=main" /></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-89a9ec" /></a>
 </p>
 <p align="center">
   <a href="https://wave.jaime-gaming.com"><strong>Open Wave</strong></a> ·
