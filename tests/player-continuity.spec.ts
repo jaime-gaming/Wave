@@ -171,12 +171,15 @@ test('the player surface changes colour over the morph rather than switching ins
       const element = document.querySelector('.player-morph-background');
       if (!element) return;
       observer.disconnect();
+      // Sample on a timer, not rAF: headless shells stop producing frames once
+      // the transition settles, which starves rAF-based sampling below the
+      // expected number of distinct samples.
       const started = performance.now();
       function sample() {
         output.push(getComputedStyle(element!).backgroundColor);
-        if (performance.now() - started < 600) requestAnimationFrame(sample);
+        if (performance.now() - started < 600) setTimeout(sample, 50);
       }
-      requestAnimationFrame(sample);
+      setTimeout(sample, 0);
     });
     observer.observe(document.body, { childList: true, subtree: true });
   });

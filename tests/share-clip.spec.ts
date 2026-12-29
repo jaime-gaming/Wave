@@ -89,6 +89,9 @@ test('a local song produces a decorated clip with audio that can be downloaded',
   await dialog.getByRole('button', { name: 'Choose myself' }).click();
   await dialog.getByRole('slider', { name: /Start at/ }).fill('5');
   await expect(dialog.getByText('0:05').first()).toBeVisible();
+  // Moving the slider only seeks; hearing the moment is always an explicit
+  // action. Use the button, then the audio element must be playing.
+  await dialog.getByRole('button', { name: 'Listen to this moment' }).click();
   await expect
     .poll(() =>
       dialog.locator('.clip-moment audio').evaluate((element: HTMLAudioElement) => !element.paused),

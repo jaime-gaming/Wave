@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test';
+import { autoDismissImportReport } from './helpers/overlays';
 import { wav } from './helpers/audio';
 
 test('reset removes Wave data only after confirmation and returns to first run', async ({
   page,
 }) => {
+  await autoDismissImportReport(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Explore Wave' }).click();
   await page

@@ -468,6 +468,14 @@ export function PlayerBar(props: PlayerProps) {
     takeRailPlayerFrom,
   } = props;
 
+  // Reopening the player always re-expands the lyrics panel, even if the
+  // listener closed it earlier: "lyrics reopen on expansion".
+  const expandedRef = useRef(expanded);
+  useEffect(() => {
+    if (expanded && !expandedRef.current) setLyricsOpen(true);
+    expandedRef.current = expanded;
+  }, [expanded]);
+
   const animation = useWaveMotion();
   useLayoutEffect(() => {
     const bar = barRef.current;

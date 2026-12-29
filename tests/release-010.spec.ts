@@ -247,11 +247,14 @@ test('daily mixes open a browsable playlist without playback and save an indepen
   await expect(page.getByRole('contentinfo', { name: 'Music player' })).not.toBeVisible();
   const order = await mix.locator('.song-name strong').allTextContents();
   await mix.getByRole('button', { name: 'Save as playlist', exact: true }).click();
-  await expect(page.locator('.playlist-detail h2')).toHaveText('Daily mix 1 · Rock');
+  // Saving snapshots the mix under a date-based name (see dailyMixPlaylistName);
+  // read it back instead of guessing the date.
+  const savedName = (await page.locator('.playlist-detail h2').textContent())?.trim() ?? '';
+  expect(savedName).toMatch(/^\d{2}\/\d{2}\/\d{4}'s Daily Mix$/);
   expect(await page.locator('.song-name strong').allTextContents()).toEqual(order);
   await page.reload();
   await page.locator('.home-shortcut').filter({ hasText: 'Playlists' }).click();
-  await page.locator('.playlist-card').filter({ hasText: 'Daily mix 1 · Rock' }).click();
+  await page.locator('.playlist-card').filter({ hasText: savedName }).click();
   expect(await page.locator('.song-name strong').allTextContents()).toEqual(order);
   await expect(page.getByRole('contentinfo', { name: 'Music player' })).not.toBeVisible();
 });

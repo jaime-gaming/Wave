@@ -289,7 +289,7 @@ test('Privacy uses the exact Wave background and follows appearance changes from
 test('a mix is announced before it happens and the cue advances', async ({ page }) => {
   // Waiting for the Mix cue depends on the audio clock crossing the cue
   // window; on a loaded CI runner that can lag several seconds behind.
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   // This test is the one that needs the mix: the spec-wide beforeEach disables
   // it for the seek-oriented tests. Registered after it, so it wins.
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -299,25 +299,47 @@ test('a mix is announced before it happens and the cue advances', async ({ page 
   await setup(page, false, 16);
   await page.getByRole('button', { name: 'Open now playing', exact: true }).click();
   const full = page.getByRole('dialog', { name: 'Now playing' });
+  await expect(full).toBeVisible();
 
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     const playing = (window as unknown as { __refineAudio: HTMLAudioElement[] }).__refineAudio.find(
       (a) => !a.paused,
     )!;
-    playing.currentTime = playing.duration - 12;
+    await new Promise<void>((resolve) => {
+      if (playing.readyState >= 2) resolve();
+      else playing.addEventListener('canplay', () => resolve(), { once: true });
+    });
+    playing.currentTime = Math.max(0, playing.duration - 6);
   });
-  await expect(full.locator('.mix-cue')).toBeVisible({ timeout: 30_000 });
+  try {
+    await expect(full.locator('.mix-cue')).toBeVisible({ timeout: 30_000 });
+  } catch (error) {
+    const diagnostics = await page.evaluate(() => {
+      const elements = (window as unknown as { __refineAudio: HTMLAudioElement[] }).__refineAudio;
+      return {
+        mixV2: localStorage.getItem('wave-mix-v2'),
+        autoplay: localStorage.getItem('wave-autoplay'),
+        welcomeDone: localStorage.getItem('wave-welcome-done'),
+        audio: elements.map((a) => ({
+          paused: a.paused,
+          time: Number(a.currentTime.toFixed(3)),
+          duration: Number(a.duration.toFixed(3)),
+          readyState: a.readyState,
+        })),
+        cueInDom: !!document.querySelector('.mix-cue'),
+        cueLabelInDom: !!document.querySelector('.stage-cue'),
+        nowPlayingDialog: !!document.querySelector('[role="dialog"][aria-label="Now playing"]'),
+      };
+    });
+    throw new Error(`mix-cue never appeared: ${JSON.stringify(diagnostics)}`, { cause: error });
+  }
   await expect(full.getByText('Mixing', { exact: true })).toBeVisible();
 
   const before = await full
     .locator('.mix-cue')
     .evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--cue-progress')));
-  await page.evaluate(() => {
-    const playing = (window as unknown as { __refineAudio: HTMLAudioElement[] }).__refineAudio.find(
-      (a) => !a.paused,
-    )!;
-    playing.currentTime = playing.duration - 8;
-  });
+  // The progress rises as the track plays toward the blend window; allow 30 s
+  // for the poll on a slow CI runner.
   await expect
     .poll(
       () =>

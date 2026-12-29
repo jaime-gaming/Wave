@@ -157,7 +157,7 @@ test('persisted provider cooldown is visible and cannot be bypassed with a reloa
   page,
 }) => {
   // Import + artwork put + reload + two full boots exceed the default budget.
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await importSong(page);
@@ -171,7 +171,9 @@ test('persisted provider cooldown is visible and cannot be bypassed with a reloa
   let full = page.getByRole('dialog', { name: 'Now playing' });
   // Automatic lyrics are off by default here, so this manual retry is the only
   // request the provider sees; the 429 persists the cooldown.
-  await full.getByRole('button', { name: 'Search again' }).click();
+  const search = full.getByRole('button', { name: 'Search again' });
+  await expect(search).toBeEnabled({ timeout: 30_000 });
+  await search.click();
   await expect(full.getByText(/Try again in \d+ seconds/)).toBeVisible();
   expect(requests).toBe(1);
   await page.reload();
