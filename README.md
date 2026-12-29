@@ -129,8 +129,4 @@ Wave is distributed under the [MIT license](LICENSE); third-party dependencies k
 [notices](THIRD_PARTY_NOTICES.md). Your music, lyrics and artwork stay yours. Wave is not affiliated
 with Spotify, Apple, Google or YouTube.
 
-Wave is distributed under the [MIT License](LICENSE); dependencies have their own
-[notices](THIRD_PARTY_NOTICES.md). Your music, lyrics and artwork retain their own rights.
-Wave is not affiliated with Spotify, Apple, Google or YouTube.
-
 Made by [Jaime Gaming](https://jaime-gaming.com)
