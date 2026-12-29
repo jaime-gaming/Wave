@@ -127,6 +127,10 @@ make optional network requests. [Why Wave](docs/WHY_WAVE.md) explains the trade-
 - [Contributing](.github/CONTRIBUTING.md) · [Development](docs/DEVELOPMENT.md) · [Architecture](docs/ARCHITECTURE.md) · [Validation](docs/VALIDATION.md)
 - [Why Wave](docs/WHY_WAVE.md) · [What’s new](CHANGELOG.md)
 
+Wave is distributed under the [MIT license](LICENSE); third-party dependencies keep their own
+[notices](THIRD_PARTY_NOTICES.md). Your music, lyrics and artwork stay yours. Wave is not affiliated
+with Spotify, Apple, Google or YouTube.
+
 Wave is distributed under the [MIT License](LICENSE); dependencies have their own
 [notices](THIRD_PARTY_NOTICES.md). Your music, lyrics and artwork retain their own rights.
 Wave is not affiliated with Spotify, Apple, Google or YouTube.
