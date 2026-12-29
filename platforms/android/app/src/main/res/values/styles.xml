@@ -1,9 +1,11 @@
 <?xml version="1.0" ?>
 <resources>
+  <!-- Edge-to-edge: the bars are transparent and Compose owns their
+       backgrounds. WaveTheme switches the icon appearance for light and dark
+       so the clock and battery stay visible in both. The window background is
+       the brand colour so a cold launch opens on brand. -->
   <style name="WaveTheme" parent="android:style/Theme.Material.NoActionBar">
-    <item name="android:windowLightStatusBar">false</item>
-    <item name="android:statusBarColor">#10141F</item>
-    <item name="android:navigationBarColor">#10141F</item>
     <item name="android:fontFamily">sans</item>
+    <item name="android:windowBackground">#10141F</item>
   </style>
 </resources>

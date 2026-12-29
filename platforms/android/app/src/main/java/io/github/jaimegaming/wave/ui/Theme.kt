@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -199,6 +200,7 @@ fun WaveTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
     val preferences = remember(context) { context.getSharedPreferences("wave", android.content.Context.MODE_PRIVATE) }
     var mode by remember(preferences) { mutableStateOf(preferences.getString("appearance", "system") ?: "system") }
     var animations by remember(preferences) { mutableStateOf(preferences.getBoolean("animations", true)) }
@@ -232,6 +234,15 @@ fun WaveTheme(
         artworkColors = enabled
         preferences.edit().putBoolean("artworkColors", enabled).apply()
     })
+    val darkThemeForBars = darkTheme
+    // Edge-to-edge keeps the bars transparent; the icons must follow the app
+    // palette, not the system, so light mode does not hide the clock.
+    SideEffect {
+        val window = (context as? android.app.Activity)?.window ?: return@SideEffect
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars = !darkThemeForBars
+        controller.isAppearanceLightNavigationBars = !darkThemeForBars
+    }
     CompositionLocalProvider(LocalAppearanceChoice provides choice, LocalMotionChoice provides motionChoice) {
         MaterialTheme(
             colorScheme = if (darkTheme) darkPalette(hue) else lightPalette(hue),
