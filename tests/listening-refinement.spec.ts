@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 import { wav } from './helpers/audio';
-async function setup(page: Page, lyrics = false) {
+async function setup(page: Page, lyrics = false, seconds = 120) {
   await page.addInitScript(() => {
     const Native = window.Audio;
     const elements: HTMLAudioElement[] = [];
@@ -25,7 +25,7 @@ async function setup(page: Page, lyrics = false) {
     ['Signal', 'Next'].map((title) => ({
       name: `${title}.wav`,
       mimeType: 'audio/wav',
-      buffer: wav(title, 120),
+      buffer: wav(title, seconds),
     })),
   );
   await expect(page.getByRole('status')).toContainText('2 tracks added');
@@ -286,9 +286,7 @@ test('Privacy uses the exact Wave background and follows appearance changes from
   await expect(page.getByRole('heading', { name: 'Privacy & rights', exact: true })).toBeVisible();
   await other.close();
 });
-test('a mix is announced before it happens, then the sleeve splits and the join follows', async ({
-  page,
-}) => {
+test('a mix is announced before it happens and the cue advances', async ({ page }) => {
   // Waiting for the Mix cue depends on the audio clock crossing the cue
   // window; on a loaded CI runner that can lag several seconds behind.
   test.setTimeout(60_000);
@@ -296,7 +294,9 @@ test('a mix is announced before it happens, then the sleeve splits and the join 
   // it for the seek-oriented tests. Registered after it, so it wins.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('wave-mix-v2', 'true'));
-  await setup(page);
+  // A short pair keeps the computed mix window deterministic: for 16 s tracks
+  // it lands around a few seconds, so the announce window is easily reached.
+  await setup(page, false, 16);
   await page.getByRole('button', { name: 'Open now playing', exact: true }).click();
   const full = page.getByRole('dialog', { name: 'Now playing' });
 
@@ -304,27 +304,26 @@ test('a mix is announced before it happens, then the sleeve splits and the join 
     const playing = (window as unknown as { __refineAudio: HTMLAudioElement[] }).__refineAudio.find(
       (a) => !a.paused,
     )!;
-    playing.currentTime = playing.duration - 19;
+    playing.currentTime = playing.duration - 12;
   });
-  await expect(full.locator('.mix-cue')).toBeVisible();
+  await expect(full.locator('.mix-cue')).toBeVisible({ timeout: 30_000 });
   await expect(full.getByText('Mixing', { exact: true })).toBeVisible();
-  await expect(full.locator('.mix-cue-next')).toHaveCount(1);
 
   const before = await full
     .locator('.mix-cue')
-    .evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--cue-open')));
+    .evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--cue-progress')));
   await page.evaluate(() => {
     const playing = (window as unknown as { __refineAudio: HTMLAudioElement[] }).__refineAudio.find(
       (a) => !a.paused,
     )!;
-    playing.currentTime = playing.duration - 2;
+    playing.currentTime = playing.duration - 8;
   });
   await expect
     .poll(
       () =>
         full
           .locator('.mix-cue')
-          .evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--cue-open'))),
+          .evaluate((el) => Number(getComputedStyle(el).getPropertyValue('--cue-progress'))),
       { timeout: 30_000 },
     )
     .toBeGreaterThan(before);

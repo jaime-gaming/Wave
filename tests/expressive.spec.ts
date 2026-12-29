@@ -156,6 +156,8 @@ test('a rejected exact lyric query falls back to structured search and stores th
 test('persisted provider cooldown is visible and cannot be bypassed with a reload', async ({
   page,
 }) => {
+  // Import + artwork put + reload + two full boots exceed the default budget.
+  test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await importSong(page);
@@ -167,9 +169,9 @@ test('persisted provider cooldown is visible and cannot be bypassed with a reloa
   await page.getByRole('button', { name: 'Play Dynamics by Wave Tests' }).click();
   await page.getByRole('button', { name: 'Open now playing' }).click();
   let full = page.getByRole('dialog', { name: 'Now playing' });
-  // The automatic lookup on play already spent the one allowed request and the
-  // persisted cooldown disables the manual retry — that is the thing under test.
-  await expect(full.getByRole('button', { name: 'Search again' })).toBeDisabled();
+  // Automatic lyrics are off by default here, so this manual retry is the only
+  // request the provider sees; the 429 persists the cooldown.
+  await full.getByRole('button', { name: 'Search again' }).click();
   await expect(full.getByText(/Try again in \d+ seconds/)).toBeVisible();
   expect(requests).toBe(1);
   await page.reload();

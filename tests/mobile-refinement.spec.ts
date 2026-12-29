@@ -85,9 +85,15 @@ for (const width of [320, 700, 1000]) {
     await page.getByRole('button', { name: 'Show queue', exact: true }).click();
     const queue = page.getByRole('dialog', { name: 'Queue', exact: true });
     await page.waitForTimeout(500);
-    const title = (await queue.locator('.queue-entry__info strong').boundingBox())!;
-    const artist = (await queue.locator('.queue-entry__artists').boundingBox())!;
-    expect(Math.abs(title.x - artist.x)).toBeLessThanOrEqual(1);
+    // offsetLeft is integer layout relative to the same offsetParent
+    // (.queue-entry), so rounding cannot hide or invent a misalignment.
+    const title = await queue
+      .locator('.queue-entry__info strong')
+      .evaluate((el) => (el as HTMLElement).offsetLeft);
+    const artist = await queue
+      .locator('.queue-entry__artists')
+      .evaluate((el) => (el as HTMLElement).offsetLeft);
+    expect(Math.abs(title - artist)).toBeLessThanOrEqual(1);
   });
 }
 

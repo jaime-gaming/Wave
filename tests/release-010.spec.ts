@@ -238,7 +238,9 @@ test('daily mixes open a browsable playlist without playback and save an indepen
       buffer: wav(`Rock ${i}`, 90, 8000, 16, 'Local band', 'Morning', 'Rock'),
     })),
   );
-  await expect(page.getByRole('status')).toContainText('8 tracks added');
+  await expect(page.getByRole('status').filter({ hasText: 'tracks added' })).toContainText(
+    '8 tracks added',
+  );
   await page.getByRole('button', { name: 'Open Daily mix 1: Rock', exact: true }).click();
   const mix = page.getByRole('region', { name: 'Daily mix 1 playlist', exact: true });
   await expect(mix.locator('.song-row')).toHaveCount(8);
@@ -271,7 +273,9 @@ for (const width of [320, 390, 430])
         buffer: wav(`Local song ${i}`, 90, 8000, 16, 'Local band', 'Morning', 'Rock'),
       })),
     );
-    await expect(page.getByRole('status')).toContainText('8 tracks added');
+    await expect(page.getByRole('status').filter({ hasText: 'tracks added' })).toContainText(
+      '8 tracks added',
+    );
     for (const button of await page.locator('.home-shortcut').all()) {
       await expect(button).toBeVisible();
       const box = (await button.boundingBox())!;
