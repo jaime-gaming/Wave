@@ -35,7 +35,33 @@ test('fresh Home, real Settings page, consent off and lyrics reopen on expansion
   });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  try {
+    await page.getByRole('button', { name: 'Open settings' }).click({ timeout: 20_000 });
+  } catch (error) {
+    const probe = await page.evaluate(() => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('button')].find((el) =>
+        (el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '').includes('Open settings'),
+      );
+      const boot = !!document.querySelector('.boot-screen');
+      const welcome = !!document.querySelector('.welcome-screen');
+      if (!button) return { found: false, boot, welcome };
+      const rect = button.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const stack = document
+        .elementsFromPoint(cx, cy)
+        .map(
+          (node) =>
+            `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ''}${
+              node.className
+                ? `.${String(node.className).trim().split(/\s+/).slice(0, 3).join('.')}`
+                : ''
+            }`,
+        );
+      return { found: true, cx, cy, disabled: button.disabled, boot, welcome, stack };
+    });
+    throw new Error(`settings click blocked: ${JSON.stringify(probe)}`, { cause: error });
+  }
   await settingsMenu(page, 'Lyrics');
   const settings = page.getByRole('region', { name: 'Settings' });
   await expect(settings).toBeVisible();

@@ -294,6 +294,8 @@ test('a mix is announced before it happens and the cue advances', async ({ page 
   // it for the seek-oriented tests. Registered after it, so it wins.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('wave-mix-v2', 'true'));
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
   // A short pair keeps the computed mix window deterministic: for 16 s tracks
   // it lands around a few seconds, so the announce window is easily reached.
   await setup(page, false, 16);
@@ -339,9 +341,19 @@ test('a mix is announced before it happens and the cue advances', async ({ page 
         cueInDom: !!document.querySelector('.mix-cue'),
         cueLabelInDom: !!document.querySelector('.stage-cue'),
         nowPlayingDialog: !!document.querySelector('[role="dialog"][aria-label="Now playing"]'),
+        perf: document.documentElement.dataset.perf ?? '',
+        visibility: document.visibilityState,
+        seekValue:
+          (document.querySelector('[role="slider"][aria-label="Seek"]') as HTMLInputElement | null)
+            ?.value ?? null,
+        pausedButton: !!document.querySelector(
+          'button[aria-label="Pause"], button[aria-label="Play"]',
+        ),
       };
     });
-    throw new Error(`mix-cue never appeared: ${JSON.stringify(diagnostics)}`, { cause: error });
+    throw new Error(`mix-cue never appeared: ${JSON.stringify({ ...diagnostics, pageErrors })}`, {
+      cause: error,
+    });
   }
   await expect(full.getByText('Mixing', { exact: true })).toBeVisible();
 
