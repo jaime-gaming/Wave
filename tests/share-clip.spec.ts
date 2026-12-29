@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { autoDismissImportReport } from './helpers/overlays';
 import { wav } from './helpers/audio';
+
+// The import report modal intercepts pointer events once an import lands; these
+// tests never assert on it, so dismiss it automatically.
+test.beforeEach(async ({ page }) => {
+  await autoDismissImportReport(page);
+});
 
 test.use({ hasTouch: true, isMobile: true });
 

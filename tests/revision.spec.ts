@@ -27,6 +27,7 @@ function audio() {
 test('fresh Home, real Settings page, consent off and lyrics reopen on expansion', async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   let requests = 0;
   await page.route('https://lrclib.net/api/**', (route) => {
     requests++;

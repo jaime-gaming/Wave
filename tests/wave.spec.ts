@@ -876,7 +876,10 @@ test('now playing fills every viewport and preserves original 24-bit audio', asy
     expect(box!.y).toBe(0);
     expect(box!.width).toBe(width);
     expect(box!.height).toBe(900);
-    expect(await player.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    // The measurement can run mid-morph; allow the layout to settle.
+    await expect
+      .poll(() => player.evaluate((el) => el.scrollWidth <= el.clientWidth), { timeout: 5_000 })
+      .toBe(true);
   }
   const storedHash = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {

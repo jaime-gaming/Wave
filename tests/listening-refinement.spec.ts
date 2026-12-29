@@ -297,6 +297,16 @@ test('a mix is announced before it happens and the cue advances', async ({ page 
   // A short pair keeps the computed mix window deterministic: for 16 s tracks
   // it lands around a few seconds, so the announce window is easily reached.
   await setup(page, false, 16);
+  // The queue must hold both songs: after setup only 'Signal' is queued, so
+  // enqueue the library A–Z (Next plays first) and play everything. The Mix
+  // cue is per-track, so any current track with a successor exercises it.
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('button', { name: 'Library', exact: true })
+    .click();
+  await page.getByRole('combobox', { name: 'Sort tracks' }).click();
+  await page.getByRole('option', { name: 'Title A–Z' }).click();
+  await page.getByRole('button', { name: 'Play all songs', exact: true }).click();
   await page.getByRole('button', { name: 'Open now playing', exact: true }).click();
   const full = page.getByRole('dialog', { name: 'Now playing' });
   await expect(full).toBeVisible();

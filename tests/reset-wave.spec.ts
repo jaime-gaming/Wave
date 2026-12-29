@@ -27,7 +27,9 @@ test('reset removes Wave data only after confirmation and returns to first run',
   await expect(page.getByRole('heading', { name: 'Welcome to Wave' })).toBeVisible({
     timeout: 20_000,
   });
-  expect(await page.evaluate(() => localStorage.getItem('wave-listener-name'))).toBeNull();
+  // Reset erases the key; the app's first-run boot re-creates it as empty
+  // string, so accept either "missing" or "empty".
+  expect(await page.evaluate(() => localStorage.getItem('wave-listener-name') || null)).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('unrelated-site-data'))).toBe('keep');
   const count = await page.evaluate(
     () =>

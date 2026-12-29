@@ -176,6 +176,10 @@ test('persisted provider cooldown is visible and cannot be bypassed with a reloa
   await search.click();
   await expect(full.getByText(/Try again in \d+ seconds/)).toBeVisible();
   expect(requests).toBe(1);
+  // The Now playing dialog restores itself from the URL on reload and would
+  // intercept the library button; close it first.
+  await full.getByRole('button', { name: 'Close dialog' }).click();
+  await page.locator('dialog').waitFor({ state: 'detached' });
   await page.reload();
   await page.getByRole('button', { name: 'Play Dynamics by Wave Tests' }).click();
   await page.getByRole('button', { name: 'Open now playing' }).click();
