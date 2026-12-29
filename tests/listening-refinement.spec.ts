@@ -298,6 +298,8 @@ test('a mix is announced before it happens and the cue advances', async ({ page 
   page.on('pageerror', (error) => pageErrors.push(String(error)));
   // A short pair keeps the computed mix window deterministic: for 16 s tracks
   // it lands around a few seconds, so the announce window is easily reached.
+  // Do not seek close to the end: a direct jump can land inside the blend
+  // itself, replacing the announce cue before the assertion can observe it.
   await setup(page, false, 16);
   // The queue must hold both songs: after setup only 'Signal' is queued, so
   // enqueue the library A–Z (Next plays first) and play everything. The Mix
@@ -313,19 +315,6 @@ test('a mix is announced before it happens and the cue advances', async ({ page 
   const full = page.getByRole('dialog', { name: 'Now playing' });
   await expect(full).toBeVisible();
 
-  await page.evaluate(async () => {
-    const playing = (window as unknown as { __refineAudio: HTMLAudioElement[] }).__refineAudio.find(
-      (a) => !a.paused,
-    )!;
-    await new Promise<void>((resolve) => {
-      if (playing.readyState >= 2) resolve();
-      else playing.addEventListener('canplay', () => resolve(), { once: true });
-    });
-    playing.currentTime = Math.max(0, playing.duration - 6);
-    // Wave observes the media clock through timeupdate. Dispatching one
-    // makes the cue deterministic after a programmatic seek.
-    playing.dispatchEvent(new Event('timeupdate'));
-  });
   try {
     await expect(full.locator('.mix-cue')).toBeVisible({ timeout: 30_000 });
   } catch (error) {

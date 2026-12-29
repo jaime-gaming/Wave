@@ -177,7 +177,9 @@ test('the player surface changes colour over the morph rather than switching ins
       const started = performance.now();
       function sample() {
         output.push(getComputedStyle(element!).backgroundColor);
-        if (performance.now() - started < 600) setTimeout(sample, 50);
+        // Headless CI can throttle timers; leave more room than the original
+        // 600 ms burst so the morph window still produces plenty of reads.
+        if (performance.now() - started < 1500) setTimeout(sample, 50);
       }
       setTimeout(sample, 0);
     });

@@ -1490,6 +1490,10 @@ for (const viewport of [
         { timeout: 30_000 },
       )
       .toBe(true);
+    // The route remembers the full-screen player after a reload, so dismiss it before
+    // checking any page-level control underneath it.
+    await full.getByRole('button', { name: 'Close dialog', exact: true }).click();
+    await expect(full).toHaveCount(0);
     await page.reload();
     await page.getByRole('button', { name: 'Open settings' }).click();
     await settingsMenu(page, 'Playback');
