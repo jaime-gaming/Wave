@@ -17,8 +17,7 @@ También puedes usar las aplicaciones nativas para Windows, Android e iOS (la de
 Wave, sin catálogo de streaming, sin anuncios ni telemetría: la reproducción local y tu historial
 se quedan en tu dispositivo.
 
-**Publicado:** Wave **0.3.0** se lanzó el 30 de diciembre de 2026; los archivos están en la
-[página de versiones](https://github.com/jaime-gaming/Wave/releases). La web pública puede ir por delante o por detrás. **Documentación revisada el 30 de diciembre de 2026.**
+**Aún no publicado:** Wave **0.3.0** está preparada y congelada para su publicación; aún no se ha publicado. La entrada v0.3.0 en la página de [versiones](https://github.com/jaime-gaming/Wave/releases) es un borrador sin publicar, y la **v0.2.2** es la última versión publicada. La web pública puede ir por delante o por detrás. **Documentación revisada el 30 de diciembre de 2026.**
 
 ## Empezar
 
