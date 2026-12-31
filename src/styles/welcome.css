@@ -1,0 +1,858 @@
+/* A calm, linear first run. The preview is secondary to the listener's choices. */
+.welcome-screen {
+  padding: clamp(12px, 3vw, 32px);
+  background: var(--background);
+  overflow: auto;
+}
+.welcome-screen .welcome-setup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.88fr);
+  grid-template-rows: auto auto 1fr;
+  width: min(1120px, 100%);
+  min-height: min(700px, calc(100dvh - 64px));
+  height: auto;
+  margin: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: 28px;
+  background: var(--surface);
+  overflow: visible;
+}
+.welcome-masthead {
+  grid-column: 1 / -1;
+  padding: 20px clamp(24px, 4vw, 48px);
+  border-bottom: 1px solid var(--outline-variant);
+}
+.welcome-masthead .wave-wordmark {
+  width: 96px;
+}
+.welcome-masthead > span {
+  letter-spacing: 0.08em;
+}
+.welcome-chapters {
+  grid-column: 1;
+  grid-row: 2;
+  gap: 3px;
+  width: min(100%, 380px);
+  padding: 24px clamp(24px, 4vw, 48px) 0;
+  overflow: visible;
+  border: 0;
+}
+.welcome-chapters button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.welcome-chapters button::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--outline-variant);
+  transition:
+    background-color 280ms ease,
+    transform 280ms ease;
+}
+.welcome-chapters button:not(:disabled)::before {
+  background: var(--primary);
+}
+.welcome-chapters button[aria-current='step'] {
+  background: transparent;
+}
+.welcome-chapters button[aria-current='step']::before {
+  height: 5px;
+}
+.welcome-chapters button:disabled {
+  opacity: 1;
+}
+.welcome-chapters button span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.welcome-chapters button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 5px;
+}
+.welcome-content {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: start;
+  max-width: none;
+  padding: 8px clamp(24px, 4vw, 48px) 42px;
+}
+.welcome-progress-header {
+  max-width: none;
+  margin: 0;
+  font-size: 11px;
+}
+/* The chapter buttons are the visible progress indicator; preserve the accessible value. */
+.welcome-progress {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
+.welcome-content h2 {
+  margin: 16px 0 12px;
+  font-size: clamp(32px, 3.4vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+.welcome-step > p {
+  max-width: 46ch;
+  margin: 0 0 12px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.welcome-step > p.welcome-hint,
+.welcome-step > p.welcome-summary-note {
+  font-size: 14px;
+  color: var(--muted);
+}
+.welcome-name {
+  margin-top: 16px;
+}
+.welcome-options,
+.welcome-library-notes,
+.welcome-summary {
+  margin-top: 16px;
+}
+.welcome-options {
+  padding: 4px 16px;
+  gap: 0;
+  border-radius: 18px;
+}
+.welcome-row {
+  min-height: 54px;
+  padding: 8px 0;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+.welcome-row:last-child {
+  border-bottom: 0;
+}
+.welcome-row > span {
+  min-width: 0;
+}
+.welcome-row .material-switch,
+.welcome-row [role='combobox'] {
+  flex: 0 0 auto;
+}
+.welcome-row small {
+  font-size: 12px;
+}
+.welcome-actions {
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+.welcome-actions button {
+  min-height: 46px;
+}
+.welcome-actions .welcome-next {
+  order: 1;
+}
+.welcome-actions .welcome-add {
+  order: 2;
+}
+.welcome-actions .welcome-back {
+  order: 3;
+}
+.welcome-actions .welcome-skip {
+  order: 4;
+}
+.welcome-actions .welcome-preview-action {
+  order: 5;
+}
+.welcome-visual {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  min-height: 0;
+  margin: 18px 18px 18px 0;
+  padding: 24px;
+  border-radius: 22px;
+  background: linear-gradient(155deg, #d4e1fa, #a5b3d0 60%, #808cae);
+}
+.welcome-stage-label,
+.welcome-stage-caption {
+  font-size: 10px;
+}
+.welcome-stage-art {
+  min-height: 340px;
+  padding: 18px 0;
+}
+.welcome-preview {
+  width: min(100%, 350px);
+  min-height: 0;
+  padding: 20px;
+  border-radius: 22px;
+  transform: rotate(-2deg);
+}
+.welcome-preview-body {
+  min-height: 160px;
+  padding: 16px 0;
+}
+.welcome-preview-body > strong {
+  font-size: 25px;
+}
+.welcome-preview--home .welcome-preview-tiles,
+.welcome-preview--library .welcome-preview-tiles {
+  margin: 16px 0;
+}
+.welcome-theme-samples {
+  margin: 18px 0;
+}
+.welcome-theme-samples span {
+  height: 64px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .welcome-visual {
+    animation: welcome-panel-in 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  :root:not([data-motion='reduced']) .welcome-preview-album {
+    animation: welcome-cover-in 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  :root:not([data-motion='reduced']) .welcome-preview-album:nth-child(2) {
+    animation-delay: 70ms;
+  }
+  :root:not([data-motion='reduced']) .welcome-preview-album:nth-child(3) {
+    animation-delay: 140ms;
+  }
+  @keyframes welcome-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes welcome-cover-in {
+    from {
+      opacity: 0;
+      filter: blur(3px);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+    }
+  }
+}
+@media (max-width: 760px) {
+  .welcome-screen {
+    padding: 0;
+  }
+  .welcome-screen .welcome-setup {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .welcome-masthead {
+    padding: max(18px, env(safe-area-inset-top)) 22px 16px;
+  }
+  .welcome-masthead > span {
+    font-size: 10px;
+  }
+  .welcome-chapters {
+    order: 0;
+    width: min(100%, 360px);
+    padding: 14px 22px 0;
+  }
+  .welcome-content {
+    order: 1;
+    padding: 8px 22px max(28px, env(safe-area-inset-bottom));
+  }
+  .welcome-content h2 {
+    margin: 14px 0 10px;
+    font-size: clamp(30px, 9vw, 38px);
+  }
+  .welcome-options {
+    padding: 2px 14px;
+  }
+  .welcome-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .welcome-actions button {
+    flex: 0 1 auto;
+    min-height: 44px;
+  }
+  .welcome-actions .welcome-next {
+    flex: 1 1 100%;
+  }
+  .welcome-visual {
+    display: none;
+  }
+  .welcome-visual.is-personal,
+  .welcome-visual.is-intro {
+    display: flex;
+    order: 2;
+    margin: 0 22px 24px;
+    padding: 18px;
+  }
+  .welcome-stage-art {
+    min-height: 270px;
+  }
+}
+@media (max-width: 760px) and (max-height: 480px) {
+  .welcome-masthead {
+    padding-block: 12px;
+  }
+  .welcome-chapters {
+    padding-top: 4px;
+  }
+  .welcome-content {
+    padding-top: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-chapters button::before {
+    transition: none;
+  }
+}
+:root[data-motion='reduced'] .welcome-chapters button::before {
+  transition: none;
+}
+
+.welcome-privacy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--primary);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.welcome-name > small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* A short handoff reveals the real app instead of abruptly removing setup. */
+.welcome-screen.is-leaving {
+  pointer-events: none;
+  animation: welcome-handoff 420ms cubic-bezier(0.2, 0, 0.2, 1) both;
+}
+.welcome-screen.is-leaving::backdrop {
+  animation: welcome-handoff 420ms cubic-bezier(0.2, 0, 0.2, 1) both;
+}
+@keyframes welcome-handoff {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.welcome-library-choices {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+}
+.welcome-library-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  width: 100%;
+  padding: 15px;
+  border-radius: 18px;
+  background: var(--container);
+  text-align: left;
+}
+.welcome-library-choice:hover {
+  background: var(--container-high);
+}
+.welcome-library-choice > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.welcome-library-choice small {
+  color: var(--muted);
+  line-height: 1.4;
+  font-size: 13px;
+}
+.welcome-choice-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 46px;
+  height: 46px;
+  border-radius: 15px;
+  color: var(--primary);
+  background: var(--primary-container);
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-screen.is-leaving {
+    animation-duration: 1ms;
+  }
+}
+:root[data-motion='reduced'] .welcome-screen.is-leaving {
+  animation-duration: 1ms;
+}
+
+.welcome-name {
+  display: grid;
+  gap: 7px;
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.welcome-name input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 15px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 15px;
+  background: var(--container);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
+.welcome-name input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.welcome-online {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 19px;
+  background: var(--container);
+}
+.welcome-online > strong {
+  color: var(--text);
+}
+.welcome-online > p {
+  margin: 5px 0 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.welcome-online .welcome-row {
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .welcome-library-choice {
+    transition:
+      transform 220ms ease,
+      background 220ms ease;
+  }
+  :root:not([data-motion='reduced']) .welcome-library-choice:hover {
+    transform: translateX(4px);
+  }
+  :root:not([data-motion='reduced']) .welcome-library-choice:active {
+    transform: scale(0.98);
+  }
+}
+
+/* Keep preview artwork aligned and make the larger-text choice genuinely larger. */
+.welcome-preview-kicker .wave-wordmark-mark {
+  width: 32px;
+  height: 22px;
+}
+.welcome-preview-album:nth-child(n) {
+  transform: none;
+}
+.welcome-preview-library {
+  align-items: start;
+}
+.welcome-preview-library .welcome-preview-album {
+  display: grid;
+  align-content: start;
+}
+.welcome-preview-library .welcome-preview-album .artwork,
+.welcome-preview-library .welcome-sleeve {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.welcome-preview.is-large-text .welcome-preview-body > strong {
+  font-size: clamp(26px, 2.7vw, 36px);
+}
+.welcome-preview.is-large-text .welcome-preview-body p,
+.welcome-preview.is-large-text .welcome-preview-row,
+.welcome-preview.is-large-text .welcome-preview-meta {
+  font-size: 15px;
+}
+@media (max-width: 760px) {
+  .welcome-preview.is-large-text .welcome-preview-body > strong {
+    font-size: clamp(26px, 6vw, 32px);
+  }
+}
+@media (max-width: 760px) {
+  .welcome-visual {
+    display: flex;
+    order: 2;
+    min-height: 0;
+    width: auto;
+    margin: 0 22px 24px;
+    padding: 18px;
+  }
+}
+
+.welcome-question {
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+.welcome-question legend {
+  padding: 0;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.welcome-choice-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 9px;
+}
+.welcome-choice-options button {
+  flex: 1 1 90px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 15px;
+  background: var(--container);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.welcome-choice-options button[aria-checked='true'] {
+  border-color: var(--primary);
+  background: var(--primary-container);
+  color: var(--text);
+  font-weight: 800;
+}
+.welcome-choice-options button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.welcome-later {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.welcome-online .welcome-question {
+  margin-top: 16px;
+}
+.welcome-online .welcome-choice-options button {
+  background: var(--surface);
+}
+.welcome-online .welcome-choice-options button[aria-checked='true'] {
+  background: var(--primary-container);
+}
+
+/* Keep navigation in view and let only the current questions scroll. */
+.welcome-screen {
+  overflow: hidden;
+}
+.welcome-screen .welcome-setup {
+  height: min(820px, calc(100dvh - 64px));
+  min-height: 0;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  overflow: hidden;
+}
+.welcome-content {
+  align-self: stretch;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 20px;
+}
+.welcome-content > .welcome-step {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-right: 6px;
+}
+.welcome-actions {
+  flex: 0 0 auto;
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  .welcome-screen .welcome-setup {
+    height: 100dvh;
+    min-height: 0;
+  }
+  .welcome-masthead,
+  .welcome-chapters {
+    flex: 0 0 auto;
+  }
+  .welcome-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .welcome-visual {
+    flex: 0 0 auto;
+    height: min(21dvh, 170px);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .welcome-stage-art {
+    min-height: 0;
+    height: 100%;
+    padding: 0;
+  }
+  .welcome-preview {
+    transform: none;
+  }
+}
+@media (max-height: 600px) {
+  .welcome-visual {
+    display: none !important;
+  }
+  .welcome-masthead {
+    padding-block: 8px;
+  }
+  .welcome-chapters {
+    padding-top: 4px;
+  }
+  .welcome-content h2 {
+    margin: 8px 0;
+    font-size: clamp(24px, 5vh, 36px);
+  }
+}
+
+/* Each column can reach its own content without trapping the setup at short heights. */
+.welcome-visual {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.welcome-content > .welcome-step {
+  -webkit-overflow-scrolling: touch;
+  overflow-x: hidden;
+}
+.welcome-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .welcome-visual {
+    flex: 0 1 auto;
+    max-height: min(25dvh, 220px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .welcome-content {
+    flex: 1 1 0;
+  }
+}
+@media (max-height: 700px) and (max-width: 760px) {
+  .welcome-visual {
+    display: none !important;
+  }
+}
+.welcome-visual {
+  width: auto;
+  aspect-ratio: auto;
+  pointer-events: auto;
+}
+
+/* At extreme zoom or very short landscape heights, scrolling the entire
+   dialog keeps both questions and navigation reachable without clipping. */
+@media (max-height: 360px) {
+  .welcome-screen {
+    overflow: auto;
+    padding: 0;
+  }
+  .welcome-screen .welcome-setup {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+  }
+  .welcome-content {
+    display: block;
+    flex: none;
+    overflow: visible;
+    padding: 8px 16px max(16px, env(safe-area-inset-bottom));
+  }
+  .welcome-content > .welcome-step {
+    overflow: visible;
+  }
+  .welcome-visual {
+    display: none !important;
+  }
+}
+@media (max-width: 300px) {
+  .welcome-masthead,
+  .welcome-chapters,
+  .welcome-content {
+    padding-inline: 12px;
+  }
+  .welcome-row {
+    flex-wrap: wrap;
+  }
+  .welcome-actions button {
+    max-width: 100%;
+  }
+}
+
+/* One scroll surface for the whole setup: questions and buttons must never be
+   trapped inside a clipped flex child, even with large text or a keyboard open. */
+.welcome-screen {
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+.welcome-screen .welcome-setup {
+  height: auto;
+  min-height: min(700px, calc(100dvh - 24px));
+  grid-template-rows: auto auto auto;
+  overflow: visible;
+  margin: 0 auto;
+}
+.welcome-content {
+  display: block;
+  min-height: 0;
+  overflow: visible;
+  padding-bottom: 24px;
+}
+.welcome-content > .welcome-step {
+  min-height: 0;
+  overflow: visible;
+  padding-right: 0;
+}
+.welcome-visual {
+  max-height: none;
+  height: auto;
+  overflow: visible;
+}
+@media (max-width: 760px) {
+  .welcome-screen {
+    padding: 0;
+  }
+  .welcome-screen .welcome-setup {
+    min-height: 100dvh;
+  }
+  .welcome-content {
+    flex: none;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+  .welcome-visual {
+    flex: none;
+    max-height: none;
+    height: auto;
+    overflow: visible;
+  }
+}
+.welcome-screen {
+  overflow-x: hidden;
+}
+.welcome-visual {
+  overflow: hidden;
+}
+/* Stretch to the actual viewport, including browser or page zoom. */
+.welcome-screen {
+  inset: 0;
+  width: auto;
+  height: auto;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+/* The illustration is part of every step, including short and narrow screens.
+   On small layouts it follows the questions in the dialog's single scroll area. */
+.welcome-screen .welcome-visual {
+  display: flex !important;
+}
+@media (max-width: 760px) {
+  .welcome-screen .welcome-visual {
+    order: 2;
+    flex: none;
+    width: auto;
+    height: auto;
+    max-height: none;
+    margin: 0 22px max(24px, env(safe-area-inset-bottom));
+    padding: 18px;
+    overflow: hidden;
+  }
+  .welcome-screen .welcome-stage-art {
+    min-height: 270px;
+    height: auto;
+    padding: 18px 0;
+  }
+}
+@media (max-width: 300px) {
+  .welcome-screen .welcome-visual {
+    margin-inline: 12px;
+    padding: 12px;
+  }
+}
+
+.welcome-ready-note {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--container);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.welcome-library-choice-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+}
+.welcome-library-choice-group .welcome-import-status {
+  width: 100%;
+  box-sizing: border-box;
+}
+.welcome-library-choice-group.has-status .welcome-library-choice {
+  border-radius: 18px 18px 0 0;
+}
+.welcome-import-status {
+  margin: 0;
+  padding: 11px 16px 14px;
+  border-top: 1px solid var(--outline-variant);
+  border-radius: 0 0 18px 18px;
+  background: var(--container);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.welcome-step .welcome-later {
+  margin: 14px 0;
+  line-height: 1.55;
+}
+
+/* Cancelling an import from inside the welcome import step: compact, but a full target. */
+.welcome-cancel-import {
+  margin-top: 4px;
+  padding: 8px 14px;
+  min-height: 36px;
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}

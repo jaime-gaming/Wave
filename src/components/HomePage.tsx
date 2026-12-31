@@ -4,11 +4,11 @@ import type { ListeningSummary } from '../domain/listening';
 import type { ListeningSignal } from '../domain/mood';
 import type { DailyMix } from '../domain/dailyMixes';
 import { DailyMixes } from './DailyMixes';
-import { memo, useMemo, useState } from 'react';
-import { motion } from 'motion/react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import {
   ArrowUpRight,
-  Disc3,
+  Albums,
   Heart,
   ListMusic,
   Music2,
@@ -22,22 +22,44 @@ import type { LibraryView, Playlist, Track } from '../domain/types';
 import { useWaveMotion } from '../ui/motion';
 import { AlbumCard } from './CollectionCard';
 import { usePlaylistVisual } from '../hooks/usePlaylistVisual';
+import { PlaylistArtwork } from './PlaylistArtwork';
 import { useArtworkColor } from '../hooks/useArtworkColor';
-import { Artwork } from './Artwork';
 import { ArtistPortrait } from './Artists';
 import { LibraryContent } from './LibraryContent';
 
 import { useT } from '../i18n';
+import { PlayingIndicator } from './PlayingIndicator';
+function Notice({ children, label }: { children: ReactNode; label: string }) {
+  const animation = useWaveMotion();
+  const present = useIsPresent();
+  return (
+    <motion.aside
+      className="windows-app-notice"
+      aria-label={label}
+      aria-hidden={!present}
+      inert={!present}
+      initial={animation.enabled ? { opacity: 0, y: -8 } : false}
+      animate={{ opacity: 1, y: 0 }}
+      exit={animation.enabled ? { opacity: 0, y: -8 } : { opacity: 0 }}
+      transition={animation.effects}
+    >
+      {children}
+    </motion.aside>
+  );
+}
 export const HomePage = memo(function HomePage({
   tracks,
   listening,
   moodSignals,
+  moodEnabled = true,
   playlists,
+  activePlaylistId,
   current,
   playing,
   loading,
   busy,
   onAdd,
+  addAction,
   onMix,
   onView,
   onAlbum,
@@ -52,15 +74,18 @@ export const HomePage = memo(function HomePage({
   tracks: Track[];
   listening?: ListeningSummary;
   moodSignals?: ListeningSignal[];
+  moodEnabled?: boolean;
   artistPhotos?: Map<string, string | undefined>;
-  /** Opens the device screen: the first thing a phone should offer. */
+
   onDevices?: () => void;
   playlists: Playlist[];
+  activePlaylistId?: string;
   current?: Track;
   playing: boolean;
   loading: boolean;
   busy: boolean;
   onAdd: () => void;
+  addAction?: ReactNode;
   onMix: (mix: DailyMix, number: number) => void;
   onView: (view: LibraryView) => void;
   onAlbum: (id: string) => void;
@@ -89,16 +114,17 @@ export const HomePage = memo(function HomePage({
         current,
         (track) => cachedAnalysis(track.blob),
         moodSignals,
+        moodEnabled,
       ),
-    [tracks, listening, current, moodSignals],
+    [tracks, listening, current, moodSignals, moodEnabled],
   );
   const albums = useMemo(() => {
     const rankMap = new Map(recommendations.map((track, idx) => [track.id, 12 - idx]));
     const weight = (ids: string[]) => ids.reduce((sum, id) => sum + (rankMap.get(id) ?? 0), 0);
-    return collectAlbums(tracks).sort(
-      (a, b) =>
-        weight(b.tracks.map((track) => track.id)) - weight(a.tracks.map((track) => track.id)),
-    );
+    return collectAlbums(tracks)
+      .map((album) => ({ album, weight: weight(album.tracks.map((track) => track.id)) }))
+      .sort((a, b) => b.weight - a.weight)
+      .map(({ album }) => album);
   }, [tracks, recommendations]);
   const artists = useMemo(() => collectArtists(tracks), [tracks]);
   const recent = useMemo(() => recommendations.slice(0, 8), [recommendations]);
@@ -109,51 +135,51 @@ export const HomePage = memo(function HomePage({
   const counts = [tracks.length, albums.length, artists.length, playlists.length, favoriteCount];
   const destinations = [
     ['songs', t('Songs'), Music2],
-    ['albums', t('Albums'), Disc3],
+    ['albums', t('Albums'), Albums],
     ['artists', t('Artists'), Users],
     ['playlists', t('Playlists'), ListMusic],
     ['favorites', t('Favorites'), Heart],
   ] as const;
   return (
     <div className="home-content">
-      {showWindowsNotice && (
-        <aside className="windows-app-notice" aria-label={t('Wave for Windows')}>
-          <div>
-            <strong>{t('Try Wave for Windows')}</strong>
-            <p>{t('Enjoy Wave as a Windows app. Your web library stays in this browser.')}</p>
-            <p>
-              {t(
-                'The latest public release may be an older test build: Windows may be unsigned and Android debug-signed.',
-              )}
-            </p>
-          </div>
-          <a className="tonal-button" href="/api/download/windows">
-            {t('Download for Windows')}
-          </a>
-          <button
-            className="icon-button"
-            type="button"
-            aria-label={t('Dismiss')}
-            onClick={() => {
-              try {
-                localStorage.setItem('wave-windows-notice-dismissed', 'true');
-              } catch {
-                /* Session only. */
-              }
-              setShowWindowsNotice(false);
-            }}
-          >
-            <X size={18} />
-          </button>
-        </aside>
-      )}
+      <AnimatePresence initial={false}>
+        {showWindowsNotice && (
+          <Notice label={t('Wave for Windows')}>
+            <div>
+              <strong>{t('Try Wave for Windows')}</strong>
+              <p>{t('Enjoy Wave as a Windows app. Your web library stays in this browser.')}</p>
+              <p>
+                {t('The Windows download may be an older version and may show a security warning.')}
+              </p>
+            </div>
+            <a className="tonal-button" href="/api/download/windows">
+              {t('Download for Windows')}
+            </a>
+            <button
+              className="icon-button"
+              type="button"
+              aria-label={t('Dismiss')}
+              onClick={() => {
+                try {
+                  localStorage.setItem('wave-windows-notice-dismissed', 'true');
+                } catch {}
+                setShowWindowsNotice(false);
+              }}
+            >
+              <X size={18} />
+            </button>
+          </Notice>
+        )}
+      </AnimatePresence>
       <section aria-label={t('Your collection')} className="home-overview">
         <div className="section-heading">
           <h2>{t('Your collection')}</h2>
-          <button className="tonal-button" disabled={busy} onClick={onAdd}>
-            <Plus size={18} />
-            {t('Add music')}
-          </button>
+          {addAction ?? (
+            <button className="tonal-button" disabled={busy} onClick={onAdd}>
+              <Plus size={18} />
+              {t('Add music')}
+            </button>
+          )}
         </div>
         <div className="home-shortcuts">
           {destinations.map(([view, label, Icon], index) => (
@@ -161,9 +187,13 @@ export const HomePage = memo(function HomePage({
               key={view}
               className="home-shortcut"
               onClick={() => onView(view)}
+              initial={animation.enabled ? { opacity: 0, y: 10 } : false}
+              animate={{ opacity: 1, y: 0 }}
               whileHover={animation.hoverEnabled ? { y: -2 } : undefined}
               whileTap={animation.enabled ? { scale: 0.975 } : undefined}
-              transition={animation.fast}
+              transition={
+                animation.enabled ? { ...animation.fast, delay: index * 0.035 } : animation.fast
+              }
             >
               <Icon size={22} />
               <strong>{counts[index]}</strong>
@@ -172,15 +202,7 @@ export const HomePage = memo(function HomePage({
           ))}
         </div>
       </section>
-      {/*
-       * Linking, first, on a phone.
-       *
-       * A person opening Wave on their phone usually has their music on the
-       * computer in front of them, and the one thing that makes this app worth
-       * having there is that the two devices share what they hold. It is a card
-       * of its own at the top of the page rather than a line in Settings, and it
-       * disappears once a device is linked.
-       */}
+      {}
       {onDevices && (
         <motion.button
           type="button"
@@ -200,6 +222,7 @@ export const HomePage = memo(function HomePage({
         </motion.button>
       )}
       <DailyMixes
+        moodEnabled={moodEnabled}
         tracks={tracks}
         listening={listening}
         loading={loading}
@@ -217,7 +240,7 @@ export const HomePage = memo(function HomePage({
           </div>
           <div className="album-shelf">
             {albums.slice(0, 6).map((album) => (
-              <AlbumCard key={album.id} album={album} onOpen={onAlbum} />
+              <AlbumCard key={album.id} album={album} onOpen={onAlbum} onArtist={onArtist} />
             ))}
           </div>
         </section>
@@ -275,6 +298,7 @@ export const HomePage = memo(function HomePage({
                         key={playlist.id}
                         playlist={playlist}
                         tracks={tracks}
+                        active={playing && activePlaylistId === playlist.id}
                         onPlaylist={onPlaylist}
                       />
                     ))}
@@ -294,6 +318,7 @@ export const HomePage = memo(function HomePage({
                   {artists.slice(0, 6).map((artist) => (
                     <button
                       className="home-artist"
+                      data-artist-name={artist.name}
                       key={artist.name}
                       onClick={() => onArtist(artist.name)}
                     >
@@ -314,20 +339,39 @@ export const HomePage = memo(function HomePage({
 function PlaylistShortcut({
   playlist,
   tracks,
+  active,
   onPlaylist,
 }: {
   playlist: import('../domain/types').Playlist;
-  tracks: import('../domain/types').Track[];
+  tracks: Track[];
+  active: boolean;
   onPlaylist: (id: string) => void;
 }) {
-  const visual = usePlaylistVisual(playlist, tracks),
-    palette = useArtworkColor(visual.artwork);
+  const t = useT();
+  const visual = usePlaylistVisual(playlist, tracks);
+  const customPalette = useArtworkColor(playlist.artwork);
+  const palette = playlist.artwork ? customPalette : visual.palette;
   return (
-    <button className="home-playlist" style={palette} onClick={() => onPlaylist(playlist.id)}>
-      <Artwork track={{ title: playlist.name, album: '', artwork: visual.artwork }} />
+    <button
+      className="home-playlist"
+      data-playlist-id={playlist.id}
+      style={palette}
+      onClick={() => onPlaylist(playlist.id)}
+      aria-label={`${playlist.name}${active ? ` · ${t('Playing')}` : ''}`}
+    >
+      <PlaylistArtwork playlist={playlist} tracks={tracks} />
       <span>
-        <strong>{playlist.name}</strong>
-        <small>{playlist.trackIds.length} songs</small>
+        <strong>
+          {playlist.name}{' '}
+          {active && (
+            <span className="playlist-card-playing">
+              <PlayingIndicator />
+            </span>
+          )}
+        </strong>
+        <small>
+          {playlist.trackIds.length} {t(playlist.trackIds.length === 1 ? 'song' : 'songs')}
+        </small>
       </span>
       <ArrowUpRight size={20} />
     </button>

@@ -2,33 +2,18 @@ import type { TrackAnalysis } from '../audio/dsp';
 import { canonical } from './lyricsMatch';
 import type { Track } from './types';
 
-/**
- * Local-only musical mood & song-theme engine.
- *
- * Understands what a song feels like and what it is about using strictly
- * on-device signals:
- *   1. Audio DSP measurements (tempo, spectral balance, dynamic energy, vocal density)
- *   2. Genre taxonomy (English & Spanish styles)
- *   3. Title, album and saved lyrics lexical cues (English & Spanish)
- *
- * Nothing ever leaves the device. The resulting mood vector powers both
- * automatic Home recommendations and mood-aware Autoplay, as well as varied
- * Daily Mix grouping when genre tags are sparse.
- */
-
 export type MoodLabel =
   'chill' | 'focus' | 'energetic' | 'upbeat' | 'melancholic' | 'night' | 'intense';
 
 export interface MoodVector {
-  /** 0 = calm/gentle, 1 = high-energy/driving */
   energy: number;
-  /** 0 = melancholic/dark/somber, 1 = bright/joyful/uplifting */
+
   valence: number;
-  /** 0 = soft/delicate, 1 = heavy/punchy/percussive */
+
   intensity: number;
-  /** 0 = anthemic/social, 1 = intimate/atmospheric/instrumental */
+
   intimacy: number;
-  /** 0 = slow (~60 BPM), 1 = fast (~175 BPM) */
+
   tempo: number;
 }
 
@@ -36,9 +21,9 @@ export interface SongMood {
   primary: MoodLabel;
   secondary?: MoodLabel;
   vector: MoodVector;
-  /** 0..1 strength of evidence behind the profile. */
+
   confidence: number;
-  /** Detected thematic cues (e.g. 'night', 'reflection', 'dance', 'calm'). */
+
   themes: string[];
 }
 
@@ -48,73 +33,58 @@ export interface ListenerMood {
   primary: MoodLabel;
   vector: MoodVector;
   confidence: number;
-  /** Session energy/tempo trajectory detected from recent listening flow. */
+
   momentum?: MoodMomentum;
 }
 
-/**
- * Behavioral listening signal for one play or active session.
- * Captures how long the listener stayed with a song rather than treating a
- * 3-second skip the same as a full listen.
- */
 export interface ListeningSignal {
   trackId: string;
-  /** Actual seconds listened so far (or before switching). */
+
   seconds: number;
-  /** Song duration in seconds when known. */
+
   duration?: number;
-  /** True when the listener reached the end of the track. */
+
   completed?: boolean;
-  /** True when the listener intentionally restarted or looped this song. */
+
   replayed?: boolean;
-  /** Epoch ms when the play started. */
+
   at?: number;
 }
 
-/**
- * Converts listening dwell time into a signed engagement weight:
- *  - Quick skip (< 12s and < 20% heard, not completed) -> negative weight (-0.42..-0.12),
- *    gently steering away from that track's mood.
- *  - Exploratory listening (12..25s) -> small tentative positive weight (0.12..0.38).
- *  - Settled listening (>= 25s or >= 35% heard) -> strong positive mood anchor (0.5..1.15).
- *  - Full listen / completion (>= 85% or completed) -> strongest anchor (1.35).
- */
 export function dwellEngagement(seconds: number, duration = 0, completed = false): number {
   const heard = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
   const len = Number.isFinite(duration) && duration > 0 ? duration : 0;
   const ratio = len > 0 ? clamp(heard / len, 0, 1) : 0;
 
-  if (completed || (len > 0 && ratio >= 0.85) || heard >= 180) return 1.35;
+  // Reaching the end after a seek is not the same as hearing the song.
+  const credibleCompletion = completed && (len > 0 ? ratio >= 0.5 : heard >= 30);
+  if (credibleCompletion || (len > 0 && ratio >= 0.85) || heard >= 180) return 1.35;
   if (heard >= 25 || (len > 0 && ratio >= 0.35 && heard >= 12)) {
     const progress = len > 0 ? ratio : clamp((heard - 25) / 140, 0, 1);
     return 0.55 + progress * 0.65;
   }
   if (heard >= 12 || (len > 0 && ratio >= 0.2)) {
-    return 0.12 + ((heard - 12) / 13) * 0.28;
+    return 0.12 + clamp((heard - 12) / 13) * 0.28;
   }
-  // Short skip (< 12s): stronger negative cue when the listener left within a few seconds.
+
   if (heard >= 1.5) {
     return -(0.42 - (heard / 12) * 0.28);
   }
   return 0;
 }
 
-/** Subtle local time-of-day prior that fades away as soon as real listening arrives. */
 function timeOfDayPrior(now: number): MoodVector {
   const hour = new Date(now).getHours();
   if (hour >= 22 || hour < 5) {
-    // Late night: calmer, more atmospheric & intimate.
     return { energy: 0.38, valence: 0.4, intensity: 0.36, intimacy: 0.74, tempo: 0.44 };
   }
   if (hour >= 6 && hour < 11) {
-    // Morning: slightly brighter & steadier.
     return { energy: 0.56, valence: 0.64, intensity: 0.46, intimacy: 0.48, tempo: 0.54 };
   }
   if (hour >= 11 && hour < 17) {
-    // Midday / afternoon: focused & balanced.
     return { energy: 0.54, valence: 0.56, intensity: 0.48, intimacy: 0.52, tempo: 0.52 };
   }
-  // Evening: warm & moderately energetic.
+
   return { energy: 0.58, valence: 0.54, intensity: 0.52, intimacy: 0.54, tempo: 0.54 };
 }
 
@@ -131,15 +101,15 @@ interface MoodPreset {
 
 const GENRE_PROFILES: [RegExp, MoodPreset][] = [
   [
-    /\b(?:ambient|drone|new age|meditation|sleep|soundscape)\b/i,
+    /\b(?:ambient|drone|new age|meditation|nature sounds|sound bath|dark jazz|sleep|soundscape|dark ambient|field recording|space music)\b/i,
     { energy: 0.14, valence: 0.48, intensity: 0.1, intimacy: 0.94, tempo: 0.2, theme: 'calm' },
   ],
   [
-    /\b(?:lo-?fi|chillhop|chillout|chill|downtempo|trip-?hop|lounge)\b/i,
+    /\b(?:lo[ -]?fi|chillhop|chillout|chill|downtempo|psychill|vapor soul|balearic|trip[ -]?hop|lounge|illbient)\b/i,
     { energy: 0.28, valence: 0.52, intensity: 0.22, intimacy: 0.82, tempo: 0.3, theme: 'calm' },
   ],
   [
-    /\b(?:classical|piano|baroque|chamber|orchestral|instrumental|soundtrack|score|neoclassical)\b/i,
+    /\b(?:classical|clasica|piano|baroque|barroco|chamber|orchestral|instrumental|soundtrack|score|neoclassical|minimalism)\b/i,
     {
       energy: 0.3,
       valence: 0.48,
@@ -150,11 +120,11 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     },
   ],
   [
-    /\b(?:jazz|bossa|swing|smooth jazz|bebop)\b/i,
+    /\b(?:jazz|bossa|swing|smooth jazz|bebop|cool jazz|hard bop|gypsy jazz)\b/i,
     { energy: 0.4, valence: 0.62, intensity: 0.3, intimacy: 0.72, tempo: 0.42, theme: 'calm' },
   ],
   [
-    /\b(?:acoustic|folk|singer-?songwriter|americana|unplugged|trova)\b/i,
+    /\b(?:acoustic|acustica|folk|singer[ -]?songwriter|americana|unplugged|trova|cantautor|bluegrass|celtic|tradicional|indie folk|alt[ -]?country|country|sierreño|sirr?eno|sertanejo)\b/i,
     {
       energy: 0.34,
       valence: 0.46,
@@ -165,7 +135,7 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     },
   ],
   [
-    /\b(?:ballad|balada|bolero|blues|sad|slowcore|shoegaze|dream ?pop|emo|goth)\b/i,
+    /\b(?:ballad|balada|bolero|blues|sad|slowcore|shoegaze|dream ?pop|emo|goth|fado|sadcore|post[ -]?rock|dream ?folk)\b/i,
     {
       energy: 0.32,
       valence: 0.24,
@@ -176,7 +146,7 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     },
   ],
   [
-    /\b(?:soul|r&b|rnb|neo-?soul|motown)\b/i,
+    /\b(?:soul|r[ &]+b|rnb|neo[ -]?soul|motown|rhythm and blues|quiet storm)\b/i,
     { energy: 0.48, valence: 0.54, intensity: 0.4, intimacy: 0.65, tempo: 0.44, theme: 'romance' },
   ],
   [
@@ -184,19 +154,23 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     { energy: 0.68, valence: 0.44, intensity: 0.62, intimacy: 0.62, tempo: 0.66, theme: 'night' },
   ],
   [
-    /\b(?:indie|alternative|alt-?rock|britpop|post-?punk|new wave)\b/i,
+    /\b(?:phonk|drift phonk|uk garage|2[ -]?step|jersey club|bass house|future bass|brazilian funk|baile funk|funk brasileiro)\b/i,
+    { energy: 0.86, valence: 0.48, intensity: 0.84, intimacy: 0.32, tempo: 0.78, theme: 'energy' },
+  ],
+  [
+    /\b(?:indie|alternative|alt[ -]?rock|britpop|post[ -]?punk|new wave)\b/i,
     { energy: 0.58, valence: 0.48, intensity: 0.54, intimacy: 0.48, tempo: 0.56 },
   ],
   [
-    /\b(?:pop|synth-?pop|electropop|k-?pop|j-?pop|dance-?pop|disco|funk|nu-?disco)\b/i,
+    /\b(?:pop|synth[ -]?pop|electropop|k[ -]?pop|j[ -]?pop|dance[ -]?pop|disco|funk|nu[ -]?disco|city pop|dancehall pop)\b/i,
     { energy: 0.76, valence: 0.8, intensity: 0.62, intimacy: 0.24, tempo: 0.66, theme: 'dance' },
   ],
   [
-    /\b(?:reggaeton|reggaet[oó]n|latin|salsa|bachata|merengue|cumbia|afrobeat|afrobeats|dancehall|tropical|reggae|perreo|dembow)\b/i,
+    /\b(?:reggaeton|latin|salsa|bachata|merengue|cumbia|afrobeat|afrobeats|dancehall|tropical|reggae|perreo|dembow|afropop|amapiano|soca|afro house|gqom|highlife|zouk|kompa|kuduro|kwaito|kizomba|vallenato|samba|son cubano)\b/i,
     { energy: 0.78, valence: 0.82, intensity: 0.68, intimacy: 0.22, tempo: 0.62, theme: 'dance' },
   ],
   [
-    /\b(?:flamenco|rumba|copla|tango|mariachi|ranchera|corrido|corridos|regional mexicano|bossa nova)\b/i,
+    /\b(?:flamenco|rumba|copla|tango|mariachi|ranchera|corrido|corridos|regional mexicano|bossa nova|sevillanas|norteno|nortena|tejano|huapango|fandango)\b/i,
     {
       energy: 0.54,
       valence: 0.56,
@@ -207,11 +181,7 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     },
   ],
   [
-    /\b(?:phonk|drift phonk|uk garage|2-?step|jersey club|bass house|future bass)\b/i,
-    { energy: 0.86, valence: 0.48, intensity: 0.84, intimacy: 0.32, tempo: 0.78, theme: 'energy' },
-  ],
-  [
-    /\b(?:post-?rock|math rock|ambient pop|bedroom pop|indie folk|chamber pop)\b/i,
+    /\b(?:post[ -]?rock|math rock|ambient pop|bedroom pop|indie folk|chamber pop)\b/i,
     {
       energy: 0.42,
       valence: 0.44,
@@ -226,11 +196,11 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     { energy: 0.84, valence: 0.68, intensity: 0.78, intimacy: 0.3, tempo: 0.76, theme: 'energy' },
   ],
   [
-    /\b(?:techno|dubstep|drum ?& ?bass|dnb|jungle|hardstyle|breakbeat|industrial|rave|hyperpop)\b/i,
+    /\b(?:techno|dubstep|drum[ &]+bass|dnb|jungle|hardstyle|breakbeat|industrial|rave|hyperpop|gabber|hardtechno|hardcore techno|speedcore|footwork|breakcore|acid techno|psytrance|goa trance|uptempo)\b/i,
     { energy: 0.92, valence: 0.45, intensity: 0.92, intimacy: 0.35, tempo: 0.88, theme: 'energy' },
   ],
   [
-    /\b(?:hip-?hop|rap|trap|drill|boom ?bap|urbano|grime)\b/i,
+    /\b(?:hip[ -]?hop|rap|trap|drill|boom ?bap|urbano|grime|cloud rap|rap latino|rage rap|uk drill|pluggnb|boom bap)\b/i,
     { energy: 0.7, valence: 0.48, intensity: 0.74, intimacy: 0.36, tempo: 0.54, theme: 'energy' },
   ],
   [
@@ -238,7 +208,7 @@ const GENRE_PROFILES: [RegExp, MoodPreset][] = [
     { energy: 0.76, valence: 0.52, intensity: 0.78, intimacy: 0.28, tempo: 0.66, theme: 'energy' },
   ],
   [
-    /\b(?:metal|heavy metal|death metal|thrash|metalcore|punk|hardcore|screamo|nu-?metal)\b/i,
+    /\b(?:metal|heavy metal|death metal|thrash|metalcore|punk|hardcore|screamo|nu[ -]?metal|black metal|deathcore|grindcore)\b/i,
     { energy: 0.94, valence: 0.28, intensity: 0.96, intimacy: 0.22, tempo: 0.84, theme: 'intense' },
   ],
 ];
@@ -336,9 +306,7 @@ function moodDistance(a: MoodVector, b: MoodVector): number {
   return Math.sqrt(de * de + dv * dv + di * di + dn * dn + dt * dt);
 }
 
-/** 0..1 similarity between two mood vectors (1 = identical vibe). */
 export function moodSimilarity(a: MoodVector, b: MoodVector): number {
-  // Maximum possible weighted Euclidean distance is sqrt(1.25^2 + 1.15^2 + 1 + 0.95^2 + 0.85^2) ≈ 2.347
   const maxDist = 2.347;
   return clamp(1 - moodDistance(a, b) / maxDist, 0, 1);
 }
@@ -356,10 +324,6 @@ function classifyVector(vector: MoodVector): { primary: MoodLabel; secondary?: M
   };
 }
 
-/**
- * Computes a deterministic, 100% local mood & theme profile for a single track.
- * Combines audio DSP features (when available), genres, and title/album/lyrics semantics.
- */
 export function analyzeSongMood(track: Track, analysis?: TrackAnalysis): SongMood {
   let energySum = 0.5 * 0.35;
   let valenceSum = 0.5 * 0.35;
@@ -381,7 +345,6 @@ export function analyzeSongMood(track: Track, analysis?: TrackAnalysis): SongMoo
     evidence += weight;
   };
 
-  // 1. Genre signals (strong prior for musical context).
   if (track.genres?.length) {
     let matched = 0;
     for (const rawGenre of track.genres) {
@@ -399,7 +362,6 @@ export function analyzeSongMood(track: Track, analysis?: TrackAnalysis): SongMoo
     if (matched > 0) evidence += 0.2;
   }
 
-  // 2. Audio DSP signals (objective sonic fingerprint).
   if (analysis) {
     const hasBpm = analysis.beats.confidence >= 0.3 && analysis.beats.bpm >= 50;
     const tempoNorm = hasBpm ? clamp((analysis.beats.bpm - 60) / 115) : 0.5;
@@ -417,8 +379,7 @@ export function analyzeSongMood(track: Track, analysis?: TrackAnalysis): SongMoo
 
     const dspEnergy = clamp(meanBody * 0.45 + peakNorm * 0.3 + tempoNorm * 0.25);
     const dspIntensity = clamp(bass * 0.95 + peakNorm * 0.4 + (hasBpm ? tempoNorm * 0.25 : 0.1));
-    // Musical key mode (major vs minor) is one of the strongest local psychoacoustic
-    // correlates of valence and intimacy — weighted strictly by Krumhansl confidence.
+
     const keyConf = analysis.key?.confidence ?? 0;
     const keyValenceShift =
       analysis.key && keyConf >= 0.22
@@ -428,7 +389,7 @@ export function analyzeSongMood(track: Track, analysis?: TrackAnalysis): SongMoo
       analysis.key && analysis.key.mode === 'minor' && keyConf >= 0.22
         ? 0.08 * clamp(keyConf * 1.4)
         : 0;
-    // Dynamic range across sections: big quiet/loud arcs feel atmospheric & intimate.
+
     const segLevels = analysis.segments.map((s) => s.level);
     const dynamicRange =
       segLevels.length >= 2 ? Math.max(...segLevels) - Math.min(...segLevels) : 0;
@@ -463,7 +424,6 @@ export function analyzeSongMood(track: Track, analysis?: TrackAnalysis): SongMoo
     );
   }
 
-  // 3. Semantic cues from title, album and saved lyrics (what the song is about).
   const metaText = `${track.title ?? ''} ${track.album ?? ''}`
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/gu, '');
@@ -490,7 +450,6 @@ export function analyzeSongMood(track: Track, analysis?: TrackAnalysis): SongMoo
     lexicalHits++;
   }
 
-  // 4. Subtle duration contour (long atmospheric journeys vs short punchy cuts).
   if (track.duration > 390) {
     delta.intimacy += 0.06;
     delta.energy -= 0.04;
@@ -518,12 +477,6 @@ export function analyzeSongMood(track: Track, analysis?: TrackAnalysis): SongMoo
   };
 }
 
-/**
- * Learns the listener's own personal circadian preference strictly from on-device
- * past plays around the same local hour of day (±2.5 hours, from earlier sessions).
- * Never touches the network — falls back cleanly to the generic clock prior when
- * personal history is thin.
- */
 function personalCircadianPrior(
   byId: Map<string, Track>,
   signals: ListeningSignal[] | undefined,
@@ -541,7 +494,7 @@ function personalCircadianPrior(
   let weight = 0;
   for (const sig of signals) {
     if (!sig.at) continue;
-    // Only use past sessions (> 4 hours earlier) so current session isn't double-counted.
+
     if (now - sig.at < 4 * 3_600_000) continue;
     const track = byId.get(sig.trackId);
     if (!track) continue;
@@ -572,11 +525,6 @@ function personalCircadianPrior(
   };
 }
 
-/**
- * Infers the listener's current automatic listening mood from actual listening
- * dwell time, completions, replays, quick-skip pivots, session momentum, and
- * personal on-device time-of-day habits. 100% local, zero third-party sharing.
- */
 export function inferListeningMood(
   tracks: Track[],
   recentIds: string[],
@@ -591,8 +539,6 @@ export function inferListeningMood(
   let consecutiveSkips = 0;
 
   if (signals && signals.length > 0) {
-    // Most recent signals first; decay across the latest 14 behavioral samples
-    // and also by wall-clock age so a session from yesterday fades gently.
     const recentSignals = signals.slice(-14).reverse();
     const recencyWeights = [
       2.2, 1.62, 1.25, 0.96, 0.76, 0.6, 0.48, 0.38, 0.3, 0.23, 0.18, 0.14, 0.11, 0.09,
@@ -621,7 +567,7 @@ export function inferListeningMood(
         const artistKey = canonical(track.artist);
         const artistCount = artistKey ? (artistLocks.get(artistKey) ?? 0) + 1 : 0;
         if (artistKey) artistLocks.set(artistKey, artistCount);
-        // Intentional replays or multi-track artist focus signal strong mood lock.
+
         const replayBoost = sig.replayed ? 1.28 : 1;
         const artistBoost = artistCount >= 2 ? 1.14 : 1;
         const repeatFactor = seen === 0 ? 1 : sig.replayed ? 0.82 : 0.55;
@@ -638,7 +584,6 @@ export function inferListeningMood(
     }
   }
 
-  // Fallback / supplement from current track & recent IDs when dwell signals are sparse.
   if (positiveItems.length === 0) {
     const seen = new Set<string>();
     if (current) {
@@ -650,11 +595,13 @@ export function inferListeningMood(
       });
       seen.add(current.id);
     }
+
+    const skipped = new Set(negativeItems.map((item) => item.track.id));
     const weights = [1.4, 1.0, 0.72, 0.52, 0.38, 0.26];
     let idx = 0;
     for (let i = recentIds.length - 1; i >= 0 && idx < weights.length; i--) {
       const id = recentIds[i];
-      if (seen.has(id)) continue;
+      if (seen.has(id) || skipped.has(id)) continue;
       const track = byId.get(id);
       if (!track) continue;
       seen.add(id);
@@ -666,8 +613,6 @@ export function inferListeningMood(
       });
     }
   } else if (current && !signals?.some((s) => s.trackId === current.id)) {
-    // Track just started and hasn't accumulated dwell yet: give it a modest nudge
-    // so the mood transitions smoothly once the listener stays with it.
     positiveItems.push({
       track: current,
       mood: analyzeSongMood(current, analysisLookup?.(current)),
@@ -676,10 +621,8 @@ export function inferListeningMood(
     });
   }
 
-  if (!positiveItems.length && !negativeItems.length) return undefined;
+  if (!positiveItems.length) return undefined;
 
-  // Blend in the listener's own personal circadian habit prior (weight 0.28),
-  // receding gracefully as real in-session listening evidence grows.
   const prior = personalCircadianPrior(byId, signals, now, analysisLookup);
   const priorWeight = 0.28;
   let energy = prior.energy * priorWeight;
@@ -692,8 +635,6 @@ export function inferListeningMood(
   let evidenceWeight = 0;
 
   for (const item of positiveItems) {
-    // If the user just skipped 2+ tracks in a row, dampen older stale anchors
-    // so Wave pivots quickly toward their new direction.
     const pivotScale = consecutiveSkips >= 2 && item.order >= 1 ? 0.65 : 1;
     const effective = item.weight * pivotScale * (0.45 + 0.55 * item.mood.confidence);
     energy += item.mood.vector.energy * effective;
@@ -714,12 +655,11 @@ export function inferListeningMood(
   let vecIntimacy = intimacy / weightTotal;
   let vecTempo = tempo / weightTotal;
 
-  // Detect session energy/tempo trajectory (rising vs winding-down) when we have
-  // at least 4 engaged anchors in order, and gently project along the arc.
   let momentum: MoodMomentum = 'steady';
   if (positiveItems.length >= 4) {
-    const newest = positiveItems.slice(0, 2);
-    const earlier = positiveItems.slice(2, 5);
+    const ordered = [...positiveItems].sort((a, b) => a.order - b.order);
+    const newest = ordered.slice(0, 2);
+    const earlier = ordered.slice(2, 5);
     const avg = (list: typeof positiveItems, pick: (m: MoodVector) => number) =>
       list.reduce((s, item) => s + pick(item.mood.vector), 0) / list.length;
     const energyDelta = avg(newest, (m) => m.energy) - avg(earlier, (m) => m.energy);
@@ -737,17 +677,25 @@ export function inferListeningMood(
     }
   }
 
-  // Apply repulsion from quick-skipped tracks — stronger when the user skips
-  // multiple songs in a row to actively pivot out of a mood.
   const skipCap = consecutiveSkips >= 2 ? 0.34 : 0.22;
   const skipGain = consecutiveSkips >= 2 ? 0.32 : 0.24;
-  for (const item of negativeItems) {
-    const push = Math.min(skipCap, item.weight * skipGain * (0.4 + 0.6 * item.mood.confidence));
-    vecEnergy += (vecEnergy - item.mood.vector.energy) * push;
-    vecValence += (vecValence - item.mood.vector.valence) * push;
-    vecIntensity += (vecIntensity - item.mood.vector.intensity) * push;
-    vecIntimacy += (vecIntimacy - item.mood.vector.intimacy) * push;
-    vecTempo += (vecTempo - item.mood.vector.tempo) * push;
+  const skipWeights = negativeItems.map(
+    (item) => item.weight * skipGain * (0.4 + 0.6 * item.mood.confidence),
+  );
+  const totalPush = skipWeights.reduce((sum, value) => sum + value, 0);
+
+  if (totalPush > 0) {
+    const push = Math.min(skipCap, totalPush);
+    const skippedMean = (pick: (v: MoodVector) => number) =>
+      negativeItems.reduce(
+        (sum, item, index) => sum + pick(item.mood.vector) * skipWeights[index],
+        0,
+      ) / totalPush;
+    vecEnergy += (vecEnergy - skippedMean((v) => v.energy)) * push;
+    vecValence += (vecValence - skippedMean((v) => v.valence)) * push;
+    vecIntensity += (vecIntensity - skippedMean((v) => v.intensity)) * push;
+    vecIntimacy += (vecIntimacy - skippedMean((v) => v.intimacy)) * push;
+    vecTempo += (vecTempo - skippedMean((v) => v.tempo)) * push;
   }
 
   const vector: MoodVector = {
@@ -768,7 +716,6 @@ export function inferListeningMood(
   };
 }
 
-/** Human-readable label for a mood category (used cleanly in Daily Mixes / descriptors). */
 export const MOOD_DISPLAY: Record<MoodLabel, string> = {
   chill: 'Chill',
   focus: 'Focus',

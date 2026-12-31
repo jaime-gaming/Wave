@@ -1,5 +1,5 @@
 import { settingsMenu, closeSettings } from './helpers/settings';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/returning-user';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('wave-mix-v2') === null) localStorage.setItem('wave-mix-v2', 'false');
@@ -27,6 +27,7 @@ function audio() {
 test('fresh Home, real Settings page, consent off and lyrics reopen on expansion', async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   let requests = 0;
   await page.route('https://lrclib.net/api/**', (route) => {
     requests++;
@@ -34,7 +35,36 @@ test('fresh Home, real Settings page, consent off and lyrics reopen on expansion
   });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Open settings' }).click();
+  // The Home heading can paint while the startup overlay is exiting. Waiting
+  // for the overlay to detach keeps the click from racing the transition.
+  await expect(page.locator('.boot-screen')).toHaveCount(0, { timeout: 30_000 });
+  try {
+    await page.getByRole('button', { name: 'Open settings' }).click({ timeout: 20_000 });
+  } catch (error) {
+    const probe = await page.evaluate(() => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('button')].find((el) =>
+        (el.getAttribute('aria-label') ?? el.textContent?.trim() ?? '').includes('Open settings'),
+      );
+      const boot = !!document.querySelector('.boot-screen');
+      const welcome = !!document.querySelector('.welcome-screen');
+      if (!button) return { found: false, boot, welcome };
+      const rect = button.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const stack = document
+        .elementsFromPoint(cx, cy)
+        .map(
+          (node) =>
+            `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ''}${
+              node.className
+                ? `.${String(node.className).trim().split(/\s+/).slice(0, 3).join('.')}`
+                : ''
+            }`,
+        );
+      return { found: true, cx, cy, disabled: button.disabled, boot, welcome, stack };
+    });
+    throw new Error(`settings click blocked: ${JSON.stringify(probe)}`, { cause: error });
+  }
   await settingsMenu(page, 'Lyrics');
   const settings = page.getByRole('region', { name: 'Settings' });
   await expect(settings).toBeVisible();

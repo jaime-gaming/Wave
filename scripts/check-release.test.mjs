@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { checkRelease } from './check-release.mjs';
-import { renderLocKt, renderLocalizationCs } from './build-i18n.mjs';
+import { renderLocKt, renderLocalizationCs, renderLocalizableStrings } from './build-i18n.mjs';
 
 function fixture(run) {
   const root = mkdtempSync(path.join(tmpdir(), 'wave-release-'));
@@ -25,7 +25,7 @@ function fixture(run) {
   put('platforms/windows/Wave.Windows/MainWindow.xaml', '<TextBlock Text="0.1.0"/>');
   put(
     'platforms/windows/Wave.Windows/MainWindow.Settings.cs',
-    'Label("Wave 0.1.0 · 1 October 2026", 23);',
+    'var assembly = System.Reflection.Assembly.GetExecutingAssembly(); var release = assembly.GetName().Version; Label($"Wave {release?.Major}.{release?.Minor}.{release?.Build}");',
   );
   put(
     'platforms/windows/Wave.Windows/LyricsClient.cs',
@@ -36,9 +36,8 @@ function fixture(run) {
     'connection.setRequestProperty("User-Agent","Wave/0.1.0 (https://github.com/jaime-gaming/Wave)")',
   );
   put('docs/RELEASE_NOTES_0.1.0.md', '# Wave 0.1.0\n\nRelease notes.');
-  put('CHANGELOG.md', '# Changelog\n\n## 0.1.0 — 1 October 2026\n\n- The first release.\n');
-  // The language tables are generated, committed, and part of what a release may
-  // not let drift: the fixture writes them with the same renderer the build uses.
+  put('CHANGELOG.md', '# Changelog\n\n## 0.1.0 - 1 October 2026\n\n- The first release.\n');
+
   const phrases = [
     ['Play', 'Reproducir'],
     ['Pause', 'Pausa'],
@@ -49,6 +48,7 @@ function fixture(run) {
     renderLocKt(phrases),
   );
   put('platforms/windows/Wave.Windows/Localization.cs', renderLocalizationCs(phrases));
+  put('platforms/ios/Wave/es.lproj/Localizable.strings', renderLocalizableStrings(phrases));
   try {
     run(root, put);
   } finally {
@@ -62,7 +62,7 @@ test('accepts matching platform versions and release notes', () =>
   }));
 test('rejects a changelog with no section for this release', () =>
   fixture((root, put) => {
-    put('CHANGELOG.md', '# Changelog\n\n## 0.0.9 — 1 October 2026\n\n- Something.\n');
+    put('CHANGELOG.md', '# Changelog\n\n## 0.0.9 - 1 October 2026\n\n- Something.\n');
     assert.throws(() => checkRelease(root), /no dated 0\.1\.0 section/);
   }));
 test('rejects a changelog section with no date', () =>
@@ -85,7 +85,7 @@ test('rejects a stale version shown in a platform interface', () =>
       'platforms/windows/Wave.Windows/MainWindow.Settings.cs',
       'SettingsBody.Children.Add(Label("Wave 0.0.9 · 27 October 2026", 23));',
     );
-    assert.throws(() => checkRelease(root), /Windows settings version differs/);
+    assert.throws(() => checkRelease(root), /Windows settings must read assembly metadata/);
   }));
 test('rejects mismatched release notes', () =>
   fixture((root, put) => {
@@ -113,5 +113,11 @@ test('refuses language tables that lag behind the dictionary', () =>
       'i18n/es.json',
       JSON.stringify({ Play: 'Reproducir', Pause: 'Pausa', Next: 'Siguiente' }, null, 2) + '\n',
     );
+    assert.throws(() => checkRelease(root), /build:i18n/);
+  }));
+
+test('refuses an iOS language table that lags behind the dictionary', () =>
+  fixture((root, put) => {
+    put('platforms/ios/Wave/es.lproj/Localizable.strings', '"Play" = "Reproducir";\n');
     assert.throws(() => checkRelease(root), /build:i18n/);
   }));

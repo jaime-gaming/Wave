@@ -1,13 +1,46 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 namespace Wave.Windows;
 
 public partial class MainWindow
 {
+    private DispatcherTimer? searchCommitTimer;
     private static string AlbumKey(Song song) => song.Artist + "\u001f" + song.Album;
     private static TextBlock Label(string text, double size = 15) => new() { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 6, 2, 6) };
+    private static TextBlock SettingsCaption(string text) => new()
+    {
+        Text = Localization.T(text).ToUpperInvariant(),
+        FontSize = 11,
+        FontWeight = FontWeights.Bold,
+        Opacity = 0.85,
+        Margin = new Thickness(6, 12, 2, 8),
+        Foreground = (Brush)Application.Current.Resources["MutedBrush"],
+    };
+    private static TextBlock SettingsNote(string text) => new()
+    {
+        Text = text,
+        FontSize = 13,
+        TextWrapping = TextWrapping.Wrap,
+        Margin = new Thickness(6, 0, 6, 10),
+        Foreground = (Brush)Application.Current.Resources["MutedBrush"],
+    };
+    // The row container shared with the Settings root: soft tonal fill, hairline
+    // border, 20 px radius. Used for toggle rows and content cards.
+    private static Border SettingsCard(UIElement child, Thickness? padding = null, Thickness? margin = null) => new()
+    {
+        Background = (Brush)Application.Current.Resources["TonalSoftBrush"],
+        BorderBrush = (Brush)Application.Current.Resources["HairlineBrush"],
+        BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(20),
+        Padding = padding ?? new Thickness(14, 10, 14, 10),
+        Margin = margin ?? new Thickness(0, 3, 0, 3),
+        Child = child,
+    };
+    private static string SongCount(int count) => Localization.T(count == 1 ? "{count} song" : "{count} songs", new Dictionary<string, string> { ["count"] = count.ToString() });
     private Button ActionButton(string text, Action action)
     {
         var button = new Button { Content = text };
@@ -22,12 +55,22 @@ public partial class MainWindow
         else if (page == "Remix") RenderRemix();
         else if (page == "Search") {
             searchBox = new TextBox { Text = searchQuery, Margin = new Thickness(0, 0, 0, 20), ToolTip = Localization.T("Search songs, artists and albums"), MinHeight = 48 };
-            searchBox.TextChanged += (_, _) => { searchQuery = searchBox.Text; UpdateSongs(); };
+            searchCommitTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
+            searchCommitTimer.Tick -= CommitRecentSearch;
+            searchCommitTimer.Tick += CommitRecentSearch;
+            searchBox.TextChanged += (_, _) => {
+                searchQuery = searchBox.Text;
+                searchCommitTimer.Stop();
+                if (!string.IsNullOrWhiteSpace(searchQuery)) searchCommitTimer.Start();
+                UpdateSongs();
+            };
+            searchBox.KeyDown += (_, args) => { if (args.Key == Key.Enter) { searchCommitTimer.Stop(); Search.RememberSearch(repository.Folder, searchQuery); } };
             CollectionHeader.Children.Add(searchBox);
             CollectionHeader.Children.Add(Label(Localization.T("Search your music"), 22));
+            RenderRecentSearches();
         } else {
-            // One row that scrolls sideways, as the site does, rather than a row
-            // that wraps: a wrapped tab loses its place in the order.
+
+
             var strip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 0, 8) };
             var tabs = new ScrollViewer {
                 Content = strip,
@@ -37,8 +80,8 @@ public partial class MainWindow
             };
             var counts = new Dictionary<string, int> {
                 ["Library"] = tracks.Count,
-                ["Albums"] = tracks.Select(AlbumKey).Distinct().Count(),
-                ["Artists"] = tracks.Select(track => track.Artist).Distinct().Count(),
+                ["Albums"] = tracks.Where(s => !NativeCollections.AlbumIsArtist(s)).Select(AlbumKey).Distinct().Count(),
+                ["Artists"] = NativeCollections.ArtistGroups(tracks).Count(),
                 ["Playlists"] = playlists.Count,
                 ["Favorites"] = tracks.Count(track => track.Favorite),
             };
@@ -56,19 +99,24 @@ public partial class MainWindow
     {
         if (page == "Favorites") return tracks.Where(s => s.Favorite).ToList();
         if (page == "Albums") return collection == null ? [] : tracks.Where(s => AlbumKey(s) == collection).ToList();
-        if (page == "Artists") return collection == null ? [] : tracks.Where(s => s.Artist == collection).ToList();
+        if (page == "Artists") return collection == null ? [] : tracks.Where(s => NativeCollections.ArtistCredits(s.Artist).Contains(collection, StringComparer.OrdinalIgnoreCase)).ToList();
         if (page == "Playlists") return NativeCollections.Resolve(playlists.Find(p => p.Id == collection)?.TrackIds ?? [], tracks);
         if (page == "Daily mix") return DailyGroups().FirstOrDefault(g => g.Id == collection)?.Songs ?? [];
         if (page == "Remix") return ListeningNow().Recent;
-        // Ranked, not filtered: the song whose title answers the words comes first,
-        // rather than whichever one was imported first.
+
+
         if (page == "Search") return Search.Songs(tracks, searchQuery);
         return page == "Home" ? tracks.TakeLast(6).Reverse().ToList() : tracks;
     }
     private void UpdateSongs()
     {
-        visible = SelectedSongs(); Songs.ItemsSource = visible;
+        var selected = SelectedSongs();
+        visible = selected;
+        Songs.ItemsSource = visible;
         SearchMatches();
+        foreach (var stale in CollectionHeader.Children.OfType<StackPanel>().Where(panel => Equals(panel.Tag, "recent-searches")).ToList())
+            CollectionHeader.Children.Remove(stale);
+        RenderRecentSearches();
         Songs.Visibility = !WholePage && visible.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         var old = CollectionHeader.Children.OfType<TextBlock>().FirstOrDefault(t => Equals(t.Tag, "empty"));
         if (old != null) CollectionHeader.Children.Remove(old);
@@ -77,14 +125,42 @@ public partial class MainWindow
             empty.Tag = "empty"; CollectionHeader.Children.Add(empty);
         }
     }
-    /// <summary>
-    /// Where else a search found something.
-    ///
-    /// The site answers a search with the artists, albums and playlists whose
-    /// names match, not only with songs — otherwise typing an album's name is a
-    /// dead end on a page that plainly holds it. The block is rebuilt on every
-    /// keystroke and removed when the box is empty.
-    /// </summary>
+
+    private void CommitRecentSearch(object? sender, EventArgs e)
+    {
+        searchCommitTimer?.Stop();
+        Search.RememberSearch(repository.Folder, searchQuery);
+    }
+
+    private void RenderRecentSearches()
+    {
+        if (!string.IsNullOrWhiteSpace(searchQuery)) return;
+        var recent = Search.LoadRecentSearches(repository.Folder);
+        if (recent.Count == 0) return;
+        foreach (var stale in CollectionHeader.Children.OfType<StackPanel>().Where(panel => Equals(panel.Tag, "recent-searches")).ToList())
+            CollectionHeader.Children.Remove(stale);
+        var panel = new StackPanel { Tag = "recent-searches", Margin = new Thickness(0, 0, 0, 8) };
+        var header = new Grid { Margin = new Thickness(4, 4, 4, 8) };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var title = new TextBlock { Text = Localization.T("Recent searches"), FontSize = 13, FontWeight = FontWeights.Bold, Foreground = (Brush)Application.Current.Resources["MutedBrush"] };
+        header.Children.Add(title);
+        var clear = new Button { Content = Localization.T("Clear"), HorizontalAlignment = HorizontalAlignment.Right, MinHeight = 32, Padding = new Thickness(12, 0, 12, 0), FontSize = 13 };
+        Grid.SetColumn(clear, 1);
+        clear.Click += (_, _) => { Search.ClearRecentSearches(repository.Folder); UpdateSongs(); };
+        header.Children.Add(clear);
+        panel.Children.Add(header);
+        var wrap = new WrapPanel();
+        foreach (var item in recent)
+        {
+            var chip = new Button { Content = item, Margin = new Thickness(0, 0, 8, 8), MinHeight = 40, Padding = new Thickness(16, 0, 16, 0) };
+            chip.Click += (_, _) => { if (searchBox != null) searchBox.Text = item; Search.RememberSearch(repository.Folder, item); UpdateSongs(); };
+            wrap.Children.Add(chip);
+        }
+        panel.Children.Add(wrap);
+        CollectionHeader.Children.Add(panel);
+    }
+
     private void SearchMatches()
     {
         if (page != "Search") return;
@@ -100,17 +176,17 @@ public partial class MainWindow
                 Text = $"{Localization.T(title)} · {rows.Count}", FontSize = 13, FontWeight = FontWeights.Bold,
                 Foreground = (Brush)Application.Current.Resources["MutedBrush"], Margin = new Thickness(4, 10, 4, 6),
             });
-            foreach (var row in rows) panel.Children.Add(MatchRow(title == "Artists" ? "artist" : title == "Albums" ? "disc" : "queue", row.Name, row.Detail, row.Open));
+            foreach (var row in rows) panel.Children.Add(MatchRow(title == "Artists" ? "artist" : title == "Albums" ? "albums" : "queue", row.Name, row.Detail, row.Open));
         }
-        Group("Artists", Search.Names(tracks.GroupBy(track => track.Artist), searchQuery, group => group.Key)
-            .Select(group => (group.Key, $"{group.Count()} songs", (Action)(() => ShowPage("Artists", group.Key)))));
-        Group("Albums", Search.Names(tracks.GroupBy(AlbumKey), searchQuery, group => group.First().Album, group => group.First().Artist)
-            .Select(group => (group.First().Album, $"{group.First().Artist} · {group.Count()} songs", (Action)(() => ShowPage("Albums", group.Key)))));
+        Group("Artists", Search.Names(NativeCollections.ArtistGroups(tracks), searchQuery, group => group.Key)
+            .Select(group => (group.Key, SongCount(group.Count()), (Action)(() => ShowPage("Artists", group.Key)))));
+        Group("Albums", Search.Names(tracks.Where(s => !NativeCollections.AlbumIsArtist(s)).GroupBy(AlbumKey), searchQuery, group => group.First().Album, group => group.First().Artist)
+            .Select(group => (group.First().Album, $"{group.First().Artist} · {SongCount(group.Count())}", (Action)(() => ShowPage("Albums", group.Key)))));
         Group("Playlists", Search.Names(playlists, searchQuery, list => list.Name, list => list.Description)
-            .Select(list => (list.Name, $"{list.TrackIds.Count} songs", (Action)(() => ShowPage("Playlists", list.Id)))));
+            .Select(list => (list.Name, SongCount(list.TrackIds.Count), (Action)(() => ShowPage("Playlists", list.Id)))));
         if (panel.Children.Count > 0) CollectionHeader.Children.Add(panel);
     }
-    /// <summary>A named match under a search, opening the collection it belongs to.</summary>
+
     private Button MatchRow(string icon, string title, string detail, Action open)
     {
         var body = new Grid();
@@ -132,20 +208,20 @@ public partial class MainWindow
         button.Click += (_, _) => Safe(open);
         return button;
     }
-    /// <summary>
-    /// Home, laid out the way the browser lays it out: one band of numbers, then
-    /// the songs and mixes the week has to offer, then what came in last. The page
-    /// scrolls as one thing, so there is never a second scrollbar beside the first.
-    /// </summary>
+
     private void RenderHome()
     {
-        CollectionHeader.Children.Add(SectionHeading(Localization.T("Your collection"), AddMusicButton()));
+        CollectionHeader.Children.Add(SectionHeading(Localization.T("Your collection")));
 
         var shortcuts = new UniformGrid { Columns = 5, Margin = new Thickness(0, 0, 0, 4) };
+        shortcuts.SizeChanged += (_, e) => {
+            int columns = e.NewSize.Width < 480 ? 2 : e.NewSize.Width < 700 ? 3 : 5;
+            if (shortcuts.Columns != columns) shortcuts.Columns = columns;
+        };
         var collection = new[] {
             ("Library", "Songs", tracks.Count, "library"),
-            ("Albums", "Albums", tracks.Select(AlbumKey).Distinct().Count(), "disc"),
-            ("Artists", "Artists", tracks.Select(s => s.Artist).Distinct().Count(), "artist"),
+            ("Albums", "Albums", tracks.Where(s => !NativeCollections.AlbumIsArtist(s)).Select(AlbumKey).Distinct().Count(), "albums"),
+            ("Artists", "Artists", NativeCollections.ArtistGroups(tracks).Count(), "artist"),
             ("Playlists", "Playlists", playlists.Count, "queue"),
             ("Favorites", "Favorites", tracks.Count(s => s.Favorite), "heart"),
         };
@@ -154,6 +230,13 @@ public partial class MainWindow
             shortcuts.Children.Add(Shortcut(icon, count, Localization.T(label), destination, i == 0));
         }
         CollectionHeader.Children.Add(shortcuts);
+        if (tracks.Count == 0) {
+            var intro = Label(Localization.T("Wave does not come with songs. Add music from this device to get started."), 15);
+            intro.TextWrapping = TextWrapping.Wrap;
+            intro.Foreground = (Brush)Application.Current.Resources["MutedBrush"];
+            intro.Margin = new Thickness(4, 8, 4, 8);
+            CollectionHeader.Children.Add(intro);
+        }
 
         var daily = DailyGroups();
         if (importingFiles && tracks.Count >= 7 && daily.Count == 0)
@@ -165,12 +248,13 @@ public partial class MainWindow
             var sleeve = new Border { Width = 54, Height = 54, CornerRadius = new CornerRadius(12), Background = (Brush)Application.Current.Resources["AccentBrush"], Opacity = .28, Margin = new Thickness(0, 0, 14, 0) };
             var content = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             content.Children.Add(sleeve); content.Children.Add(note);
-            var skeleton = new Border { MinHeight = 76, CornerRadius = new CornerRadius(16), Margin = new Thickness(2, 4, 2, 4), Padding = new Thickness(12), Background = (Brush)Application.Current.Resources["TonalBrush"], Child = content };
+            var skeleton = new Border { MinHeight = 76, CornerRadius = new CornerRadius(20), Margin = new Thickness(2, 4, 2, 4), Padding = new Thickness(12), Background = (Brush)Application.Current.Resources["TonalBrush"], Child = content };
             System.Windows.Automation.AutomationProperties.SetName(skeleton, Localization.T("Your daily mix is on its way"));
             if (Motion.Enabled(preferences.Animations)) {
                 sleeve.Loaded += (_, _) => sleeve.BeginAnimation(UIElement.OpacityProperty,
                     new System.Windows.Media.Animation.DoubleAnimation(.2, .52, TimeSpan.FromSeconds(1.3)) {
-                        AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever });
+                        AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+                        EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut } });
                 sleeve.Unloaded += (_, _) => sleeve.BeginAnimation(UIElement.OpacityProperty, null);
             }
             CollectionHeader.Children.Add(skeleton);
@@ -192,7 +276,7 @@ public partial class MainWindow
 
         CollectionHeader.Children.Add(SectionHeading(Localization.T("Recently added albums")));
         var shelf = new StackPanel { Orientation = Orientation.Horizontal };
-        foreach (var album in tracks.GroupBy(AlbumKey).Reverse().Take(6)) {
+        foreach (var album in tracks.Where(s => !NativeCollections.AlbumIsArtist(s)).GroupBy(AlbumKey).Reverse().Take(6)) {
             var song = album.First(); shelf.Children.Add(Card(song.Album, song.Artist, song.Artwork, () => ShowPage("Albums", album.Key)));
         }
         CollectionHeader.Children.Add(new ScrollViewer { Content = shelf, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Margin = new Thickness(0, 0, 0, 2) });
@@ -203,12 +287,7 @@ public partial class MainWindow
             foreach (var song in recent) CollectionHeader.Children.Add(SongRow(song, () => PlayCollection(recent, song.Id)));
         }
     }
-    /// <summary>
-    /// A view tab, built the way the browser builds it: a wide rounded pill with
-    /// its own count beside the name, filled with the accent when it is the view
-    /// you are looking at, and a short bar under it so the chosen one reads from
-    /// across the room rather than by its tint alone.
-    /// </summary>
+
     private FrameworkElement Pill(string text, bool active, Action action, int? count = null)
     {
         var words = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -218,7 +297,7 @@ public partial class MainWindow
             VerticalAlignment = VerticalAlignment.Center,
             Foreground = (Brush)Application.Current.Resources[active ? "OnAccentBrush" : "MutedBrush"],
         });
-        // The words take the pill's own colour, so the count follows the fill.
+
         if (active) foreach (var block in words.Children.OfType<TextBlock>()) block.Foreground = (Brush)Application.Current.Resources["OnAccentBrush"];
         var button = new Button {
             Content = words,
@@ -240,7 +319,7 @@ public partial class MainWindow
         column.Children.Add(marker);
         return column;
     }
-    /// <summary>A way back that reads as a line of text, not as a button in the row.</summary>
+
     private Button BackLink(string destination)
     {
         var button = new Button { Style = (Style)FindResource("TextButton"), Foreground = (Brush)Application.Current.Resources["MutedBrush"], Margin = new Thickness(4, 2, 4, 10), Padding = new Thickness(2, 4, 6, 4) };
@@ -248,20 +327,13 @@ public partial class MainWindow
         button.Click += (_, _) => Safe(() => ShowPage(destination));
         return button;
     }
-    /// <summary>A section heading with, optionally, the one action that belongs to it.</summary>
+
     private FrameworkElement SectionHeading(string text, UIElement? trailing = null)
     {
         var row = new DockPanel { Tag = "section-heading", Margin = new Thickness(2, 18, 2, 10) };
         if (trailing != null) { DockPanel.SetDock(trailing, Dock.Right); row.Children.Add(trailing); }
-        row.Children.Add(new TextBlock { Text = text, FontSize = 19, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = text, FontSize = 22, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center });
         return row;
-    }
-    private Button AddMusicButton()
-    {
-        var button = new Button { Style = (Style)FindResource("AccentButton"), Padding = new Thickness(16, 9, 18, 9), ToolTip = Localization.T("Add music") };
-        button.Content = Iconography.With("plus", Localization.T("Add music"), 17, 8);
-        button.Click += ImportClick;
-        return button;
     }
     private Button TextAction(string text, string icon, Action action)
     {
@@ -275,7 +347,7 @@ public partial class MainWindow
         button.Click += (_, _) => Safe(action);
         return button;
     }
-    /// <summary>One collection number: a small icon, the count, and what it counts.</summary>
+
     private Button Shortcut(string icon, int count, string label, string destination, bool first)
     {
         var body = new Grid();
@@ -286,7 +358,7 @@ public partial class MainWindow
         body.Children.Add(Iconography.Draw(icon, 18, 1.7, (Brush)Application.Current.Resources["AccentBrush"]));
         var number = new TextBlock { Text = count.ToString(), FontSize = 24, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0) };
         Grid.SetColumn(number, 1); body.Children.Add(number);
-        var name = new TextBlock { Text = label, FontSize = 13, Foreground = (Brush)Application.Current.Resources["MutedBrush"], Margin = new Thickness(0, 14, 0, 0) };
+        var name = new TextBlock { Text = label, FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = (Brush)Application.Current.Resources["MutedBrush"], Margin = new Thickness(0, 14, 0, 0) };
         Grid.SetRow(name, 1); Grid.SetColumn(name, 0); Grid.SetColumnSpan(name, 2); body.Children.Add(name);
         var button = new Button {
             Content = body,
@@ -296,17 +368,18 @@ public partial class MainWindow
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Background = (Brush)Application.Current.Resources[first ? "AccentTonalBrush" : "TonalBrush"],
         };
+        System.Windows.Automation.AutomationProperties.SetName(button, $"{label}, {count}");
         button.Click += (_, _) => Safe(() => ShowPage(destination));
         return button;
     }
-    /// <summary>A daily mix as a row: what it is, what it sounds like, and a way in.</summary>
+
     private Button MixRow(string title, string genre, string? artwork, Action action)
     {
         var row = new Grid { Margin = new Thickness(4, 2, 4, 2) };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var art = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(14), Background = ArtworkBrush(artwork) };
+        var art = new Border { Width = 48, Height = 48, CornerRadius = new CornerRadius(12), Background = ArtworkBrush(artwork) };
         if (artwork == null) art.Child = Iconography.Draw("song", 20, brush: (Brush)Application.Current.Resources["AccentBrush"]);
         row.Children.Add(art);
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(14, 0, 0, 0) };
@@ -326,11 +399,7 @@ public partial class MainWindow
         button.Click += (_, _) => Safe(action);
         return button;
     }
-    /// <summary>
-    /// A song as a row you can play. The rank and the play count are optional: the
-    /// Remix list numbers its rows and says how often each was heard, the library
-    /// list leaves both out.
-    /// </summary>
+
     private Button SongRow(Song song, Action action, int rank = 0, int plays = 0)
     {
         var row = new Grid();
@@ -341,7 +410,7 @@ public partial class MainWindow
         if (plays > 0) row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         int column = 0;
         if (rank > 0) {
-            var number = new TextBlock { Text = rank.ToString(), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 12, 0) };
+            var number = new TextBlock { Text = playing && Current?.Id == song.Id ? "▂▆█▃" : rank.ToString(), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 0, 12, 0) };
             number.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
             row.Children.Add(number);
             column = 1;
@@ -372,14 +441,14 @@ public partial class MainWindow
         button.Click += (_, _) => Safe(action);
         return button;
     }
-    /// <summary>A shelf card: square artwork, its name, whose it is.</summary>
+
     private Button Card(string title, string subtitle, string? artwork, Action action)
     {
         var body = new StackPanel { Width = 140 };
-        // A hairline around the sleeve: on a dark page a solid cover needs an edge,
-        // and on a light one it needs the same edge the other way round.
+
+
         var art = new Border {
-            Width = 140, Height = 140, CornerRadius = new CornerRadius(18),
+            Width = 140, Height = 140, CornerRadius = new CornerRadius(20),
             Background = ArtworkBrush(artwork),
             BorderThickness = new Thickness(1),
             BorderBrush = (Brush)Application.Current.Resources["TonalBrush"],
@@ -394,9 +463,10 @@ public partial class MainWindow
     private void RenderGroups(string kind)
     {
         var cards = new WrapPanel();
-        foreach (var group in tracks.GroupBy(s => kind == "Albums" ? AlbumKey(s) : s.Artist)) {
+        var groups = kind == "Albums" ? tracks.Where(s => !NativeCollections.AlbumIsArtist(s)).GroupBy(AlbumKey) : NativeCollections.ArtistGroups(tracks);
+        foreach (var group in groups) {
             var first = group.First(); string key = group.Key;
-            cards.Children.Add(Card(kind == "Albums" ? first.Album : first.Artist, NativeCollections.Count(group.Count(), "song"), first.Artwork, () => ShowPage(kind, key)));
+            cards.Children.Add(Card(kind == "Albums" ? first.Album : key, NativeCollections.Count(group.Count(), "song"), first.Artwork, () => ShowPage(kind, key)));
         }
         CollectionHeader.Children.Add(cards);
     }
@@ -404,7 +474,7 @@ public partial class MainWindow
     {
         CollectionHeader.Children.Add(ActionButton("+ " + Localization.T("Create playlist"), () => EditPlaylist(null)));
         var cards = new WrapPanel();
-        foreach (var playlist in playlists) cards.Children.Add(Card(playlist.Name, NativeCollections.Count(playlist.TrackIds.Count, "song"), NativeCollections.Resolve(playlist.TrackIds, tracks).FirstOrDefault()?.Artwork, () => ShowPage("Playlists", playlist.Id)));
+        foreach (var playlist in playlists) cards.Children.Add(PlaylistCard(playlist, () => ShowPage("Playlists", playlist.Id)));
         CollectionHeader.Children.Add(cards);
     }
     private void RenderCollection()
@@ -413,8 +483,15 @@ public partial class MainWindow
         string title = page == "Albums" ? songs.FirstOrDefault()?.Album ?? "Album" : playlist?.Name ?? collection ?? page;
         if (page == "Daily mix") title = DailyGroups().Find(g => g.Id == collection)?.Label ?? "Daily mix";
         Heading.Text = title;
-        // The banner already says the name; repeating it here would be the same
-        // word twice in one screen, so the card starts with what the list is.
+
+        if (playlist != null)
+        {
+            var heroPanel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(2, 4, 0, 14) };
+            heroPanel.Children.Add(PlaylistCoverArtwork(playlist, 200, 24, showTitle: false));
+            CollectionHeader.Children.Add(heroPanel);
+            Motion.Settle(heroPanel, Motion.Enabled(preferences.Animations), .93, 260);
+        }
+
         var counts = Label($"{NativeCollections.Count(songs.Count, "song")} · {Clock(songs.Sum(s => s.Duration))}", 14);
         counts.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         CollectionHeader.Children.Add(counts);
@@ -422,30 +499,29 @@ public partial class MainWindow
         var actions = new WrapPanel { Margin = new Thickness(0, 2, 0, 10) };
         var play = new Button { Style = (Style)FindResource("AccentButton"), Padding = new Thickness(18, 9, 22, 9), ToolTip = Localization.T("Play") };
         play.Content = Iconography.With("play", Localization.T("Play"), 16, 8);
+        if (playlist != null) { play.MinWidth = 150; play.MinHeight = 48; }
         play.Click += (_, _) => Safe(() => { if (songs.Count > 0) PlayCollection(songs, songs[0].Id); });
         actions.Children.Add(play);
         var shuffle = new Button { Padding = new Thickness(16, 9, 20, 9), ToolTip = Localization.T("Shuffle") };
-        shuffle.Content = Iconography.With("shuffle", Localization.T("Shuffle"), 16, 8);
+        if (playlist != null) { shuffle.Content = Iconography.Draw("shuffle", 20); shuffle.MinWidth = 48; shuffle.MinHeight = 48; System.Windows.Automation.AutomationProperties.SetName(shuffle, Localization.T("Shuffle")); }
+        else shuffle.Content = Iconography.With("shuffle", Localization.T("Shuffle"), 16, 8);
         shuffle.Click += (_, _) => Safe(() => { var shuffled = songs.OrderBy(_ => Random.Shared.Next()).ToList(); if (shuffled.Count > 0) PlayCollection(shuffled, shuffled[0].Id); });
         actions.Children.Add(shuffle);
-        if (page == "Daily mix") actions.Children.Add(ActionButton(Localization.T("Save as playlist"), () => { var saved = new NativePlaylist(Guid.NewGuid().ToString(), $"Daily mix · {title}", "Saved from your local daily selection.", songs.Select(s => s.Id).ToList()); SavePlaylists(playlists.Append(saved).ToList()); ShowPage("Playlists", saved.Id); }));
+        if (page == "Daily mix") actions.Children.Add(ActionButton(Localization.T("Save as playlist"), () => { var day = DateTime.Now.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture); string MixName(int n) { if (n == 1) return $"{day}'s Daily Mix"; var suffix = n % 100 is >= 11 and <= 13 ? "th" : (n % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" }; return $"{day}'s {n}{suffix} Daily Mix"; } var names = playlists.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase); var index = 1; while (names.Contains(MixName(index))) index++; var saved = new NativePlaylist(Guid.NewGuid().ToString(), MixName(index), "Saved from your local daily selection.", songs.Select(s => s.Id).ToList()); SavePlaylists(playlists.Append(saved).ToList()); ShowPage("Playlists", saved.Id); }));
         if (playlist != null) {
             actions.Children.Add(ActionButton(Localization.T("Add songs"), () => PickPlaylistSongs(playlist)));
             actions.Children.Add(ActionButton(Localization.T("Edit playlist"), () => EditPlaylist(playlist)));
-            // (Delete stays at the end of the row, apart from the actions that build.)
+
             actions.Children.Add(ActionButton(Localization.T("Delete playlist"), () => { if (MessageBox.Show(this, Localization.T("Delete this playlist? Your songs will remain in your library."), "Wave", MessageBoxButton.YesNo) == MessageBoxResult.Yes) Safe(() => { SavePlaylists(playlists.Where(p => p.Id != playlist.Id).ToList()); ShowPage("Playlists"); }); }));
         }
         CollectionHeader.Children.Add(actions);
     }
-    /// <summary>
-    /// The week on one page, in the order the browser puts it: the figure with the
-    /// sleeve of the song that earned it, the week as seven bars, three facts as a
-    /// line of type, then the list it earns. No cards, nothing to read twice.
-    /// </summary>
+
     private void RenderRemix()
     {
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var periodStrip = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, 10) };
+        var layout = RemixLayout;
+        var periodStrip = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 2, 0, layout.Gap * .6) };
         foreach (var (id, label) in new[] { ("weekly", "Weekly"), ("monthly", "Monthly"), ("yearly", "Yearly") })
         {
             periodStrip.Children.Add(Pill(Localization.T(label), remixPeriod == id, () => { remixPeriod = id; Refresh(); }));
@@ -464,13 +540,14 @@ public partial class MainWindow
             "yearly" => Listening.YearRange(recap.Start),
             _ => Listening.WeekRange(recap.Start, recap.End),
         };
-        var head = new Grid { Margin = new Thickness(2, 4, 2, 10) };
+        var head = new Grid { Margin = new Thickness(2, 4, 2, layout.Gap * .6), HorizontalAlignment = HorizontalAlignment.Stretch };
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.Children.Add(Label(rangeLabel, 13));
         var clear = ActionButton(Localization.T("Clear history"), () => {
             if (MessageBox.Show(this, Localization.T("Clear the listening history? The songs stay in your library."), "Wave", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             Listening.Clear(repository.Folder);
+            heard = 0; hearing = false; listeningRecorded = false; listeningSaved = 0;
             plays = [];
             moodSignals.Clear();
             Refresh();
@@ -484,30 +561,42 @@ public partial class MainWindow
         CollectionHeader.Children.Add(head);
 
         if (plays.Count == 0) {
-            CollectionHeader.Children.Add(Label(Localization.T("No week to look back on yet. Play a song and this page fills in: your week in one number, and a list of what you actually played."), 19));
+            var noneKey = remixPeriod switch
+            {
+                "monthly" => "No month to look back on yet. Play a song and this page fills in: your month in one number, and a list of what you actually played.",
+                "yearly" => "No year to look back on yet. Play a song and this page fills in: your year in one number, and a list of what you actually played.",
+                _ => "No week to look back on yet. Play a song and this page fills in: your week in one number, and a list of what you actually played.",
+            };
+            CollectionHeader.Children.Add(Label(Localization.T(noneKey), 19));
             return;
         }
 
-        // The figure and the sleeve, side by side, as on the web page.
-        var lede = new Grid { Margin = new Thickness(2, 2, 2, 6) };
+
+        var lede = new Grid { Margin = new Thickness(2, 2, 2, layout.Gap * .4), HorizontalAlignment = HorizontalAlignment.Stretch };
         lede.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         lede.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var copy = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
-        var figure = Label(Listening.Time(recap.Seconds), 44);
+        var figure = Label(Localization.T(Listening.Time(recap.Seconds)), layout.HeroSize);
         figure.Foreground = (Brush)Application.Current.Resources["AccentBrush"];
         figure.Margin = new Thickness(2, 0, 2, 2);
         copy.Children.Add(figure);
         copy.Children.Add(Label($"{NativeCollections.Count(recap.Plays, "play")} \u00b7 {NativeCollections.Count(recap.Tracks, "song")} \u00b7 {NativeCollections.Count(recap.Artists, "artist")}", 13));
         if (recap.PreviousSeconds > 0) {
             int delta = recap.Seconds - recap.PreviousSeconds;
-            var compare = Label(Localization.T("{time} vs last week", new Dictionary<string, string> { ["time"] = $"{(delta >= 0 ? "+" : "\u2212")}{Listening.Time(Math.Abs(delta))}" }), 12);
+            var compareKey = remixPeriod switch
+            {
+                "monthly" => "{time} vs last month",
+                "yearly" => "{time} vs last year",
+                _ => "{time} vs last week",
+            };
+            var compare = Label(Localization.T(compareKey, new Dictionary<string, string> { ["time"] = $"{(delta >= 0 ? "+" : "\u2212")}{Localization.T(Listening.Time(Math.Abs(delta)))}" }), 12);
             if (delta >= 0) compare.Foreground = (Brush)Application.Current.Resources["AccentBrush"];
             copy.Children.Add(compare);
         }
         lede.Children.Add(copy);
         var top = recap.TopSongs.FirstOrDefault();
         var sleeve = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(20, 0, 2, 2) };
-        var cover = new Border { Width = 116, Height = 116, CornerRadius = new CornerRadius(18), Background = ArtworkBrush(top.Song?.Artwork) };
+        var cover = new Border { Width = layout.CoverSize, Height = layout.CoverSize, CornerRadius = new CornerRadius(Math.Max(12, layout.CoverSize * .16)), Background = ArtworkBrush(top.Song?.Artwork) };
         if (top.Song?.Artwork == null) cover.Child = Iconography.Draw("song", 40, brush: (Brush)Application.Current.Resources["AccentBrush"]);
         sleeve.Children.Add(cover);
         var caption = Label(Localization.T("Most played").ToUpperInvariant(), 11);
@@ -521,8 +610,8 @@ public partial class MainWindow
 
         if (recap.Days.Count > 0) CollectionHeader.Children.Add(WeekChart(recap.Days));
 
-        // Genre, the hour and the artist that carried the week: one line.
-        var note = new WrapPanel { Margin = new Thickness(2, 2, 2, 12) };
+
+        var note = new WrapPanel { Margin = new Thickness(2, 2, 2, layout.Gap), HorizontalAlignment = HorizontalAlignment.Stretch };
         void Fact(string text) {
             var block = Label(text, 13);
             block.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
@@ -538,12 +627,12 @@ public partial class MainWindow
         CollectionHeader.Children.Add(note);
 
         if (recap.Songs.Count > 0) {
-            var mixHead = new Grid { Margin = new Thickness(2, 10, 2, 4) };
+            var mixHead = new Grid { Margin = new Thickness(2, layout.Gap * .6, 2, layout.Gap * .3), HorizontalAlignment = HorizontalAlignment.Stretch };
             mixHead.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             mixHead.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var words = new StackPanel();
-            words.Children.Add(Label(Localization.T("Your Remix"), 21));
-            var sub = Label($"{NativeCollections.Count(recap.Songs.Count, "song")} {Localization.T("you played this week.")}", 13);
+            words.Children.Add(Label(Localization.T("Your Remix"), layout.TitleSize));
+            var sub = Label($"{NativeCollections.Count(recap.Songs.Count, "song")} {Localization.T(remixPeriod == "monthly" ? "you played this month." : remixPeriod == "yearly" ? "you played this year." : "you played this week.")}", 13);
             sub.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
             words.Children.Add(sub);
             mixHead.Children.Add(words);
@@ -571,7 +660,7 @@ public partial class MainWindow
         }
 
         if (recap.TopArtists.Count > 0) {
-            // Quiet chips rather than a leaderboard, as on the web page.
+
             var people = new WrapPanel { Margin = new Thickness(2, 14, 2, 8) };
             foreach (var (artist, count) in recap.TopArtists.Take(6)) {
                 var chip = new Button {
@@ -584,6 +673,7 @@ public partial class MainWindow
                 var label = new StackPanel { Orientation = Orientation.Horizontal };
                 label.Children.Add(new TextBlock { Text = artist, FontWeight = FontWeights.SemiBold, FontSize = 13.5 });
                 label.Children.Add(new TextBlock { Text = NativeCollections.Count(count, "play"), FontSize = 12, Margin = new Thickness(8, 0, 0, 0), Foreground = (Brush)Application.Current.Resources["MutedBrush"] });
+                label.Children.Add(new TextBlock { Text = " ↗", FontSize = 12 });
                 chip.Content = label;
                 chip.Click += (_, _) => Safe(() => ShowPage("Artists", artist));
                 people.Children.Add(chip);
@@ -591,7 +681,7 @@ public partial class MainWindow
             CollectionHeader.Children.Add(people);
         }
 
-        // The weeks before this one, so the page is a record and not a snapshot.
+
         var earlier = Listening.Recaps(plays, tracks, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()).Skip(1).ToList();
         if (earlier.Count > 0) {
             var past = new StackPanel { Margin = new Thickness(2, 16, 2, 4) };
@@ -602,7 +692,7 @@ public partial class MainWindow
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var pastCopy = new StackPanel();
                 pastCopy.Children.Add(Label(Listening.WeekRange(week.Start, week.End), 13));
-                var playsLabel = Label($"{Listening.Time(week.Seconds)}  \u00b7  {NativeCollections.Count(week.Plays, "play")}", 12.5);
+                var playsLabel = Label($"{Localization.T(Listening.Time(week.Seconds))}  \u00b7  {NativeCollections.Count(week.Plays, "play")}", 12.5);
                 playsLabel.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
                 pastCopy.Children.Add(playsLabel);
                 row.Children.Add(pastCopy);
@@ -621,16 +711,12 @@ public partial class MainWindow
         }
 
         var all = Listening.Summarise(plays, tracks, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        var foot = Label($"{Listening.Time(all.TotalSeconds)} {Localization.T("listened all time")} \u00b7 {NativeCollections.Count(all.WeekPlays, "play")} {Localization.T("this week")} \u00b7 {Localization.T("counted on this device, never uploaded.")}", 12.5);
+        var foot = Label($"{Localization.T(Listening.Time(all.TotalSeconds))} {Localization.T("listened all time")} \u00b7 {NativeCollections.Count(all.WeekPlays, "play")} {Localization.T("this week")} \u00b7 {Localization.T("counted on this device, never uploaded.")}", 12.5);
         foot.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         foot.Margin = new Thickness(2, 8, 2, 4);
         CollectionHeader.Children.Add(foot);
     }
-    /// <summary>
-    /// The week as seven bars, the same chart the web page draws: one column
-    /// per day, height in proportion to the day's minutes, quiet days keeping a
-    /// stub so the week never changes width.
-    /// </summary>
+
     private UIElement WeekChart(List<DaySlice> days)
     {
         int peak = Math.Max(1, days.Max(day => day.Seconds));
@@ -646,8 +732,8 @@ public partial class MainWindow
                 Width = 30,
                 Height = 96 * share,
                 CornerRadius = new CornerRadius(9, 9, 0, 0),
-                // Today is the one coloured bar; the rest are the page's quiet
-                // surface, as on the web page.
+
+
                 Background = day.Equals(days[^1]) ? accent : quiet,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Bottom,
@@ -660,11 +746,11 @@ public partial class MainWindow
                 HorizontalAlignment = HorizontalAlignment.Center,
             });
         }
-        // The quiet line under the bars names the day that carried the week, the
-        // way the browser does, instead of titling a chart.
+
+
         var busiest = days.OrderByDescending(day => day.Seconds).First();
         var caption = Label(busiest.Seconds > 0
-            ? Localization.T("Most on {day}, {time}", new Dictionary<string, string> { ["day"] = DateTimeOffset.FromUnixTimeMilliseconds(busiest.At).LocalDateTime.ToString("dddd", System.Globalization.CultureInfo.CurrentCulture), ["time"] = Listening.Time(busiest.Seconds) })
+            ? Localization.T("Most on {day}, {time}", new Dictionary<string, string> { ["day"] = DateTimeOffset.FromUnixTimeMilliseconds(busiest.At).LocalDateTime.ToString("dddd", System.Globalization.CultureInfo.CurrentCulture), ["time"] = Localization.T(Listening.Time(busiest.Seconds)) })
             : Localization.T("Quiet week"), 12.5);
         caption.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         caption.Margin = new Thickness(4, 2, 4, 0);
@@ -678,7 +764,7 @@ public partial class MainWindow
     {
         var today = DateOnly.FromDateTime(DateTime.Today);
         string dayKey = today.ToString("yyyy-MM-dd");
-        string signature = $"{tracks.Count}:{string.Join(",", tracks.Select(s => s.Id).OrderBy(id => id, StringComparer.Ordinal).Take(48))}";
+        string signature = $"v3:{tracks.Count}:{string.Join(",", tracks.Select(s => s.Id).OrderBy(id => id, StringComparer.Ordinal).Take(48))}";
         var byId = tracks.ToDictionary(s => s.Id, StringComparer.Ordinal);
         try
         {
@@ -697,7 +783,7 @@ public partial class MainWindow
                 if (hydrated.Count > 0) return hydrated;
             }
         }
-        catch { /* Rebuild cleanly if cache file is unreadable. */ }
+        catch {                                                    }
         if (importingFiles) return [];
         var built = NativeCollections.DailyMixes(tracks, today);
         if (built.Count > 0)
@@ -714,7 +800,7 @@ public partial class MainWindow
                         (mix.Covers ?? mix.Songs.Take(3).ToList()).Select(s => s.Id).ToList())).ToList());
                 NativeCollections.Save(repository.Folder, "daily-mixes.json", store);
             }
-            catch { /* Never block Home on cache write failure. */ }
+            catch {                                                }
         }
         return built;
     }
@@ -752,6 +838,7 @@ public partial class MainWindow
         Item(Localization.T("Add to queue"), () => Enqueue(song, false));
         Item(Localization.T(song.Favorite ? "Remove favorite" : "Add favorite"), () => Update(song with { Favorite = !song.Favorite }));
         Item(Localization.T("Edit song / lyrics"), () => EditSong(song));
+        if (preferences.FixVolume) Item(Localization.T(song.VolumeFix != null ? "Reanalyze this song" : "Balance this song"), () => AnalyzeFixVolume(song));
         foreach (var playlist in playlists) Item(Localization.T("Add to {name}", new Dictionary<string, string> { ["name"] = playlist.Name }), () => { var updated = playlist with { TrackIds = playlist.TrackIds.Append(song.Id).Distinct().ToList() }; SavePlaylists(playlists.Select(p => p.Id == updated.Id ? updated : p).ToList()); Refresh(); });
         if (page == "Playlists" && playlists.Find(p => p.Id == collection) is { } selected) {
             Item(Localization.T("Remove from playlist"), () => { SavePlaylists(playlists.Select(p => p.Id == selected.Id ? p with { TrackIds = p.TrackIds.Where(id => id != song.Id).ToList() } : p).ToList()); Refresh(); });

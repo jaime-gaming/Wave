@@ -1,0 +1,100 @@
+name: iOS build from GitHub
+
+on:
+  # Manual-dispatch-only by decision (docs/VALIDATION.md), as of 23
+  # December 2026. The hosted macos-26 queue is starved often enough that
+  # this job was queued and cancelled before it started, and a cancelled
+  # job concludes the run as failed even though the job is report-only
+  # (continue-on-error does not cover a cancelled job). Dispatch it from
+  # the Actions tab when a runner is available.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Superseded pushes cancel their own runs, so stale branches do not
+  # hold scarce hosted macOS runners hostage. Releases are unique refs.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-artifacts:
+    name: iOS artifacts (manual run only)
+    # Report-only by decision (docs/VALIDATION.md): failures here do not
+    # redden the run or email a failure. When a runner is available it
+    # runs and publishes the unsigned simulator/device artifacts. This
+    # workflow is manual-dispatch-only, so it never reddens a push.
+    continue-on-error: true
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select Apple's build tools on the runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE=$(python3 -c 'from pathlib import Path; import re; apps=[p for p in Path("/Applications").glob("Xcode_26*.app") if (p/"Contents/Developer").is_dir()]; key=lambda p: tuple(map(int, re.search(r"Xcode_([\d.]+)\.app", p.name).group(1).split("."))) if re.search(r"Xcode_([\d.]+)\.app", p.name) else (0,); print(max(apps, key=key)/"Contents/Developer" if apps else "", end="")')
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Test the shared core
+        id: core
+        run: |
+          set +e
+          swift test --package-path platforms/ios 2>&1 | tee /tmp/wave-core-test.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            # Surface compiler/XCTest output even if external log storage truncates.
+            grep -EI 'error:|failure:|xctest|failed|Timed out|Crash|Fatal|panic|dyld|signal' /tmp/wave-core-test.log | tail -40 | while IFS= read -r line; do
+              printf '::error::%s\n' "${line//%/%25}"
+            done || true
+          fi
+          exit "$status"
+      - name: Build for the simulator
+        run: |
+          set +e
+          xcodebuild -project platforms/ios/Wave.xcodeproj -scheme Wave \
+            -configuration Release -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/wave-simulator" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/wave-simulator-build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [[ $status -ne 0 ]]; then
+            # Surface compiler diagnostics even if the external log storage truncates.
+            grep -Ei 'error:|failed' /tmp/wave-simulator-build.log | tail -30 | while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done || true
+            exit $status
+          fi
+          ditto -c -k --keepParent "$RUNNER_TEMP/wave-simulator/Build/Products/Release-iphonesimulator/Wave.app" "$RUNNER_TEMP/Wave-iOS-simulator.zip"
+      - name: Build for iPhone and iPad without signing
+        run: |
+          set +e
+          xcodebuild -project platforms/ios/Wave.xcodeproj -scheme Wave \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/wave-device" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee /tmp/wave-device-build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [[ $status -ne 0 ]]; then
+            grep -Ei 'error:|failed' /tmp/wave-device-build.log | tail -30 | while IFS= read -r line; do
+              echo "::error::${line//%/%25}"
+            done || true
+            exit $status
+          fi
+          ditto -c -k --keepParent "$RUNNER_TEMP/wave-device/Build/Products/Release-iphoneos/Wave.app" "$RUNNER_TEMP/Wave-iOS-device-unsigned.zip"
+      - name: Save builds from this run
+        uses: actions/upload-artifact@v7
+        with:
+          name: Wave-iOS-unsigned
+          path: |
+            ${{ runner.temp }}/Wave-iOS-simulator.zip
+            ${{ runner.temp }}/Wave-iOS-device-unsigned.zip
+          if-no-files-found: error
+          retention-days: 14
+      - name: Explain the result
+        run: |
+          echo 'These are unsigned builds. The simulator build runs only in an iOS simulator; the device build cannot be installed or uploaded to the App Store without Apple signing and provisioning. Nothing was published.' >> "$GITHUB_STEP_SUMMARY"

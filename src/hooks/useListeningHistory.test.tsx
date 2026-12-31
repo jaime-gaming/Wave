@@ -15,7 +15,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** Advances the hook and a pretend player position together, one second a tick. */
 function setup(initial: {
   track?: typeof track;
   playing: boolean;
@@ -49,19 +48,33 @@ function setup(initial: {
 
 describe('recording what was listened to', () => {
   beforeEach(() => {
-    // Only the sampler's interval is faked: IndexedDB needs real timers to
-    // resolve, and faking them hangs every write in this file.
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
   });
 
-  it('writes one play once the threshold is passed', async () => {
+  it('updates one play while listening continues', async () => {
     const { listen } = setup({ track, playing: true });
     await listen(10);
     expect(await getPlays()).toHaveLength(0);
     await listen(25);
     const plays = await getPlays();
-    // Still nothing: a session is written when it closes, not while it runs.
-    expect(plays).toHaveLength(0);
+
+    expect(plays).toHaveLength(1);
+    expect(plays[0].seconds).toBeGreaterThanOrEqual(30);
+    await listen(10);
+    await vi.waitFor(async () => expect((await getPlays())[0].seconds).toBeGreaterThanOrEqual(40));
+    expect(await getPlays()).toHaveLength(1);
+  });
+
+  it('starts fresh after history is cleared during playback', async () => {
+    const { listen, result } = setup({ track, playing: true });
+    await listen(35);
+    await act(async () => {
+      await result.current.forget();
+    });
+    expect(await getPlays()).toHaveLength(0);
+    await listen(35);
+    await vi.waitFor(async () => expect(await getPlays()).toHaveLength(1));
+    expect((await getPlays())[0].seconds).toBeLessThan(35);
   });
 
   it('counts the first second of a short song', async () => {
@@ -143,7 +156,7 @@ describe('recording what was listened to', () => {
   it('counts a play that ran to the end as completed', async () => {
     const { listen, rerender } = setup({ track, playing: true });
     await listen(60);
-    // A different song starting is how a finished one ends in practice.
+
     rerender({ track: other, playing: true, duration: 200 });
     await vi.waitFor(async () => expect(await getPlays()).toHaveLength(1));
     const plays = await getPlays();
@@ -153,7 +166,7 @@ describe('recording what was listened to', () => {
   it('does not count time that a seek jumped over', async () => {
     const { listen, rerender } = setup({ track, playing: true });
     await listen(4);
-    // Someone drags the slider an hour ahead: that is not an hour of listening.
+
     await act(async () => {
       vi.advanceTimersByTime(1_000);
     });

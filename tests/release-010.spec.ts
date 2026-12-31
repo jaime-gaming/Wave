@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './helpers/returning-user';
 import { wav } from './helpers/audio';
 import { settingsMenu, closeSettings } from './helpers/settings';
 async function edit(page: Page) {
@@ -100,8 +100,12 @@ test('Home shows three local genre mixes after collection, with coherent native 
       })),
     ),
   );
-  await expect(page.getByRole('status')).toContainText('21 tracks added');
-  await expect(page.locator('.daily-mix-card')).toHaveCount(3);
+  await expect(page.getByRole('status').filter({ hasText: '21 tracks added' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.locator('.daily-mix-card:not(.daily-mix-skeleton)')).toHaveCount(3, {
+    timeout: 20_000,
+  });
   await expect(page.locator('.home-content > section').nth(0)).toHaveAttribute(
     'aria-label',
     'Your collection',
@@ -112,7 +116,9 @@ test('Home shows three local genre mixes after collection, with coherent native 
   );
   const labels = await page.locator('.daily-mix-card').allTextContents();
   await page.reload();
-  await expect(page.locator('.daily-mix-card')).toHaveCount(3);
+  await expect(page.locator('.daily-mix-card:not(.daily-mix-skeleton)')).toHaveCount(3, {
+    timeout: 20_000,
+  });
   expect(await page.locator('.daily-mix-card').allTextContents()).toEqual(labels);
   await page.locator('.daily-mix-card').filter({ hasText: 'Rock' }).click();
   await expect(page.getByRole('region', { name: /Daily mix .* playlist/ })).toBeVisible();
@@ -121,7 +127,7 @@ test('Home shows three local genre mixes after collection, with coherent native 
   await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Current session' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Show queue', exact: true }).click();
-  await expect(page.locator('.queue-entry')).toHaveCount(3);
+  await expect(page.locator('.queue-entry')).toHaveCount(7);
   for (const row of await page.locator('.queue-entry__info strong').allTextContents())
     expect(row).toMatch(/^Rock /);
   expect(remote).toBe(0);
@@ -226,24 +232,31 @@ test('daily mixes open a browsable playlist without playback and save an indepen
 }) => {
   await page.goto('/');
   await page.getByLabel('Import audio files').setInputFiles(
-    Array.from({ length: 4 }, (_, i) => ({
+    Array.from({ length: 8 }, (_, i) => ({
       name: `Rock${i}.wav`,
       mimeType: 'audio/wav',
       buffer: wav(`Rock ${i}`, 90, 8000, 16, 'Local band', 'Morning', 'Rock'),
     })),
   );
-  await expect(page.getByRole('status')).toContainText('4 tracks added');
+  await expect(page.getByRole('status').filter({ hasText: 'tracks added' })).toContainText(
+    '8 tracks added',
+  );
   await page.getByRole('button', { name: 'Open Daily mix 1: Rock', exact: true }).click();
   const mix = page.getByRole('region', { name: 'Daily mix 1 playlist', exact: true });
-  await expect(mix.locator('.song-row')).toHaveCount(4);
+  await expect(mix.locator('.song-row')).toHaveCount(8);
   await expect(page.getByRole('contentinfo', { name: 'Music player' })).not.toBeVisible();
   const order = await mix.locator('.song-name strong').allTextContents();
   await mix.getByRole('button', { name: 'Save as playlist', exact: true }).click();
-  await expect(page.locator('.playlist-detail h2')).toHaveText('Daily mix 1 · Rock');
+  // Saving snapshots the mix under a date-based name (see dailyMixPlaylistName);
+  // read it back instead of guessing the date.
+  const savedName = (await page.locator('.playlist-detail h2').textContent())?.trim() ?? '';
+  expect(savedName).toMatch(/^\d{2}\/\d{2}\/\d{4}'s Daily Mix$/);
   expect(await page.locator('.song-name strong').allTextContents()).toEqual(order);
-  await page.reload();
+  // Saving lands on the playlist page, not Home - boot fresh at Home instead
+  // of reloading whatever route the app happened to be on.
+  await page.goto('/');
   await page.locator('.home-shortcut').filter({ hasText: 'Playlists' }).click();
-  await page.locator('.playlist-card').filter({ hasText: 'Daily mix 1 · Rock' }).click();
+  await page.locator('.playlist-card').filter({ hasText: savedName }).click();
   expect(await page.locator('.song-name strong').allTextContents()).toEqual(order);
   await expect(page.getByRole('contentinfo', { name: 'Music player' })).not.toBeVisible();
 });
@@ -259,13 +272,15 @@ for (const width of [320, 390, 430])
     await page.setViewportSize({ width, height: 740 });
     await page.goto('/');
     await page.getByLabel('Import audio files').setInputFiles(
-      Array.from({ length: 3 }, (_, i) => ({
+      Array.from({ length: 8 }, (_, i) => ({
         name: `Local${i}.wav`,
         mimeType: 'audio/wav',
         buffer: wav(`Local song ${i}`, 90, 8000, 16, 'Local band', 'Morning', 'Rock'),
       })),
     );
-    await expect(page.getByRole('status')).toContainText('3 tracks added');
+    await expect(page.getByRole('status').filter({ hasText: 'tracks added' })).toContainText(
+      '8 tracks added',
+    );
     for (const button of await page.locator('.home-shortcut').all()) {
       await expect(button).toBeVisible();
       const box = (await button.boundingBox())!;

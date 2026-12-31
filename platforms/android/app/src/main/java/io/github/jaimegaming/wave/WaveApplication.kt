@@ -3,15 +3,6 @@ package io.github.jaimegaming.wave
 import android.app.Application
 import io.github.jaimegaming.wave.ui.Loc
 
-/**
- * One library and one player for the whole process.
- *
- * The interface and the playback service are two windows onto the same objects:
- * the notification shows the song the screen is showing, and a tap in either
- * place moves the same queue. Creating them here is what makes that true; a
- * player owned by an Activity would die with a rotation and a library owned by a
- * screen would be read four times for four tabs.
- */
 class WaveApplication : Application() {
     lateinit var library: Library
         private set
@@ -20,8 +11,22 @@ class WaveApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // The language follows the device until Settings pins it; every screen
-        // reads its sentences through Loc.t from here on.
+
+        // Best-effort crash log: append to the cache next to the audio files,
+        // then hand off to the previous handler so the OS still decides.
+        // Logging must never take the app down.
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val log = java.io.File(cacheDir, "wave-crash.log")
+                if (!log.exists() || log.length() < 256 * 1024) {
+                    log.appendText("[${java.time.OffsetDateTime.now()}] ${thread.name}\n${error.stackTraceToString()}\n\n")
+                }
+            }
+            previous?.uncaughtException(thread, error)
+                ?: android.os.Process.killProcess(android.os.Process.myPid())
+        }
+
         Loc.init(this)
         library = Library(this)
         player = Player(this)
@@ -29,12 +34,8 @@ class WaveApplication : Application() {
     }
 
     fun preferences() = getSharedPreferences("wave", MODE_PRIVATE)
-
-    private fun saveVolume() {
-        preferences().edit().putInt("volume", (player.volume * 100).toInt()).apply()
-    }
 }
 
-/** The running application, typed. */
+
 val android.content.Context.wave: WaveApplication
     get() = applicationContext as WaveApplication

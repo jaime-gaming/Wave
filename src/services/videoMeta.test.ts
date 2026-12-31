@@ -8,7 +8,6 @@ import {
 
 const ID = 'dQw4w9WgXcQ';
 
-/** Replies per host, then fails the way a CORS-blocked browser fetch does. */
 function fetcherReplies(replies: Record<string, () => Promise<unknown> | unknown>) {
   return vi.fn(async (input: RequestInfo | URL): Promise<Response> => {
     const url = String(input);
@@ -102,13 +101,11 @@ describe('video metadata', () => {
         budgetMs: 30,
       }),
     ).resolves.toBeNull();
-    // One hanging provider uses the whole budget; the rest are never tried.
+
     expect(hanging).toHaveBeenCalledTimes(1);
   });
 
   it('keeps trying after a provider answers "not found"', async () => {
-    // The budget ends a chain only when a provider runs out of time on it. A
-    // provider that answers quickly with nothing usable is just a miss.
     const fetcher = fetcherReplies({
       'www.youtube.com': () => ({ error: 'not found' }),
       'noembed.com': () => ({ title: 'Burial - Archangel' }),
@@ -145,4 +142,70 @@ describe('video metadata', () => {
     expect(meta?.title).toBe('Wildfires');
     expect(meta?.artist).toBe('Sault');
   });
+});
+
+describe('YouTube catalog search', () => {
+  it('uses a mirror without waiting for a slow worker and cancels the worker', async () => {
+    const { searchYouTubeCatalog } = await import('./videoMeta');
+    let workerSignal: AbortSignal | null = null;
+    const fetcher = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).startsWith('/api/')) {
+        workerSignal = init?.signal as AbortSignal;
+        return new Promise<Response>(() => {});
+      }
+      return Promise.resolve({
+        ok: true,
+        json: async () => ({
+          items: [{ url: '/watch?v=dQw4w9WgXcQ', title: 'Artist - Test', uploaderName: 'Artist' }],
+        }),
+      } as Response);
+    });
+    const started = Date.now();
+    const result = await searchYouTubeCatalog('slow worker unique query', {
+      fetcher,
+      useWorker: true,
+      timeoutMs: 2000,
+    });
+    expect(result).toHaveLength(1);
+    expect(Date.now() - started).toBeLessThan(1800);
+    expect((workerSignal as AbortSignal | null)?.aborted).toBe(true);
+  });
+  it('does not cache failures, so a later retry can succeed', async () => {
+    const { searchYouTubeCatalog } = await import('./videoMeta');
+    const fetcher = vi.fn().mockRejectedValueOnce(new Error('offline'));
+    fetcher.mockRejectedValue(new Error('offline'));
+    await expect(
+      searchYouTubeCatalog('retry unique query', { fetcher, useWorker: false }),
+    ).resolves.toEqual([]);
+    fetcher.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        items: [{ url: '/watch?v=dQw4w9WgXcQ', title: 'Artist - Test', uploaderName: 'Artist' }],
+      }),
+    });
+    expect(
+      await searchYouTubeCatalog('retry unique query', { fetcher, useWorker: false }),
+    ).toHaveLength(1);
+  });
+});
+
+it('ranks studio and live results according to the query without removing either', async () => {
+  const { searchYouTubeCatalog } = await import('./videoMeta');
+  const fetcher = vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      items: [
+        { videoId: 'abcdefghijk', title: 'Artist - Test [Live at Wembley]', author: 'Artist' },
+        { videoId: 'lmnopqrstuv', title: 'Artist - Test (Official Audio)', author: 'Artist' },
+      ],
+    }),
+  });
+  const studio = await searchYouTubeCatalog('Artist Test studio unique', {
+    fetcher,
+    useWorker: true,
+  });
+  expect(studio.map((item) => item.videoId)).toEqual(['lmnopqrstuv', 'abcdefghijk']);
+  expect(studio[1].title).toContain('Live');
+  const live = await searchYouTubeCatalog('Artist Test live unique', { fetcher, useWorker: true });
+  expect(live.map((item) => item.videoId)).toEqual(['abcdefghijk', 'lmnopqrstuv']);
 });

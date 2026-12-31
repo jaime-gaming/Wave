@@ -1,8 +1,11 @@
 # Cloudflare Workers static-asset response headers.
+# The Content-Security-Policy here must stay identical to the one in
+# src/worker/security.ts - src/worker/headers.test.ts checks both.
 /*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-hZztHCJpRnNYmKqlOzodpsS66OupPTi7Musble7GbVE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  Permissions-Policy: camera=(self), microphone=(), geolocation=()
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), interest-cohort=()
   X-Frame-Options: SAMEORIGIN
 
 # Hashed build output never changes, so it can be cached for a year.
@@ -14,4 +17,8 @@
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
 /sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+/boot.js
+  Cache-Control: public, max-age=0, must-revalidate
+/manifest.webmanifest
   Cache-Control: public, max-age=0, must-revalidate

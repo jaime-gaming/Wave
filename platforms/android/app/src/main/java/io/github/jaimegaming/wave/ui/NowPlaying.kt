@@ -1,7 +1,19 @@
+@file:OptIn(ExperimentalSharedTransitionApi::class)
 package io.github.jaimegaming.wave.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
@@ -36,9 +48,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,16 +71,6 @@ import io.github.jaimegaming.wave.Player
 import io.github.jaimegaming.wave.Song
 import io.github.jaimegaming.wave.parseLrc
 
-/**
- * Mobile Now Playing: the record above the words, with the transport at the
- * bottom. Native playback, seeking and lyric lookup still belong to the Android
- * player and its service.
- *
- * The screen is one column on a phone and two on anything wider, because the same
- * page on a computer puts the sleeve on one side and the words on the other. A
- * tablet held sideways with a single centred column leaves two thirds of the
- * screen empty and the lyrics stretched into a line nobody can follow.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NowPlayingScreen(
@@ -78,67 +85,126 @@ fun NowPlayingScreen(
     val active = lines.indexOfLast { it.time <= player.time }
     val configuration = LocalConfiguration.current
     val wide = configuration.screenWidthDp >= 600
-    // The sleeve is the hero, but never at the price of the words: beside them it
-    // takes about a third of the width, above them a little over half.
+
+
     val coverSize = if (wide) {
         minOf(configuration.screenHeightDp * 0.44f, configuration.screenWidthDp * 0.3f)
             .coerceIn(96f, 300f).dp
     } else {
-        minOf(configuration.screenWidthDp * 0.56f, configuration.screenHeightDp * 0.3f)
-            .coerceIn(96f, 240f).dp
+        minOf(configuration.screenWidthDp * 0.60f, configuration.screenHeightDp * 0.28f)
+            .coerceIn(96f, 260f).dp
     }
 
     val motionEnabled = waveMotionEnabled()
     val dragging by listState.interactionSource.collectIsDraggedAsState()
     var followAfter by remember(song.id) { mutableStateOf(0L) }
     LaunchedEffect(dragging) {
-        if (dragging || followAfter > 0L) followAfter = android.os.SystemClock.elapsedRealtime() + 6_500L
+        if (dragging || followAfter > 0L) followAfter = android.os.SystemClock.elapsedRealtime() + 2_000L
     }
-    // Let the listener read ahead without every new line fighting their gesture.
+
     LaunchedEffect(active, song.id, dragging, followAfter, motionEnabled) {
-        if (active >= 0 && !dragging && android.os.SystemClock.elapsedRealtime() >= followAfter) {
+        if (active >= 0 && !dragging) {
+            val remaining = followAfter - android.os.SystemClock.elapsedRealtime()
+            if (remaining > 0) delay(remaining)
             if (motionEnabled) listState.animateScrollToItem(active) else listState.scrollToItem(active)
         }
     }
     LaunchedEffect(song.id) { state.maybeLookupLyrics(song) }
 
-    Column(
+    var idle by remember(song.id) { mutableStateOf(false) }
+    var lastInteraction by remember(song.id) { mutableStateOf(android.os.SystemClock.elapsedRealtime()) }
+    val wake: () -> Unit = {
+        lastInteraction = android.os.SystemClock.elapsedRealtime()
+        idle = false
+    }
+    LaunchedEffect(song.id) {
+        while (true) {
+            delay(1000)
+            val quietFor = android.os.SystemClock.elapsedRealtime() - lastInteraction
+            if (player.playing && quietFor >= 30_000L) idle = true
+        }
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp),
-    ) {
-        NowPlayingHeader(state, onCollapse)
-        if (wide) {
-            Row(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    RecordBlock(song, coverSize)
-                    SongActions(song, state, onEdit, Modifier.fillMaxWidth().padding(top = 14.dp))
+            .pointerInput(song.id) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent()
+                        wake()
+                    }
                 }
-                Column(modifier = Modifier.weight(1.15f).fillMaxHeight()) {
-                    LyricsHeading(state)
-                    LyricsBody(song, state, lines, active, listState, player, Modifier.weight(1f).fillMaxWidth())
+            },
+    ) {
+        val idleFade = if (motionEnabled) 340 else 0
+        val showIdle = idle && player.playing
+        SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+            AnimatedContent(
+                targetState = showIdle,
+                transitionSpec = {
+                    fadeIn(tween(idleFade)) + scaleIn(tween(idleFade), initialScale = 0.94f) togetherWith
+                        fadeOut(tween(idleFade)) + scaleOut(tween(idleFade), targetScale = 0.97f)
+                },
+                label = "immersive-idle",
+            ) { branch ->
+                val sharedScope = this@SharedTransitionLayout
+                val avScope = this
+                if (branch) {
+                    ImmersiveIdleStage(
+                        state = state,
+                        song = song,
+                        onWake = wake,
+                        sharedTransitionScope = sharedScope,
+                        animatedVisibilityScope = avScope,
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = 16.dp),
+                    ) {
+                        NowPlayingHeader(state, onCollapse, sharedScope, avScope)
+                        if (wide) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Crossfade(targetState = song, animationSpec = tween(if (motionEnabled) 300 else 0), label = "song details") { current -> RecordBlock(current, coverSize, sharedScope, avScope) }
+                                    SongActions(song, state, onEdit, Modifier.fillMaxWidth().padding(top = 14.dp))
+                                }
+                                Column(modifier = Modifier.weight(1.15f).fillMaxHeight()) {
+                                    LyricsHeading(state, sharedScope = sharedScope, animatedVisibilityScope = avScope)
+                                    LyricsBody(song, state, lines, active, listState, player, Modifier.weight(1f).fillMaxWidth())
+                                }
+                            }
+                        } else {
+                            Crossfade(targetState = song, animationSpec = tween(if (motionEnabled) 300 else 0), label = "song details") { current -> RecordBlock(current, coverSize, sharedScope, avScope) }
+                            LyricsHeading(state, Modifier.padding(top = 2.dp), sharedScope, avScope)
+                            LyricsBody(song, state, lines, active, listState, player, Modifier.weight(1f).fillMaxWidth())
+                            SongActions(song, state, onEdit, Modifier.fillMaxWidth())
+                        }
+                        TransportDeck(song, player, sharedScope, avScope)
+                    }
                 }
             }
-        } else {
-            RecordBlock(song, coverSize)
-            LyricsHeading(state, Modifier.padding(top = 2.dp))
-            LyricsBody(song, state, lines, active, listState, player, Modifier.weight(1f).fillMaxWidth())
-            SongActions(song, state, onEdit, Modifier.fillMaxWidth())
         }
-        TransportDeck(song, player)
     }
 }
 
 @Composable
-private fun NowPlayingHeader(state: WaveState, onCollapse: () -> Unit) {
+private fun NowPlayingHeader(
+    state: WaveState,
+    onCollapse: () -> Unit,
+    sharedScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -148,7 +214,7 @@ private fun NowPlayingHeader(state: WaveState, onCollapse: () -> Unit) {
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
+            modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-eyebrow").weight(1f),
         )
         ChromeButton("queue", "Open queue", { state.queueOpen = true }, background = MaterialTheme.colorScheme.surfaceContainerHigh, tint = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.width(8.dp))
@@ -156,24 +222,32 @@ private fun NowPlayingHeader(state: WaveState, onCollapse: () -> Unit) {
     }
 }
 
-/**
- * The record and what it is.
- *
- * Records are square and belong in the middle: a centred sleeve with the words
- * under it reads as a record sleeve rather than a list row with a picture in it.
- */
 @Composable
-private fun RecordBlock(song: Song, coverSize: Dp) {
+private fun sharedElement(scope: SharedTransitionScope?, avScope: AnimatedVisibilityScope?, key: String): Modifier {
+    return if (scope != null && avScope != null) {
+        with(scope) { Modifier.sharedElement(rememberSharedContentState(key), avScope) }
+    } else {
+        Modifier
+    }
+}
+
+@Composable
+private fun RecordBlock(
+    song: Song,
+    coverSize: Dp,
+    sharedScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier
+            modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-cover")
                 .size(coverSize)
                 .clip(RoundedCornerShape(26.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                .semantics { contentDescription = "${song.title} by ${song.artist}" },
+                .semantics { contentDescription = Loc.t("{title} by {artist}", mapOf("title" to song.title, "artist" to song.artist)) },
         ) {
             Cover(song, size = coverSize, radius = 26.dp)
         }
@@ -184,7 +258,7 @@ private fun RecordBlock(song: Song, coverSize: Dp) {
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 16.dp),
+            modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-title").padding(top = 16.dp),
         )
         Text(
             song.artist,
@@ -192,7 +266,7 @@ private fun RecordBlock(song: Song, coverSize: Dp) {
             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-artist").padding(top = 4.dp),
         )
         if (song.album.isNotBlank()) {
             Text(
@@ -201,16 +275,26 @@ private fun RecordBlock(song: Song, coverSize: Dp) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp),
+                modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-album").padding(top = 2.dp),
             )
         }
     }
 }
 
 @Composable
-private fun LyricsHeading(state: WaveState, modifier: Modifier = Modifier) {
+private fun LyricsHeading(
+    state: WaveState,
+    modifier: Modifier = Modifier,
+    sharedScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
     Row(
-        modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { state.lyricsOpen = !state.lyricsOpen }.padding(vertical = 8.dp, horizontal = 12.dp),
+        modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-lyrics")
+            .then(modifier)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable { state.lyricsOpen = !state.lyricsOpen }
+            .padding(vertical = 8.dp, horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         WaveIcon("lyrics", 17.dp, MaterialTheme.colorScheme.onSurfaceVariant)
@@ -231,7 +315,7 @@ private fun LyricsBody(
     modifier: Modifier,
 ) {
     if (!state.lyricsOpen) {
-        // Closed, the space belongs to the record rather than to an empty reader.
+
         Spacer(modifier)
         return
     }
@@ -281,10 +365,23 @@ private fun LyricsBody(
     }
 }
 
-/** The two things you might want from this song while it plays, and nothing else. */
+
 @Composable
 private fun SongActions(song: Song, state: WaveState, onEdit: () -> Unit, modifier: Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val artwork = rememberArtwork(song)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = {
+            scope.launch {
+                try { shareListening(context, song, artwork) }
+                catch (_: Exception) {
+                    android.widget.Toast.makeText(context, Loc.t("Unable to share"), android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }, modifier = Modifier.size(42.dp).semantics { contentDescription = Loc.t("Share song") }) {
+            WaveIcon("share", 20.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         IconButton(onClick = onEdit, modifier = Modifier.size(42.dp).semantics { contentDescription = Loc.t("Edit lyrics") }) {
             WaveIcon("edit", 20.dp, MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -295,15 +392,14 @@ private fun SongActions(song: Song, state: WaveState, onEdit: () -> Unit, modifi
     }
 }
 
-/**
- * Position, the two clocks and the transport, on one surface at the bottom.
- *
- * The opt-in travels with the function: it draws the same Material slider as the
- * screen above it, and an opt-in on the caller does not reach the callee.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TransportDeck(song: Song, player: Player) {
+private fun TransportDeck(
+    song: Song,
+    player: Player,
+    sharedScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
+) {
     var scrub by remember(song.id) { mutableStateOf<Float?>(null) }
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal = 16.dp, vertical = 4.dp),
@@ -317,7 +413,10 @@ private fun TransportDeck(song: Song, player: Player) {
                 scrub = null
             },
             valueRange = 0f..duration.toFloat(),
-            modifier = Modifier.fillMaxWidth().height(36.dp).semantics { contentDescription = Loc.t("Song position") },
+            modifier = sharedElement(sharedScope, animatedVisibilityScope, "wave-progress")
+                .fillMaxWidth()
+                .height(36.dp)
+                .semantics { contentDescription = Loc.t("Song position") },
             thumb = {
                 Box(Modifier.size(width = 6.dp, height = 24.dp).clip(RoundedCornerShape(3.dp)).background(MaterialTheme.colorScheme.primary))
             },
@@ -327,7 +426,10 @@ private fun TransportDeck(song: Song, player: Player) {
                 }
             },
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            sharedElement(sharedScope, animatedVisibilityScope, "wave-time").fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
             Text(clockTime(scrub?.toDouble() ?: player.time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(clockTime(duration), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

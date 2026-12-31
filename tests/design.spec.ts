@@ -1,5 +1,5 @@
 import { settingsMenu } from './helpers/settings';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/returning-user';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('wave-mix-v2') === null) localStorage.setItem('wave-mix-v2', 'false');
@@ -62,9 +62,13 @@ test('the playing cover tones the entire UI and privacy follows the selected lig
   const hue = await page.evaluate(() =>
     document.documentElement.style.getPropertyValue('--wave-hue'),
   );
-  await page.getByRole('link', { name: 'Privacy & rights', exact: true }).click();
+  // The settings footer links to the documentation hub since the docs
+  // redesign (89c7913); the privacy page moved to docs/privacy/ and
+  // still picks up the stored theme and palette via privacy-theme.js.
+  await page.getByRole('link', { name: 'Documentation', exact: true }).click();
+  await page.getByRole('link', { name: 'Privacy & rights', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Privacy & rights', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Queue, progress and appearance' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your library and playback' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue('--hue'))).toBe(
     hue,
@@ -76,7 +80,7 @@ test('the playing cover tones the entire UI and privacy follows the selected lig
     );
   }
 });
-test('generated playlist artwork blends member colors and remains consistent across detail and Home', async ({
+test('personal playlist artwork uses song covers consistently across detail and Home', async ({
   page,
 }) => {
   await page
@@ -87,6 +91,7 @@ test('generated playlist artwork blends member colors and remains consistent acr
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const editor = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await editor.getByLabel('Playlist name').fill('Two colors');
+  await editor.getByRole('button', { name: 'Continue', exact: true }).click();
   await editor.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const empty = await page.locator('.playlist-detail .artwork img').getAttribute('src');
   expect(empty).toMatch(/^data:image\/svg\+xml/);
@@ -95,23 +100,30 @@ test('generated playlist artwork blends member colors and remains consistent acr
   await picker.getByRole('checkbox', { name: 'Alpha Wave Tests', exact: true }).check();
   await picker.getByRole('checkbox', { name: 'Beta Wave Tests', exact: true }).check();
   await picker.getByRole('button', { name: 'Add 2 songs', exact: true }).click();
-  await expect
-    .poll(async () =>
-      decodeURIComponent(
-        (await page.locator('.playlist-detail .artwork img').getAttribute('src')) ?? '',
-      ),
-    )
-    .toContain('rgb(186,66,124)');
-  const mixed = await page.locator('.playlist-detail .artwork img').getAttribute('src');
-  expect(decodeURIComponent(mixed!)).toContain('rgb(36,92,221)');
-  expect(mixed).not.toBe(empty);
+  const mosaic = page.locator('.playlist-detail .playlist-mosaic img');
+  await expect(page.locator('.playlist-detail .playlist-mosaic')).toHaveAttribute(
+    'data-count',
+    '2',
+  );
+  await expect(mosaic).toHaveCount(2);
+  const covers = await mosaic.evaluateAll((images) =>
+    images.map((image) => image.getAttribute('src')),
+  );
+  expect(new Set(covers).size).toBe(2);
+  // Generated sleeves are wordmark-free: they print the playlist title.
+  expect(decodeURIComponent(empty!)).toContain('Two colors');
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name: 'Home', exact: true })
     .click();
-  await expect(page.locator('.home-playlist .artwork img')).toHaveAttribute('src', mixed!);
+  await expect(page.locator('.home-playlist .playlist-mosaic img')).toHaveCount(2);
+  expect(
+    await page
+      .locator('.home-playlist .playlist-mosaic img')
+      .evaluateAll((images) => images.map((image) => image.getAttribute('src'))),
+  ).toEqual(covers);
   await page.reload();
-  await expect(page.locator('.home-playlist .artwork img')).toHaveAttribute('src', mixed!);
+  await expect(page.locator('.home-playlist .playlist-mosaic img')).toHaveCount(2);
 });
 test('palette changes use the native bottom-circle reveal when motion is enabled', async ({
   page,
@@ -121,6 +133,7 @@ test('palette changes use the native bottom-circle reveal when motion is enabled
   await page.evaluate(() => {
     const start = document.startViewTransition.bind(document);
     Object.defineProperty(window, '__reveal', { value: [] });
+    Object.defineProperty(window, '__retract', { value: [] });
     document.startViewTransition = (...args: Parameters<Document['startViewTransition']>) => {
       const transition = start(...args);
       void transition.ready
@@ -130,6 +143,11 @@ test('palette changes use the native bottom-circle reveal when motion is enabled
             .filter((a) => a instanceof CSSAnimation && a.animationName === 'palette-reveal')
             .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().map((f) => f.clipPath));
           (window as unknown as { __reveal: unknown[] }).__reveal.push(...frames);
+          const reversed = document
+            .getAnimations()
+            .filter((a) => a instanceof CSSAnimation && a.animationName === 'palette-retract')
+            .flatMap((a) => (a.effect as KeyframeEffect).getKeyframes().map((f) => f.clipPath));
+          (window as unknown as { __retract: unknown[] }).__retract.push(...reversed);
         })
         .catch(() => {});
       return transition;
@@ -141,11 +159,46 @@ test('palette changes use the native bottom-circle reveal when motion is enabled
       page.evaluate(() => (window as unknown as { __reveal: string[] }).__reveal.join(' ')),
     )
     .toContain('circle(0');
+  const geometry = await page.evaluate(() => {
+    const root = document.documentElement;
+    const bar = document.querySelector('.player-bar')!.getBoundingClientRect();
+    return {
+      x: parseFloat(root.style.getPropertyValue('--palette-origin-x')),
+      y: parseFloat(root.style.getPropertyValue('--palette-origin-y')),
+      radius: parseFloat(root.style.getPropertyValue('--palette-radius')),
+      barX: bar.left + bar.width / 2,
+      barBottom: bar.bottom,
+      width: innerWidth,
+      height: innerHeight,
+    };
+  });
+  expect(geometry.x).toBeCloseTo(geometry.barX, 0);
+  expect(geometry.y).toBeCloseTo(Math.min(geometry.height, geometry.barBottom), 0);
+  expect(geometry.radius).toBeGreaterThanOrEqual(
+    Math.hypot(
+      Math.max(geometry.x, geometry.width - geometry.x),
+      Math.max(geometry.y, geometry.height - geometry.y),
+    ),
+  );
+  await page.locator('.player-bar').getByRole('button', { name: 'Pause', exact: true }).click();
   await expect
     .poll(() =>
-      page.evaluate(() => (window as unknown as { __reveal: string[] }).__reveal.join(' ')),
+      page.evaluate(() => (window as unknown as { __retract: string[] }).__retract.length),
     )
-    .toContain('100%');
+    .toBeGreaterThan(0);
+  const retract = await page.evaluate(
+    () => (window as unknown as { __retract: string[] }).__retract,
+  );
+  expect(retract[0]).not.toContain('circle(0px');
+  expect(retract[1]).toContain('circle(0px');
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.style.getPropertyValue('--palette-origin-y')),
+    )
+    .toBe(`${Math.min(geometry.height, geometry.barBottom)}px`);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.style.getPropertyValue('--wave-hue')))
+    .toBe('226');
 });
 test('light accents retain readable white-label contrast across artwork hues', async ({ page }) => {
   const ratios = await page.evaluate(() => {
@@ -220,7 +273,7 @@ test('the bottom dock offers working seek, volume, modes, favorite and track con
       ),
   ).toBe(true);
 });
-test('album-first player puts credits below artwork and enlarges the song when lyrics collapse', async ({
+test('album-first player puts credits below artwork and keeps a square cover when lyrics collapse', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'Play Alpha by Wave Tests' }).click();
@@ -238,8 +291,10 @@ test('album-first player puts credits below artwork and enlarges the song when l
   expect(Math.abs(before!.width - before!.height)).toBeLessThan(2);
   await player.getByRole('button', { name: 'Lyrics', exact: true }).click();
   await expect(player.locator('.lyrics-panel')).toHaveCount(0);
+  await expect
+    .poll(async () => (await cover.boundingBox())!.width)
+    .toBeGreaterThanOrEqual(before!.width - 1);
   const after = await cover.boundingBox();
-  expect(after!.width).toBeGreaterThan(220);
   expect(Math.abs(after!.width - after!.height)).toBeLessThan(2);
   await player.getByRole('button', { name: 'Lyrics', exact: true }).click();
   await expect(player.locator('.lyrics-panel')).toBeVisible();

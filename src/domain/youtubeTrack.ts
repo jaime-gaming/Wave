@@ -1,23 +1,16 @@
-/**
- * Songs that live on YouTube.
- *
- * Wave 1.1 lets a library hold two kinds of song: files on this device, and
- * YouTube videos the user chose to add. A YouTube song is a *reference*: the
- * video stays on YouTube, plays through the official embedded player, and is
- * never downloaded, proxied or extracted. Nothing about the local audio path
- * changes, and the two kinds are labelled so they are never confused.
- *
- * This module only builds and validates library records; the network lookup for
- * a nicer title lives in `services/videoMeta.ts`.
- */
 import { parseYouTubeLink, youtubeThumbnailUrl, type YouTubeVideo } from './youtube';
 import type { Track } from './types';
 
 export const YOUTUBE_ALBUM = 'YouTube';
 const NOISE =
-  /\((?:official|lyrics?|audio|video|visuali[sz]er|hd|hq|4k|mv|explicit|remaster(?:ed)?|colou?r coded)[^)]*\)|\[[^\]]*\]/giu;
+  /[([](?:official|lyrics?|audio|video|visuali[sz]er|hd|hq|4k|mv|explicit|remaster(?:ed)?|colou?r coded)[^)]*[)\]]/giu;
 
-/** Cleans a YouTube channel / uploader name into a usable artist credit. */
+export function isLiveRecording(value: string): boolean {
+  return /(?:[([][^)\]]*\b(?:live|en vivo|en directo|unplugged)\b[^)\]]*[)\]]|\s[-–—]\s*(?:live|en vivo|en directo|unplugged)\b|\b(?:live at|live from|performed live|en vivo|en directo)\b)/iu.test(
+    value,
+  );
+}
+
 export function cleanYouTubeAuthor(author: string | undefined): string {
   if (!author) return '';
   return author
@@ -26,20 +19,14 @@ export function cleanYouTubeAuthor(author: string | undefined): string {
     .trim();
 }
 
-/** Removes the usual YouTube decoration from a video title (pure, testable). */
 export function cleanVideoTitle(value: string): string {
   return value
-    .replace(NOISE, ' ')
+    .replace(NOISE, (tag) => (isLiveRecording(tag) ? tag : ' '))
     .replace(/\s*[-–—]\s*(?:official\s+)?(?:music\s+)?video\s*$/iu, '')
     .replace(/\s+/gu, ' ')
     .trim();
 }
 
-/**
- * Splits a YouTube title into artist and song when it follows the near-universal
- * "Artist - Title" pattern. Falls back to the channel author when available so
- * Topic/official uploads never lose their artist.
- */
 export function splitVideoTitle(raw: string, author?: string): { title: string; artist: string } {
   const cleaned = cleanVideoTitle(raw);
   const match = /^(.{1,80}?)\s+[-–—]\s+(.{1,120})$/u.exec(cleaned);
@@ -54,17 +41,11 @@ export function splitVideoTitle(raw: string, author?: string): { title: string; 
   return { title: title.trim(), artist: artist.trim() };
 }
 
-/** The video id when the pasted link is a single video, else null. */
 export function youTubeVideoOf(link: string): YouTubeVideo | null {
   const parsed = parseYouTubeLink(link);
   return parsed && parsed.kind === 'video' ? parsed : null;
 }
 
-/**
- * A library record for a YouTube song. `duration` is 0 until playback reports it;
- * `size` is 0 because there are no local bytes, which is exactly what the sync and
- * storage code needs to know.
- */
 export function youtubeTrack(
   input: { videoId: string; title: string; artist?: string; duration?: number; artwork?: string },
   id: string,
@@ -86,17 +67,9 @@ export function youtubeTrack(
   };
 }
 
-/** True when a track is played from YouTube rather than from a local file. */
 export const isYouTubeTrack = (track: Pick<Track, 'source'> | undefined): boolean =>
   track?.source === 'youtube';
 
-/**
- * A song can exist twice: as a file on this device and as a YouTube link.
- *
- * The file always wins. It plays offline, it is analysed for Mix, and it is the
- * copy the user actually owns. The YouTube record stays in the library so the
- * song is not lost if the file is removed later.
- */
 export function localTwin(track: Track, tracks: Track[]): Track | undefined {
   if (!track.videoId) return undefined;
   const title = canonicalTitle(track.title);
@@ -105,6 +78,8 @@ export function localTwin(track: Track, tracks: Track[]): Track | undefined {
   return tracks.find(
     (candidate) =>
       candidate.blob &&
+      isLiveRecording(`${candidate.title} ${candidate.album}`) ===
+        isLiveRecording(`${track.title} ${track.album}`) &&
       canonicalTitle(candidate.title) === title &&
       (!artist || canonicalTitle(candidate.artist) === artist),
   );
@@ -120,17 +95,47 @@ const canonicalTitle = (value: string) =>
     .replace(/\s+/gu, ' ')
     .trim();
 
+export function youtubeMergeTarget(local: Track, tracks: Track[]): Track | undefined {
+  const title = canonicalTitle(local.title);
+  const artist = canonicalTitle(local.artist);
+  if (!title || !artist || artist === 'unknown artist') return undefined;
+  const matches = tracks.filter(
+    (track) =>
+      track.source === 'youtube' &&
+      isLiveRecording(`${track.title} ${track.album}`) ===
+        isLiveRecording(`${local.title} ${local.album}`) &&
+      canonicalTitle(track.title) === title &&
+      canonicalTitle(track.artist) === artist &&
+      (!track.duration || !local.duration || Math.abs(track.duration - local.duration) <= 5),
+  );
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
+export function mergeYouTubeWithFile(youtube: Track, local: Track): Track {
+  return {
+    ...youtube,
+    blob: local.blob,
+    source: 'local',
+    youtubeOnly: false,
+    fileName: local.fileName,
+    size: local.size,
+    contentHash: local.contentHash,
+    audioInfo: local.audioInfo,
+    duration: local.duration || youtube.duration,
+    album: youtube.album === YOUTUBE_ALBUM ? local.album : youtube.album,
+    artwork: youtube.artwork || local.artwork,
+  };
+}
+
 export interface Playable {
-  /** The record that provides the bytes, when there are any. */
   track: Track;
-  /** True when the song is played from the embed rather than from a file. */
+
   fromYouTube: boolean;
 }
 
-/** Resolves what should actually sound for a library row. */
 export function resolvePlayable(track: Track | undefined, tracks: Track[]): Playable | undefined {
   if (!track) return undefined;
   if (!isYouTubeTrack(track)) return { track, fromYouTube: false };
-  const twin = localTwin(track, tracks);
+  const twin = track.youtubeOnly ? undefined : localTwin(track, tracks);
   return twin ? { track: twin, fromYouTube: false } : { track, fromYouTube: true };
 }

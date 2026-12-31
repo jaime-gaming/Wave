@@ -1,5 +1,8 @@
 import { render, screen, act } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import spanish from '../../i18n/es.json';
 import { I18nProvider, useI18n } from './index';
 import { STORAGE_KEY, resolveLanguage, systemLanguage, translate } from './dictionary';
 
@@ -41,7 +44,8 @@ describe('the language the app speaks', () => {
     expect(translate('en', 'Add music')).toBe('Add music');
     expect(translate('es', 'Add music')).toBe('Añadir música');
     expect(translate('es', 'A sentence nobody translated')).toBe('A sentence nobody translated');
-    expect(translate('es', '{count} songs', { count: 3 })).toBe('3 songs');
+    expect(translate('es', '{count} unlisted things', { count: 3 })).toBe('3 unlisted things');
+    expect(translate('es', '{count} songs', { count: 3 })).toBe('3 canciones');
   });
 
   it('opens in the device language and remembers a choice without announcing it', () => {
@@ -59,4 +63,41 @@ describe('the language the app speaks', () => {
     act(() => screen.getByText('english').click());
     expect(screen.getByTestId('text').textContent).toBe('Add music');
   });
+});
+
+// Every sentence the app passes to t() must exist in the Spanish dictionary:
+// a missing key silently falls back to English, which would leave untranslated
+// text in front of Spanish speakers without anyone noticing.
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    if (entry === 'node_modules' || entry.startsWith('.')) continue;
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) out.push(...sourceFiles(path));
+    else if (/\.tsx?$/.test(entry) && !/\.test\.(ts|tsx)$/.test(entry)) out.push(path);
+  }
+  return out;
+}
+
+it('translates every sentence the app asks for into Spanish', () => {
+  const missing = new Map<string, string[]>();
+  // Single-quoted, double-quoted and backtick keys without interpolation are
+  // all matched; interpolated keys (with `${…}`) cannot be checked statically
+  // and are skipped.
+  const pattern = /\bt\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|`((?:[^`$\\]|\\.)*)`)/g;
+  for (const file of sourceFiles(join(process.cwd(), 'src'))) {
+    const text = readFileSync(file, 'utf8');
+    for (const match of text.matchAll(pattern)) {
+      const key = (match[1] ?? match[2] ?? match[3])
+        .replace(/\\'/g, "'")
+        .replace(/\\"/g, '"')
+        .replace(/\\`/g, '`');
+      if (!(key in spanish)) {
+        if (!missing.has(key)) missing.set(key, []);
+        missing.get(key)!.push(file);
+      }
+    }
+  }
+  expect([...missing].map(([key, uses]) => `${key} (${uses.join(', ')})`)).toEqual([]);
 });

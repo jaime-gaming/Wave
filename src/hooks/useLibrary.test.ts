@@ -63,10 +63,73 @@ describe('library workflow', () => {
     expect(saveTrack).toHaveBeenCalledTimes(1);
     expect(result.current.message).toContain('1 already');
     expect(result.current.message).toContain(
-      '1 skipped (MP3, WAV, M4A, OGG or FLAC, up to 200 MB)',
+      '1 skipped (MP3, WAV, M4A, OGG, FLAC, Opus or WebM, up to 200 MB)',
     );
     expect(result.current.progress).toBeNull();
   });
+  it('reports failed files, keeps the songs that imported and counts storage', async () => {
+    const { result } = renderHook(useLibrary);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(readTrack).mockRejectedValueOnce(new Error('cannot parse'));
+    await act(async () => {
+      await result.current.importFiles([
+        new File(['a'], 'broken.wav'),
+        new File(['b'], 'Signal.wav'),
+        new File(['c'], 'notes.txt'),
+      ]);
+    });
+    const report = result.current.importReport;
+    expect(report).toMatchObject({ cancelled: false, total: 3, processed: 3, retryable: 1 });
+    expect(report?.added).toEqual([
+      { id: expect.any(String), title: 'Signal', artist: 'Wave Tests' },
+    ]);
+    expect(report?.failed).toEqual([
+      { name: 'broken.wav', reason: 'unreadable' },
+      { name: 'notes.txt', reason: 'format' },
+    ]);
+    expect(report?.addedBytes).toBeGreaterThan(0);
+    expect(result.current.message).toContain('1 track added');
+    expect(result.current.message).toContain('1 skipped');
+  });
+
+  it('stops starting new files when the import is cancelled and keeps what is saved', async () => {
+    const { result } = renderHook(useLibrary);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(readTrack).mockImplementation(async (file, id) => {
+      if (file.name === 'b.wav') result.current.cancelImport();
+      return makeTrack({ id, blob: file, fileName: file.name });
+    });
+    await act(async () => {
+      await result.current.importFiles([
+        new File(['a'], 'a.wav'),
+        new File(['b'], 'b.wav'),
+        new File(['c'], 'c.wav'),
+      ]);
+    });
+    const report = result.current.importReport;
+    expect(report).toMatchObject({ cancelled: true, total: 3, processed: 2 });
+    expect(report?.added).toHaveLength(2);
+    expect(saveTrack).toHaveBeenCalledTimes(2);
+    expect(result.current.message).toContain('Stopped by you');
+  });
+
+  it('retries only the failed files without duplicating the songs already saved', async () => {
+    const { result } = renderHook(useLibrary);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(readTrack).mockRejectedValueOnce(new Error('cannot parse'));
+    await act(async () => {
+      await result.current.importFiles([new File(['a'], 'broken.wav')]);
+    });
+    expect(result.current.importReport?.retryable).toBe(1);
+    await act(async () => {
+      result.current.retryFailedImport();
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(result.current.tracks).toHaveLength(1));
+    expect(saveTrack).toHaveBeenCalledTimes(1);
+    expect(result.current.importReport?.added.map((song) => song.title)).toEqual(['Signal']);
+  });
+
   it('adds a YouTube song as a reference, without downloading anything', async () => {
     const { result } = renderHook(useLibrary);
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -83,12 +146,11 @@ describe('library workflow', () => {
       size: 0,
     });
     expect(result.current.tracks[0].blob).toBeUndefined();
-    // The record is stored, not the media.
+
     expect(saveTrack).toHaveBeenCalledWith(
       expect.objectContaining({ source: 'youtube', videoId: 'dQw4w9WgXcQ' }),
     );
 
-    // Adding the same video twice, or an unreadable playlist, is refused with a reason.
     await act(async () => {
       added = await result.current.addYouTube('https://youtu.be/dQw4w9WgXcQ');
     });
@@ -99,7 +161,6 @@ describe('library workflow', () => {
     expect(added).toEqual(expect.objectContaining({ ok: false }));
     expect(result.current.tracks).toHaveLength(1);
 
-    // Public YouTube playlists import all new videos and skip duplicates cleanly.
     vi.mocked(fetchYouTubePlaylist).mockResolvedValueOnce({
       playlistId: 'PLabcdefgh12',
       title: 'Synthwave Night',
@@ -144,8 +205,6 @@ describe('library workflow', () => {
     expect(result.current.progress).toBeNull();
   });
   it('imports the rest of a folder when one file cannot be read', async () => {
-    // A folder of a thousand songs is not curated: one truncated download must
-    // not cost the other 999.
     vi.mocked(readTrack).mockRejectedValueOnce(new Error('bad tag'));
     const { result } = renderHook(useLibrary);
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -156,7 +215,36 @@ describe('library workflow', () => {
       ]);
     });
     expect(result.current.tracks).toHaveLength(1);
-    expect(result.current.message).toContain('could not be read');
+    expect(result.current.message).toContain('could not be imported');
+    expect(result.current.error).toBe('');
+  });
+  it('reports a quota failure as full storage and stops the import', async () => {
+    const { result } = renderHook(useLibrary);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(saveTrack).mockRejectedValue(
+      new DOMException('The quota has been exceeded.', 'QuotaExceededError'),
+    );
+    await act(async () => {
+      await result.current.importFiles([new File(['a'], 'a.wav'), new File(['b'], 'b.wav')]);
+    });
+    const report = result.current.importReport;
+    expect(report?.outOfSpace).toBe(true);
+    expect(saveTrack).toHaveBeenCalledTimes(1);
+    expect(result.current.error).toContain('storage is unavailable or full');
+    expect(result.current.tracks).toHaveLength(0);
+  });
+  it('keeps importing other files and offers retry when a save fails without a storage error', async () => {
+    const { result } = renderHook(useLibrary);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    vi.mocked(saveTrack).mockRejectedValueOnce(new Error('indexedDB blew up'));
+    await act(async () => {
+      await result.current.importFiles([new File(['a'], 'one.wav'), new File(['b'], 'two.wav')]);
+    });
+    const report = result.current.importReport;
+    expect(report?.outOfSpace).toBe(false);
+    expect(report?.added.map((track) => track.title)).toEqual(['Signal']);
+    expect(report?.failed).toEqual([{ name: 'one.wav', reason: 'save-failed' }]);
+    expect(report?.retryable).toBe(1);
     expect(result.current.error).toBe('');
   });
   it('reports initialization errors instead of hanging', async () => {
@@ -257,4 +345,62 @@ it('deduplicates legacy bytes without changing IDs and permits removal/reimport'
   expect(result.current.tracks).toHaveLength(1);
   expect(result.current.tracks[0].id).not.toBe('legacy');
   expect(saveTrack).toHaveBeenCalledOnce();
+});
+
+it('indexes legacy tracks once per size while importing a batch', async () => {
+  const old = makeTrack({ id: 'legacy-index', blob: new File(['music'], 'old.wav'), size: 5 });
+  vi.mocked(getTracks).mockResolvedValue([old]);
+  vi.mocked(recordContentHash).mockResolvedValue(old);
+  const { result } = renderHook(useLibrary);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  await act(() =>
+    result.current.importFiles([
+      new File(['music'], 'copy.wav'),
+      new File(['other'], 'another.wav'),
+      new File(['other'], 'duplicate.wav'),
+    ]),
+  );
+  expect(recordContentHash).toHaveBeenCalledTimes(1);
+  expect(result.current.tracks).toHaveLength(2);
+  expect(result.current.message).toContain('2 already');
+  expect(old.contentHash).toBeUndefined();
+});
+
+it('reuses an existing YouTube song during playlist migration', async () => {
+  const existing = makeTrack({ id: 'yt-dQw4w9WgXcQ', source: 'youtube', videoId: 'dQw4w9WgXcQ' });
+  vi.mocked(getTracks).mockResolvedValueOnce([existing]);
+  const { result } = renderHook(useLibrary);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  let track: typeof existing | null = null;
+  await act(async () => {
+    track = await result.current.addPlaylistVideo({
+      videoId: 'dQw4w9WgXcQ',
+      title: 'Says',
+      artist: 'Nils Frahm',
+      duration: 214,
+      thumbnail: '',
+    });
+  });
+  expect(track).toMatchObject({ id: existing.id });
+  expect(saveTrack).not.toHaveBeenCalled();
+  expect(result.current.tracks).toHaveLength(1);
+});
+
+it('warns when a YouTube playlist only partly saves because storage fails', async () => {
+  vi.mocked(fetchYouTubePlaylist).mockResolvedValueOnce({
+    playlistId: 'PLabcdefgh12',
+    title: 'Mix',
+    videos: [
+      { videoId: 'dQw4w9WgXcQ', title: 'One', artist: 'A', duration: 1, thumbnail: '' },
+      { videoId: '9bZkp7q19f0', title: 'Two', artist: 'B', duration: 1, thumbnail: '' },
+    ],
+  });
+  vi.mocked(saveTrack).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('quota'));
+  const { result } = renderHook(useLibrary);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  await act(async () => {
+    await result.current.addYouTube('https://www.youtube.com/playlist?list=PLabcdefgh12');
+  });
+  expect(result.current.tracks).toHaveLength(1);
+  expect(result.current.error).toMatch(/storage.*full/i);
 });

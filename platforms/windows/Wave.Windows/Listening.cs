@@ -1,37 +1,71 @@
+using System.Globalization;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 namespace Wave.Windows;
 
-/// <summary>One listen, as it was heard.</summary>
+
 public record Play(string SongId, long At, int Seconds, bool Completed);
 
-/// <summary>One day of the week, so the recap can be drawn as bars.</summary>
+
 public record DaySlice(long At, int Seconds, int Plays);
 
-/// <summary>The week split by the genre tags on the files.</summary>
+
 public record GenreSlice(string Genre, int Seconds, int Plays);
 
-/// <summary>The week as one card, and the list it earns.</summary>
+
 public record WeekRecap(long Start, long End, int Seconds, int Plays, int Tracks, int Artists,
     int PreviousSeconds, List<(Song Song, int Count)> TopSongs, List<(string Artist, int Count)> TopArtists, List<Song> Songs,
     List<DaySlice> Days, List<int> Hours, List<GenreSlice> Genres);
 
-/// <summary>What the Remix page shows, built only from the songs still here.</summary>
+
 public record ListeningSummary(int TotalSeconds, int WeekSeconds, int WeekPlays, int UniqueSongs,
     List<(Song Song, int Count)> TopSongs, List<(string Artist, int Count)> TopArtists, List<Song> Recent);
 
-/// <summary>
-/// Counting what was heard, and reading it back.
-///
-/// The rules match the web and Android builds: a listen counts at half the song,
-/// capped at thirty seconds and never under five, one row per run, and the newest
-/// two thousand kept. A deleted song keeps its seconds in the total, because the
-/// time was still spent, but never appears in a list.
-/// </summary>
+
+    internal static partial class GenreStats
+    {
+        public static readonly Regex PseudoGenre = new(
+            "^(unknown(\\s+artist|\\s+genre)?|untitled|n/?a|null|undefined|other|misc|miscellaneous|general|genre|daily\\s*mix(\\s*\\d+)?)$",
+            RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+        public static string CanonicalKey(string value)
+        {
+            var withoutApostrophes = value.Replace("'", "").Replace("\u2018", "").Replace("\u2019", "").Replace("\u02BC", "");
+            var decomposed = withoutApostrophes.Normalize(NormalizationForm.FormKD);
+            var builder = new StringBuilder(decomposed.Length);
+            foreach (var c in decomposed)
+            {
+                var category = CharUnicodeInfo.GetUnicodeCategory(c);
+                if (category is UnicodeCategory.NonSpacingMark or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.EnclosingMark)
+                    continue;
+                if (char.IsLetterOrDigit(c))
+                    builder.Append(char.ToLowerInvariant(c));
+                else if (builder.Length > 0 && builder[^1] != ' ')
+                    builder.Append(' ');
+            }
+            return builder.ToString().Trim();
+        }
+
+        public static void Aggregate(Dictionary<string, (string Label, int Seconds, int Plays)> totals, string? raw, int seconds)
+        {
+            var trimmed = raw?.Trim();
+            if (string.IsNullOrEmpty(trimmed)) return;
+            if (PseudoGenre.IsMatch(trimmed)) return;
+            var key = CanonicalKey(trimmed);
+            if (key.Length == 0) return;
+            var current = totals.GetValueOrDefault(key);
+            totals[key] = current.Label is null
+                ? (trimmed, seconds, 1)
+                : (current.Label, current.Seconds + seconds, current.Plays + 1);
+        }
+    }
+
 public static class Listening
 {
     public const int ThresholdSeconds = 30;
     public const int Keep = 2000;
-    /// <summary>Full calendar year of history survives so Weekly, Monthly and Yearly Remix stay accurate.</summary>
+
     public const int HistoryDays = 366;
     public const int HistoryPlays = 20000;
     private const long WeekMillis = 7L * 24 * 60 * 60 * 1000;
@@ -47,9 +81,11 @@ public static class Listening
 
     public static List<Play> Add(string folder, List<Play> plays, Play play)
     {
-        var updated = plays.Append(play).OrderBy(p => p.At).ToList();
-        // Four weeks are kept whatever the count, and the count caps the rest, so
-        // Remix can still compare a week with the one before it.
+        var previous = plays.FirstOrDefault(p => p.SongId == play.SongId && p.At == play.At);
+        if (previous != null) play = play with { Seconds = Math.Max(previous.Seconds, play.Seconds), Completed = previous.Completed || play.Completed };
+        var updated = plays.Where(p => p.SongId != play.SongId || p.At != play.At).Append(play).OrderBy(p => p.At).ToList();
+
+
         var keepFrom = DateTimeOffset.UtcNow.AddDays(-HistoryDays).ToUnixTimeMilliseconds();
         var recent = updated.Where(p => p.At >= keepFrom).TakeLast(HistoryPlays).ToList();
         var older = updated.Where(p => p.At < keepFrom).ToList();
@@ -69,15 +105,18 @@ public static class Listening
         var live = all.Where(p => known.ContainsKey(p.SongId)).ToList();
         var week = all.Where(p => now - p.At is >= 0 and <= WeekMillis).ToList();
         var weekLive = week.Where(p => known.ContainsKey(p.SongId)).ToList();
-        var counts = live.GroupBy(p => p.SongId).ToDictionary(g => g.Key, g => g.Count());
+        var counts = live.GroupBy(p => p.SongId)
+            .ToDictionary(g => g.Key, g => (Count: g.Count(), Seconds: g.Sum(p => p.Seconds), LastPlayed: g.Max(p => p.At)));
         var topSongs = counts
             .Where(entry => known.ContainsKey(entry.Key))
-            .Select(entry => (Song: known[entry.Key], Count: entry.Value))
-            .OrderByDescending(entry => entry.Count).ThenBy(entry => entry.Song.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Select(entry => (Song: known[entry.Key], Count: entry.Value.Count))
+            .OrderByDescending(entry => entry.Count)
+            .ThenByDescending(entry => counts[entry.Song.Id].Seconds)
+            .ThenByDescending(entry => counts[entry.Song.Id].LastPlayed)
             .Take(5).ToList();
         var topArtists = live
-            .Select(p => known[p.SongId].Artist is { Length: > 0 } artist ? artist : "Unknown artist")
-            .GroupBy(artist => artist).Select(g => (Artist: g.Key, Count: g.Count()))
+            .SelectMany(p => NativeCollections.ArtistCredits(string.IsNullOrWhiteSpace(known[p.SongId].Artist) ? "Unknown artist" : known[p.SongId].Artist))
+            .GroupBy(artist => artist, StringComparer.OrdinalIgnoreCase).Select(g => (Artist: g.Key, Count: g.Count()))
             .OrderByDescending(entry => entry.Count).ThenBy(entry => entry.Artist, StringComparer.CurrentCultureIgnoreCase)
             .Take(5).ToList();
         var recent = live.OrderByDescending(p => p.At)
@@ -87,7 +126,7 @@ public static class Listening
             counts.Count, topSongs, topArtists, recent);
     }
 
-    /// <summary>Time in words: "3 min" reads better than "0:03:00" on this page.</summary>
+
     public static string Time(int seconds)
     {
         if (seconds < 60) return "less than a minute";
@@ -99,11 +138,6 @@ public static class Listening
 
     public const int RemixLength = 12;
 
-    /// <summary>
-    /// The last seven local days, compared with the seven before them, and the
-    /// songs they earn. The week comes first; a thin week is topped up from the
-    /// all-time list so the Remix is a playlist rather than a footnote.
-    /// </summary>
     public static WeekRecap Recap(List<Play> plays, List<Song> songs, long now, int weeksAgo = 0)
     {
         var byId = songs.DistinctBy(s => s.Id).ToDictionary(s => s.Id);
@@ -111,19 +145,19 @@ public static class Listening
         var start = end.AddDays(-6).TicksToMillis();
         var finish = end.AddDays(1).TicksToMillis();
         var previousStart = end.AddDays(-13).TicksToMillis();
-        // Bounded on both sides: a week before this one must not swallow the
-        // plays that belong to the week after it.
+
+
         var week = plays.Where(p => p.At >= start && p.At < finish).ToList();
         var previous = plays.Where(p => p.At >= previousStart && p.At < start).ToList();
 
-        var counts = new Dictionary<string, int>();
-        var artists = new Dictionary<string, int>();
-        // The same plays counted three more ways: a bar per day, a column per
-        // hour, a slice per genre. Deleted songs still fill the first two.
+        var counts = new Dictionary<string, (int Count, int Seconds, long LastPlayed)>();
+        var artists = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+
         var daySeconds = new int[7];
         var dayPlays = new int[7];
         var hours = new int[24];
-        var genres = new Dictionary<string, (int Seconds, int Plays)>();
+        var genres = new Dictionary<string, (string Label, int Seconds, int Plays)>();
         foreach (var play in week)
         {
             var local = DateTimeOffset.FromUnixTimeMilliseconds(play.At).LocalDateTime;
@@ -132,17 +166,17 @@ public static class Listening
             dayPlays[dayIndex]++;
             hours[local.Hour]++;
             if (!byId.TryGetValue(play.SongId, out var song)) continue;
-            counts[song.Id] = counts.GetValueOrDefault(song.Id) + 1;
-            var name = string.IsNullOrWhiteSpace(song.Artist) ? "Unknown artist" : song.Artist;
-            artists[name] = artists.GetValueOrDefault(name) + 1;
-            var genre = song.Genre?.Trim();
-            if (!string.IsNullOrEmpty(genre))
-                genres[genre] = (genres.GetValueOrDefault(genre).Seconds + play.Seconds, genres.GetValueOrDefault(genre).Plays + 1);
+            var stats = counts.GetValueOrDefault(song.Id);
+            counts[song.Id] = (stats.Count + 1, stats.Seconds + play.Seconds, Math.Max(stats.LastPlayed, play.At));
+            foreach (var name in NativeCollections.ArtistCredits(string.IsNullOrWhiteSpace(song.Artist) ? "Unknown artist" : song.Artist))
+                artists[name] = artists.GetValueOrDefault(name) + 1;
+            GenreStats.Aggregate(genres, song.Genre, play.Seconds);
         }
         var top = counts.Where(entry => byId.ContainsKey(entry.Key))
-            .Select(entry => (Song: byId[entry.Key], Count: entry.Value))
+            .Select(entry => (Song: byId[entry.Key], Count: entry.Value.Count))
             .OrderByDescending(entry => entry.Count)
-            .ThenBy(entry => entry.Song.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ThenByDescending(entry => counts[entry.Song.Id].Seconds)
+            .ThenByDescending(entry => counts[entry.Song.Id].LastPlayed)
             .ToList();
         var mix = top.Select(entry => entry.Song).ToList();
         if (mix.Count < RemixLength)
@@ -156,27 +190,28 @@ public static class Listening
             }
         }
         return new WeekRecap(start, end.TicksToMillis(),
-            // Every play this week, deleted songs included: they were heard, and
-            // the bars have to add up to the headline.
+
+
             week.Sum(p => p.Seconds), week.Count,
             counts.Count, artists.Count, previous.Sum(p => p.Seconds), top.Take(8).ToList(),
             artists.OrderByDescending(entry => entry.Value).ThenBy(entry => entry.Key, StringComparer.CurrentCultureIgnoreCase)
                 .Take(3).Select(entry => (entry.Key, entry.Value)).ToList(),
             mix.Take(RemixLength).ToList(),
             Enumerable.Range(0, 7)
-                .Select(index => new DaySlice(start + index * 24L * 60 * 60 * 1000, daySeconds[index], dayPlays[index]))
+                .Select(index => new DaySlice(end.AddDays(index - 6).TicksToMillis(), daySeconds[index], dayPlays[index]))
                 .ToList(),
             hours.ToList(),
             genres.OrderByDescending(entry => entry.Value.Seconds)
-                .Select(entry => new GenreSlice(entry.Key, entry.Value.Seconds, entry.Value.Plays))
+                .ThenByDescending(entry => entry.Value.Plays)
+                .Select(entry => new GenreSlice(entry.Value.Label, entry.Value.Seconds, entry.Value.Plays))
                 .ToList());
     }
 
-    /// <summary>The last four weeks, newest first, quiet ones included.</summary>
+
     public static List<WeekRecap> Recaps(List<Play> plays, List<Song> songs, long now, int weeks = 4) =>
         Enumerable.Range(0, Math.Clamp(weeks, 1, 52)).Select(index => Recap(plays, songs, now, index)).ToList();
 
-    /// <summary>Builds a recap over any arbitrary local [startDate, endDate] range (Monthly / Yearly Remix).</summary>
+
     public static WeekRecap RangeRecap(List<Play> plays, List<Song> songs, DateTime startDate, DateTime endDate, DateTime prevStart, DateTime prevEnd, long now)
     {
         var byId = songs.DistinctBy(s => s.Id).ToDictionary(s => s.Id);
@@ -191,9 +226,9 @@ public static class Listening
         var bucketSeconds = new int[buckets];
         var bucketPlays = new int[buckets];
         var hours = new int[24];
-        var counts = new Dictionary<string, int>();
-        var artists = new Dictionary<string, int>();
-        var genres = new Dictionary<string, (int Seconds, int Plays)>();
+        var counts = new Dictionary<string, (int Count, int Seconds, long LastPlayed)>();
+        var artists = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var genres = new Dictionary<string, (string Label, int Seconds, int Plays)>();
         foreach (var play in span)
         {
             var local = DateTimeOffset.FromUnixTimeMilliseconds(play.At).LocalDateTime;
@@ -203,17 +238,17 @@ public static class Listening
             bucketPlays[bucket]++;
             hours[local.Hour]++;
             if (!byId.TryGetValue(play.SongId, out var song)) continue;
-            counts[song.Id] = counts.GetValueOrDefault(song.Id) + 1;
-            var name = string.IsNullOrWhiteSpace(song.Artist) ? "Unknown artist" : song.Artist;
-            artists[name] = artists.GetValueOrDefault(name) + 1;
-            var genre = song.Genre?.Trim();
-            if (!string.IsNullOrEmpty(genre))
-                genres[genre] = (genres.GetValueOrDefault(genre).Seconds + play.Seconds, genres.GetValueOrDefault(genre).Plays + 1);
+            var stats = counts.GetValueOrDefault(song.Id);
+            counts[song.Id] = (stats.Count + 1, stats.Seconds + play.Seconds, Math.Max(stats.LastPlayed, play.At));
+            foreach (var name in NativeCollections.ArtistCredits(string.IsNullOrWhiteSpace(song.Artist) ? "Unknown artist" : song.Artist))
+                artists[name] = artists.GetValueOrDefault(name) + 1;
+            GenreStats.Aggregate(genres, song.Genre, play.Seconds);
         }
         var top = counts.Where(entry => byId.ContainsKey(entry.Key))
-            .Select(entry => (Song: byId[entry.Key], Count: entry.Value))
+            .Select(entry => (Song: byId[entry.Key], Count: entry.Value.Count))
             .OrderByDescending(entry => entry.Count)
-            .ThenBy(entry => entry.Song.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ThenByDescending(entry => counts[entry.Song.Id].Seconds)
+            .ThenByDescending(entry => counts[entry.Song.Id].LastPlayed)
             .ToList();
         var mix = top.Select(entry => entry.Song).ToList();
         if (mix.Count < RemixLength)
@@ -238,11 +273,12 @@ public static class Listening
                 .ToList(),
             hours.ToList(),
             genres.OrderByDescending(entry => entry.Value.Seconds)
-                .Select(entry => new GenreSlice(entry.Key, entry.Value.Seconds, entry.Value.Plays))
+                .ThenByDescending(entry => entry.Value.Plays)
+                .Select(entry => new GenreSlice(entry.Value.Label, entry.Value.Seconds, entry.Value.Plays))
                 .ToList());
     }
 
-    /// <summary>Monthly Remix recap for a calendar month (0 = current month, 1 = last month, ...).</summary>
+
     public static WeekRecap MonthlyRecap(List<Play> plays, List<Song> songs, long now, int monthsAgo = 0)
     {
         var anchor = StartOfDay(now).AddMonths(-Math.Max(0, monthsAgo));
@@ -253,7 +289,7 @@ public static class Listening
         return RangeRecap(plays, songs, start, end, prevStart, prevEnd, now);
     }
 
-    /// <summary>Yearly Remix recap for a calendar year (0 = current year, 1 = previous year, ...).</summary>
+
     public static WeekRecap YearlyRecap(List<Play> plays, List<Song> songs, long now, int yearsAgo = 0)
     {
         int year = StartOfDay(now).Year - Math.Max(0, yearsAgo);

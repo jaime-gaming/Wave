@@ -1,14 +1,15 @@
+import { onlineFetch } from '../ui/network';
 import { YOUTUBE_PLAYLIST_ID, YOUTUBE_VIDEO_ID, youtubeThumbnailUrl } from '../domain/youtube';
-import { cleanYouTubeAuthor, splitVideoTitle } from '../domain/youtubeTrack';
+import { cleanYouTubeAuthor, isLiveRecording, splitVideoTitle } from '../domain/youtubeTrack';
 
 export interface VideoMeta {
   title: string;
   artist: string;
   rawTitle: string;
   author: string;
-  /** Seconds, or 0 when the answering provider does not report a length. */
+
   duration: number;
-  /** Thumbnail URL when available. */
+
   thumbnail?: string;
 }
 
@@ -28,24 +29,18 @@ export interface YouTubePlaylistMeta {
 
 export interface VideoMetaOptions {
   signal?: AbortSignal;
-  /** Milliseconds allowed per provider before trying the next one. */
+
   timeoutMs?: number;
-  /** Total milliseconds allowed across the whole chain. */
+
   budgetMs?: number;
-  /** Injectable for tests; defaults to the global `fetch`. */
+
   fetcher?: typeof fetch;
-  /** Override whether Wave's same-origin `/api/youtube-meta` endpoint is tried first. */
+
   useWorker?: boolean;
 }
 
 export const VIDEO_META_TIMEOUT_MS = 2_500;
-/**
- * Ceiling on the whole fallback chain.
- *
- * Adding a song waits on this before the track appears, so a user whose network
- * blocks third-party hosts should see the song appear in under five seconds
- * rather than stare at a spinner while every fallback times out in turn.
- */
+
 export const VIDEO_META_BUDGET_MS = 5_000;
 
 interface Provider {
@@ -84,14 +79,6 @@ function readInvidious(body: unknown) {
   return { rawTitle, author: text(record.author), duration: seconds(record.lengthSeconds) };
 }
 
-/**
- * Public metadata endpoints, ordered from canonical to community mirror.
- *
- * Every URL is constructed from a validated 11-character video ID; nothing else
- * leaves the device. YouTube's oEmbed is tried first and usually replies in one
- * round trip, `noembed.com` fills in when YouTube withholds CORS headers, and
- * Piped / Invidious mirrors also report the video length.
- */
 export const VIDEO_META_PROVIDERS: readonly Provider[] = [
   {
     name: 'youtube-oembed',
@@ -164,8 +151,7 @@ async function fetchJsonWithTimeout(
 
 function canUseWorkerEndpoint(options: VideoMetaOptions): boolean {
   if (typeof options.useWorker === 'boolean') return options.useWorker;
-  // When a test injects a custom fetcher, stick strictly to VIDEO_META_PROVIDERS
-  // so unit tests verify the direct provider chain deterministically.
+
   if (options.fetcher) return false;
   if (typeof window === 'undefined') return false;
   return window.location.protocol === 'http:' || window.location.protocol === 'https:';
@@ -190,26 +176,16 @@ function toVideoMeta(
   };
 }
 
-/**
- * Looks up a YouTube video's title, artist, channel and (when available) length.
- * Tries Wave's same-origin `/api/youtube-meta` Worker endpoint first in the browser
- * (zero CORS issues, official YouTube oEmbed + exact duration), then falls through
- * public metadata providers.
- *
- * Returns `null` when every provider is unreachable or blocked; callers fall back
- * gracefully rather than refusing to add the song.
- */
 export async function fetchVideoMeta(
   videoId: string,
   options: VideoMetaOptions = {},
 ): Promise<VideoMeta | null> {
   if (!YOUTUBE_VIDEO_ID.test(videoId)) return null;
   if (options.signal?.aborted) return null;
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? onlineFetch;
   const timeoutMs = options.timeoutMs ?? VIDEO_META_TIMEOUT_MS;
   const deadline = performance.now() + (options.budgetMs ?? VIDEO_META_BUDGET_MS);
 
-  // 1. Same-origin Wave Worker endpoint (100% CORS-free, official YouTube oEmbed + watch duration)
   if (canUseWorkerEndpoint(options)) {
     const remaining = deadline - performance.now();
     if (remaining > 0) {
@@ -241,7 +217,6 @@ export async function fetchVideoMeta(
     }
   }
 
-  // 2. Direct public fallback providers
   for (const provider of VIDEO_META_PROVIDERS) {
     if (options.signal?.aborted) return null;
     const remaining = deadline - performance.now();
@@ -290,21 +265,15 @@ function normalizePlaylistEntries(raw: unknown[]): PlaylistVideoEntry[] {
   return out;
 }
 
-/**
- * Fetches all public videos in a YouTube playlist.
- * Uses Wave's same-origin `/api/youtube-playlist` Worker endpoint first, then falls
- * back to Piped and Invidious public playlist APIs when hosted statically.
- */
 export async function fetchYouTubePlaylist(
   playlistId: string,
   options: VideoMetaOptions = {},
 ): Promise<YouTubePlaylistMeta | null> {
   if (!YOUTUBE_PLAYLIST_ID.test(playlistId)) return null;
   if (options.signal?.aborted) return null;
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? onlineFetch;
   const timeoutMs = options.timeoutMs ?? 8_000;
 
-  // 1. Same-origin Wave Worker endpoint
   if (canUseWorkerEndpoint(options)) {
     const body = await fetchJsonWithTimeout(
       fetcher,
@@ -332,7 +301,6 @@ export async function fetchYouTubePlaylist(
     }
   }
 
-  // 2. Fallback Piped & Invidious playlist APIs
   const fallbacks: Array<{
     url: string;
     read: (body: unknown) => { title: string; items: unknown[] } | null;
@@ -457,12 +425,6 @@ const FAST_SEARCH_MIRRORS: ReadonlyArray<{
   },
 ];
 
-/**
- * Fast YouTube catalogue search for the unified Add Music input.
- * Uses an in-memory session cache, tries Wave's `/api/youtube-search` endpoint
- * first, and falls back to racing public search mirrors in parallel so results
- * arrive rapidly from any environment.
- */
 export async function searchYouTubeCatalog(
   rawQuery: string,
   options: VideoMetaOptions & { limit?: number } = {},
@@ -477,56 +439,86 @@ export async function searchYouTubeCatalog(
     return cached.items;
   }
 
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? onlineFetch;
   const timeoutMs = options.timeoutMs ?? 2_800;
-
-  if (canUseWorkerEndpoint(options)) {
-    const body = await fetchJsonWithTimeout(
-      fetcher,
-      '/api/youtube-search',
-      timeoutMs,
-      options.signal,
-      {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ q: query, limit }),
-      },
-    );
-    if (body && typeof body === 'object' && Array.isArray((body as { items?: unknown[] }).items)) {
-      const items = normalizeCatalogItems((body as { items: unknown[] }).items, limit);
-      if (items.length) {
-        CATALOG_SEARCH_CACHE.set(cacheKey, { at: Date.now(), items });
-        return items;
-      }
-    }
-  }
-
-  if (options.signal?.aborted) return [];
 
   const raceController = new AbortController();
   const forwardAbort = () => raceController.abort();
   options.signal?.addEventListener('abort', forwardAbort, { once: true });
+  const workerEnabled = canUseWorkerEndpoint(options);
+  let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const attempts = FAST_SEARCH_MIRRORS.map(async (mirror) => {
-      const body = await fetchJsonWithTimeout(
-        fetcher,
-        mirror.url(query),
-        timeoutMs,
-        raceController.signal,
+    const attempts: Promise<YouTubeCatalogResult[]>[] = [];
+    if (workerEnabled) {
+      attempts.push(
+        (async () => {
+          const body = await fetchJsonWithTimeout(
+            fetcher,
+            '/api/youtube-search',
+            timeoutMs,
+            raceController.signal,
+            {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ q: query, limit }),
+            },
+          );
+          const items =
+            body && typeof body === 'object' && Array.isArray((body as { items?: unknown[] }).items)
+              ? normalizeCatalogItems((body as { items: unknown[] }).items, limit)
+              : [];
+          if (!items.length) throw new Error('no-items');
+          return items;
+        })(),
       );
-      if (!body) throw new Error('empty');
-      const items = normalizeCatalogItems(mirror.extract(body), limit);
-      if (!items.length) throw new Error('no-items');
-      return items;
-    });
+    }
+    // Prefer the Wave endpoint, but don't block on its full timeout. The same
+    // mirrors already used as fallback start after a short head start.
+    const fallbackReady = workerEnabled
+      ? new Promise<void>((resolve) => {
+          fallbackTimer = setTimeout(resolve, Math.min(650, timeoutMs));
+          raceController.signal.addEventListener(
+            'abort',
+            () => {
+              if (fallbackTimer) clearTimeout(fallbackTimer);
+              resolve();
+            },
+            { once: true },
+          );
+        })
+      : Promise.resolve();
+    for (const mirror of FAST_SEARCH_MIRRORS) {
+      attempts.push(
+        (async () => {
+          await fallbackReady;
+          if (raceController.signal.aborted) throw new Error('aborted');
+          const body = await fetchJsonWithTimeout(
+            fetcher,
+            mirror.url(query),
+            timeoutMs,
+            raceController.signal,
+          );
+          const items = body ? normalizeCatalogItems(mirror.extract(body), limit) : [];
+          if (!items.length) throw new Error('no-items');
+          return items;
+        })(),
+      );
+    }
     const winner = await Promise.any(attempts);
-    raceController.abort();
-    CATALOG_SEARCH_CACHE.set(cacheKey, { at: Date.now(), items: winner });
-    return winner;
+    if (options.signal?.aborted) return [];
+    const wantsLive = /\b(?:live|en vivo|en directo|unplugged)\b/iu.test(query);
+    const ranked = [...winner].sort(
+      (a, b) =>
+        Number(isLiveRecording(b.rawTitle) === wantsLive) -
+        Number(isLiveRecording(a.rawTitle) === wantsLive),
+    );
+    CATALOG_SEARCH_CACHE.set(cacheKey, { at: Date.now(), items: ranked });
+    return ranked;
   } catch {
     return [];
   } finally {
     raceController.abort();
+    if (fallbackTimer) clearTimeout(fallbackTimer);
     options.signal?.removeEventListener('abort', forwardAbort);
   }
 }

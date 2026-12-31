@@ -1,8 +1,15 @@
+import { useOnlineFeatures } from '../ui/network';
+import { PairingDigits } from './PairingDigits';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Camera, Check, Copy, Link2, QrCode, RotateCcw, Trash2 } from './Glyphs';
 import { motion } from 'motion/react';
 import { useWaveMotion } from '../ui/motion';
-import { useDevices, readPairingLink } from '../hooks/useDevices';
+import {
+  useDevices,
+  readPairingLink,
+  pairingLink as pairingLinkForCopy,
+} from '../hooks/useDevices';
+import { decodeSignal } from '../sync/signal';
 import { QrScanner } from './QrScanner';
 import { borrowedName } from '../sync/fileName';
 import { getLoanedAudio } from '../sync/store';
@@ -28,49 +35,55 @@ const failureText = (reason: string) =>
     transport: 'The connection closed. Nothing was lost. Start again when you are ready.',
   })[reason] ?? 'The link failed. Nothing was changed.';
 
-/**
- * Devices.
- *
- * The QR code is the fast way in: this device shows one, or it reads one, and two
- * scans link them. That is the whole of the happy path, because a pairing that
- * takes a sentence to explain is a pairing people do not finish.
- *
- * There are two doors beside it, both for the cases where a camera cannot help:
- * a link to open, and a code to paste. Pasting matters most between two computers
- * — neither has a camera pointed at anything — and it is also what makes the
- * format usable by every other way of running Wave, since a pairing code is just
- * text either way.
- */
 export function DevicesPage({
   tracks,
   onAddLoaned,
+  onSynced,
 }: {
   tracks: Track[];
   onAddLoaned: (blob: Blob, name: string) => Promise<void>;
+  onSynced?: () => void | Promise<void>;
 }) {
   const t = useT();
   const devices = useDevices(tracks);
+  const onlineFeatures = useOnlineFeatures();
   const animation = useWaveMotion();
+  const [linking, setLinking] = useState<'send' | 'receive' | null>(null);
   const [scanning, setScanning] = useState<null | 'invite' | 'reply'>(null);
   const [copied, setCopied] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState<string | null>(null);
-  /** A code someone pasted, and whether it was understood. */
+  useEffect(() => {
+    if (!devices.connected) {
+      // A transport disconnect invalidates selections from the remote library.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setShowLibrary(false);
+      setSelected(new Set());
+    }
+  }, [devices.connected]);
+
+  const lastHandledSync = useRef<import('../sync/librarySync').SyncSummary | null>(null);
+  useEffect(() => {
+    if (devices.lastSync && devices.lastSync !== lastHandledSync.current) {
+      lastHandledSync.current = devices.lastSync;
+      void onSynced?.();
+    }
+  }, [devices.lastSync, onSynced]);
+
   const [pasted, setPasted] = useState('');
+  const [digits, setDigits] = useState('      ');
   const [pasteError, setPasteError] = useState(false);
-  // A `#wave-pair=` address that carries nothing is answered as soon as the page
-  // opens, without an effect setting state on mount.
+
   const [loaned, setLoaned] = useState<{ text: string; failed: boolean } | null>(() => {
     const address = location.hash || location.search;
-    return /wave-pair=/u.test(address) && !readPairingLink(address)
+    return /wave-pair(?:-code)?=/u.test(address) && !readPairingLink(address)
       ? { text: t('That link is not a Wave pairing link.'), failed: true }
       : null;
   });
   const entries = useMemo(() => devices.peerLibrary?.entries ?? [], [devices.peerLibrary]);
 
-  // A borrowed song kept is a small, slow thing to read back: a line that says
-  // what happened, and goes away by itself. Before this, the button either
-  // worked in silence or did nothing at all.
   const keepLoan = async (loanId: string, title: string | undefined) => {
     const blob = await getLoanedAudio(loanId);
     if (!blob) {
@@ -93,25 +106,67 @@ export function DevicesPage({
     return () => clearTimeout(timer);
   }, [loaned]);
 
-  // Opening a `#wave-pair=` link on this device joins straight away — once, not
-  // on every render, and with the address cleaned so a refresh does not retry.
-  const joined = useRef(false);
+  const [incoming, setIncoming] = useState(() => readPairingLink(location.hash || location.search));
+  const [incomingMode, setIncomingMode] = useState<'offer' | 'answer' | null>(null);
   useEffect(() => {
-    if (joined.current) return;
-    const payload = readPairingLink(location.hash || location.search);
-    if (!payload) return;
-    joined.current = true;
-    history.replaceState(null, '', location.pathname);
-    void devices.join(payload);
-  }, [devices]);
+    const receive = () => {
+      const value = readPairingLink(location.hash);
+      if (value) {
+        setIncomingMode(null);
+        setIncoming(value);
+      }
+    };
+    window.addEventListener('hashchange', receive);
+    return () => window.removeEventListener('hashchange', receive);
+  }, []);
+  useEffect(() => {
+    let active = true;
+    if (incoming) {
+      history.replaceState(null, '', location.pathname);
+      void decodeSignal<{ mode?: string }>(incoming)
+        .then((signal) => {
+          if (active) setIncomingMode(signal?.mode === 'answer' ? 'answer' : 'offer');
+        })
+        .catch(() => {
+          if (active) setIncomingMode('offer');
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [incoming]);
+
+  const copyIncoming = async () => {
+    if (!incoming) return;
+    try {
+      await navigator.clipboard.writeText(pairingLinkForCopy(incoming));
+      setCopyFailed(false);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopyFailed(true);
+    }
+  };
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(devices.link);
+      setCopyFailed(false);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
+      setCopyFailed(true);
+    }
+  };
+
+  const share = async () => {
+    if (!navigator.share) return copy();
+    try {
+      await navigator.share({ title: 'Wave', url: devices.link });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      await copy();
     }
   };
 
@@ -128,13 +183,6 @@ export function DevicesPage({
     void (scanning === 'reply' ? devices.acceptReply(value) : devices.join(value));
   };
 
-  /**
-   * A code typed or pasted instead of scanned.
-   *
-   * The answer decides which half of the handshake it was: a fresh invite starts
-   * the exchange, a reply finishes it. Accepting both here means the person does
-   * not have to know which one they were given.
-   */
   const submitPaste = () => {
     const value = pasted.trim();
     if (!value) return;
@@ -146,23 +194,155 @@ export function DevicesPage({
     }
     setPasted('');
     setPasteError(false);
-    void (async () => {
-      if (asLink) return devices.join(asLink);
-      // A reply only exists while this device is waiting for one; anything else
-      // is a fresh invitation.
-      if (devices.stage === 'show-code') return devices.acceptReply(asCode!);
-      return devices.join(asCode!);
-    })();
+
+    const payload = asLink ?? asCode!;
+    void (devices.stage === 'show-code' ? devices.acceptReply(payload) : devices.join(payload));
   };
 
   return (
     <div className="devices-page">
       <p className="devices-intro">
         {t(
-          "Link two devices to listen to each other's songs. Nothing is uploaded: the two browsers talk directly, and only the songs you pick are copied. A link is remembered, so you will not have to do this again.",
+          'Link this app with another Wave app to see and copy eligible local songs. The two apps connect directly; reconnect when you want to transfer more. Wave does not sync in the background.',
         )}
       </p>
 
+      {devices.stage === 'idle' && !incoming && (
+        <div className="devices-choices">
+          <section
+            className={`devices-card devices-choice${linking === 'send' ? ' is-active' : ''}`}
+            aria-label={t('Start a link')}
+          >
+            <span className="devices-choice-icon">
+              <QrCode size={23} aria-hidden="true" />
+            </span>
+            <div>
+              <h3>{t('Start a link')}</h3>
+              <p>{t('Show a code for your other device.')}</p>
+            </div>
+            <button
+              type="button"
+              className="primary-button"
+              disabled={!onlineFeatures}
+              aria-expanded={linking === 'send'}
+              onClick={() => setLinking(linking === 'send' ? null : 'send')}
+            >
+              {t(linking === 'send' ? 'Close' : 'Start linking')}
+            </button>
+          </section>
+          <section
+            className={`devices-card devices-choice${linking === 'receive' ? ' is-active' : ''}`}
+            aria-label={t('Receive a link')}
+          >
+            <span className="devices-choice-icon">
+              <Camera size={23} aria-hidden="true" />
+            </span>
+            <div>
+              <h3>{t('Receive a link')}</h3>
+              <p>{t('Use a code shown on another device.')}</p>
+            </div>
+            <button
+              type="button"
+              className="tonal-button"
+              disabled={!onlineFeatures}
+              aria-expanded={linking === 'receive'}
+              onClick={() => setLinking(linking === 'receive' ? null : 'receive')}
+            >
+              {t(linking === 'receive' ? 'Close' : 'Enter or scan a code')}
+            </button>
+          </section>
+        </div>
+      )}
+
+      {!onlineFeatures && <p role="status">{t('Online features are off in Privacy.')}</p>}
+      {onlineFeatures && incoming && (
+        <section className="devices-card" aria-label={t('Incoming device link')}>
+          {incomingMode === 'answer' && devices.stage !== 'show-code' ? (
+            <>
+              <h3>{t('Return to the first device')}</h3>
+              <p>
+                {t(
+                  'This is the reply. Copy it, then paste it into the Wave page where you started. Keep that page open while connecting.',
+                )}
+              </p>
+              <label className="devices-share-link">
+                <span>{t('Reply link')}</span>
+                <input
+                  readOnly
+                  value={pairingLinkForCopy(incoming)}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              </label>
+              <div className="devices-actions">
+                <button className="tonal-button" onClick={() => void copyIncoming()}>
+                  <Copy size={16} /> {t(copied ? 'Link copied' : 'Copy link')}
+                </button>
+                <button className="text-button" onClick={() => setIncoming(null)}>
+                  {t('Close')}
+                </button>
+              </div>
+              {copyFailed && (
+                <p role="alert">
+                  {t('Could not copy the link. Select it above and copy it yourself.')}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <h3>{t('Connect this device?')}</h3>
+              <p>
+                {t(
+                  'Only continue if you trust the person who shared this link. You may need to compare six digits on both devices.',
+                )}
+              </p>
+              {/^[0-9]{6}$/u.test(incoming) && (
+                <p>
+                  {t(
+                    'Wave briefly helps the devices find each other. Music and libraries do not pass through Wave. Keep both pages open.',
+                  )}
+                </p>
+              )}
+              <div className="devices-actions">
+                <button
+                  className="primary-button"
+                  disabled={devices.busy || !incomingMode}
+                  onClick={() => {
+                    const payload = incoming;
+                    setIncoming(null);
+                    void (devices.stage === 'show-code'
+                      ? devices.acceptReply(payload)
+                      : devices.join(payload));
+                  }}
+                >
+                  {t('Continue')}
+                </button>
+                <button className="text-button" onClick={() => setIncoming(null)}>
+                  {t('Cancel')}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+      {devices.busy && (
+        <div className="devices-card devices-preparing">
+          <p className="devices-busy" role="status">
+            {t('Getting the devices ready to connect…')}
+          </p>
+          <button className="text-button devices-start-over" onClick={devices.reset}>
+            {t('Cancel')}
+          </button>
+        </div>
+      )}
+      {devices.stage === 'confirm' && !devices.confirmCode && !devices.busy && (
+        <section className="devices-card" role="status">
+          <h3>{t('Waiting for the other device')}</h3>
+          <p>{t('Keep both Wave pages open. The numbers will appear when the devices connect.')}</p>
+          <button className="text-button devices-start-over" onClick={devices.reset}>
+            {t('Start over')}
+          </button>
+        </section>
+      )}
       {devices.confirmCode && (
         <motion.section
           className="devices-card devices-confirm"
@@ -170,7 +350,7 @@ export function DevicesPage({
           animate={{ opacity: 1, y: 0 }}
           transition={animation.effects}
         >
-          <strong>{t('Check both screens')}</strong>
+          <strong>{t('Security check')}</strong>
           <p>
             {t(
               'Both devices must show the same six digits. If they differ, close this and show a fresh code.',
@@ -192,80 +372,17 @@ export function DevicesPage({
         </motion.section>
       )}
 
-      {devices.stage === 'idle' && (
-        <div className="devices-grid">
-          <section className="devices-card">
-            <h3>
-              <QrCode size={18} aria-hidden="true" /> {t('Show a code')}
-            </h3>
-            <p>
-              {t('Put this screen in front of the other device. It reads the code; you scan back.')}
-            </p>
-            <div className="devices-actions">
-              <button className="primary-button" disabled={devices.busy} onClick={devices.invite}>
-                <QrCode size={16} /> {t('Show my code')}
-              </button>
-            </div>
-          </section>
-          <section className="devices-card">
-            <h3>
-              <Camera size={18} aria-hidden="true" /> {t('Read a code')}
-            </h3>
-            <p>{t('Already have a code on the other screen? Point this camera at it.')}</p>
-            <div className="devices-actions">
-              <button
-                className="primary-button"
-                disabled={devices.busy}
-                onClick={() => setScanning('invite')}
-              >
-                <Camera size={16} /> {t('Scan a code')}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
-
-      {devices.stage === 'idle' && (
-        <section className="devices-card devices-paste">
-          <h3>
-            <Link2 size={18} aria-hidden="true" /> {t('Paste a code')}
-          </h3>
-          <p>
-            {t(
-              'No camera on hand? Copy the code from the other device and put it here. On two computers this is the quickest way.',
-            )}
-          </p>
-          <label className="devices-paste-field">
-            <span className="sr-only">{t('Pairing code from the other device')}</span>
-            <input
-              value={pasted}
-              spellCheck={false}
-              autoComplete="off"
-              placeholder={t('wave1.…')}
-              onChange={(event) => {
-                setPasted(event.target.value);
-                setPasteError(false);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') submitPaste();
-              }}
-            />
-            <button
-              type="button"
-              className="tonal-button"
-              disabled={!pasted.trim() || devices.busy}
-              onClick={submitPaste}
-            >
-              {t('Use it')}
-            </button>
-          </label>
-          {pasteError && (
-            <p className="devices-error" role="alert">
-              {t(
-                'That does not look like a Wave code. Copy all of it, including the part that starts with wave1.',
-              )}
-            </p>
-          )}
+      {onlineFeatures && linking === 'send' && devices.stage === 'idle' && !incoming && (
+        <section className="devices-card devices-start-panel" aria-label={t('How to connect')}>
+          <h3>{t('Connect in three steps')}</h3>
+          <ol>
+            <li>{t('Show a code on the first device.')}</li>
+            <li>{t('Scan it or enter its six digits on the other device.')}</li>
+            <li>{t('If numbers appear, compare both screens and confirm if they match.')}</li>
+          </ol>
+          <button className="primary-button" disabled={devices.busy} onClick={devices.invite}>
+            <QrCode size={16} /> {t('Show my code')}
+          </button>
         </section>
       )}
 
@@ -273,22 +390,67 @@ export function DevicesPage({
         <section className="devices-card devices-qr">
           <h3>
             <QrCode size={18} aria-hidden="true" />
-            {devices.stage === 'show-code'
-              ? t('Scan this with the other device')
-              : t('Now let the other device scan this')}
+            {devices.shortCode
+              ? t('Connect the other device')
+              : devices.stage === 'show-code'
+                ? t('Step 1 · Send this to the other device')
+                : t('Step 2 · Send this reply back')}
           </h3>
           <p>
-            {devices.stage === 'show-code'
-              ? t('It will show a code of its own. Come back here to scan that one.')
-              : t('When it has read this, the two devices will be linked.')}
+            {devices.shortCode
+              ? t(
+                  'On the other device, scan this or enter the six digits below. Keep this page open.',
+                )
+              : devices.stage === 'show-code'
+                ? t(
+                    'Scan, share or copy this link. Keep this Wave page open; the other device will send a reply back here.',
+                  )
+                : t(
+                    'On the first device, scan this or paste the reply into the Wave page you left open.',
+                  )}
           </p>
-          <img src={devices.qr} alt={t('Wave pairing code')} className="devices-qr-image" />
+          {devices.qr ? (
+            <img src={devices.qr} alt={t('Wave pairing code')} className="devices-qr-image" />
+          ) : (
+            <p className="devices-note">
+              {t('This code is too long to show as a QR. Copy or share the link instead.')}
+            </p>
+          )}
+          {devices.shortCode && (
+            <div className="devices-short-code">
+              <span>{t('Connection code')}</span>
+              <strong aria-label={t('Connection code')}>
+                {devices.shortCode.slice(0, 3)} {devices.shortCode.slice(3)}
+              </strong>
+              <small>{t('This code expires soon. Only share it with someone you trust.')}</small>
+            </div>
+          )}
+          <label className="devices-share-link">
+            <span>{t('Pairing link')}</span>
+            <input
+              readOnly
+              value={devices.link}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          </label>
+          {copyFailed && (
+            <p className="devices-error" role="alert">
+              {t('Could not copy the link. Select it above and copy it yourself.')}
+            </p>
+          )}
           <div className="devices-actions">
+            <button className="tonal-button" onClick={() => void share()}>
+              <Link2 size={16} /> {t('Share link')}
+            </button>
             <button className="tonal-button" onClick={() => void copy()}>
               <Copy size={16} /> {copied ? t('Link copied') : t('Copy link')}
             </button>
-            {devices.stage === 'show-code' ? (
-              <button className="primary-button" onClick={() => setScanning('reply')}>
+            {devices.stage === 'show-code' && !devices.shortCode ? (
+              <button
+                className="primary-button"
+                disabled={devices.busy}
+                onClick={() => setScanning('reply')}
+              >
                 <Camera size={16} /> {t('Scan their reply')}
               </button>
             ) : null}
@@ -299,9 +461,97 @@ export function DevicesPage({
         </section>
       )}
 
+      {onlineFeatures &&
+        !incoming &&
+        ((devices.stage === 'idle' && linking === 'receive') ||
+          (devices.stage === 'show-code' && !devices.shortCode)) && (
+          <section className="devices-card devices-paste">
+            {devices.stage === 'idle' && (
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (/^\d{6}$/u.test(digits) && !devices.busy) {
+                    setDigits('      ');
+                    void devices.join(digits);
+                  }
+                }}
+              >
+                <h3>{t('Enter a connection code')}</h3>
+                <p>{t('Enter the six digits shown on the other device.')}</p>
+                <button
+                  type="button"
+                  className="tonal-button devices-scan"
+                  disabled={devices.busy}
+                  onClick={() => setScanning('invite')}
+                >
+                  <Camera size={16} /> {t('Scan a code')}
+                </button>
+                <PairingDigits
+                  value={digits}
+                  onChange={(value) => {
+                    setDigits(value);
+                    setPasteError(false);
+                  }}
+                  disabled={devices.busy}
+                />
+                <button
+                  type="submit"
+                  className="tonal-button"
+                  disabled={!/^\d{6}$/u.test(digits) || devices.busy}
+                >
+                  {t('Connect')}
+                </button>
+              </form>
+            )}
+            <details open={devices.stage === 'show-code' ? true : undefined}>
+              <summary>{t('Use a link instead')}</summary>
+              <h3>
+                <Link2 size={18} aria-hidden="true" />{' '}
+                {t(devices.stage === 'show-code' ? 'Paste the reply here' : 'Have a code or link?')}
+              </h3>
+              <p>
+                {t(
+                  devices.stage === 'show-code'
+                    ? 'Paste the reply from the other device into this box.'
+                    : 'Enter the six digits or paste a link from the other device.',
+                )}
+              </p>
+              <label className="devices-paste-field">
+                <span className="sr-only">{t('Pairing code from the other device')}</span>
+                <input
+                  value={pasted}
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder={t('Six digits or link')}
+                  onChange={(event) => {
+                    setPasted(event.target.value);
+                    setPasteError(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') submitPaste();
+                  }}
+                />
+                <button
+                  type="button"
+                  className="tonal-button"
+                  disabled={!pasted.trim() || devices.busy}
+                  onClick={submitPaste}
+                >
+                  {t('Use it')}
+                </button>
+              </label>
+              {pasteError && (
+                <p className="devices-error" role="alert">
+                  {t('Enter six digits or copy the whole link.')}
+                </p>
+              )}
+            </details>
+          </section>
+        )}
+
       {devices.error && (
         <p className="devices-error" role="alert">
-          {devices.error}
+          {t(devices.error)}
         </p>
       )}
       {devices.status.kind === 'failed' && (
@@ -319,11 +569,7 @@ export function DevicesPage({
               {t('Disconnect')}
             </button>
           </div>
-          <p className="devices-note">
-            {t(
-              'The link stays remembered. Next time, scanning one code is enough. The six digits are skipped because the two devices already know each other.',
-            )}
-          </p>
+          <p className="devices-note">{t('You can reconnect later to bring more songs.')}</p>
           {devices.progress && (
             <p className="devices-note" role="status">
               {devices.progress.total > 0
@@ -334,11 +580,136 @@ export function DevicesPage({
                 : t('Preparing the songs…')}
             </p>
           )}
-          {!entries.length && <p className="devices-note">{t('Waiting for its library…')}</p>}
-          {!!entries.length && (
+          <div className="devices-sync">
+            <button
+              className="primary-button"
+              type="button"
+              disabled={devices.syncing || devices.busy}
+              onClick={() => void devices.syncNow()}
+            >
+              {devices.syncing ? t('Syncing libraries…') : t('Sync libraries now')}
+            </button>
+            <p className="devices-note">
+              {t('Merges songs, edits and playlists in both directions. Nothing is deleted.')}
+            </p>
+            {devices.syncProgress && devices.syncProgress.total > 0 && (
+              <p className="devices-note" role="status">
+                {t('Syncing… {received} of {total}', {
+                  received: devices.syncProgress.received,
+                  total: devices.syncProgress.total,
+                })}
+              </p>
+            )}
+            {devices.lastSync && !devices.syncing && (
+              <p className="devices-note" role="status">
+                {t(
+                  'Libraries synced. {added} added, {updated} updated, {playlists} playlists merged or created.',
+                  {
+                    added: devices.lastSync.tracksAdded,
+                    updated: devices.lastSync.tracksUpdated,
+                    playlists: devices.lastSync.playlistsAdded + devices.lastSync.playlistsMerged,
+                  },
+                )}
+              </p>
+            )}
+          </div>
+          <div className="devices-backup">
+            <label className="tonal-button">
+              {t('Send a copy of your library')}
+              <input
+                type="file"
+                accept=".wavebackup"
+                hidden
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = '';
+                  if (file) void devices.sendBackupFile(file);
+                }}
+              />
+            </label>
+            <p className="devices-note">
+              {t('Backups over the link are limited to 200 MB. Move larger copies with a file.')}
+            </p>
+            {devices.backupProgress && devices.backupProgress.total === -1 && (
+              <p className="devices-note" role="status">
+                {t('Waiting for the other device to accept…')}
+              </p>
+            )}
+            {devices.backupProgress && devices.backupProgress.total > 0 && (
+              <p className="devices-note" role="status">
+                {t('Moving the copy… {received} of {total}', {
+                  received: devices.backupProgress.received,
+                  total: devices.backupProgress.total,
+                })}
+              </p>
+            )}
+            {devices.backupNotice && (
+              <p className="devices-note" role="status">
+                {t(devices.backupNotice)}
+              </p>
+            )}
+          </div>
+          {devices.backupOffer && (
+            <div
+              className="devices-backup-offer"
+              role="alertdialog"
+              aria-label={t('Backup from the other device')}
+            >
+              <p className="devices-note">
+                {t('The other device wants to send you {name} ({size}).', {
+                  name: devices.backupOffer.name,
+                  size: kb(devices.backupOffer.size),
+                })}
+              </p>
+              <button className="primary-button" onClick={() => void devices.acceptBackup()}>
+                {t('Save to this device')}
+              </button>
+              <button className="text-button" onClick={() => void devices.declineBackup()}>
+                {t('Decline')}
+              </button>
+            </div>
+          )}
+          <p className="devices-note">{t('Connected now')}</p>
+          <button
+            className="tonal-button"
+            type="button"
+            aria-expanded={showLibrary}
+            onClick={() => setShowLibrary(!showLibrary)}
+          >
+            {t(showLibrary ? 'Hide available songs' : 'View available songs')}
+          </button>
+          {showLibrary && (
+            <p className="devices-note">
+              {t('Only songs that can be shared are shown. Some songs may be missing.')}
+            </p>
+          )}
+          {showLibrary && !entries.length && (
+            <p className="devices-note">
+              {t(
+                devices.peerLibrary?.complete
+                  ? 'No eligible local songs on this device.'
+                  : 'Waiting for its library…',
+              )}
+            </p>
+          )}
+          {showLibrary && !!entries.length && (
             <>
               <div className="devices-list-head">
-                <span>{t('{count} songs on the other device', { count: entries.length })}</span>
+                <span>
+                  {t('{count} available songs on the other device', { count: entries.length })}
+                </span>
+                <button
+                  className="text-button"
+                  onClick={() =>
+                    setSelected(
+                      selected.size === entries.length
+                        ? new Set()
+                        : new Set(entries.map((entry) => entry.trackId)),
+                    )
+                  }
+                >
+                  {selected.size === entries.length ? t('Clear selection') : t('Select all')}
+                </button>
                 <button
                   className="primary-button"
                   disabled={!selected.size}
@@ -392,6 +763,14 @@ export function DevicesPage({
                   <span>
                     <strong>{device.name}</strong>
                     <small>
+                      {t(
+                        devices.peerId === device.deviceId && devices.connected
+                          ? 'Connected now'
+                          : 'Remembered, not connected',
+                      )}{' '}
+                      · {device.platform}
+                    </small>
+                    <small>
                       {summary
                         ? `${t('{count} borrowed', { count: summary.tracks })} · ${kb(summary.bytes)}`
                         : t('nothing borrowed')}
@@ -417,6 +796,7 @@ export function DevicesPage({
                       <button
                         className="icon-button"
                         aria-label={t('Link to {name} again', { name: device.name })}
+                        disabled={!onlineFeatures || devices.busy}
                         onClick={devices.invite}
                       >
                         <RotateCcw size={17} />
@@ -439,6 +819,11 @@ export function DevicesPage({
 
       <section className="devices-card">
         <h3>{t('Borrowed songs')}</h3>
+        <p className="devices-note">
+          {t(
+            'These copies are available here even when the other device is off. Add them to your library to play them.',
+          )}
+        </p>
         <p className="devices-note">
           {t(
             '{used} of {capacity} used. Nothing here is ever removed automatically: a song that does not fit is refused, and you decide what to hand back.',
@@ -482,12 +867,15 @@ export function DevicesPage({
         )}
       </section>
 
-      {!devices.connected && !devices.confirmCode && devices.stage === 'idle' && (
-        <p className="devices-note">
-          {t('On the other device, open Wave → Settings → Devices and scan this screen.')}{' '}
-          <ArrowRight size={14} aria-hidden="true" />
-        </p>
-      )}
+      {linking === 'send' &&
+        !devices.connected &&
+        !devices.confirmCode &&
+        devices.stage === 'idle' && (
+          <p className="devices-note">
+            {t('On the other device, open Wave → Settings → Devices and scan this screen.')}{' '}
+            <ArrowRight size={14} aria-hidden="true" />
+          </p>
+        )}
 
       {scanning && <QrScanner onResult={scan} onCancel={() => setScanning(null)} />}
     </div>

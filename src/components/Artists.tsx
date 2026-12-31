@@ -1,14 +1,22 @@
 import { memo } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Music2, Disc3, Play, Shuffle, ImagePlus } from './Glyphs';
-import { artistCredits, collectArtists, initials, type ArtistGroup } from '../domain/collections';
+import { ArrowLeft, Music2, Albums, Play, Shuffle, ImagePlus } from './Glyphs';
+import {
+  artistCaseKey,
+  artistCredits,
+  collectArtists,
+  initials,
+  type ArtistGroup,
+} from '../domain/collections';
 import { filterTracks, formatTime, type Track } from '../domain/types';
 import { AlbumCard } from './CollectionCard';
 import { Artwork } from './Artwork';
 import { useWaveMotion } from '../ui/motion';
+import { availableArtwork, useOnlineFeatures } from '../ui/network';
 
 import { useT } from '../i18n';
 export function ArtistPortrait({ artist, photo }: { artist: ArtistGroup; photo?: string }) {
+  photo = availableArtwork(photo, useOnlineFeatures());
   const covers = artist.albums.filter((album) => album.cover.artwork).slice(0, 3);
   return (
     <div className="artist-portrait" aria-hidden="true">
@@ -43,9 +51,11 @@ export const Artists = memo(function Artists({
   const t = useT();
   const animation = useWaveMotion();
   const matches = new Set(
-    filterTracks(tracks, query).flatMap((track) => artistCredits(track.artist)),
+    filterTracks(tracks, query).flatMap((track) => artistCredits(track.artist).map(artistCaseKey)),
   );
-  const artists = collectArtists(tracks).filter((artist) => matches.has(artist.name));
+  const artists = collectArtists(tracks).filter((artist) =>
+    matches.has(artistCaseKey(artist.name)),
+  );
   if (loading)
     return (
       <div className="empty-state">
@@ -56,7 +66,7 @@ export const Artists = memo(function Artists({
     <section aria-label={t('Artists collection')} className="artists-collection">
       <div className="section-heading">
         <h2>
-          Artists <span>{artists.length}</span>
+          {t('Artists')} <span>{artists.length}</span>
         </h2>
         <p>{t('From your library')}</p>
       </div>
@@ -66,6 +76,7 @@ export const Artists = memo(function Artists({
             <motion.button
               key={artist.name}
               className="artist-card"
+              data-artist-name={artist.name}
               onClick={() => onOpen(artist.name)}
               whileHover={animation.hoverEnabled ? { y: -2 } : undefined}
               whileTap={animation.enabled ? { scale: 0.97 } : undefined}
@@ -80,8 +91,8 @@ export const Artists = memo(function Artists({
               <ArtistPortrait artist={artist} photo={photos?.get(artist.name)} />
               <strong>{artist.name}</strong>
               <span>
-                {artist.tracks.length} {artist.tracks.length === 1 ? 'song' : 'songs'} ·{' '}
-                {artist.albums.length} {artist.albums.length === 1 ? 'album' : 'albums'}
+                {artist.tracks.length} {t(artist.tracks.length === 1 ? 'song' : 'songs')} ·{' '}
+                {artist.albums.length} {t(artist.albums.length === 1 ? 'album' : 'albums')}
               </span>
             </motion.button>
           ))}
@@ -108,8 +119,10 @@ export function ArtistHeader({
   onShuffle,
   photo,
   onEditPhoto,
+  onArtist,
 }: {
   artist: ArtistGroup;
+  onArtist?: (name: string) => void;
   photo?: string;
   onEditPhoto: () => void;
   onPlay: () => void;
@@ -122,7 +135,7 @@ export function ArtistHeader({
     <>
       <button className="text-button collection-back" onClick={onBack}>
         <ArrowLeft size={20} />
-        Back to artists
+        {t('Back to artists')}
       </button>
       <section className="artist-detail" aria-label={t('Artist details')}>
         <ArtistPortrait artist={artist} photo={photo} />
@@ -131,20 +144,22 @@ export function ArtistHeader({
           <div className="artist-stats">
             <span>
               <Music2 size={17} />
-              {artist.tracks.length} {artist.tracks.length === 1 ? 'song' : 'songs'}
+              {artist.tracks.length} {t(artist.tracks.length === 1 ? 'song' : 'songs')}
             </span>
             <span>
-              <Disc3 size={17} />
-              {artist.albums.length} {artist.albums.length === 1 ? 'album' : 'albums'}
+              <Albums size={17} />
+              {artist.albums.length} {t(artist.albums.length === 1 ? 'album' : 'albums')}
             </span>
-            {artist.duration > 0 && <span>{formatTime(artist.duration)} known duration</span>}
+            {artist.duration > 0 && (
+              <span>{t('{time} known duration', { time: formatTime(artist.duration) })}</span>
+            )}
           </div>
           <div className="artist-actions">
             <button
               className="filled-button"
               disabled={!artist.tracks.length}
               onClick={onPlay}
-              aria-label={`Play artist ${artist.name}`}
+              aria-label={t('Play artist {artist}', { artist: artist.name })}
             >
               <Play size={19} />
               {t('Play')}
@@ -153,7 +168,7 @@ export function ArtistHeader({
               className="tonal-button"
               disabled={!artist.tracks.length}
               onClick={onShuffle}
-              aria-label={`Shuffle artist ${artist.name}`}
+              aria-label={t('Shuffle artist {artist}', { artist: artist.name })}
             >
               <Shuffle size={19} />
               {t('Shuffle')}
@@ -173,7 +188,7 @@ export function ArtistHeader({
           </div>
           <div className="album-shelf">
             {artist.albums.map((album) => (
-              <AlbumCard key={album.id} album={album} onOpen={onAlbum} />
+              <AlbumCard key={album.id} album={album} onOpen={onAlbum} onArtist={onArtist} />
             ))}
           </div>
         </section>

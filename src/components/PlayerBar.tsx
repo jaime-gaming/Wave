@@ -1,5 +1,10 @@
+import { albumDisplay } from '../domain/albumNames';
+import { RAIL_MORPH_PARTS, type RailBoxes } from '../ui/railMorph';
+import { useOnlineFeatures } from '../ui/network';
+import { ArtistCredits } from './ArtistCredits';
 import { PlayerActionButton } from './PlayerActionButton';
 import { useIdleListening } from '../hooks/useIdleListening';
+import { IdleStage } from './IdleStage';
 import { MusicLighting } from './MusicLighting';
 import { VideoBackdrop } from './VideoBackdrop';
 import { YouTubeStage } from './YouTubeStage';
@@ -11,7 +16,7 @@ import { cueForTrack, useMixCue, type MixCue } from '../ui/mixCue';
 import { WaveSeek } from './WaveSeek';
 import { LyricsPanel } from './LyricsPanel';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { useWaveMotion } from '../ui/motion';
 import type { RefObject } from 'react';
 import {
@@ -24,18 +29,68 @@ import {
   SkipForward,
   Film,
 } from './Glyphs';
-import { Heart, VolumeX, PlayPauseGlyph, ListMusic, Volume2 } from './Glyphs';
+import { Heart, VolumeLevel, PlayPauseGlyph, ListMusic } from './Glyphs';
 import { Artwork } from './Artwork';
 import { getClip, loadClips } from '../domain/videoClips';
 import { Modal } from './Modal';
+import { PlayerMorphArtwork } from './PlayerMorphArtwork';
+import { PlayerMorphControls } from './PlayerMorphControls';
+import { PlayerMorphBackground } from './PlayerMorphBackground';
+import { PlayerIdleMorph } from './PlayerIdleMorph';
 import { formatTime, type Track } from '../domain/types';
 import type { usePlayer } from '../hooks/usePlayer';
 import { usePlayerColors } from '../hooks/usePlayerColors';
 import { usePlaybackTime } from '../hooks/playbackClock';
 
 import { useT } from '../i18n';
+function PlayerLighting({
+  animated,
+  barRef,
+}: {
+  animated: boolean;
+  barRef: RefObject<HTMLElement | null>;
+}) {
+  const present = useIsPresent();
+  const lighting = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = lighting.current;
+    const bar = barRef.current?.getBoundingClientRect();
+    const dialog = node?.closest('dialog')?.getBoundingClientRect();
+    if (
+      !animated ||
+      !node ||
+      !bar ||
+      !dialog ||
+      !bar.width ||
+      !bar.height ||
+      !dialog.width ||
+      !dialog.height
+    )
+      return;
+    const small = {
+      transform: `translate(${bar.left - dialog.left}px, ${bar.top - dialog.top}px) scale(${bar.width / dialog.width}, ${bar.height / dialog.height})`,
+      opacity: 0.35,
+    };
+    const full = { transform: 'translate(0px, 0px) scale(1, 1)', opacity: 1 };
+    const effect = node.animate(present ? [small, full] : [full, small], {
+      duration: 480,
+      easing: 'cubic-bezier(.22,1,.36,1)',
+      fill: 'both',
+    });
+    effect.id = 'player-lighting-morph';
+    return () => effect.cancel();
+  }, [animated, barRef, present]);
+  return (
+    <div ref={lighting} className="stage-lighting-morph" style={{ transformOrigin: 'top left' }}>
+      <MusicLighting className="stage-aura" />
+    </div>
+  );
+}
 type PlayerProps = {
+  wideRail?: boolean;
+  takeRailPlayerFrom?: () => RailBoxes | null;
   player: ReturnType<typeof usePlayer>;
+  artworkColors?: boolean;
   onFavorite: (track: Track) => void;
   expanded: boolean;
   onExpanded: (value: boolean) => void;
@@ -43,8 +98,7 @@ type PlayerProps = {
   returnFocusRef: RefObject<HTMLElement | null>;
   queueOpen: boolean;
   onQueue: () => void;
-  /** Word-by-word lyric highlighting. */
-  /** Video clip backdrop, driven by the same transport. */
+
   videoClip?: boolean;
   onToggleVideoClip?: () => void;
   onLyrics: (track: Track) => void;
@@ -98,6 +152,10 @@ function PlayerDetails({
 }: PlayerProps & { readerActive?: boolean; time: number; cue?: MixCue | null }) {
   const t = useT();
   const { current, state, duration, volume, dispatch } = player;
+  const onlineFeatures = useOnlineFeatures();
+  // The opening title is measured as the destination of the compact-player
+  // morph. Do not independently slide that destination while it is in flight.
+  const [openingTrack] = useState(() => current?.id);
   const animation = useWaveMotion();
   return (
     <>
@@ -123,13 +181,17 @@ function PlayerDetails({
                 <motion.div
                   className="stage-cover-transition"
                   key={`${current?.id ?? 'empty'}:${current?.editedAt ?? 0}`}
-                  initial={{
-                    opacity: animation.enabled ? 0 : 1,
-                    scale: animation.enabled ? 0.94 : 1,
-                    y: animation.enabled ? 18 : 0,
-                    rotate: animation.enabled ? -1.5 : 0,
-                    filter: animation.enabled ? 'blur(10px)' : 'blur(0px)',
-                  }}
+                  initial={
+                    current?.id === openingTrack
+                      ? false
+                      : {
+                          opacity: animation.enabled ? 0 : 1,
+                          scale: animation.enabled ? 0.94 : 1,
+                          y: animation.enabled ? 18 : 0,
+                          rotate: animation.enabled ? -1.5 : 0,
+                          filter: animation.enabled ? 'blur(10px)' : 'blur(0px)',
+                        }
+                  }
                   animate={{ opacity: 1, scale: 1, y: 0, rotate: 0, filter: 'blur(0px)' }}
                   exit={{ opacity: 0, scale: animation.enabled ? 1.03 : 1 }}
                   transition={{ ...animation.cinematic, opacity: animation.reveal }}
@@ -139,58 +201,60 @@ function PlayerDetails({
               </AnimatePresence>
             )}
           </button>
-          <motion.div
-            className="stage-track"
-            key={current?.id}
-            initial={
-              animation.enabled ? { opacity: 0, y: 12, filter: 'blur(4px)' } : { opacity: 1 }
-            }
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ ...animation.reveal, delay: animation.enabled ? 0.06 : 0 }}
-          >
-            <h3 title={current?.title}>{current?.title ?? t('Nothing playing')}</h3>
-            {current ? (
-              <div className="stage-metadata">
-                <button
-                  className="metadata-link"
-                  onClick={() => onArtist?.(current.artist)}
-                  aria-label={`Open artist ${current.artist}`}
-                >
-                  {current.artist}
-                </button>
-                <button
-                  className="metadata-link stage-album"
-                  onClick={() => onAlbum?.(current)}
-                  aria-label={`Open album ${current.album}`}
-                >
-                  {current.album}
-                </button>
-              </div>
-            ) : (
-              <p>{t('Choose a song from your library.')}</p>
-            )}
-            {/*
-              The cue shares the line under the title with the artist, and the
-              block around it is what has to move: a word that appears and
-              disappears without the text around it reflowing leaves a gap that
-              snaps shut. The height is animated with the fade, so the title,
-              the artist and the words all settle together.
-            */}
-            <AnimatePresence initial={false}>
-              {cue && (
-                <motion.div
-                  className="stage-cue"
-                  key="stage-cue"
-                  initial={animation.enabled ? { opacity: 0, height: 0, y: 4 } : false}
-                  animate={{ opacity: 1, height: 'auto', y: 0 }}
-                  exit={animation.enabled ? { opacity: 0, height: 0, y: -2 } : undefined}
-                  transition={animation.effects}
-                >
-                  <MixCueLabel cue={cue} />
-                </motion.div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              className="stage-track"
+              key={current?.id}
+              initial={
+                current?.id === openingTrack
+                  ? false
+                  : animation.enabled
+                    ? { opacity: 0, y: 12, filter: 'blur(4px)' }
+                    : { opacity: 1 }
+              }
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={animation.enabled ? { opacity: 0, y: -8, filter: 'blur(3px)' } : { opacity: 0 }}
+              transition={{ ...animation.reveal, delay: animation.enabled ? 0.04 : 0 }}
+            >
+              <h3 title={current?.title}>{current?.title ?? t('Nothing playing')}</h3>
+              {current ? (
+                <div className="stage-metadata">
+                  <ArtistCredits
+                    artist={current.artist}
+                    onArtist={onArtist}
+                    className="stage-artist"
+                  />
+                  <span className="stage-metadata__separator" aria-hidden="true">
+                    ·
+                  </span>
+                  <button
+                    className="metadata-link stage-album"
+                    onClick={() => onAlbum?.(current)}
+                    aria-label={t('Open album {album}', { album: current.album })}
+                  >
+                    {albumDisplay(current.album).name}
+                  </button>
+                </div>
+              ) : (
+                <p>{t('Choose a song from your library.')}</p>
               )}
-            </AnimatePresence>
-          </motion.div>
+              {}
+              <AnimatePresence initial={false}>
+                {cue && (
+                  <motion.div
+                    className="stage-cue"
+                    key="stage-cue"
+                    initial={animation.enabled ? { opacity: 0, height: 0, y: 4 } : false}
+                    animate={{ opacity: 1, height: 'auto', y: 0 }}
+                    exit={animation.enabled ? { opacity: 0, height: 0, y: -2 } : undefined}
+                    transition={animation.effects}
+                  >
+                    <MixCueLabel cue={cue} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          </AnimatePresence>
         </motion.div>
         <div className="stage-controls">
           <div className="stage-transport" data-playing={state.playing && !player.buffering}>
@@ -204,6 +268,11 @@ function PlayerDetails({
               <span>{formatTime(time)}</span>
               <span>{formatTime(duration || current?.duration || 0)}</span>
             </div>
+            {player.youTube && player.mixEnabled && (
+              <p className="stage-mix-note">
+                {t('Mix is not available for YouTube songs yet. They will play normally.')}
+              </p>
+            )}
             <div className="stage-buttons">
               <button
                 className="stage-skip"
@@ -269,7 +338,7 @@ function PlayerDetails({
                 action="clip"
                 value={videoClip}
                 className={videoClip && !player.youTube ? 'active' : ''}
-                disabled={!current || !!player.youTube}
+                disabled={!onlineFeatures || !current || !!player.youTube}
                 aria-label={
                   player.youTube
                     ? t('YouTube songs always show their video')
@@ -306,7 +375,7 @@ function PlayerDetails({
                 onClick={player.toggleMute}
                 aria-label={volume ? t('Mute') : t('Unmute')}
               >
-                {volume ? <Volume2 size={21} /> : <VolumeX size={21} />}
+                <VolumeLevel level={volume} size={21} />
               </PlayerActionButton>
               <input
                 aria-label={t('Volume')}
@@ -327,8 +396,6 @@ function PlayerDetails({
           )}
         </div>
         {current && (
-          // The reader travels with the record when the picture takes the stage,
-          // so entering a clip is a move rather than a jump.
           <motion.section
             className="stage-lyrics"
             data-open={lyricsOpen ? 'true' : 'false'}
@@ -384,7 +451,10 @@ export function PlayerBar(props: PlayerProps) {
   const t = useT();
   const [lyricsOpen, setLyricsOpen] = useState(true);
   const barRef = useRef<HTMLElement>(null);
-  const [collapseTarget, setCollapseTarget] = useState({ x: 0, y: 0, scaleX: 0.92, scaleY: 0.14 });
+  const [collapseClip, setCollapseClip] = useState(
+    () =>
+      `inset(${Math.max(0, (typeof window === 'undefined' ? 800 : window.innerHeight) - 80)}px 20px 16px 20px round 22px)`,
+  );
   const {
     player,
     expanded,
@@ -392,13 +462,157 @@ export function PlayerBar(props: PlayerProps) {
     onOpen,
     returnFocusRef,
     onQueue,
+    onArtist,
     videoClip = false,
+    wideRail,
+    takeRailPlayerFrom,
   } = props;
-  // The cue belongs to the song that is playing; a stale one is never drawn.
+
+  // Reopening the player always re-expands the lyrics panel, even if the
+  // listener closed it earlier: "lyrics reopen on expansion".
+  const expandedRef = useRef(expanded);
+  useEffect(() => {
+    if (expanded && !expandedRef.current) setLyricsOpen(true);
+    expandedRef.current = expanded;
+  }, [expanded]);
+
+  const animation = useWaveMotion();
+  useLayoutEffect(() => {
+    const bar = barRef.current;
+    const from = takeRailPlayerFrom?.();
+    if (
+      !bar ||
+      !from ||
+      !animation.enabled ||
+      window.innerWidth < 701 ||
+      window.innerWidth > 1099 ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+      return;
+    const animations: Animation[] = [];
+    const previousOverflow = bar.style.overflow;
+    const oldSurface = from.get(':surface');
+    const previousStyle = {
+      background: bar.style.background,
+      boxShadow: bar.style.boxShadow,
+      borderColor: bar.style.borderColor,
+      isolation: bar.style.isolation,
+      transition: bar.style.transition,
+    };
+    // Resolve the destination after cancelling the CSS background transition;
+    // otherwise getComputedStyle captures an intermediate, wrong palette.
+    bar.style.transition = 'none';
+    const nextSurface = bar.getBoundingClientRect();
+    let surface: HTMLSpanElement | undefined;
+    if (
+      oldSurface &&
+      oldSurface.width &&
+      oldSurface.height &&
+      nextSurface.width &&
+      nextSurface.height
+    ) {
+      const style = getComputedStyle(bar);
+      surface = document.createElement('span');
+      surface.className = 'rail-player-surface';
+      surface.setAttribute('aria-hidden', 'true');
+      Object.assign(surface.style, {
+        position: 'fixed',
+        pointerEvents: 'none',
+        zIndex: '-1',
+        boxSizing: 'border-box',
+      });
+      bar.prepend(surface);
+      const movement = surface.animate(
+        [
+          {
+            left: `${oldSurface.left}px`,
+            top: `${oldSurface.top}px`,
+            width: `${oldSurface.width}px`,
+            height: `${oldSurface.height}px`,
+            borderRadius: from.radius || '22px',
+            backgroundColor: from.background || style.backgroundColor,
+          },
+          {
+            left: `${nextSurface.left}px`,
+            top: `${nextSurface.top}px`,
+            width: `${nextSurface.width}px`,
+            height: `${nextSurface.height}px`,
+            borderRadius: style.borderRadius,
+            backgroundColor: style.backgroundColor,
+          },
+        ],
+        { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' },
+      );
+      movement.id = 'rail-player-surface';
+      animations.push(movement);
+      bar.style.background = 'transparent';
+      bar.style.borderColor = 'transparent';
+      bar.style.boxShadow = 'none';
+      bar.style.isolation = 'isolate';
+    }
+    bar.style.overflow = 'visible';
+    const lighting = bar.querySelector<HTMLElement>('.compact-lighting-morph');
+    if (
+      lighting &&
+      oldSurface?.width &&
+      oldSurface.height &&
+      nextSurface.width &&
+      nextSurface.height
+    ) {
+      const effect = lighting.animate(
+        [
+          {
+            transform: `translate(${oldSurface.left - nextSurface.left}px, ${oldSurface.top - nextSurface.top}px) scale(${oldSurface.width / nextSurface.width}, ${oldSurface.height / nextSurface.height})`,
+            opacity: wideRail ? 0.35 : 1,
+          },
+          { transform: 'translate(0px, 0px) scale(1, 1)', opacity: wideRail ? 1 : 0.35 },
+        ],
+        { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' },
+      );
+      effect.id = 'rail-lighting-morph';
+      animations.push(effect);
+    }
+    for (const selector of RAIL_MORPH_PARTS) {
+      const part = bar.querySelector<HTMLElement>(selector);
+      const old = from.get(selector);
+      const next = part?.getBoundingClientRect();
+      if (!part || !next || !next.width || !next.height) continue;
+      const first = old
+        ? {
+            transformOrigin: 'top left',
+            transform: `translate(${old.left - next.left}px, ${old.top - next.top}px) scale(${old.width / next.width}, ${old.height / next.height})`,
+            opacity: 1,
+          }
+        : { transformOrigin: 'center', transform: 'scale(.92)', opacity: 0 };
+      const movement = part.animate(
+        [first, { transformOrigin: old ? 'top left' : 'center', transform: 'none', opacity: 1 }],
+        { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' },
+      );
+      movement.id = 'rail-player-part';
+      animations.push(movement);
+    }
+    let finished = false;
+    const restore = () => {
+      if (!finished) {
+        finished = true;
+        bar.style.overflow = previousOverflow;
+        bar.style.background = previousStyle.background;
+        bar.style.boxShadow = previousStyle.boxShadow;
+        bar.style.borderColor = previousStyle.borderColor;
+        bar.style.isolation = previousStyle.isolation;
+        bar.style.transition = previousStyle.transition;
+        surface?.remove();
+      }
+    };
+    void Promise.all(animations.map((item) => item.finished.catch(() => undefined))).then(restore);
+    return () => {
+      animations.forEach((item) => item.cancel());
+      restore();
+    };
+  }, [wideRail, takeRailPlayerFrom, animation.enabled]);
+
   const cue = useMixCue(player.mixCue);
-  // Either side of the cue can be the song that is playing: the cue arrives
-  // while the outgoing song is still on, and by the time the two meet the
-  // interface has already moved on to the incoming one.
+
   const pending = cueForTrack(cue, player.current?.id);
   const activeMixCue: MixCue | null =
     pending ??
@@ -410,13 +624,7 @@ export function PlayerBar(props: PlayerProps) {
           progress: 1,
         }
       : null);
-  /**
-   * The other half of a mix, when it has a picture of its own.
-   *
-   * Read from the stored clips rather than by rendering a second search: a song
-   * with no clip must leave the outgoing picture alone, not replace it with a
-   * note about a missing one, and a note inside a fade would be visible.
-   */
+
   const blendTrack = player.blend?.to;
   const blendTo =
     blendTrack &&
@@ -433,45 +641,36 @@ export function PlayerBar(props: PlayerProps) {
   const idle = idleListening.immersive;
   const showing = expanded || idle;
   useLayoutEffect(() => {
-    if (!showing) return;
     const measure = () => {
       const bar = barRef.current?.getBoundingClientRect();
-      if (bar && window.innerWidth && window.innerHeight) {
-        setCollapseTarget({
-          x: bar.left + bar.width / 2 - window.innerWidth / 2,
-          y: bar.top + bar.height / 2 - window.innerHeight / 2,
-          scaleX: bar.width / window.innerWidth,
-          scaleY: bar.height / window.innerHeight,
-        });
+      if (bar && bar.width > 0 && bar.height > 0 && window.innerWidth && window.innerHeight) {
+        setCollapseClip(
+          `inset(${Math.max(0, bar.top)}px ${Math.max(0, window.innerWidth - bar.right)}px ${Math.max(0, window.innerHeight - bar.bottom)}px ${Math.max(0, bar.left)}px round 22px)`,
+        );
       }
     };
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : undefined;
+    if (barRef.current) observer?.observe(barRef.current);
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
   }, [showing]);
-  // Only this bar follows the position; the rest of the interface stays still.
+
   const time = usePlaybackTime(player.clock);
   const colors = usePlayerColors(
-    player.state.playing ? player.current?.artwork : undefined,
-    player.blend,
+    props.artworkColors !== false && player.state.playing ? player.current?.artwork : undefined,
+    props.artworkColors !== false ? player.blend : null,
   );
-  const animation = useWaveMotion();
-  // While the player is leaving, the silent YouTube host must not mount yet: two
-  // embeds of the same song would both be playing through the collapse. Closing
-  // turns it off; the end of the collapse turns it back on.
-  const [stageGone, setStageGone] = useState(true);
-  // The picture, when there is one, is the stage. The sleeve steps back to a
-  // corner so the clip is not watched through a square of album art.
   const [clipLive, setClipLive] = useState(false);
-  /**
-   * A picture on screen changes what the whole window should look like.
-   *
-   * The spectral wash that follows the artwork is drawn by a sibling of the
-   * video, not by the video's container, so the only honest way to switch it off
-   * is at the root — the same place the palette and the motion preference live.
-   */
+
   const clipShowing = clipLive && videoClip && showing;
-  const stageHasVideo = showing && (clipShowing || !!player.stageYouTube);
+  const stageHasVideo = showing && (clipShowing || !!player.stageYouTubePlayers.length);
   useEffect(() => {
     const root = document.documentElement;
     if (stageHasVideo) root.dataset.clip = 'live';
@@ -528,11 +727,6 @@ export function PlayerBar(props: PlayerProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [expanded, props.queueOpen, player]);
-  useEffect(() => {
-    if (!expanded) return;
-    const timer = setTimeout(() => setLyricsOpen(true), 0);
-    return () => clearTimeout(timer);
-  }, [expanded, player.current?.id]);
   return (
     <>
       <BreakPrompt
@@ -560,13 +754,19 @@ export function PlayerBar(props: PlayerProps) {
         inert={showing}
         aria-hidden={showing}
         onClick={(event) => {
-          if (!player.current || (event.target as HTMLElement).closest('button,input,a,select'))
+          if (
+            !player.current ||
+            (event.target as HTMLElement).closest('button,input,a,select,.artist-credits')
+          )
             return;
           const opener =
-            event.currentTarget.querySelector<HTMLButtonElement>('.compact-title-open');
+            event.currentTarget.querySelector<HTMLButtonElement>('.compact-title-button');
           if (opener) onOpen(opener);
         }}
       >
+        <div className="compact-lighting-morph" aria-hidden="true">
+          <MusicLighting className="compact-aura" />
+        </div>
         <div className="compact-player">
           <div className="compact-track">
             <button
@@ -596,20 +796,27 @@ export function PlayerBar(props: PlayerProps) {
                 </AnimatePresence>
               )}
             </button>
-            <button
-              className="track-info compact-title-open"
-              aria-label={t('Open now playing')}
-              disabled={!player.current}
-              onClick={(event) => onOpen(event.currentTarget)}
-            >
-              <strong>{player.current?.title ?? t('Nothing playing')}</strong>
-              {/*
-                One line, two states: the artist normally, t("Mixing") while the
-                next song is being announced. Swapping the text in place made
-                the bar jump a pixel and read as a glitch, so the line hands over
-                instead — the old text leaves downwards, the new one arrives
-                from below it.
-              */}
+            <div className="track-info compact-title-open">
+              <button
+                className="compact-title-button"
+                aria-label={t('Open now playing')}
+                title={player.current?.title}
+                disabled={!player.current}
+                onClick={(event) => onOpen(event.currentTarget)}
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.strong
+                    key={player.current?.id ?? 'empty'}
+                    initial={animation.enabled ? { opacity: 0, y: 7 } : false}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={animation.enabled ? { opacity: 0, y: -7 } : { opacity: 0 }}
+                    transition={animation.reveal}
+                  >
+                    {player.current?.title ?? t('Nothing playing')}
+                  </motion.strong>
+                </AnimatePresence>
+              </button>
+              {}
               <span className="compact-subline">
                 <AnimatePresence mode="wait" initial={false}>
                   {activeMixCue ? (
@@ -633,13 +840,17 @@ export function PlayerBar(props: PlayerProps) {
                       transition={animation.effects}
                     >
                       <span className="compact-artist">
-                        {player.current?.artist ?? t('Select a song')}
+                        {player.current ? (
+                          <ArtistCredits artist={player.current.artist} onArtist={onArtist} />
+                        ) : (
+                          t('Select a song')
+                        )}
                       </span>
                     </motion.span>
                   )}
                 </AnimatePresence>
               </span>
-            </button>
+            </div>
           </div>
           <div className="compact-transport">
             <button
@@ -713,7 +924,7 @@ export function PlayerBar(props: PlayerProps) {
               aria-label={player.volume ? t('Mute') : t('Unmute')}
               onClick={player.toggleMute}
             >
-              {player.volume ? <Volume2 size={20} /> : <VolumeX size={20} />}
+              <VolumeLevel level={player.volume} size={20} />
             </PlayerActionButton>
             <input
               type="range"
@@ -735,44 +946,16 @@ export function PlayerBar(props: PlayerProps) {
         </div>
       </footer>
 
-      {/* The expanded player leaves as an object rather than vanishing: it
-          scales back down towards the bar it came from and fades with it. */}
-      <AnimatePresence initial={false} onExitComplete={() => setStageGone(true)}>
+      {}
+      <AnimatePresence initial={false}>
         {showing && (
           <Modal
             title={t('Now playing')}
             fullScreen
-            // Opening unfolds smoothly out of the mini-player bar; closing compresses
-            // the full-screen player straight back down into the compact player bar.
-            enterMotion={
-              animation.enabled
-                ? {
-                    opacity: 0.25,
-                    y: '34vh',
-                    scaleX: 0.92,
-                    scaleY: 0.18,
-                    borderRadius: '28px',
-                  }
-                : undefined
-            }
-            exitMotion={
-              animation.enabled
-                ? {
-                    opacity: 0.15,
-                    ...collapseTarget,
-                    borderRadius: '28px',
-                    transitionEnd: { display: 'none' },
-                  }
-                : undefined
-            }
+            enterMotion={animation.enabled ? { opacity: 1, clipPath: collapseClip } : undefined}
+            exitMotion={animation.enabled ? { opacity: 1, clipPath: collapseClip } : undefined}
             exitTransition={
-              animation.enabled
-                ? {
-                    duration: 0.34,
-                    ease: [0.32, 0.72, 0, 1],
-                    opacity: { duration: 0.24, delay: 0.08, ease: 'easeIn' },
-                  }
-                : { duration: 0 }
+              animation.enabled ? { duration: 0.48, ease: [0.22, 1, 0.36, 1] } : { duration: 0 }
             }
             headerActions={
               <>
@@ -788,73 +971,46 @@ export function PlayerBar(props: PlayerProps) {
             }
             closeIcon={<ChevronDown size={24} />}
             returnFocusRef={expanded ? returnFocusRef : undefined}
-            className={`player-modal${idle ? ' is-idle is-immersive' : ''}`}
+            className={`player-modal${idle ? ' is-idle is-immersive' : ''}${player.stageYouTubePlayers.length ? ' has-youtube-video' : ''}`}
             style={{ ...colors, transformOrigin: '50% 50%' }}
             onClose={() => {
               idleListening.wake();
-              setStageGone(false);
               onExpanded(false);
             }}
           >
+            {animation.enabled && !player.stageYouTubePlayers.length && (
+              <PlayerMorphBackground barRef={barRef} />
+            )}
             <BreakPrompt
               open={player.breakOpen}
               onContinue={player.keepListening}
               onStop={player.stopForNow}
             />
-            {player.stageYouTube ? (
-              // A YouTube song plays through the embed: the video is the source, not
-              // a backdrop, so it stays visible whether or not the clip toggle is on.
-              <YouTubeStage
-                key={player.stageYouTube.track.videoId}
-                track={player.stageYouTube.track}
-                playing={player.state.playing}
-                volume={player.volume}
-                gain={player.stageYouTube.gain}
-                startGain={player.stageYouTube.startGain}
-                fadeSeconds={player.stageYouTube.fadeSeconds}
-                seek={player.youTube?.seek ?? { seconds: 0, nonce: 0 }}
-                startAt={time}
-                onTime={player.youTube?.onTime ?? (() => {})}
-                onDuration={player.youTube?.onDuration ?? (() => {})}
-                onEnded={player.youTube?.onEnded ?? (() => {})}
-                onError={player.youTube?.onError ?? (() => {})}
-              />
-            ) : (
-              videoClip &&
-              player.current && (
-                <>
-                  <VideoBackdrop
-                    track={player.current}
-                    time={time}
-                    duration={player.duration}
-                    playing={player.state.playing}
-                    onRevealed={setClipLive}
-                  />
-                  {/*
-                   * A mix is two songs for a while, so it is two pictures for a
-                   * while. The arriving song's clip fades in over the one that is
-                   * leaving, on the same progress number the sound uses, and the
-                   * handover is over when both are done. Songs without a clip
-                   * simply leave the other picture alone.
-                   */}
-                  {blendTo && (
-                    <div
-                      className="video-backdrop-blend"
-                      style={{ '--blend-progress': blendProgress } as CSSProperties}
-                    >
-                      <VideoBackdrop
-                        track={blendTo}
-                        time={blendSeconds}
-                        duration={blendTo.duration}
-                        playing={player.state.playing}
-                      />
-                    </div>
-                  )}
-                </>
-              )
+            {!player.stageYouTubePlayers.length && videoClip && player.current && (
+              <>
+                <VideoBackdrop
+                  track={player.current}
+                  time={time}
+                  duration={player.duration}
+                  playing={player.state.playing}
+                  onRevealed={setClipLive}
+                />
+                {blendTo && (
+                  <div
+                    className="video-backdrop-blend"
+                    style={{ '--blend-progress': blendProgress } as CSSProperties}
+                  >
+                    <VideoBackdrop
+                      track={blendTo}
+                      time={blendSeconds}
+                      duration={blendTo.duration}
+                      playing={player.state.playing}
+                    />
+                  </div>
+                )}
+              </>
             )}
-            {/* The same question, in the open player: a long silence at the
-                edge of a file is not a fact about the bar. */}
+            {}
             <SilenceNotice
               key={player.current?.id}
               className="silence-notice--stage"
@@ -865,7 +1021,25 @@ export function PlayerBar(props: PlayerProps) {
               onRemove={player.removeSilence}
               onKeep={player.keepSilence}
             />
-            <MusicLighting className="stage-aura" />
+            <PlayerLighting animated={animation.enabled} barRef={barRef} />
+            {animation.enabled && !idle && player.current && (
+              <>
+                {!player.blend && !pending && (
+                  <PlayerMorphArtwork barRef={barRef} track={player.current} />
+                )}
+                <PlayerMorphControls
+                  barRef={barRef}
+                  playing={player.state.playing}
+                  track={player.current}
+                  time={time}
+                  duration={player.duration}
+                  clock={player.clock}
+                  shuffled={player.state.shuffled}
+                  repeat={player.state.repeat}
+                  volume={player.volume}
+                />
+              </>
+            )}
             <div
               data-track-id={player.current?.id}
               className={`player-normal-view${clipShowing ? ' clip-live' : ''}`}
@@ -882,103 +1056,78 @@ export function PlayerBar(props: PlayerProps) {
               />
             </div>
             <AnimatePresence initial={false}>
+              {idle && player.current && animation.enabled && (
+                <PlayerIdleMorph
+                  track={player.current}
+                  cue={activeMixCue}
+                  time={time}
+                  duration={player.duration}
+                />
+              )}
+            </AnimatePresence>
+            <AnimatePresence initial={false}>
               {idle && player.current && (
-                <motion.div
+                <IdleStage
                   key="immersive"
-                  className={`immersive-stage${stageHasVideo ? ' with-video' : ''}${player.current.lyrics?.lines.length ? ' has-lyrics' : ' without-lyrics'}${player.blend || activeMixCue ? ' is-mixing' : ''}`}
-                  aria-label={t('Immersive listening')}
-                  initial={animation.enabled ? { opacity: 0, y: 8 } : false}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{
-                    opacity: 0,
-                    y: animation.enabled ? -6 : 0,
-                    transition: animation.effects,
-                  }}
-                  transition={animation.reveal}
-                >
-                  <div className="immersive-art">
-                    <div className="immersive-cover immersive-cover-frame">
-                      {player.blend ? (
-                        <MixVisual blend={player.blend} artworkClassName="immersive-cover-art" />
-                      ) : pending ? (
-                        <MixCueVisual cue={pending} artworkClassName="immersive-cover-art" />
-                      ) : (
-                        <Artwork track={player.current} className="immersive-cover-art" />
-                      )}
-                    </div>
-                    <div className="immersive-credit">
-                      <h2>{player.current.title}</h2>
-                      <p>{player.current.artist}</p>
-                      <p>{player.current.album}</p>
-                      <AnimatePresence initial={false}>
-                        {activeMixCue && (
-                          <motion.div
-                            className="immersive-mix-cue"
-                            key="immersive-mix-cue"
-                            initial={animation.enabled ? { opacity: 0, height: 0, y: 4 } : false}
-                            animate={{ opacity: 1, height: 'auto', y: 0 }}
-                            exit={animation.enabled ? { opacity: 0, height: 0, y: -2 } : undefined}
-                            transition={animation.effects}
-                          >
-                            <MixCueLabel cue={activeMixCue} />
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
-                      <p className="immersive-time">
-                        {formatTime(time)} <span aria-hidden="true">/</span>{' '}
-                        {formatTime(player.duration)}
-                      </p>
-                    </div>
-                  </div>
-                  {!!player.current.lyrics?.lines.length && (
-                    <LyricsPanel
-                      stage
-                      cinematic
-                      track={player.current}
-                      time={time}
-                      readTime={player.readTime}
-                      playing={player.state.playing}
-                      duration={player.duration}
-                      onSeek={player.seek}
-                      onEdit={() => props.onLyrics(player.current!)}
-                    />
-                  )}
-                  <div className="immersive-progress" aria-hidden="true">
-                    <span
-                      style={{
-                        transform: `scaleX(${player.duration > 0 ? Math.max(0, Math.min(1, time / player.duration)) : 0})`,
-                      }}
-                    />
-                  </div>
-                </motion.div>
+                  track={player.current}
+                  time={time}
+                  duration={player.duration}
+                  hasVideo={stageHasVideo}
+                  mixing={!!player.blend || !!activeMixCue}
+                  blend={player.blend}
+                  pending={pending}
+                  mixCue={activeMixCue}
+                  animation={animation}
+                  readTime={player.readTime}
+                  playing={player.state.playing}
+                  onSeek={player.seek}
+                  onEditLyrics={() => props.onLyrics(player.current!)}
+                  onArtist={onArtist}
+                />
               )}
             </AnimatePresence>
           </Modal>
         )}
       </AnimatePresence>
-      {/*
-        A YouTube song keeps playing while Now Playing is collapsed, so the embed
-        stays mounted in a one-pixel host. Expanding mounts the visible player from
-        the same position; the song never restarts because of a layout change.
-      */}
-      {!showing && stageGone && player.stageYouTube && (
+      {}
+      {player.stageYouTubePlayers.map((item) => (
         <YouTubeStage
-          key={`silent-${player.stageYouTube.track.videoId}`}
-          track={player.stageYouTube.track}
+          key={item.track.id}
+          track={item.track}
           playing={player.state.playing}
           volume={player.volume}
-          gain={player.stageYouTube.gain}
-          startGain={player.stageYouTube.startGain}
-          fadeSeconds={player.stageYouTube.fadeSeconds}
-          seek={player.youTube?.seek ?? { seconds: 0, nonce: 0 }}
-          startAt={time}
-          silent
-          onTime={player.youTube?.onTime ?? (() => {})}
-          onDuration={player.youTube?.onDuration ?? (() => {})}
-          onEnded={player.youTube?.onEnded ?? (() => {})}
-          onError={player.youTube?.onError ?? (() => {})}
+          gain={item.gain}
+          startGain={item.startGain}
+          fadeSeconds={item.fadeSeconds}
+          seek={
+            item.track.id === player.current?.id
+              ? (player.youTube?.seek ?? { seconds: 0, nonce: 0 })
+              : { seconds: 0, nonce: 0 }
+          }
+          startAt={item.track.id === player.current?.id ? time : 0}
+          silent={!showing}
+          persistent
+          onTime={
+            item.track.id === player.current?.id ? (player.youTube?.onTime ?? (() => {})) : () => {}
+          }
+          onDuration={
+            item.track.id === player.current?.id
+              ? (player.youTube?.onDuration ?? (() => {}))
+              : () => {}
+          }
+          onEnded={
+            item.track.id === player.current?.id
+              ? (player.youTube?.onEnded ?? (() => {}))
+              : () => {}
+          }
+          onError={
+            item.track.id === player.current?.id
+              ? (player.youTube?.onError ?? (() => {}))
+              : () => {}
+          }
+          onStarted={item.track.id === player.current?.id ? player.youTube?.onStarted : undefined}
         />
-      )}
+      ))}
     </>
   );
 }

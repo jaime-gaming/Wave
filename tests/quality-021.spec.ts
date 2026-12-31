@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/returning-user';
 import { wav } from './helpers/audio';
 
 test.beforeEach(async ({ page }) => {
@@ -83,7 +83,7 @@ for (const viewport of [
   });
 }
 
-for (const width of [360, 1280]) {
+for (const width of [320, 360, 701, 768, 1024, 1280]) {
   test(`Remix highlights fit at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.evaluate(async () => {
@@ -126,9 +126,9 @@ for (const width of [360, 1280]) {
     const grid = await page.locator('.remix-highlights').boundingBox();
     const expanded = await page.locator('.remix-feature.is-expanded').boundingBox();
     expect(expanded!.width).toBeGreaterThanOrEqual(grid!.width - 2);
-    expect(
-      await page.getByRole('combobox', { name: 'Explore a week' }).locator('option').count(),
-    ).toBe(1);
+    await page.getByRole('combobox', { name: 'Explore a week' }).click();
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await page.keyboard.press('Escape');
     if (width > 700) {
       const features = await page.locator('.remix-feature').evaluateAll((nodes) =>
         nodes.map((node) => ({
@@ -209,85 +209,145 @@ test('Trim owns the audio while editing and releases its preview on close', asyn
   ).toBe(true);
 });
 
-test('Fix volume in Settings balances the library and future imports, with a global bypass', async ({
-  page,
-}) => {
-  await page.evaluate(() => {
-    const gains: GainNode[] = [];
-    Object.defineProperty(window, '__volumeGains', { value: gains });
-    const create = AudioContext.prototype.createGain;
-    AudioContext.prototype.createGain = function () {
-      const node = create.call(this);
-      gains.push(node);
-      return node;
-    };
-  });
-  await page.getByRole('button', { name: 'Play Signal by Wave Tests' }).click();
-  await page.getByRole('button', { name: 'Options for Signal' }).click();
-  await page.getByRole('button', { name: 'Edit song', exact: true }).click();
-  const editor = page.getByRole('dialog', { name: 'Edit song', exact: true });
-  await expect(editor.getByRole('button', { name: /Fix volume/ })).toHaveCount(0);
-  await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.getByRole('button', { name: 'Playback', exact: true }).click();
-  const volume = page.getByRole('region', { name: 'Volume balancing' });
-  const toggle = volume.getByRole('switch', { name: 'Fix volume' });
-  await expect(toggle).toHaveClass('material-switch');
-  const fixBounds = await toggle.boundingBox();
-  const mixBounds = await page.getByRole('switch', { name: 'Mix', exact: true }).boundingBox();
-  expect(fixBounds!.width).toEqual(mixBounds!.width);
-  expect(fixBounds!.height).toEqual(mixBounds!.height);
-  await toggle.click();
-  await expect(toggle).toBeChecked();
-  await expect(volume.getByRole('status')).toContainText('1 of 1 recordings ready', {
-    timeout: 15000,
-  });
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        (window as unknown as { __volumeGains: GainNode[] }).__volumeGains.some(
-          (node) => node.gain.value > 2,
-        ),
-      ),
-    )
-    .toBe(true);
-  await page
-    .getByLabel('Import audio files')
-    .setInputFiles({ name: 'Future.wav', mimeType: 'audio/wav', buffer: wav('Future', 15) });
-  await expect(volume.getByRole('status')).toContainText('2 of 2 recordings ready', {
-    timeout: 15000,
-  });
-  await toggle.click();
-  await expect(toggle).not.toBeChecked();
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        (window as unknown as { __volumeGains: GainNode[] }).__volumeGains.every(
-          (node) => node.gain.value < 1.001,
-        ),
-      ),
-    )
-    .toBe(true);
-  const state = await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve) => {
-      const req = indexedDB.open('wave-library');
-      req.onsuccess = () => resolve(req.result);
+// The auto-dismiss locator handler closes the import report before any
+// action-like operation runs - including expect().toBeVisible(), which waits
+// via waitForSelector and so re-triggers the handler. This one test asserts on
+// the report itself, so it is the one case that must opt out and close both
+// import reports explicitly.
+test.describe('Fix volume import report', () => {
+  test.use({ autoDismissImportReport: false });
+
+  test('Fix volume in Settings balances the library and future imports, with a global bypass', async ({
+    page,
+  }) => {
+    // The report for the import from beforeEach is open until we close it.
+    const firstReport = page.getByRole('dialog', { name: 'Import finished' });
+    await expect(firstReport).toBeVisible({ timeout: 15000 });
+    await firstReport.getByRole('button', { name: 'Done' }).click();
+    await expect(firstReport).not.toBeVisible();
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.stack ?? String(error)));
+    page.on('console', (message) => {
+      if (message.type() === 'error') pageErrors.push(message.text());
     });
-    const tracks = await new Promise<Array<{ volumeFix?: { gain: number } }>>((resolve) => {
-      const req = db.transaction('tracks').objectStore('tracks').getAll();
-      req.onsuccess = () => resolve(req.result);
+    await page.evaluate(() => {
+      // Fix volume re-trims the playing deck through Web Audio automation
+      // (setTargetAtTime on the normalization gain). A suspended render clock
+      // makes `.value` unreliable here, so record the automation the app
+      // schedules instead.
+      const targets: { param: AudioParam; target: number }[] = [];
+      const nativeSetTargetAtTime = AudioParam.prototype.setTargetAtTime;
+      AudioParam.prototype.setTargetAtTime = function (
+        target: number,
+        startTime: number,
+        timeConstant: number,
+      ) {
+        targets.push({ param: this, target });
+        return nativeSetTargetAtTime.call(this, target, startTime, timeConstant);
+      };
+      Object.defineProperty(window, '__volumeFixTargets', { value: targets });
     });
-    db.close();
-    return {
-      gains: tracks.map((track) => track.volumeFix?.gain),
-      enabled: localStorage.getItem('wave-fix-volume'),
-    };
+    await page.getByRole('button', { name: 'Play Signal by Wave Tests' }).click();
+    await page.getByRole('button', { name: 'Options for Signal' }).click();
+    await page.getByRole('button', { name: 'Edit song', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Edit song', exact: true });
+    await expect(editor.getByRole('button', { name: /Fix volume/ })).toHaveCount(0);
+    await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await page.getByRole('button', { name: 'Playback', exact: true }).click();
+    const volume = page.getByRole('region', { name: 'Volume balancing' });
+    const toggle = volume.getByRole('switch', { name: 'Fix volume' });
+    await expect(toggle).toHaveClass('material-switch');
+    const fixBounds = await toggle.boundingBox();
+    const mixBounds = await page.getByRole('switch', { name: 'Mix', exact: true }).boundingBox();
+    expect(fixBounds!.width).toEqual(mixBounds!.width);
+    expect(fixBounds!.height).toEqual(mixBounds!.height);
+    await toggle.click();
+    await expect(toggle).toBeChecked();
+    await expect(volume.getByRole('status')).toContainText('1 of 1 recordings ready', {
+      timeout: 15000,
+    });
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          (
+            window as unknown as { __volumeFixTargets: { target: number }[] }
+          ).__volumeFixTargets.some((entry) => entry.target > 2),
+        ),
+      )
+      .toBe(true);
+    await page
+      .getByLabel('Import audio files')
+      .setInputFiles({ name: 'Future.wav', mimeType: 'audio/wav', buffer: wav('Future', 15) });
+    await expect(volume.getByRole('status')).toContainText('2 of 2 recordings ready', {
+      timeout: 15000,
+    });
+    // The report for Future.wav opened at the end of this import and stays open
+    // until we close it - the auto-dismiss handler is off for this test.
+    const importReport = page.getByRole('dialog', { name: 'Import finished' });
+    await expect(importReport).toBeVisible({ timeout: 15000 });
+    await importReport.getByRole('button', { name: 'Done' }).click();
+    await expect(importReport).not.toBeVisible();
+    await toggle.click();
+    try {
+      await expect(toggle).not.toBeChecked({ timeout: 10000 });
+    } catch (error) {
+      const alert = await page
+        .getByRole('alert')
+        .innerText()
+        .catch(() => '');
+      const body = await page
+        .locator('body')
+        .innerText()
+        .catch(() => '');
+      throw new Error(
+        `Fix volume switch vanished after turning it off.\n` +
+          `crash alert: ${alert}\n` +
+          `body text: ${body.slice(0, 600)}\n` +
+          `page errors: ${pageErrors.join(' | ').slice(0, 800)}\n` +
+          `cause: ${(error as Error).message}`,
+        { cause: error },
+      );
+    }
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const targets = (
+            window as unknown as { __volumeFixTargets: { param: AudioParam; target: number }[] }
+          ).__volumeFixTargets;
+          const hot = new Set(
+            targets.filter((entry) => entry.target > 2).map((entry) => entry.param),
+          );
+          if (hot.size === 0) return false;
+          return [...hot].every((param) => {
+            for (let index = targets.length - 1; index >= 0; index--)
+              if (targets[index].param === param) return targets[index].target < 1.001;
+            return false;
+          });
+        }),
+      )
+      .toBe(true);
+    const state = await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve) => {
+        const req = indexedDB.open('wave-library');
+        req.onsuccess = () => resolve(req.result);
+      });
+      const tracks = await new Promise<Array<{ volumeFix?: { gain: number } }>>((resolve) => {
+        const req = db.transaction('tracks').objectStore('tracks').getAll();
+        req.onsuccess = () => resolve(req.result);
+      });
+      db.close();
+      return {
+        gains: tracks.map((track) => track.volumeFix?.gain),
+        enabled: localStorage.getItem('wave-fix-volume'),
+      };
+    });
+    expect(state.gains.every((gain) => gain! > 2)).toBe(true);
+    expect(state.enabled).toBe('false');
+    await expect(page).toHaveURL(/\/Settings\/Playback$/);
+    await page.reload();
+    await expect(page.getByRole('switch', { name: 'Fix volume' })).not.toBeChecked();
   });
-  expect(state.gains.every((gain) => gain! > 2)).toBe(true);
-  expect(state.enabled).toBe('false');
-  await expect(page).toHaveURL(/\/Settings\/Playback$/);
-  await page.reload();
-  await expect(page.getByRole('switch', { name: 'Fix volume' })).not.toBeChecked();
 });
 
 test('repeat overlaps the same local song and renews only its repeat icon', async ({ page }) => {
@@ -329,3 +389,36 @@ test('repeat overlaps the same local song and renews only its repeat icon', asyn
   await expect(stage.locator('.mix-visual')).toHaveCount(0);
   await expect(stage.getByRole('button', { name: 'Repeat: one' })).toBeVisible();
 });
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 360, height: 800 },
+  { width: 667, height: 375 },
+  { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 800 },
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1440 },
+  { width: 3840, height: 2160 },
+]) {
+  test(`Remix fills the screen without a right-hand empty strip at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/Remix');
+    const workspace = await page.locator('.workspace').boundingBox();
+    const surface = await page.locator('.library-surface').boundingBox();
+    const remix = await page
+      .locator('main.workspace > .library-surface > .remix-page')
+      .boundingBox();
+    expect(workspace).not.toBeNull();
+    expect(surface).not.toBeNull();
+    expect(remix).not.toBeNull();
+    expect(viewport.width - (workspace!.x + workspace!.width)).toBeLessThanOrEqual(26);
+    expect(remix!.width).toBeGreaterThan(surface!.width - 120);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      viewport.width + 1,
+    );
+  });
+}

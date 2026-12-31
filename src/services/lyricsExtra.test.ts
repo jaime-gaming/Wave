@@ -62,7 +62,7 @@ beforeEach(() => localStorage.clear());
 describe('word-level lyric providers', () => {
   it('prefers NetEase YRC and returns real word timings', async () => {
     const fetcher = responder({
-      'music.163.com/api/search': netEaseSearch,
+      'music.163.com/weapi/search/get': netEaseSearch,
       'song/lyric': netEaseLyric,
     });
     const result = await fetchWordLyrics(track, { fetcher });
@@ -74,7 +74,7 @@ describe('word-level lyric providers', () => {
 
   it('falls back to Kugou when NetEase has nothing usable', async () => {
     const fetcher = responder({
-      'music.163.com/api/search': { result: { songs: [] } },
+      'music.163.com/weapi/search/get': { result: { songs: [] } },
       'krcs.kugou.com/search': kugouSearch,
       'lyrics.kugou.com/download': kugouPayload,
     });
@@ -86,7 +86,7 @@ describe('word-level lyric providers', () => {
 
   it('returns nothing rather than a different recording', async () => {
     const fetcher = responder({
-      'music.163.com/api/search': {
+      'music.163.com/weapi/search/get': {
         result: { songs: [{ id: 9, name: 'Midnight City (Live)', ar: [{ name: 'M83' }] }] },
       },
       'krcs.kugou.com/search': { candidates: [] },
@@ -158,4 +158,32 @@ it('tries the next matching upload when the first has no word timings', async ()
     } as Response;
   });
   expect((await fetchWordLyrics(track, { fetcher }))?.providerId).toBe('222');
+});
+
+it('keeps identical provider ids separate when processing worker results', async () => {
+  const fetcher = responder({
+    '/api/word-lyrics': {
+      results: [
+        {
+          provider: 'netease',
+          id: 'same',
+          title: track.title,
+          artist: track.artist,
+          duration: track.duration,
+          yrc: netEaseLyric.yrc.lyric,
+        },
+        {
+          provider: 'kugou',
+          id: 'same',
+          title: track.title,
+          artist: track.artist,
+          duration: track.duration,
+          krc: 'not a lyric',
+        },
+      ],
+    },
+  });
+  const result = await fetchWordLyrics(track, { fetcher, useWorker: true });
+  expect(result?.provider).toBe('netease');
+  expect(result?.providerId).toBe('same');
 });

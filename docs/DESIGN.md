@@ -1,10 +1,20 @@
 # Wave Design & Architecture Overview
 
-**Version: 0.2.2 · Prepared 16 November 2026.**
+This document contains accumulated design notes, including historical decisions. For current product behavior and platform gaps use [Platforms](PLATFORMS.md). Older statements do not certify present behavior.
+
+**Current review: 0.3.0 · 30 December 2026.** The detailed architecture notes below include historical 0.2.2 decisions; consult [Platforms](PLATFORMS.md) and [Privacy](../PRIVACY.md) for current capabilities and data practices.
+
+## Current design principles
+
+- Give the listener a clear primary action, a way back, and an honest exit; do not represent example music as their library. Use Wave's type, colors, rounded surfaces and shared iconography rather than a separate visual brand.
+- Fit content to the viewport: allow scrolling on short screens and enlarged text, preserve touch targets, and avoid clipping choices or disclosures. Decorative previews must never block the controls.
+- Motion should explain changes and respond to preferences. Both the system reduced-motion setting and Wave's animation switch must suppress nonessential movement.
+- The web first run is a linear seven-step journey with a compact progress indicator. Completed steps can be revisited, but future steps cannot be skipped through the indicator. The name is optional and kept locally. Local and optional online choices remain clearly distinguished; online lyric searches are off by default. The preview uses imported music only when available.
+- Android, iOS and Windows remain independently implemented, not identical copies of the web. Keep their native accessibility and platform conventions, truthful privacy information, and the known feature differences in the platform matrix. Visual captures and automated checks do not replace physical-device, screen-reader or real-world playback testing.
 
 ## Scope and platform decision
 
-Wave's first implementation is a browser application built with React and TypeScript, complemented by independent Kotlin/Compose Android and C#/WPF Windows 11 apps with shared iconography (`Glyphs.tsx` / `WaveIcons.kt` / `App.xaml`), shared motion principles (including the cubic Bezier Shuffle uncross-to-parallel animation and borderless live sticky section-heading handoff), complete-only Daily Mixes (7–20 songs, max 3, day-locked covers), Weekly/Monthly/Yearly Remix, and 100% local on-device Mood engines. See `PLATFORMS.md` for full cross-platform details.
+Wave's browser application is complemented by independent Kotlin/Compose Android, SwiftUI iOS and C#/WPF Windows apps with shared iconography (`Glyphs.tsx` / `WaveIcons.kt` / `App.xaml`), shared motion principles (including the cubic Bezier Shuffle uncross-to-parallel animation and borderless live sticky section-heading handoff), complete-only Daily Mixes (7–20 songs, max 3, day-locked covers), Weekly/Monthly/Yearly Remix, and 100% local on-device Mood engines. See `PLATFORMS.md` for full cross-platform details.
 
 The first milestone is a working vertical slice: import local music, persist it, browse and search it, then play it, organize playlists, and optionally edit local metadata. There is no cloud library or authentication. The optional public-playlist URL reader uses one bounded Cloudflare Worker endpoint; playback and matching stay local. Optional automatic lyrics uses LRCLIB directly from the browser; audio remains local.
 
@@ -157,11 +167,9 @@ Manual artist profiles store separately processed raster artwork. `useCustomizat
 
 ## Mix, as a mix
 
-Mix is one switch and nothing else. There is no overlap length, no style selector and no readout: the planner picks the bar count from the outgoing tempo so the blend lasts about twenty seconds — fewer bars when the two tempos would drift apart — cues the new song on the first bar that is already sounding, and decides the bass swap per pair of songs. Neither record is ever sped up or slowed down. The interface never explains any of that. A mix is not a preference between two fades; it is a decision made while the songs are playing.
+Mix is one switch and nothing else. There is no overlap length or style selector. Automatic handovers favor complete recordings and continuous fades over skipping intros or cutting endings to force a beat match. Neither record is sped up or slowed down. Real recordings and devices still need listening tests.
 
-The same rule applies to every panel: the interface shows what can be played, chosen or changed, not how it works. No BPM, no basis lines, no provider notes, no captions under controls. The one exception is the warning that the optional word-level lyric sources are unofficial, because that is information the person choosing needs.
-
-Nothing in the interface promises more than the engine does. When the analysis has no trusted grid the overlap is still staged, still gets the low-end swap and the filter, and is timed like the planned one. No song is stretched in either case: the two records meet on the bar and the overlap is cut to as long as their pulses can share a room, which is why a wide tempo gap gets a short blend rather than a wobbly one.
+The interface shows what can be played, chosen or changed, not implementation details. Disclosures remain where a choice affects privacy, such as optional lyrics sources.
 
 ## A mix is announced
 
@@ -171,14 +179,12 @@ The light lives in the letters rather than beside them: a wider gradient highlig
 
 ## Pairing, told honestly
 
-Devices uses direct browser pairing rather than a library sync server. One device shows a code, the other reads it with the camera or opens
-the same link, and the six-digit check is skipped once the two have met — a pairing that needs a sentence to explain
-is a pairing people do not finish. The camera is opened by the button, never by the page, and closes the moment a code
+Devices offers a temporary connection code and QR, with a separate six-digit security comparison for a new peer. A short-lived signaling service exchanges connection details; music and library contents travel directly between browsers. Manual link exchange remains as a fallback, and a remembered key can skip the comparison. The camera is opened by the button, never by the page, and closes the moment a code
 is read. A song kept from the other device says so in a line that fades by itself, so the button never works in silence. The page explains what a link is (a live connection between two open windows) and what it is not (a stored login), shows the peer's library as a plain list of songs, and gives borrowed audio a visible price in megabytes that can be handed back at any time.
 
 ## YouTube songs in the interface
 
-Adding music starts with a question — _From this device_ or _From YouTube_ — because the two kinds of song behave differently and the difference is not cosmetic: one is a file Wave holds, the other is a video YouTube streams. Both land in the same library rows, but a YouTube song shows `YouTube` as its album and its video is always visible behind Now Playing, with a provider link and an honest status line ("YouTube · press play" until the embed actually starts). The Film toggle is disabled for these songs, since the video is the source rather than a backdrop.
+Adding music starts with a question - _From this device_ or _From YouTube_ - because the two kinds of song behave differently and the difference is not cosmetic: one is a file Wave holds, the other is a video YouTube streams. Both land in the same library rows, but a YouTube song shows `YouTube` as its album and its video is always visible behind Now Playing, with a provider link and an honest status line ("YouTube · press play" until the embed actually starts). The Film toggle is disabled for these songs, since the video is the source rather than a backdrop.
 
 The stage treats the embed as the master clock, so there is no drift to correct in both directions: Wave reads the position the player reports, interpolates between updates so the seek bar moves smoothly, and sends play/pause/seek/volume commands. If autoplay policy blocks the video, the status line says so instead of pretending.
 
@@ -186,12 +192,12 @@ The stage treats the embed as the master clock, so there is no drift to correct 
 
 Clips are discovered, not pasted. The backdrop searches once per song, shows what it is doing ("Looking for this song on YouTube…"), opens the match by itself, and only falls back to the manual link form when no provider answers or nothing matches. Search failures are shown as temporary, never as an error about the song.
 
-Sync now distinguishes three magnitudes of drift. Below 0.15 s nothing happens. Between 0.15 s and 1.1 s the muted clip is played slightly faster or slower, which closes the gap without a visible jump; because the clip has no audible role, a temporary rate change costs nothing. At 1.1 s or more — or when the clip is not playing at all — Wave seeks, then waits out a cooldown. After a seek the rate always returns to 1.
+Sync now distinguishes three magnitudes of drift. Below 0.15 s nothing happens. Between 0.15 s and 1.1 s the muted clip is played slightly faster or slower, which closes the gap without a visible jump; because the clip has no audible role, a temporary rate change costs nothing. At 1.1 s or more - or when the clip is not playing at all - Wave seeks, then waits out a cooldown. After a seek the rate always returns to 1.
 
 ## Saying less
 
 Every sheet in this round lost a paragraph. Add music is three choices with a four-word line under
-each — "MP3, WAV, M4A, OGG, FLAC", "Everything inside it, at any depth", "Paste a link" — because a
+each - "MP3, WAV, M4A, OGG, FLAC, Opus and WebM", "Everything inside it, at any depth", "Paste a link" - because a
 listener who has opened "Add music" has already decided to add music and does not need to be told
 what a local file is. The playlist sheet is one line of instruction, one field and two buttons; its
 footnote is a list of file types, not a policy. Song details in Settings is a switch, one sentence
@@ -200,7 +206,7 @@ about the state of the library, and the songs themselves.
 The rule behind the trimming: a line stays if it changes what the listener does. "Cannot be
 undone" stays. "Your files never leave the device" moves to Privacy, where somebody reading about
 privacy will find it and somebody pressing Add will not have to skip it. Nothing technical remains
-in the interface — no "cross-origin", no "directory handle", no "provider", no file-size limits in
+in the interface - no "cross-origin", no "directory handle", no "provider", no file-size limits in
 the copy of a button.
 
 ## Bringing a library across
@@ -211,7 +217,7 @@ Two ways in, both of them deliberate and neither of them silent.
 where a directory handle can be kept, the choice promises the folder will be remembered and read
 again later; where it cannot, it says the folder will have to be chosen again and does not pretend
 otherwise. Reading shows the folder's name where the button was, so a large folder never looks like
-a dead click. Remembered folders are a short list of rows — name, the date it was last read, and
+a dead click. Remembered folders are a short list of rows - name, the date it was last read, and
 two text actions, _Allow and read again_ and _Forget_. The browser's own permission prompt is the
 only thing that ever asks for access, and it is always behind a click.
 
@@ -221,17 +227,17 @@ may be, because that is the whole job. Reading it produces a preview rather than
 A matched row names the local song it became, an ambiguous one says the closest song needs a listen,
 a missing one is simply dimmed and left out. The playlist name is prefilled from the file. The
 confirm button states the number it will write, and the done state says what is now in the library
-and that nothing was moved. Links are answered honestly and immediately — the list behind a Spotify
-or YouTube link lives behind an account Wave does not have — instead of a spinner that ends nowhere.
+and that nothing was moved. Links are answered honestly and immediately - the list behind a Spotify
+or YouTube link lives behind an account Wave does not have - instead of a spinner that ends nowhere.
 
 The list rises once on arrival with the reveal fade; rows do not animate individually, because a
 hundred staggered rows is a performance problem dressed as a mood.
 
 ### The same movement on Windows and Android
 
-The motion tokens are not a web-only idea. Windows keeps three shapes in `Motion.cs` — `Rise` for
+The motion tokens are not a web-only idea. Windows keeps three shapes in `Motion.cs` - `Rise` for
 a page arriving, `Settle` for a cover that becomes a new song, and `Fade` for content that changes
-in place — each with the same short ease the site uses (`CubicEase` for the rise, a 0.12-amplitude
+in place - each with the same short ease the site uses (`CubicEase` for the rise, a 0.12-amplitude
 `BackEase` for the settle, which is the WPF translation of the web's one-overshoot spring). Both the
 Animations preference and Windows' own "show animations" setting collapse them to nothing, and no
 code path waits on one to finish. Android's page change adds the same rise under its cross-fade on
@@ -240,6 +246,8 @@ a non-bouncing spring, so a screen arrives from a few pixels below rather than d
 ## Motion language
 
 Movement is split by purpose, not by size. Springs carry anything the user operates: cards, rows, sheets and artwork, so they settle with a little weight. Eased fades carry pure appearance changes: lyrics, veils, overlays and colour, so they never overshoot. The stage uses a restrained `cinematic` spring, while ordinary entrances keep text sharp without blur; lists use one parent with staggered children so a grid arrives as a group and not as noise. Every token collapses to `{ duration: 0 }` under reduced motion, and the variants drop their offsets, so the layout does not move at all.
+
+The native builds follow the same principle with platform springs, not the web's numbers - a native control that overshoots less than a browser control still settles on the same curve families (Compose `spring`, SwiftUI spring, WPF cubic/quintic eases), and each collapses to instant under the system reduced-motion/animations switch. For colour, the native shells derive their palette from the same hue-226 HSL family the web HSL tokens use, rather than hand-picking hex values: iOS states the HSL numbers directly, Android computes them in the theme, WPF declares them per theme. Artwork-driven chrome (the immersive idle room glow, playlist sleeves) takes its hue from the same FNV-1a hash of the item id on all four surfaces, so the same song glows the same way everywhere.
 
 ## Native Mix engine
 
@@ -255,7 +263,7 @@ Home memoizes real groups/recent tracks, uses local daily mixes and a responsive
 
 Settings contains settings only: each section card is a single word, and every row is a switch or a control. Home is the initial web page; Settings is now a full page, not a dialog. Lyrics starts open in a collapsible section each time Now Playing expands or the song changes. Redundant source/playback status text is removed. The original curved W mark replaces generic waveform bars. Online automatic lyrics is optional/off initially, while manual one-song lookup remains available. Exact/search requests validate artist/title/duration, identify the client, and honor provider cooldowns; availability cannot be guaranteed. Crossfade uses incoming media time and equal-power gains, not elapsed wall time. Duplicate cleanup merges only confirmed byte-identical records, preserving references; same-name groups are reviewed non-destructively.
 
-Separate native Android (Kotlin/Compose) and Windows (C#/WPF) source implementations exist; prior web-only scope statements apply to the web architecture, not the entire project. They are early, uncompiled in this workspace and lack full web parity. [PLATFORMS](PLATFORMS.md) is the authoritative build/status matrix. [Privacy](../PRIVACY.md) describes data flows, rights and unresolved public-release obligations.
+Separate native Android (Kotlin/Compose) and Windows (C#/WPF) source implementations exist; earlier web-only scope statements in previous design revisions apply to the web architecture, not the entire project. They are early, uncompiled in this workspace and lack full web parity. [PLATFORMS](PLATFORMS.md) is the authoritative build/status matrix. [Privacy](../PRIVACY.md) describes data flows, rights and unresolved public-release obligations.
 
 ## Reload restoration and listening stage
 
@@ -265,18 +273,18 @@ The decoder reports duration with its source track ID, so late metadata cannot o
 
 ### Icons, the clip stage and the two cards
 
-Every icon in the app is drawn in `src/components/Glyphs.tsx` with the same pen as the wordmark — one stroke weight, round caps, shapes that lean off the grid — instead of being taken
+Every icon in the app is drawn in `src/components/Glyphs.tsx` with the same pen as the wordmark - one stroke weight, round caps, shapes that lean off the grid - instead of being taken
 from an icon pack, because a screen of grid-perfect glyphs reads as a template. With a clip playing,
 `.player-normal-view.clip-live` lays everything over the picture: the sleeve and the song's text in
 the top-left corner, with the artist and the album on one line under the title; the words of the song
 in the bottom-right corner; and one compact transport along the foot. Two soft gradients, one at the
 head and one at the foot, carry the type over a bright frame, and the middle of the picture is left
 to the video. Closed, the words keep only their toggle in their own column, so nothing jumps when
-they open. It is one grid and a rule per width — narrower windows shrink the side columns, and below
+they open. It is one grid and a rule per width - narrower windows shrink the side columns, and below
 860 px the record and the words drop under the picture while the transport keeps its place. An embed
 of someone else's player is sound and picture only: the frame takes no clicks, no focus and no
 hover, a paused clip is dimmed and softened so YouTube's own overlay cannot be read through it, and
-a still — an audio upload, an art track, a cover-art video — is skipped rather than shown, because
+a still - an audio upload, an art track, a cover-art video - is skipped rather than shown, because
 Wave's sleeve is already on screen. Three things keep the picture honest: the palette's spectral wash is switched off at the
 root (`data-clip="live"`) because it used to paint a colour gradient over someone else's footage; the
 veil is a vignette around the edges rather than a blanket over the middle; and on a phone held upright
@@ -287,7 +295,7 @@ card floats low and small over a dimmed page rather than taking the screen over,
 question is one sentence above the bar with two answers. Both are `role="dialog"`/`role="status"` with
 no technical text, and both are animated through `useWaveMotion` so reduced motion keeps them still.
 
-`PlayerBar` owns lyric disclosure and uses `useIdleListening` for the restored thirty-second artwork/video scene. Focused, visible playback may enter it automatically; input wakes it, and editing/text inputs block entry. Enabled video stays in the same stage behind compact credits and cinematic lyrics. The bounded listening grid is still separate from the cinematic lyric stage, which is a reading mode inside the open player. No second audio element/clock is introduced by it.
+`PlayerBar` owns lyric disclosure and uses `useIdleListening` for the restored thirty-second artwork/video scene. Entering or leaving it plays a shared-element morph: the cover, eyebrow, title, artist, album, Mix cue, timeline and lyrics surface travel between the expanded layout and the idle scene (a FLIP ghost layer on the web, `matchedGeometryEffect` on iOS, `SharedTransitionLayout` on Android and a transform-based flight on Windows), the controls settle downward and the background deepens in place rather than being swapped. Focused, visible playback may enter it automatically; input wakes it, and editing/text inputs block entry. Enabled video stays in the same stage behind compact credits and cinematic lyrics. The bounded listening grid is still separate from the cinematic lyric stage, which is a reading mode inside the open player. No second audio element/clock is introduced by it.
 
 Lyric rows use size-container typography and whole-line clamping instead of clipping half-glyphs. The missing-lyrics state removes redundant controls/hints on short screens so import/retry remain reachable. Focused text editors outside dialogs do not stop the lyrics from following, because nothing opens on its own any more.
 
@@ -337,7 +345,7 @@ Lyric-clock rendering is limited to about 30 updates per second; unchanged neigh
 
 `wave-mix-v2` is the single automatic Mix switch, enabled for fresh installations; legacy disabled overlap preferences remain disabled. There is no duration slider or classic/staged mode selector. `mixGains` applies a smooth staged phase to complementary sine/cosine gains: entrance, central overlap and tail release. The public Mix path always uses the staged phase. The mode is captured at overlap start so changing the setting cannot jump an existing fade's gains.
 
-`sourceEnvelope` shares one bounded decode Promise per original Blob with visual fallback (24 MiB / 20 minutes). `amplitudeEnvelope` includes all decoded samples so a periodic tone cannot alias into apparent silence. `mixCues` considers only very low source RMS, recordings at least eight seconds long, skips at most four seconds of leading/trailing silence with safety margins, and requires at least 350 ms of savings. Missing/unsupported analysis keeps 0–duration. The active source's effective tail controls handover timing; incoming progress subtracts its cue, while lyrics, seeking and session positions continue using the original recording clock. No output audio graph, tempo/pitch modification, beat matching or Blob rewrite is introduced.
+`sourceEnvelope` shares one bounded decode Promise per original Blob with visual fallback (24 MiB / 20 minutes). `amplitudeEnvelope` includes all decoded samples so a periodic tone cannot alias into apparent silence. `mixCues` considers only very low source RMS, recordings at least eight seconds long, skips at most four seconds of leading/trailing silence with safety margins, and requires at least 350 ms of savings. Missing/unsupported analysis keeps 0–duration. Estimated silence does not automatically shorten playback; explicit listener trims remain authoritative. Lyrics, seeking and session positions use the original recording clock. No output audio graph, tempo/pitch modification, beat matching or Blob rewrite is introduced.
 
 The queue reducer validates permutations, preserves selected ID and play intent, writes the new `orderedQueue` and exits shuffle. `QueuePanel` uses a controlled Motion reorder group plus non-drag alternatives. Existing session persistence saves the result. A target guard rejects a pending handover if queue edits changed its destination.
 
@@ -375,7 +383,7 @@ Import-worker jobs now time out after thirty seconds, clear settled timers, disp
 
 The Windows client keeps WPF and OS decoders, not the React bundle. `MainWindow` owns native playback/session state, `MainWindow.Browse` builds collections/search/playlists/queue views, and `MainWindow.Settings` owns the six settings destinations and editor. `Collections.cs` contains dependency-free playlist resolution, queue movement, bounded Mix windows, tag-based daily groups and atomic JSON helpers. A separate console contracts runner exercises these rules; an isolated WPF smoke entry point captures real native layouts without accessing the user's library. Optional lyrics remains the only provider flow.
 
-Web daily mix views retain an explicit selection snapshot, resolve it against current tracks and persist saved copies through one IndexedDB transaction. The Home card is navigation, not an implicit play action. Promotional captures use an isolated demo browser context and original assets, never a real user library.
+Web daily mix views retain an explicit selection snapshot, resolve it against current tracks and persist saved copies through one IndexedDB transaction. The Home card is navigation, not an implicit play action. Capture tooling uses an isolated demo browser context and original assets, never a real user library.
 
 ## Refinements carried into the current release
 
@@ -387,11 +395,11 @@ Provider coordination relies on the same origin and available browser capabiliti
 
 ## The Remix page
 
-Remix is a page, not a panel bolted onto the player. It answers one question — what was this
-week — and stops there. The card at the top holds the time, the plays, the songs and the
+Remix is a page, not a panel bolted onto the player. It answers one question - what was this
+week - and stops there. The card at the top holds the time, the plays, the songs and the
 artists, plus one line comparing it with the week before. Under it, Your Remix: the songs
 played most, in the order they were played, with Play Remix and Save as playlist. Then the
-artists behind the week, and finally the three weeks that came before it — a range, the time
+artists behind the week, and finally the three weeks that came before it - a range, the time
 and plays each one held, and a line to play it again. A page about the past is worth keeping
 more than seven days of.
 
@@ -405,7 +413,7 @@ people look at once and leave; fewer numbers, read faster, is the better page.
 
 The counts read as words, not as clocks: "3 min", "1 h 30 min", "less than a minute". A
 listening total is a quantity, and a quantity formatted as `0:03:00` reads like a track length
-that has been left running. Only one action sits near the numbers — clear history — because
+that has been left running. Only one action sits near the numbers - clear history - because
 everything else would be a button looking for a reason.
 
 The only colour on the page belongs to the week: the sleeve of the top song, with the runner-up
@@ -433,7 +441,7 @@ Three defects that had survived several rounds of polish were all the same defec
 written twice, or written once per platform.
 
 **Headings on Home.** The collection, the daily mixes, the recent albums and the shelves below
-them each carried their own size — 18, 24, 22 and 20 pixels — and `.home-content > section +
+them each carried their own size - 18, 24, 22 and 20 pixels - and `.home-content > section +
 section` was declared twice, at 36 and at 24, so the later copy silently won and the daily
 mixes sat against the cards above them. One rule now sets the size and the gap for the whole
 home column, and the page reads as one page with four sections rather than four pages stacked.
@@ -452,7 +460,7 @@ now carry the same one-line description, and the phone's hub lost a "Back" strip
 level, where back had nowhere to go.
 
 The empty player says the same thing everywhere too: _Nothing playing_, and under it
-_Choose a song from your library._ — on the web as a paragraph, on Windows as a hint that is
+_Choose a song from your library._ - on the web as a paragraph, on Windows as a hint that is
 hidden again the moment a song starts.
 
 ## The language, decided once and never mentioned
@@ -466,8 +474,9 @@ the system.
 The dictionary (`i18n/es.json`) is keyed by the English sentence itself rather than by an
 invented identifier. Two things follow. A screen that has not been translated yet still reads as
 correct English instead of showing `settings.appearance.title`, and a translator never has to
-open the code to know which string they are changing. Placeholders are braces — `{count} songs`
-— so word order can move, which Spanish needs more often than English does.
+open the code to know which string they are changing. Placeholders are braces - `{count} songs`
+
+- so word order can move, which Spanish needs more often than English does.
 
 The same file is the source for the phone and the window: `scripts/build-i18n.mjs` turns it into
 the lookup tables those apps compile in, so the three versions cannot drift into three different

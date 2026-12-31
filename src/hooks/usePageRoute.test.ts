@@ -50,6 +50,10 @@ it('parses and formats deep routes for /Current, /Queue, /Library/*, /Settings/*
     page: 'search',
     query: 'radiohead',
   });
+  // /start is a vanity alias of the home page, nothing more.
+  expect(parseAppRoute('/start')).toEqual({ page: 'home' });
+  expect(parseAppRoute('/Start/')).toEqual({ page: 'home' });
+  expect(formatAppRoute({ page: 'home' }, '/')).toBe('/');
   expect(formatAppRoute({ page: 'home', overlay: 'current' }, '/')).toBe('/Current');
   expect(formatAppRoute({ page: 'settings', settingsSection: 'playback' }, '/')).toBe(
     '/Settings/Playback',

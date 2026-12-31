@@ -43,15 +43,14 @@ describe('the Remix page', () => {
   it('leads with three highlights and opens listening details on request', async () => {
     render(<RemixPage {...props} />);
     expect(screen.getByRole('heading', { name: 'Remix' })).toBeInTheDocument();
-    // 450 seconds this week, rounded the way the rest of the app rounds.
-    // The figure climbs to its value rather than appearing at it.
+
     expect(await screen.findByText('8 min')).toBeInTheDocument();
     expect(screen.queryByText('3 plays · 2 songs · 1 artist')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Top artist/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Top song/ })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Listening time/ }));
     expect(screen.getByText('3 plays · 2 songs · 1 artist')).toBeInTheDocument();
-    // The old page's detail sections are gone on purpose.
+
     expect(screen.queryByRole('region', { name: /last two weeks/i })).not.toBeInTheDocument();
     expect(screen.queryByText('Recent')).not.toBeInTheDocument();
   });
@@ -64,7 +63,8 @@ describe('the Remix page', () => {
     expect(props.onPlay).toHaveBeenCalledWith(recap.mix, recap.mix[0].id);
     await user.click(screen.getByRole('button', { name: /Save as playlist/i }));
     expect(props.onSave).toHaveBeenCalledWith(recap.mix, recap);
-    // The most played song leads the list, and its count is shown as a fact.
+
+    await user.click(screen.getByRole('button', { name: 'View songs' }));
     expect(screen.getAllByText('2×').length).toBe(1);
   });
 
@@ -78,7 +78,7 @@ describe('the Remix page', () => {
     await userEvent.click(screen.getByRole('button', { name: /1.*Wave Tests.*3 plays/ }));
     expect(props.onArtist).toHaveBeenCalledWith('Wave Tests');
     await userEvent.click(screen.getByRole('button', { name: /Top song/ }));
-    const top = await screen.findByRole('button', { name: /1.*Signal.*Wave Tests.*2 plays/ });
+    const top = await screen.findByRole('button', { name: 'Play Signal by Wave Tests' });
     await userEvent.click(top);
     expect(props.onPlay).toHaveBeenCalledWith(expect.any(Array), 'signal');
   });
@@ -113,7 +113,7 @@ describe('the Remix page', () => {
   it('sends Manage history somewhere that exists', async () => {
     const user = userEvent.setup();
     render(<RemixPage {...props} onManageHistory={props.onManageHistory} />);
-    // It used to be an anchor to #settings-storage, which no page ever had.
+
     expect(screen.queryByRole('link', { name: 'Manage history' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Manage history' }));
     expect(props.onManageHistory).toHaveBeenCalledOnce();
@@ -145,7 +145,7 @@ describe('the weeks before', () => {
     );
     const section = screen.getByRole('region', { name: 'Weeks before this one' });
     expect(within(section).getByText('2 plays · Later still')).toBeInTheDocument();
-    // Only the previous week with recorded plays is offered.
+
     expect(within(section).getAllByRole('listitem')).toHaveLength(1);
   });
 
@@ -167,7 +167,7 @@ describe('the weeks before', () => {
     expect(queue.map((track: { id: string }) => track.id)).toContain('later');
   });
 
-  it('omits weeks with no listening information', () => {
+  it('omits weeks with no listening information', async () => {
     render(
       <RemixPage
         {...props}
@@ -176,6 +176,7 @@ describe('the weeks before', () => {
       />,
     );
     expect(screen.queryByRole('region', { name: 'Weeks before this one' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Explore a week' }));
     expect(screen.getAllByRole('option')).toHaveLength(1);
   });
 });
@@ -209,17 +210,16 @@ it('explores an earlier week with its full chart, artists and songs', async () =
   const olderPlays = [...plays, makePlay('later', now - 10 * 86_400_000, 190, true)];
   const weeks = weeklyRecaps(olderPlays, tracks, now, 12);
   render(<RemixPage {...props} history={weeks} />);
-  await userEvent.selectOptions(
-    screen.getByRole('combobox', { name: 'Explore a week' }),
-    String(weeks[1].start),
-  );
+  await userEvent.click(screen.getByRole('combobox', { name: 'Explore a week' }));
+  await userEvent.click(screen.getAllByRole('option')[1]);
   await userEvent.click(screen.getByRole('button', { name: /Listening time/ }));
   expect(screen.getByText('1 play · 1 song · 1 artist')).toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Listening per day' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Top song/ }));
   expect(
-    await screen.findByRole('button', { name: /1.*Later still.*Wave Tests.*1 play/ }),
+    await screen.findByRole('button', { name: 'Play Later still by Wave Tests' }),
   ).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('combobox', { name: 'Explore a week' }));
   expect(screen.getAllByRole('option')).toHaveLength(2);
   expect(screen.getByRole('region', { name: 'Your Remix' })).not.toHaveTextContent('Signal');
 });
@@ -237,4 +237,105 @@ it('switches between Weekly, Monthly and Yearly recaps', async () => {
   expect(screen.getByRole('combobox', { name: 'Explore a year' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: /Listening time/ }));
   expect(screen.getByRole('region', { name: 'Listening per month' })).toBeInTheDocument();
+});
+
+it('switches periods immediately while outgoing controls are inert', async () => {
+  const monthlyHistory = monthlyRecaps(plays, tracks, now);
+  const yearlyHistory = yearlyRecaps(plays, tracks, now);
+  const user = userEvent.setup();
+  const { container } = render(
+    <RemixPage {...props} monthlyHistory={monthlyHistory} yearlyHistory={yearlyHistory} />,
+  );
+  const old = container.querySelector('.remix-period-stage')!;
+  await user.click(screen.getByRole('tab', { name: 'Monthly' }));
+  expect(screen.getByRole('combobox', { name: 'Explore a month' })).toBeInTheDocument();
+  if (old.isConnected) {
+    expect(old).toHaveAttribute('inert');
+    expect(old).toHaveAttribute('aria-hidden', 'true');
+  }
+  await user.click(screen.getByRole('tab', { name: 'Yearly' }));
+  expect(screen.getByRole('combobox', { name: 'Explore a year' })).toBeInTheDocument();
+});
+
+it('reports an unsuccessful playlist save and allows trying again', async () => {
+  const onSave = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  const user = userEvent.setup();
+  render(<RemixPage {...props} onSave={onSave} />);
+  await user.click(screen.getByRole('button', { name: 'Save as playlist' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Changes could not be saved');
+  await user.click(screen.getByRole('button', { name: 'Save as playlist' }));
+  expect(onSave).toHaveBeenCalledTimes(2);
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('opens individual artist profiles from a collaboration without playing the song', async () => {
+  const duet = makeTrack({ id: 'duet', title: 'Together', artist: 'A, B' });
+  const events = [makePlay('duet', now - 1000, 60, true)];
+  const onArtist = vi.fn();
+  const onPlay = vi.fn();
+  render(
+    <RemixPage
+      {...props}
+      summary={listeningSummary(events, [duet], now)}
+      recap={weeklyRecap(events, [duet], now)}
+      history={weeklyRecaps(events, [duet], now)}
+      onArtist={onArtist}
+      onPlay={onPlay}
+    />,
+  );
+  await userEvent.click(screen.getAllByRole('button', { name: 'Open artist B' })[0]);
+  expect(onArtist).toHaveBeenCalledWith('B');
+  expect(onPlay).not.toHaveBeenCalled();
+});
+
+it('shows the most listened tagged genre and changes it with the selected period', () => {
+  const tagged = makeTrack({ id: 'tagged', genres: ['Rock', 'rock'] });
+  const event = makePlay('tagged', now - 1000, 60, true);
+  const weekly = weeklyRecap([event], [tagged], now);
+  expect(weekly.genres).toEqual([{ genre: 'Rock', seconds: 60, plays: 1 }]);
+  render(
+    <RemixPage
+      {...props}
+      summary={listeningSummary([event], [tagged], now)}
+      recap={weekly}
+      history={[weekly]}
+    />,
+  );
+  expect(screen.getByRole('region', { name: 'Your weekly music genre' })).toHaveTextContent('Rock');
+});
+
+it('places the genre after the compact playlist and saves the selected period', async () => {
+  const tagged = makeTrack({ id: 'tagged', genres: ['Jazz'] });
+  const events = [makePlay('tagged', now - 1000, 70, true)];
+  const monthly = monthlyRecaps(events, [tagged], now);
+  const yearly = yearlyRecaps(events, [tagged], now);
+  const onSave = vi.fn().mockResolvedValue(true);
+  const user = userEvent.setup();
+  render(
+    <RemixPage
+      {...props}
+      summary={listeningSummary(events, [tagged], now)}
+      recap={weeklyRecap(events, [tagged], now)}
+      history={weeklyRecaps(events, [tagged], now)}
+      monthlyHistory={monthly}
+      yearlyHistory={yearly}
+      onSave={onSave}
+    />,
+  );
+  for (const [name, period, current] of [
+    ['Weekly', 'weekly', weeklyRecap(events, [tagged], now)],
+    ['Monthly', 'monthly', monthly[0]],
+    ['Yearly', 'yearly', yearly[0]],
+  ] as const) {
+    await user.click(screen.getByRole('tab', { name }));
+    const playlist = screen.getByRole('region', { name: 'Your Remix' });
+    const genre = screen.getByRole('region', { name: `Your ${period} music genre` });
+    expect(playlist.compareDocumentPosition(genre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(playlist).queryByRole('list')).not.toBeInTheDocument();
+    await user.click(within(playlist).getByRole('button', { name: 'Save as playlist' }));
+    expect(onSave).toHaveBeenLastCalledWith(
+      current.mix,
+      expect.objectContaining({ start: current.start, end: current.end }),
+    );
+  }
 });

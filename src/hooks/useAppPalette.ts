@@ -7,17 +7,18 @@ import { useWaveMotion } from '../ui/motion';
 function persistPalette(h: string, s: string) {
   try {
     localStorage.setItem('wave-palette', JSON.stringify({ hue: Number(h), saturation: s }));
-  } catch {
-    /* Optional visual preference. */
-  }
+  } catch {}
 }
 export function useAppPalette(
   artwork?: string,
   blend?: { from?: { artwork?: string }; progress: number; seconds: number } | null,
+  returning = false,
+  enabled = true,
 ) {
-  const palette = useArtworkColor(artwork);
-  const previous = useArtworkColor(blend?.from?.artwork);
-  const mixing = !!blend;
+  const selectedArtwork = enabled ? artwork : undefined;
+  const palette = useArtworkColor(selectedArtwork);
+  const previous = useArtworkColor(enabled ? blend?.from?.artwork : undefined);
+  const mixing = enabled && !!blend;
   const fromHue = (previous as Record<string, unknown>)['--art-hue'];
   const fromSaturation = (previous as Record<string, unknown>)['--art-saturation'];
   const origin = useRef<{ hue: number; saturation: number } | null>(null);
@@ -28,14 +29,16 @@ export function useAppPalette(
   const saturation = (palette as Record<string, unknown>)['--art-saturation'];
   useEffect(() => {
     if (mixing) {
+      delete document.documentElement.dataset.paletteReveal;
       generation.current++;
       active.current?.skipTransition();
       return;
     }
-    if (artwork && hue === undefined) return;
+    if (selectedArtwork && hue === undefined) return;
     const request = ++generation.current;
     active.current?.skipTransition();
     const root = document.documentElement;
+    delete root.dataset.paletteReveal;
     const h = String(hue ?? 226),
       s = String(saturation ?? '24%');
     if (
@@ -51,24 +54,59 @@ export function useAppPalette(
       root.style.setProperty('--wave-saturation', s);
       persistPalette(h, s);
     };
-    if (motion.enabled && document.visibilityState === 'visible' && document.startViewTransition) {
+    // Start at the bottom centre, or the right edge of the sidebar player.
+    const bar = document.querySelector<HTMLElement>('.player-bar');
+    const dialog = document.querySelector<HTMLElement>('dialog.player-modal[open]:not([inert])');
+    const stageBox = dialog?.getBoundingClientRect();
+    const box =
+      stageBox && stageBox.width > 0 && stageBox.height > 0
+        ? stageBox
+        : bar?.getBoundingClientRect();
+    if (
+      motion.enabled &&
+      box &&
+      box.width > 0 &&
+      box.height > 0 &&
+      box.bottom > 0 &&
+      box.right > 0 &&
+      box.top < innerHeight &&
+      box.left < innerWidth &&
+      document.visibilityState === 'visible' &&
+      document.startViewTransition
+    ) {
+      const isStage = !!stageBox && box === stageBox;
+      const isSidebar =
+        !isStage && !!bar?.closest('.has-wide-rail') && innerWidth >= 701 && innerWidth <= 1099;
+      const x = isSidebar ? Math.min(innerWidth, box.right) : box.left + box.width / 2;
+      const y = isSidebar ? box.top + box.height / 2 : Math.min(innerHeight, box.bottom);
+      root.style.setProperty('--palette-origin-x', `${x}px`);
+      root.style.setProperty('--palette-origin-y', `${y}px`);
+      root.style.setProperty(
+        '--palette-radius',
+        `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 2}px`,
+      );
+      if (returning) root.dataset.paletteReveal = 'return';
       try {
         const transition = document.startViewTransition(apply);
         active.current = transition;
         void transition.ready.catch(() => {});
-        void transition.finished.catch(() => {});
+        void transition.finished
+          .catch(() => {})
+          .finally(() => {
+            if (request === generation.current) delete root.dataset.paletteReveal;
+          });
       } catch {
+        delete root.dataset.paletteReveal;
         apply();
       }
     } else apply();
     return () => {
       generation.current = request + 1;
+      delete root.dataset.paletteReveal;
       active.current?.skipTransition();
     };
-  }, [artwork, hue, saturation, motion.enabled, mixing]);
-  // The tab follows the same hue as the interface, once per song rather than on
-  // every frame of a blend: a favicon is not animated, and rewriting it twenty
-  // times a second would only make the browser re-read it.
+  }, [selectedArtwork, hue, saturation, motion.enabled, mixing, returning]);
+
   useEffect(() => {
     applyFavicon(Number(hue ?? 226), Number.parseFloat(String(saturation ?? '24%')));
   }, [hue, saturation]);
@@ -82,7 +120,7 @@ export function useAppPalette(
       root.style.removeProperty('--palette-mix-duration');
       return;
     }
-    if (artwork && hue === undefined) return;
+    if (selectedArtwork && hue === undefined) return;
     origin.current ??= {
       hue: Number(root.style.getPropertyValue('--wave-hue') || 226),
       saturation: Number.parseFloat(root.style.getPropertyValue('--wave-saturation') || '24%'),
@@ -107,7 +145,7 @@ export function useAppPalette(
     saturation,
     fromHue,
     fromSaturation,
-    artwork,
+    selectedArtwork,
     motion.enabled,
   ]);
   useEffect(

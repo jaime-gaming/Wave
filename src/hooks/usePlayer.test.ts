@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlayer } from './usePlayer';
 import { makeTrack } from '../test/fixtures';
@@ -130,6 +130,46 @@ it('stops a removed outgoing queue entry during crossfade without restarting the
   expect(elements[1].currentTime).toBe(0.4);
   expect(result.current.state.playing).toBe(true);
 });
+it('keeps the mix into the last queued song while AutoPlay prepares a continuation', async () => {
+  const elements: HTMLAudioElement[] = [];
+  vi.stubGlobal(
+    'Audio',
+    class {
+      constructor() {
+        const audio = document.createElement('audio');
+        Object.defineProperty(audio, 'duration', { value: 20, configurable: true });
+        Object.defineProperty(audio, 'readyState', { value: 4, configurable: true });
+        elements.push(audio);
+        return audio;
+      }
+    },
+  );
+  const tracks = ['a', 'b', 'c', 'd'].map((id) => makeTrack({ id, artist: id }));
+  const { result } = renderHook(() => usePlayer(tracks));
+  act(() => result.current.setMixEnabled(true));
+  act(() => result.current.setAutoplay(true));
+  act(() => result.current.play(tracks.slice(0, 2), 'a'));
+  await act(async () => {
+    elements[0].currentTime = 18;
+    elements[0].dispatchEvent(new Event('timeupdate'));
+    await Promise.resolve();
+  });
+  expect(result.current.current?.id).toBe('b');
+  expect(elements[0].hasAttribute('src')).toBe(true);
+  await act(async () => {
+    elements[1].currentTime = 0.2;
+    elements[1].dispatchEvent(new Event('timeupdate'));
+    await Promise.resolve();
+  });
+  expect(result.current.state.queue).toEqual(['a', 'b']);
+  expect(elements[0].hasAttribute('src')).toBe(true);
+  expect(result.current.state.playing).toBe(true);
+  elements[1].currentTime = 2.2;
+  await waitFor(() => expect(elements[0].hasAttribute('src')).toBe(false));
+  await waitFor(() => expect(result.current.state.queue.length).toBeGreaterThan(1));
+  expect(result.current.state.queue[0]).toBe('b');
+  expect(result.current.current?.id).toBe('b');
+});
 it('flushes progress on leaving and restores the selected queue after delayed library hydration', () => {
   const track = makeTrack();
   const first = renderHook(() => usePlayer([track]));
@@ -191,10 +231,10 @@ it('keeps the interface still while the song plays', async () => {
     return usePlayer([track]);
   });
   act(() => result.current.play([track], track.id));
-  // Let the first duration report and the first position land.
+
   await new Promise((resolve) => setTimeout(resolve, 200));
   const settled = renders;
-  // Ten more ticks of the engine: the position keeps moving, the tree does not.
+
   for (let step = 1; step <= 6; step++) {
     element.currentTime = 5 + step * 0.5;
     element.dispatchEvent(new Event('timeupdate'));
@@ -257,4 +297,117 @@ it('pauses native playback immediately when an editor takes audio ownership', as
   act(() => result.current.pauseForPreview());
   expect(pause).toHaveBeenCalled();
   expect(result.current.state.playing).toBe(false);
+});
+
+it('plays YouTube songs to the end without starting a Mix handover', async () => {
+  const first = makeTrack({
+    id: 'yt-a',
+    source: 'youtube',
+    videoId: 'dQw4w9WgXcQ',
+    blob: undefined,
+    duration: 20,
+  });
+  const second = makeTrack({
+    id: 'yt-b',
+    source: 'youtube',
+    videoId: '9bZkp7q19f0',
+    blob: undefined,
+    duration: 20,
+  });
+  const { result, unmount } = renderHook(() => usePlayer([first, second]));
+  act(() => result.current.setMixEnabled(true));
+  act(() => result.current.play([first, second], first.id));
+  act(() => result.current.youTube?.onError('YouTube did not start'));
+  expect(result.current.error).toBe('YouTube did not start');
+  act(() => result.current.youTube?.onStarted());
+  expect(result.current.error).toBe('');
+  act(() => {
+    result.current.youTube?.onDuration(20);
+    result.current.youTube?.onTime(19);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  expect(result.current.current?.id).toBe(first.id);
+  expect(result.current.stageYouTubePlayers.map((item) => item.track.id)).toEqual([first.id]);
+  act(() => result.current.youTube?.onEnded());
+  expect(result.current.current?.id).toBe(second.id);
+  expect(result.current.stageYouTubePlayers.map((item) => item.track.id)).toEqual([second.id]);
+  unmount();
+});
+
+it('does not cue or start Mix from a local song into a YouTube embed', async () => {
+  const local = makeTrack({ id: 'local' });
+  const online = makeTrack({
+    id: 'yt',
+    source: 'youtube',
+    videoId: 'dQw4w9WgXcQ',
+    blob: undefined,
+  });
+  const { result, unmount } = renderHook(() => usePlayer([local, online]));
+  act(() => result.current.setMixEnabled(true));
+  act(() => result.current.play([local, online], local.id));
+  act(() => {
+    element.currentTime = 19;
+    element.dispatchEvent(new Event('timeupdate'));
+  });
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  expect(result.current.current?.id).toBe(local.id);
+  expect(result.current.stageYouTubePlayers).toHaveLength(0);
+  expect(result.current.mixCue.get()).toBeNull();
+  act(() => element.dispatchEvent(new Event('ended')));
+  expect(result.current.current?.id).toBe(online.id);
+  unmount();
+});
+
+it('reports blocked autoplay as paused and does not invert the next play gesture', async () => {
+  const track = makeTrack();
+  vi.mocked(element.play).mockRejectedValueOnce(new DOMException('Blocked', 'NotAllowedError'));
+  const { result } = renderHook(() => usePlayer([track]));
+  await act(async () => {
+    result.current.play([track], track.id);
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(result.current.state.playing).toBe(false);
+  expect(result.current.error).toMatch(/blocked/i);
+  await act(async () => {
+    window.dispatchEvent(new Event('pointerdown'));
+    result.current.dispatch({ type: 'toggle' });
+    await Promise.resolve();
+  });
+  expect(result.current.state.playing).toBe(true);
+});
+
+it('keeps a blocked resume-on-reload paused until the user explicitly presses play', async () => {
+  const track = makeTrack();
+  localStorage.setItem('wave-resume-on-reload', 'true');
+  localStorage.setItem(
+    'wave-playback-session-v1',
+    JSON.stringify({
+      version: 1,
+      queue: [track.id],
+      orderedQueue: [track.id],
+      currentId: track.id,
+      repeat: 'off',
+      shuffled: false,
+      wasPlaying: true,
+      positions: { [track.id]: 7 },
+    }),
+  );
+  vi.mocked(element.play).mockRejectedValueOnce(new DOMException('Blocked', 'NotAllowedError'));
+  const { result } = renderHook(() => usePlayer([track]));
+  await act(async () => {
+    for (let i = 0; i < 8; i++) await Promise.resolve();
+  });
+  expect(result.current.state.playing).toBe(false);
+  expect(result.current.time).toBe(7);
+  expect(result.current.error).toMatch(/blocked/i);
+  await act(async () => {
+    window.dispatchEvent(new Event('pointerdown'));
+    result.current.dispatch({ type: 'toggle' });
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+  });
+  expect(result.current.state.playing).toBe(true);
+  expect(element.play).toHaveBeenCalledTimes(2);
+  expect(result.current.error).toBe('');
 });

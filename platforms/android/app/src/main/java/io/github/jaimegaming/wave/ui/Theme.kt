@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -43,7 +44,7 @@ private val NunitoSans = FontFamily(
     Font(R.font.nunito_sans_bold, FontWeight.Bold),
 )
 
-/** Match the active HSL tokens in the mobile website, not the older fallback palette. */
+
 private fun darkPalette(hue: Float) = darkColorScheme(
     primary = Color.hsl(hue, .58f, .80f),
     onPrimary = Color.hsl(hue, .40f, .18f),
@@ -88,7 +89,7 @@ private fun lightPalette(hue: Float) = lightColorScheme(
     error = Color(0xFFB3261E),
 )
 
-/** Coarse artwork sample, using the same chroma weighting as the web. */
+
 internal fun artworkHue(bitmap: android.graphics.Bitmap?): Float {
     if (bitmap == null || bitmap.width <= 0 || bitmap.height <= 0) return 226f
     var red = 0.0
@@ -165,7 +166,7 @@ private val WaveTypography = Typography(
     ),
 )
 
-/** Lyrics need air between lines; everything else stays tight. */
+
 val LyricLineStyle = TextStyle(
     fontFamily = NunitoSans,
     fontSize = 22.sp,
@@ -190,7 +191,7 @@ val LocalMotionChoice = staticCompositionLocalOf<MotionChoice?> { null }
 @Composable
 fun waveMotionEnabled(): Boolean = LocalMotionChoice.current?.enabled != false && android.animation.ValueAnimator.areAnimatorsEnabled()
 
-class AppearanceChoice(val mode: String, val select: (String) -> Unit)
+class AppearanceChoice(val mode: String, val select: (String) -> Unit, val artworkColors: Boolean, val setArtworkColors: (Boolean) -> Unit)
 val LocalAppearanceChoice = staticCompositionLocalOf<AppearanceChoice?> { null }
 
 @Composable
@@ -199,9 +200,11 @@ fun WaveTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
+    val view = androidx.compose.ui.platform.LocalView.current
     val preferences = remember(context) { context.getSharedPreferences("wave", android.content.Context.MODE_PRIVATE) }
     var mode by remember(preferences) { mutableStateOf(preferences.getString("appearance", "system") ?: "system") }
     var animations by remember(preferences) { mutableStateOf(preferences.getBoolean("animations", true)) }
+    var artworkColors by remember(preferences) { mutableStateOf(preferences.getBoolean("artworkColors", true)) }
     val motionEnabled = animations && android.animation.ValueAnimator.areAnimatorsEnabled()
     val motionChoice = MotionChoice(animations) { enabled ->
         animations = enabled
@@ -210,11 +213,11 @@ fun WaveTheme(
     val darkTheme = when (mode) { "dark" -> true; "light" -> false; else -> dark }
     val song = (context.applicationContext as? WaveApplication)?.player?.current
     val artwork = song?.let { rememberArtwork(it) }
-    val sampledHue = remember(artwork) { artworkHue(artwork) }
+    val sampledHue = remember(artwork, artworkColors) { if (artworkColors) artworkHue(artwork) else 226f }
     var targetHue by remember { mutableStateOf(226f) }
     LaunchedEffect(sampledHue, song?.id, artwork) {
-        // Give the new sleeve a moment to load rather than flashing the neutral
-        // palette between two songs. The delay is cancelled when artwork arrives.
+
+
         if (song != null && artwork == null) kotlinx.coroutines.delay(180)
         val current = ((targetHue % 360f) + 360f) % 360f
         val distance = ((sampledHue - current + 540f) % 360f) - 180f
@@ -222,11 +225,23 @@ fun WaveTheme(
     }
     val animatedHue by animateFloatAsState(targetValue = targetHue, animationSpec = tween(if (motionEnabled) 500 else 0), label = "song colour")
     val hue = ((animatedHue % 360f) + 360f) % 360f
-    val choice = AppearanceChoice(mode) { next ->
+    val choice = AppearanceChoice(mode, { next ->
         if (next in setOf("system", "light", "dark")) {
             mode = next
             preferences.edit().putString("appearance", next).apply()
         }
+    }, artworkColors, { enabled ->
+        artworkColors = enabled
+        preferences.edit().putBoolean("artworkColors", enabled).apply()
+    })
+    val darkThemeForBars = darkTheme
+    // Edge-to-edge keeps the bars transparent; the icons must follow the app
+    // palette, not the system, so light mode does not hide the clock.
+    SideEffect {
+        val window = (context as? android.app.Activity)?.window ?: return@SideEffect
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars = !darkThemeForBars
+        controller.isAppearanceLightNavigationBars = !darkThemeForBars
     }
     CompositionLocalProvider(LocalAppearanceChoice provides choice, LocalMotionChoice provides motionChoice) {
         MaterialTheme(

@@ -10,17 +10,17 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,12 +32,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import io.github.jaimegaming.wave.wave
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -49,6 +52,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -57,13 +62,6 @@ import androidx.core.content.ContextCompat
 import io.github.jaimegaming.wave.Song
 import io.github.jaimegaming.wave.Updates
 
-/**
- * The shell: one screen at a time, a bar that stays, and a nav that never covers
- * content.
- *
- * Everything the phone version does is reachable from here in two taps at most:
- * the five destinations, the player, the queue, and every way into a song.
- */
 @Composable
 fun WaveApp(version: String, opening: Opening = Opening.Default) {
     val context = LocalContext.current
@@ -87,6 +85,38 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
         tree?.let { state.importFolder(it) }
     }
+    val welcomePreferences = context.wave.preferences()
+    var welcomeOpen by remember {
+        mutableStateOf(opening == Opening.Default && state.songs.isEmpty() && !welcomePreferences.getBoolean("welcomeDone", false))
+    }
+    fun finishWelcome() {
+        welcomePreferences.edit().putBoolean("welcomeDone", true).apply()
+        welcomeOpen = false
+    }
+    if (welcomeOpen) {
+        AlertDialog(
+            onDismissRequest = { finishWelcome() },
+            title = { Text(Loc.t("Welcome to Wave")) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(Loc.t("Your music, your space. Let’s set it up together."))
+                    Spacer(Modifier.height(16.dp))
+                    TextButton(onClick = { finishWelcome(); folder.launch(null) }) { Text(Loc.t("Add a folder")) }
+                    TextButton(onClick = { finishWelcome(); picker.launch(arrayOf("audio/*")) }) { Text(Loc.t("Add my music")) }
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(Loc.t("Automatic lyrics"))
+                            Text(Loc.t("Look up missing lyrics for the song you play. Its title and artist are sent to LRCLIB; your audio stays here."), style = MaterialTheme.typography.bodySmall)
+                        }
+                        val lyricsLabel = Loc.t("Automatic lyrics")
+                        Switch(checked = state.onlineLyrics, onCheckedChange = { state.setLyricsOnline(it) }, modifier = Modifier.semantics { contentDescription = lyricsLabel })
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { finishWelcome() }) { Text(Loc.t("Explore Wave")) } },
+        )
+    }
     val addMusic: () -> Unit = { state.addOpen = true }
     var settingsReturn by remember { mutableStateOf(Destination.Home) }
     val openSettings: () -> Unit = {
@@ -94,8 +124,8 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
         state.destination = Destination.Settings
         state.open = null
     }
-    // Reading the music the system already indexes needs the audio permission; a
-    // refusal is answered in words rather than by an empty list.
+
+
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         if (grants.values.any { it }) state.importFromDevice()
         else state.notice = Loc.t("Wave needs permission to read the music on this device.")
@@ -128,7 +158,7 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
         onDispose { state.dispose() }
     }
     val currentSong = player.current?.let { playing -> state.songs.find { it.id == playing.id } ?: playing }
-    // Keep the screen awake while Wave is open in the foreground and playing music.
+
     val hostView = LocalView.current
     DisposableEffect(hostView, player.playing, currentSong?.id) {
         hostView.keepScreenOn = player.playing && currentSong != null
@@ -138,7 +168,7 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
         currentSong?.let { state.maybeLookupLyrics(it) }
     }
 
-    // Back closes what is open, in the order it was opened, before it leaves.
+
     BackHandler(enabled = state.nowPlayingOpen && !state.queueOpen) { state.nowPlayingOpen = false }
     BackHandler(enabled = state.queueOpen) { state.queueOpen = false }
     BackHandler(enabled = !state.nowPlayingOpen && !state.queueOpen && state.open != null) {
@@ -150,6 +180,7 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
 
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val wideLayout = screenWidthDp >= 600
+    val deviceProfile = rememberDeviceProfile()
 
     Box(Modifier.fillMaxSize()) {
         Row(
@@ -207,26 +238,23 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding),
-                    contentAlignment = Alignment.TopCenter,
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 1160.dp),
-                    ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Notice(state.notice) { state.clearMessage() }
                         val playSong: (Song) -> Unit = { song -> state.play(song) }
                         val motionEnabled = waveMotionEnabled()
-                        CompositionLocalProvider(LocalChromeActions provides ChromeActions(addMusic, openSettings)) {
+                        CompositionLocalProvider(
+                            LocalWaveProfile provides deviceProfile,
+                            LocalChromeActions provides ChromeActions(addMusic, openSettings),
+                        ) {
                             AnimatedContent(
                                 targetState = state.destination,
                                 transitionSpec = {
                                     val enabled = motionEnabled
-                                    val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
-                                    (fadeIn(tween(if (enabled) 200 else 0)) +
-                                        slideInHorizontally(tween(if (enabled) 260 else 0)) { if (enabled) direction * 18 else 0 }) togetherWith
-                                        (fadeOut(tween(if (enabled) 140 else 0)) +
-                                            slideOutHorizontally(tween(if (enabled) 180 else 0)) { if (enabled) -direction * 12 else 0 })
+                                    (fadeIn(tween(if (enabled) 240 else 0, easing = FastOutSlowInEasing)) +
+                                        slideInVertically(tween(if (enabled) 240 else 0, easing = FastOutSlowInEasing)) { if (enabled) 14 else 0 }) togetherWith
+                                        (fadeOut(tween(if (enabled) 110 else 0, easing = FastOutLinearInEasing)) +
+                                            slideOutVertically(tween(if (enabled) 110 else 0, easing = FastOutLinearInEasing)) { if (enabled) 3 else 0 })
                                 },
                                 label = "page",
                             ) { destination ->
@@ -247,21 +275,13 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
         AnimatedVisibility(
             visible = state.nowPlayingOpen && currentSong != null,
             enter = slideInVertically(
-                animationSpec = tween(if (motionOn) 300 else 0, easing = FastOutSlowInEasing),
-                initialOffsetY = { (it * 0.28f).toInt() },
-            ) + scaleIn(
-                animationSpec = tween(if (motionOn) 300 else 0, easing = FastOutSlowInEasing),
-                initialScale = 0.92f,
-                transformOrigin = TransformOrigin(0.5f, 0.96f),
-            ) + fadeIn(tween(if (motionOn) 220 else 0)),
+                animationSpec = tween(if (motionOn) 340 else 0, easing = FastOutSlowInEasing),
+                initialOffsetY = { it },
+            ) + fadeIn(tween(if (motionOn) 240 else 0, easing = FastOutSlowInEasing)),
             exit = slideOutVertically(
-                animationSpec = tween(if (motionOn) 250 else 0, easing = FastOutSlowInEasing),
-                targetOffsetY = { (it * 0.34f).toInt() },
-            ) + scaleOut(
-                animationSpec = tween(if (motionOn) 250 else 0, easing = FastOutSlowInEasing),
-                targetScale = 0.88f,
-                transformOrigin = TransformOrigin(0.5f, 0.96f),
-            ) + fadeOut(tween(if (motionOn) 200 else 0)),
+                animationSpec = tween(if (motionOn) 260 else 0, easing = FastOutLinearInEasing),
+                targetOffsetY = { it },
+            ) + fadeOut(tween(if (motionOn) 200 else 0, easing = FastOutLinearInEasing)),
         ) {
             currentSong?.let { activeSong ->
                 Box(
@@ -270,12 +290,14 @@ fun WaveApp(version: String, opening: Opening = Opening.Default) {
                         .background(MaterialTheme.colorScheme.background)
                         .windowInsetsPadding(WindowInsets.safeDrawing),
                 ) {
-                    NowPlayingScreen(
-                        song = activeSong,
-                        state = state,
-                        onCollapse = { state.nowPlayingOpen = false },
-                        onEdit = { state.editing = activeSong },
-                    )
+                    CompositionLocalProvider(LocalWaveProfile provides deviceProfile) {
+                        NowPlayingScreen(
+                            song = activeSong,
+                            state = state,
+                            onCollapse = { state.nowPlayingOpen = false },
+                            onEdit = { state.editing = activeSong },
+                        )
+                    }
                 }
             }
         }

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/returning-user';
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (localStorage.getItem('wave-mix-v2') === null) localStorage.setItem('wave-mix-v2', 'false');
@@ -71,7 +71,7 @@ test('filename fallback becomes usable metadata and tagged identities still take
   page,
 }) => {
   await page.getByLabel('Import audio files').setInputFiles({
-    name: '01 - Wrong Artist — Wrong Song.wav',
+    name: '01 - Wrong Artist - Wrong Song.wav',
     mimeType: 'audio/wav',
     buffer: wav('Actual Song', 120, 8000, 16, 'Actual Artist'),
   });
@@ -79,7 +79,7 @@ test('filename fallback becomes usable metadata and tagged identities still take
     page.getByRole('button', { name: 'Play Actual Song by Actual Artist' }),
   ).toBeVisible();
   await page.getByLabel('Import audio files').setInputFiles({
-    name: '02 - Local Artist — Local Song (Live).wav',
+    name: '02 - Local Artist - Local Song (Live).wav',
     mimeType: 'audio/wav',
     buffer: wav('', 120, 8000, 16, '', ''),
   });
@@ -96,6 +96,7 @@ test('playlist category finds accent-insensitive names and its create action ope
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   let editor = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await editor.getByLabel('Playlist name').fill('Música de noche');
+  await editor.getByRole('button', { name: 'Continue', exact: true }).click();
   await editor.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await nav.getByRole('button', { name: 'Search', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search library' }).fill('noche musica');

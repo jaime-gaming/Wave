@@ -1,8 +1,11 @@
+import { subscribeOnlineFeatures, onlineFeaturesEnabled } from '../ui/network';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { DeviceLink, type LinkStatus, type PeerLibrary } from '../sync/link';
 import { createTransport, type Transport } from '../sync/transport';
+import { resolveIceServers } from '../sync/iceServers';
 import { decodeSignal } from '../sync/signal';
+import { createRoom, joinRoom, answerRoom, pollRoom, cancelRoom, delay } from '../sync/rendezvous';
 import { loadIdentity } from '../sync/identity';
 import {
   deleteDeviceLoans,
@@ -13,6 +16,13 @@ import {
   getSyncUsage,
   type SyncDevice,
 } from '../sync/store';
+import { getPlaylists, getTracks } from '../data/library';
+import {
+  applyIncomingSnapshot,
+  buildSnapshot,
+  fitSnapshot,
+  type SyncSummary,
+} from '../sync/librarySync';
 import type { DeviceSummary, LoanRecord } from '../sync/loan';
 import type { LibraryEntry } from '../sync/protocol';
 import type { Track } from '../domain/types';
@@ -39,37 +49,36 @@ function deviceId() {
   }
 }
 
-/** A name that says which device this is, without asking. */
 export function defaultDeviceName() {
   try {
     const saved = localStorage.getItem(DEVICE_NAME_KEY);
     if (saved) return saved;
-  } catch {
-    // Storage is unavailable; a name is still needed for this session.
-  }
-  const platform = /Android/u.test(navigator.userAgent) ? 'Android' : 'Wave';
+  } catch {}
+  const agent = navigator.userAgent;
+  const platform = /Android/u.test(agent)
+    ? 'Android'
+    : /iPhone|iPad/u.test(agent)
+      ? 'iPhone / iPad'
+      : /Windows/u.test(agent)
+        ? 'Windows'
+        : /Macintosh/u.test(agent)
+          ? 'Mac'
+          : /Linux/u.test(agent)
+            ? 'Linux'
+            : 'Wave';
   return `${platform} · ${location.hostname || 'browser'}`.slice(0, 64);
 }
 
-export function setDeviceName(name: string) {
-  try {
-    localStorage.setItem(DEVICE_NAME_KEY, name.trim().slice(0, 64));
-  } catch {
-    // Session only.
-  }
-}
-
-/** The link a QR code carries. Opening it on the other device is enough. */
 export function pairingLink(payload: string) {
   const base = `${location.origin}${location.pathname}`;
-  return `${base}#wave-pair=${encodeURIComponent(payload)}`;
+  return `${base}#${/^\d{6}$/u.test(payload) ? 'wave-pair-code' : 'wave-pair'}=${encodeURIComponent(payload)}`;
 }
 
-/** Reads a pairing payload from a scanned or opened link. */
 export function readPairingLink(text: string): string | null {
   const value = text.trim();
   if (!value) return null;
-  const match = /(?:^|[#&?])wave-pair=([^&\s]+)/u.exec(value);
+  if (/^\d{3}[ -]\d{3}$/u.test(value)) return value.replace(/[ -]/gu, '');
+  const match = /(?:^|[#&?])wave-pair(?:-code)?=([^&\s]+)/u.exec(value);
   if (match) {
     try {
       return decodeURIComponent(match[1]);
@@ -77,10 +86,25 @@ export function readPairingLink(text: string): string | null {
       return null;
     }
   }
-  return value.startsWith('wave1.') ? value : null;
+  return value.startsWith('wave1.') || /^\d{6}$/u.test(value) ? value : null;
 }
 
-/** What the page is doing, in one word each. */
+const PAIRING_MESSAGES = new Set([
+  'That does not look like a Wave code.',
+  'Invalid connection code. Ask the other device for a new one.',
+  'This is the first link. Use the reply from the other device instead.',
+  'Open the first device where you started, then paste this reply there.',
+  'The devices could not use this link. Start again on both devices.',
+  'Please wait while the connection is being prepared.',
+  'Online features are off in Privacy.',
+  'That code is no longer available. Ask for a new one.',
+]);
+function pairingError(reason: unknown): string {
+  return reason instanceof Error && PAIRING_MESSAGES.has(reason.message)
+    ? reason.message
+    : 'That link could not be read. Copy it again or start over on both devices.';
+}
+
 export type LinkStage =
   'idle' | 'show-code' | 'scan-reply' | 'scan-invite' | 'show-reply' | 'confirm' | 'connected';
 
@@ -94,6 +118,7 @@ export function useDevices(tracks: Track[]) {
   const [stage, setStage] = useState<LinkStage>('idle');
   const [qr, setQr] = useState('');
   const [link, setLink] = useState('');
+  const [shortCode, setShortCode] = useState('');
   const [peerLibrary, setPeerLibrary] = useState<PeerLibrary | null>(null);
   const [devices, setDevices] = useState<SyncDevice[]>([]);
   const [loans, setLoans] = useState<LoanRecord[]>([]);
@@ -101,10 +126,30 @@ export function useDevices(tracks: Track[]) {
   const [usedBytes, setUsedBytes] = useState(0);
   const [capacityBytes, setCapacityBytes] = useState(0);
   const [progress, setProgress] = useState<{ received: number; total: number } | null>(null);
+  const [syncProgress, setSyncProgress] = useState<{ received: number; total: number } | null>(
+    null,
+  );
+  const [syncing, setSyncing] = useState(false);
+  const [lastSync, setLastSync] = useState<SyncSummary | null>(null);
+  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [backupOffer, setBackupOffer] = useState<{
+    backupId: string;
+    name: string;
+    size: number;
+  } | null>(null);
+  const [backupProgress, setBackupProgress] = useState<{
+    received: number;
+    total: number;
+  } | null>(null);
+  const [backupNotice, setBackupNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const linkRef = useRef<DeviceLink | null>(null);
   const transportRef = useRef<Transport | null>(null);
+  const generation = useRef(0);
+  const operation = useRef(false);
+  const relayAbort = useRef<AbortController | null>(null);
+  const roomRef = useRef<{ code: string; host: string } | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -118,9 +163,7 @@ export function useDevices(tracks: Track[]) {
       setSummaries(usage.devices);
       setUsedBytes(usage.usage.bytes);
       setCapacityBytes(usage.usage.capacityBytes);
-    } catch {
-      // Private mode or a wiped database: nothing saved is a fine answer.
-    }
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -138,9 +181,7 @@ export function useDevices(tracks: Track[]) {
         setSummaries(usage.devices);
         setUsedBytes(usage.usage.bytes);
         setCapacityBytes(usage.usage.capacityBytes);
-      } catch {
-        // Nothing stored yet.
-      }
+      } catch {}
     })();
     return () => {
       active = false;
@@ -148,6 +189,14 @@ export function useDevices(tracks: Track[]) {
   }, []);
 
   const reset = useCallback(() => {
+    generation.current += 1;
+    relayAbort.current?.abort();
+    relayAbort.current = null;
+    if (roomRef.current) void cancelRoom(roomRef.current.code, roomRef.current.host);
+    roomRef.current = null;
+    operation.current = false;
+    setBusy(false);
+    setError('');
     linkRef.current?.close();
     transportRef.current?.close();
     linkRef.current = null;
@@ -156,17 +205,38 @@ export function useDevices(tracks: Track[]) {
     setStage('idle');
     setQr('');
     setLink('');
+    setShortCode('');
     setPeerLibrary(null);
     setProgress(null);
+    setSyncProgress(null);
+    setSyncing(false);
+    setLastSync(null);
+    setBackupOffer(null);
+    setBackupProgress(null);
+    setBackupNotice('');
+    if (syncTimer.current) {
+      clearTimeout(syncTimer.current);
+      syncTimer.current = null;
+    }
   }, []);
 
   useEffect(() => () => reset(), [reset]);
+  useEffect(
+    () =>
+      subscribeOnlineFeatures(() => {
+        if (!onlineFeaturesEnabled()) reset();
+      }),
+    [reset],
+  );
 
   const makeLink = useCallback(
-    async (polite: boolean) => {
+    async (polite: boolean, token: number) => {
+      if (!onlineFeaturesEnabled()) throw new Error('Online features are off in Privacy.');
       if (typeof RTCPeerConnection === 'undefined')
         throw new Error('This browser cannot link devices. Try Chrome, Edge or Safari.');
       const identity = await loadIdentity(deviceId(), defaultDeviceName());
+      if (generation.current !== token) throw new Error('The connection closed.');
+      if (!onlineFeaturesEnabled()) throw new Error('Online features are off in Privacy.');
       const device = DeviceLink.create(
         {
           tracks: () =>
@@ -175,26 +245,98 @@ export function useDevices(tracks: Track[]) {
               title: track.title,
               artist: track.artist,
               album: track.album,
+              duration: track.duration,
               size: track.blob?.size ?? 0,
               blob: track.blob ?? new Blob(),
+              contentHash: track.contentHash,
             })),
           name: defaultDeviceName(),
           deviceId: identity.deviceId,
           onStatus: (next) => {
+            if (generation.current !== token) return;
             setStatus(next);
             if (next.kind === 'connected') setStage('connected');
             if (next.kind === 'confirm') setStage('confirm');
+            if (next.kind === 'failed') {
+              setStage('idle');
+              setPeerLibrary(null);
+              setProgress(null);
+            }
           },
-          onLibrary: setPeerLibrary,
-          onProgress: (value) =>
-            setProgress(value ? { received: value.received, total: value.total } : null),
-          onLoaned: () => void refresh(),
-          onError: setError,
+          onLibrary: (value) => {
+            if (generation.current === token) setPeerLibrary(value);
+          },
+          onProgress: (value) => {
+            if (generation.current === token)
+              setProgress(value ? { received: value.received, total: value.total } : null);
+          },
+          onLoaned: () => {
+            if (generation.current === token) void refresh();
+          },
+          onDeviceSaved: () => {
+            if (generation.current === token) void refresh();
+          },
+          onError: (message) => {
+            if (generation.current === token) setError(message);
+          },
+          sync: {
+            snapshot: async () => {
+              const [library, playlists] = await Promise.all([getTracks(), getPlaylists()]);
+              return fitSnapshot(
+                buildSnapshot({ tracks: library, playlists, deviceId: deviceId() }),
+              );
+            },
+            apply: (snapshot) => applyIncomingSnapshot(snapshot),
+          },
+          onSyncComplete: (summary) => {
+            if (generation.current !== token) return;
+            if (syncTimer.current) {
+              clearTimeout(syncTimer.current);
+              syncTimer.current = null;
+            }
+            setLastSync(summary);
+            setSyncing(false);
+            setSyncProgress(null);
+          },
+          onSyncProgress: (value) => {
+            if (generation.current === token) setSyncProgress(value);
+          },
+          onBackupOffer: (offer) => {
+            if (generation.current === token) setBackupOffer(offer);
+          },
+          onBackupReceived: ({ blob, name }) => {
+            if (generation.current !== token) return;
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement('a');
+            anchor.href = url;
+            anchor.download = name;
+            anchor.click();
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            setBackupOffer(null);
+            setBackupNotice('The copy was saved to your downloads.');
+          },
+          onBackupProgress: (value) => {
+            if (generation.current === token) setBackupProgress(value);
+          },
+          onBackupStatus: ({ state }) => {
+            if (generation.current !== token) return;
+            setBackupProgress(null);
+            setBackupOffer(null);
+            setBackupNotice(
+              state === 'saved'
+                ? 'The copy was sent to the other device.'
+                : 'The backup was not sent.',
+            );
+          },
         },
         identity,
       );
+      // STUN always works when both devices can route; the relay's ephemeral TURN
+      // grant is added when the deployment provides one, so links across two NATs
+      // or two networks keep working. Any failure leaves STUN-only, never blocks.
+      const iceServers = await resolveIceServers();
       const wire = createTransport(
-        { polite },
+        { polite, iceServers },
         { onMessage: () => undefined, onState: () => undefined },
       );
       linkRef.current = device;
@@ -204,74 +346,151 @@ export function useDevices(tracks: Track[]) {
     [refresh],
   );
 
-  const show = useCallback(async (payload: string) => {
+  const show = useCallback(async (payload: string, token: number) => {
     const value = pairingLink(payload);
-    setLink(value);
-    setQr(
-      await QRCode.toDataURL(value, {
+    // A full pairing link routinely exceeds what fits in a QR symbol (an SDP
+    // is several kilobytes; QR version 40 holds under 3 KB). The link itself
+    // always works by copy, share or paste, so a QR failure must never
+    // destroy the manual-exchange path.
+    let image = '';
+    try {
+      image = await QRCode.toDataURL(value, {
         errorCorrectionLevel: 'L',
         margin: 1,
-        width: 360,
+        width: 640,
         color: { dark: '#0b0e15', light: '#ffffff' },
-      }),
-    );
+      });
+    } catch {}
+    if (generation.current !== token) return;
+    setLink(value);
+    setQr(image);
   }, []);
 
-  /** Host: creates the invite and shows it as a QR code. */
   const invite = useCallback(async () => {
-    setError('');
+    if (operation.current) return;
+    reset();
+    operation.current = true;
+    const token = generation.current;
     setBusy(true);
     try {
-      reset();
-      const { device, wire } = await makeLink(false);
-      await show(await device.invite(wire));
-      setStage('show-code');
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'The code could not be created.');
+      const { device, wire } = await makeLink(false, token);
+      const offer = await device.invite(wire);
+      const controller = new AbortController();
+      relayAbort.current = controller;
+      let room: { code: string; host: string } | null = null;
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      try {
+        room = await createRoom(offer, controller.signal);
+      } catch {
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (generation.current !== token) return;
+      if (room) {
+        roomRef.current = room;
+        setShortCode(room.code);
+        await show(room.code, token);
+        if (generation.current !== token) return;
+        setStage('show-code');
+        const { code, host } = room;
+        void (async () => {
+          try {
+            while (!controller.signal.aborted && generation.current === token) {
+              await delay(1500, controller.signal);
+              const answer = await pollRoom(code, host, controller.signal);
+              if (answer) {
+                roomRef.current = null;
+                await wire.acceptCode(answer);
+                if (generation.current === token)
+                  setStage((current) => (current === 'show-code' ? 'confirm' : current));
+                return;
+              }
+            }
+          } catch {
+            if (!controller.signal.aborted && generation.current === token) {
+              setError('That code is no longer available. Ask for a new one.');
+              setStage('idle');
+            }
+          }
+        })();
+      } else {
+        relayAbort.current = null;
+        await show(offer, token);
+        if (generation.current === token) setStage('show-code');
+      }
+    } catch {
+      if (generation.current === token)
+        setError('The link could not be created. Please try again.');
     } finally {
-      setBusy(false);
+      if (generation.current === token) {
+        operation.current = false;
+        setBusy(false);
+      }
     }
   }, [makeLink, reset, show]);
 
-  /** Host: applies the reply the other device showed. */
   const acceptReply = useCallback(async (raw: string) => {
+    if (operation.current) return;
+    operation.current = true;
+    const token = generation.current;
     setError('');
     setBusy(true);
     try {
       const payload = readPairingLink(raw);
       if (!payload) throw new Error('That does not look like a Wave code.');
-      await decodeSignal(payload);
-      await transportRef.current?.acceptCode(payload);
-      setStage('confirm');
+      const wire = transportRef.current;
+      if (!wire)
+        throw new Error('Open the first device where you started, then paste this reply there.');
+      await wire.acceptCode(payload);
+      if (generation.current === token)
+        setStage((current) => (current === 'show-code' ? 'confirm' : current));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'That code could not be read.');
+      if (generation.current === token) setError(pairingError(reason));
     } finally {
-      setBusy(false);
+      if (generation.current === token) {
+        operation.current = false;
+        setBusy(false);
+      }
     }
   }, []);
 
-  /** Guest: joins from a scanned or opened invite, then shows a reply QR. */
   const join = useCallback(
     async (raw: string) => {
-      setError('');
+      if (operation.current) return;
+      reset();
+      operation.current = true;
+      const token = generation.current;
       setBusy(true);
       try {
         const payload = readPairingLink(raw);
         if (!payload) throw new Error('That does not look like a Wave code.');
-        await decodeSignal(payload);
-        reset();
-        const { device, wire } = await makeLink(true);
-        const reply = await device.join(wire, payload);
-        if (reply) {
-          await show(reply);
-          setStage('show-reply');
+        const controller = new AbortController();
+        relayAbort.current = controller;
+        const numeric = /^\d{6}$/u.test(payload);
+        const room = numeric ? await joinRoom(payload, controller.signal) : null;
+        const offer = room?.offer ?? payload;
+        const signal = await decodeSignal<{ mode?: string }>(offer);
+        if (generation.current !== token) return;
+        if (signal?.mode === 'answer')
+          throw new Error('Open the first device where you started, then paste this reply there.');
+        const { device, wire } = await makeLink(true, token);
+        const reply = await device.join(wire, offer);
+        if (generation.current !== token) return;
+        if (reply && room) {
+          await answerRoom(payload, room.guest, reply, controller.signal);
+          if (generation.current === token)
+            setStage((current) => (current === 'idle' ? 'confirm' : current));
+        } else if (reply) {
+          await show(reply, token);
+          if (generation.current === token) setStage('show-reply');
         }
       } catch (reason) {
-        setError(
-          reason instanceof Error ? reason.message : 'That code could not be read. Try again.',
-        );
+        if (generation.current === token) setError(pairingError(reason));
       } finally {
-        setBusy(false);
+        if (generation.current === token) {
+          operation.current = false;
+          setBusy(false);
+        }
       }
     },
     [makeLink, reset, show],
@@ -279,7 +498,6 @@ export function useDevices(tracks: Track[]) {
 
   const confirm = useCallback(() => {
     linkRef.current?.confirm();
-    setStage('connected');
   }, []);
 
   const request = useCallback(async (entries: LibraryEntry[]) => {
@@ -292,6 +510,59 @@ export function useDevices(tracks: Track[]) {
     }
   }, []);
 
+  const sendBackupFile = useCallback(async (file: File) => {
+    setError('');
+    setBackupNotice('');
+    try {
+      await linkRef.current?.sendBackup(file, file.name);
+    } catch (reason) {
+      setBackupProgress(null);
+      setError(reason instanceof Error ? reason.message : 'The copy could not be sent.');
+    }
+  }, []);
+
+  const acceptBackup = useCallback(async () => {
+    const offer = backupOffer;
+    setBackupOffer(null);
+    if (!offer) return;
+    setBackupNotice('');
+    await linkRef.current?.acceptBackup(offer.backupId).catch(() => {
+      setError('The copy could not be received.');
+      setBackupProgress(null);
+    });
+  }, [backupOffer]);
+
+  const declineBackup = useCallback(async () => {
+    const offer = backupOffer;
+    setBackupOffer(null);
+    if (!offer) return;
+    await linkRef.current?.declineBackup(offer.backupId);
+  }, [backupOffer]);
+
+  const syncNow = useCallback(async () => {
+    setError('');
+    setSyncing(true);
+    setSyncProgress(null);
+    if (syncTimer.current) clearTimeout(syncTimer.current);
+    syncTimer.current = setTimeout(() => {
+      syncTimer.current = null;
+      setSyncing(false);
+      setSyncProgress(null);
+      setError('The other device did not answer. Make sure both devices run the same Wave.');
+    }, 45_000);
+    try {
+      await linkRef.current?.syncLibrary();
+    } catch (reason) {
+      if (syncTimer.current) {
+        clearTimeout(syncTimer.current);
+        syncTimer.current = null;
+      }
+      setSyncing(false);
+      setSyncProgress(null);
+      setError(reason instanceof Error ? reason.message : 'The libraries could not be synced.');
+    }
+  }, []);
+
   const removeLoan = useCallback(
     async (loanId: string) => {
       await deleteLoan(loanId);
@@ -300,7 +571,6 @@ export function useDevices(tracks: Track[]) {
     [refresh],
   );
 
-  /** Removing a device is explicit, and takes its borrowed songs with it. */
   const removeDevice = useCallback(
     async (id: string) => {
       await deleteDeviceLoans(id);
@@ -315,6 +585,7 @@ export function useDevices(tracks: Track[]) {
     stage,
     qr,
     link,
+    shortCode,
     peerLibrary,
     devices,
     loans,
@@ -322,11 +593,23 @@ export function useDevices(tracks: Track[]) {
     usedBytes,
     capacityBytes,
     progress,
+    syncProgress,
+    syncing,
+    lastSync,
+    syncNow,
+    backupOffer,
+    backupProgress,
+    backupNotice,
+    sendBackupFile,
+    acceptBackup,
+    declineBackup,
     error,
     busy,
     connected: status.kind === 'connected',
     confirmCode: status.kind === 'confirm' ? status.code : '',
     peerName: status.kind === 'confirm' || status.kind === 'connected' ? status.peerName : '',
+    peerId: status.kind === 'connected' ? status.peerId : '',
+    thisDevice: defaultDeviceName(),
     invite,
     join,
     acceptReply,

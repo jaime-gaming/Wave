@@ -1,0 +1,311 @@
+.idle-stage-v3 {
+  isolation: isolate;
+}
+
+.idle-room {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.idle-room__glow {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: min(96vw, 1100px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--primary, #8ab4ff) 38%, transparent) 0%,
+    color-mix(in srgb, var(--primary, #8ab4ff) 14%, transparent) 38%,
+    transparent 70%
+  );
+  filter: blur(26px);
+  opacity: 0.8;
+  animation: idle-breathe 14s ease-in-out infinite alternate;
+}
+.idle-sleeve {
+  --cover-radius: clamp(22px, 2.6vw, 34px);
+  border: 0;
+  box-shadow: 0 28px 68px #0005;
+  animation: idle-sleeve-breathe 11s ease-in-out infinite alternate;
+}
+
+.idle-credit {
+  max-width: min(100%, 46ch);
+  margin-left: auto;
+  margin-right: auto;
+}
+.idle-eyebrow {
+  margin: 0 0 clamp(10px, 1.6dvh, 18px) !important;
+  color: var(--primary, #a8c7ff) !important;
+  font-size: 11px !important;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+.idle-credit h2 {
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  text-shadow: 0 2px 26px color-mix(in srgb, currentColor 18%, transparent);
+}
+.idle-artist {
+  font-size: clamp(15px, 1.4vw, 20px) !important;
+  font-weight: 650;
+  color: color-mix(in srgb, currentColor 82%, transparent) !important;
+}
+.idle-album {
+  font-size: clamp(12px, 1vw, 15px) !important;
+  opacity: 0.72;
+}
+.idle-mix-cue {
+  margin-top: 12px;
+}
+.idle-time {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.35em;
+  letter-spacing: 0.06em;
+}
+.idle-time__remaining {
+  margin-left: 0.6em;
+  opacity: 0.62;
+}
+
+.idle-progress {
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  overflow: visible;
+}
+.idle-progress > span {
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, currentColor 45%, transparent),
+    currentColor
+  );
+  opacity: 0.8;
+}
+.idle-progress__head {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: currentColor;
+  box-shadow: 0 0 12px color-mix(in srgb, currentColor 70%, transparent);
+  opacity: 0.9;
+}
+
+.immersive-stage.with-video .idle-room {
+  opacity: 0.32;
+}
+.immersive-stage.with-video .idle-credit {
+  max-width: none;
+  margin: 0;
+}
+.immersive-stage.with-video .immersive-credit .idle-eyebrow {
+  font-size: 9px !important;
+  letter-spacing: 0.2em;
+  margin-bottom: 4px !important;
+}
+.immersive-stage.with-video .idle-time {
+  justify-content: flex-start;
+  margin-top: 6px !important;
+}
+
+@keyframes idle-breathe {
+  from {
+    opacity: 0.58;
+    transform: translate(-50%, -50%) scale(0.94);
+  }
+  to {
+    opacity: 0.82;
+    transform: translate(-50%, -50%) scale(1.06);
+  }
+}
+@keyframes idle-sleeve-breathe {
+  from {
+    transform: translateZ(0) scale(1);
+  }
+  to {
+    transform: translateZ(0) scale(1.014);
+  }
+}
+
+@media (max-width: 600px) {
+  .idle-stage-v3 {
+    padding-bottom: calc(5dvh + env(safe-area-inset-bottom, 0px));
+  }
+  .idle-eyebrow {
+    font-size: 10px !important;
+  }
+  .idle-time__remaining {
+    display: none;
+  }
+  .idle-progress {
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idle-room__glow,
+  .idle-sleeve {
+    animation: none !important;
+  }
+}
+:root[data-motion='reduced'] .idle-room__glow,
+:root[data-motion='reduced'] .idle-sleeve,
+:root[data-perf='lite'] .idle-room__glow,
+:root[data-perf='lite'] .idle-sleeve {
+  animation: none !important;
+}
+:root[data-perf='lite'] .idle-room__glow {
+  filter: none;
+  opacity: 0.24;
+}
+:root[data-perf='lite'] .idle-progress__head {
+  display: none;
+}
+
+/* A quiet, continuous clock around the sleeve, in addition to the bottom timeline. */
+.idle-cover-wrap {
+  position: relative;
+  width: min(36vw, 48dvh);
+  margin: auto;
+}
+.idle-cover-wrap .immersive-cover {
+  width: 100%;
+}
+.immersive-stage.with-video .idle-cover-wrap {
+  width: 72px;
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .idle-cover-wrap {
+    width: min(44vw, 24dvh);
+  }
+  .without-lyrics .idle-cover-wrap {
+    width: min(68vw, 44dvh);
+  }
+  .immersive-stage.with-video .idle-cover-wrap {
+    width: 72px;
+  }
+}
+
+.idle-stage-v3 .lyrics-cinematic .lyric-line:not(.active) {
+  filter: none;
+  opacity: 0.72;
+}
+.idle-stage-v3 .lyrics-cinematic .lyric-line.active {
+  text-shadow: 0 2px 24px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+/* ---- Idle morph (web) ----
+   Shared-element ghosts travel between the expanded Now Playing layout and
+   the immersive idle scene. The destination rectangles are hidden while the
+   ghosts are in flight; the class also covers the exit direction. */
+.player-idle-morph {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+.player-idle-morph-piece {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: left, top, width, height, border-radius;
+}
+.player-idle-morph-piece--cover {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+.player-idle-morph-artwork {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+}
+.player-idle-morph-text {
+  color: var(--text);
+  text-align: center;
+  line-height: 1.25;
+}
+.player-idle-morph-text-inner {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.player-idle-morph-album,
+.player-idle-morph-times {
+  color: color-mix(in srgb, currentColor 68%, transparent);
+}
+.player-idle-morph-album .player-idle-morph-text-inner,
+.player-idle-morph-times .player-idle-morph-text-inner {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.player-idle-morph-cue {
+  color: var(--primary);
+}
+.player-idle-morph-progress {
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.player-idle-morph-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--primary) 55%, transparent),
+    var(--primary)
+  );
+  transform-origin: 0 50%;
+}
+.player-idle-morph-lyrics {
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--container, #1b1e27) 72%, transparent);
+  backdrop-filter: blur(8px);
+}
+.player-modal.idle-morph-flight
+  :is(
+    .stage-cover,
+    .stage-track h3,
+    .stage-artist,
+    .stage-album,
+    .stage-times,
+    .stage-cue,
+    .wave-seek,
+    .stage-lyrics,
+    .idle-sleeve,
+    .idle-credit h2,
+    .idle-artist,
+    .idle-album,
+    .idle-time,
+    .idle-mix-cue,
+    .idle-progress,
+    .lyrics-cinematic
+  ) {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-idle-morph-piece {
+    will-change: auto;
+  }
+}

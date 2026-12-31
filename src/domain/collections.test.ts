@@ -66,11 +66,88 @@ describe('an artist tag that names two acts', () => {
     }
   });
 
-  it('keeps a collaboration phrasing as one credit', () => {
+  it('protects comma names regardless of stray whitespace', () => {
+    for (const input of [
+      'Tyler,  the Creator',
+      'Tyler, the  Creator',
+      'Tyler,\u00A0the Creator',
+      'Tyler\u00A0, the Creator',
+      'Tyler , the Creator',
+      'Tyler\t,\tthe Creator',
+      'Earth,  Wind & Fire',
+      'EARTH , WIND & FIRE',
+    ]) {
+      expect(artistCredits(input)).toEqual([input]);
+    }
+  });
+
+  it('separates explicit collaborations while preserving group names', () => {
     expect(artistCredits('Nils Frahm feat. Ólafur Arnalds')).toEqual([
-      'Nils Frahm feat. Ólafur Arnalds',
+      'Nils Frahm',
+      'Ólafur Arnalds',
     ]);
+    expect(artistCredits('Tyler,the Creator, Guest')).toEqual(['Tyler,the Creator', 'Guest']);
+    expect(artistCredits('Tyler, the Creator feat. Earth, Wind & Fire')).toEqual([
+      'Tyler, the Creator',
+      'Earth, Wind & Fire',
+    ]);
+    expect(artistCredits('A (feat. B, c)')).toEqual(['A', 'B', 'c']);
+    expect(artistCredits('Simon & Garfunkel')).toEqual(['Simon & Garfunkel']);
+    expect(artistCredits('A Band (One, Two)')).toEqual(['A Band (One, Two)']);
+    expect(artistCredits('The Band With No Name')).toEqual(['The Band With No Name']);
     expect(primaryArtist('A, B')).toBe('A');
     expect(primaryArtist('Solo')).toBe('Solo');
   });
+});
+
+it('keeps songs but does not create an album from the artist name', () => {
+  const song = makeTrack({ album: 'Wave Tests', artist: 'wave tests' });
+  expect(collectAlbums([song])).toHaveLength(0);
+  expect(collectArtists([song])[0].tracks).toEqual([song]);
+  expect(song.album).toBe('Wave Tests');
+});
+
+it('keeps songs by different artists together when they share an album artist', () => {
+  const songs = [
+    makeTrack({
+      id: 'first',
+      artist: 'Singer A',
+      albumArtist: 'Various Artists',
+      album: 'Together',
+    }),
+    makeTrack({
+      id: 'second',
+      artist: 'Singer B',
+      albumArtist: 'Various Artists',
+      album: 'Together',
+    }),
+    makeTrack({ id: 'other', artist: 'Other', album: 'Together' }),
+  ];
+  const albums = collectAlbums(songs);
+  expect(albums).toHaveLength(2);
+  expect(albums[0].tracks.map((track) => track.id)).toEqual(['first', 'second']);
+  expect(albumKey(songs[0])).toBe(albumKey(songs[1]));
+  expect(albumKey(songs[0])).not.toBe(albumKey(songs[2]));
+});
+
+it('preserves album artist information in backup-style records', () => {
+  const track = makeTrack({
+    artist: 'Guest',
+    album: 'Compilation',
+    albumArtist: 'Various Artists',
+  });
+  const restored = JSON.parse(JSON.stringify(track));
+  expect(albumKey(restored)).toBe(albumKey(track));
+});
+
+it('groups case-only artist aliases without changing source metadata', () => {
+  const tracks = [
+    makeTrack({ id: 'a', artist: 'ARTIST' }),
+    makeTrack({ id: 'b', artist: 'Artist' }),
+    makeTrack({ id: 'c', artist: 'Other' }),
+  ];
+  const group = collectArtists(tracks).find((item) => item.name === 'ARTIST')!;
+  expect(group.tracks.map((item) => item.id)).toEqual(['a', 'b']);
+  expect(tracks[1].artist).toBe('Artist');
+  expect(collectArtists(tracks)).toHaveLength(2);
 });

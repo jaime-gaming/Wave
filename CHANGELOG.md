@@ -1,13 +1,226 @@
 # Changelog
 
-## 0.2.2 — 16 November 2026
+## Release date moved to 30 December 2026 and presentation polish - 29 December 2026
+
+- The 0.3.0 release date is now **30 December 2026** everywhere Current-status documentation states one (README, the `## 0.3.0` header below, release notes, platforms, privacy, roadmap, API reference, release readiness, the user guide EN/ES and the generated help/docs-hub pages, and sitemap `lastmod`). Historical entries dated 28 December 2026 and the two decision dates (feature freeze; physical-device verification not a gate) are unchanged.
+- Presentation pass for an industry-grade first impression: the Open Graph share card was rebuilt from the real web Home capture (wordmark, tagline, screenshot on the deep navy brand background; 1200×630) and the `og:image` alt text now describes it; CI and MIT badges were added to both READMEs; a branded `public/404.html` was added for static hosts. Nothing about the player itself changed.
+- Re-verified locally after the edits (1189/1189 unit tests in 178 files, 47/47 release-contract tests, `release:check`, `deploy:check` dry run, production build, prettier, docs `--check`). Publication remains **not published** (NO-GO).
+
+## CI gate, Windows signing and feature freeze - 28 December 2026
+
+- The historical browser suite now **gates** Checks instead of running as `continue-on-error`: the two shared-core playback waits (the three-viewport Mix crossfade test and the "Mixing" cue test) get explicit 30 s `expect.poll` budgets and `test.setTimeout` headroom, the two-browser WebRTC device-linking file runs serially, and CI retries bumped from 1 to 2. The required Playwright smoke suite is unchanged and blocking. The CI host cannot run the browser download here, so this round is verified by CI itself, not locally - the Checks run on this commit is the evidence; any remaining environment-dependent failures are reported by name on the run.
+- Windows release signing reworked: the PFX is decoded tolerantly (whitespace-agnostic base64), validated in memory (load failure = wrong password or corrupt archive; missing private key, validity window and code-signing EKU each throw their own message naming the cause) and signed **directly with SignTool `/f`** instead of importing into the certificate store, so store quirks can no longer abort the release. Tagged releases still hard-fail without a working certificate; branch builds still warn and ship unsigned. The runner still cannot prove the configured secret is a valid current code-signing certificate - that is only confirmed by the tagged run going green.
+- **Wave 0.3.0 is feature-frozen (28 December 2026):** only error fixes land until publication; new work goes to the roadmap and ships after 0.3.0. Recorded in the release readiness runbook, the roadmap and the contributing guide.
+- Physical-device verification is explicitly **not a 0.3.0 gate** (maintainer decision, 28 December 2026): the release ships on CI evidence only. The apps remain not verified on real hardware, Bluetooth, audio latency or codecs - that statement is unchanged and accepted, not blocked on. Post-release defects in those areas are handled as error fixes.
+- Release remains **not published** (NO-GO).
+
+## Immersive room, Settings sub-screens, animation sweep and managed TURN - 28 December 2026
+
+- Windows: the immersive idle room scales down instead of clipping on short windows and never covers the import overlay; the Settings sub-screens were rebuilt in the shared design language (tonal cards, captions, muted notes, sliding toggles), and the devices page dropped its duplicated title and highlights the pairing/SAS codes in accent-tinted cards.
+- Optional TURN gained a managed backend (Cloudflare Realtime TURN) selected via `TURN_KEY_ID`/`TURN_API_TOKEN` when coturn is not configured; coturn remains preferred when both are set. Mint rate limit and TTL clamp are configurable (`TURN_RATE_PER_MIN`, `TURN_TTL`); upstream failures answer 502 and clients fall back to STUN-only. See `docs/TURN.md`.
+- Release remains **not published** (NO-GO).
+
+## Windows visual audit pass - 28 December 2026
+
+- Applied the visual audit of the Windows app (P1+P2; P3 - light-theme and Windows High Contrast verification - deferred until it can be checked on a real machine): the page heading renders in `InkBrush` instead of the accent (the accent is reserved for actions and selection), radii are consolidated to 12/20/28 plus geometric "full" shapes (sheet/hero 28, rows/cards/panels 20, thumbs/artwork 12, toggle/pill tracks stay full-round), the page sheet and the mini-player dock carry a 1px `HairlineBrush` separation instead of relying on a ~7% luminance step, Elapsed/Duration/IdleClock get fixed widths so the second hand doesn't jitter the layout, and the scrollbar thumb rests at 0.4 opacity instead of 0.26.
+- The Now Playing halo no longer hardcodes `#3F89A9EC`; it derives from the same sleeve-hue system as the immersive idle room (`SleeveGlowBrush(id)`).
+- Settings root list: the nine sections are grouped (**App settings** / **Your music and files** / **Privacy and devices**) with uppercase group headers, leading 20px line icons, softer `TonalSoftBrush` rows; the duplicated "+ Add music" action in the Home "Your collection" header is gone (the page header "+" and the sticky dock remain), section headings are 19 → 22, the selected navigation item gained a 3px accent indicator bar, list-row corner matches the 20-radius system, and recently-added tiles use radius 20. Two new palette brushes (`HairlineBrush`, `TonalSoftBrush`) with light/dark values.
+- Verified by CI (28 December 2026, `Native builds` run 52336146072 and `Checks` run 52336146884, both green): Windows compiles and passes the `--smoke-test`, Android builds and signs its APK, web suite 1187/1187. Not seen on a real Windows machine; P3 deferred. The settings-root smoke assertion still counts 10 buttons and is unaffected by the grouping (group headers are text blocks).
+
+## Device linking: optional TURN relay and transport reconnection - 28 December 2026
+
+- The pairing rendezvous Worker gained `POST /api/pair/turn` (same-origin, POST-only, before the rooms/rate-limit checks): it mints ephemeral coturn REST credentials (`username` = `<expiry>:wave`, `credential` = base64 HMAC-SHA1 of the username with `TURN_SECRET`) and returns `turn:host:3478?transport=udp|tcp` and `turns:host:5349?transport=tcp` with the requested TTL (default 1800 s, clamped to [60, 86400]). With `TURN_SECRET`/`TURN_HOST` unset it returns `{"configured":false}`. No credential is derived on the client and no long-lived TURN password exists. Verified by `src/worker/pairingRelay.test.ts` (mint shape, TTL clamp, host validation, independent HMAC check, cross-origin rejection) - 4/4 pass.
+- All four transports fetch the grant **before** opening the peer and add it as a TURN ICE server alongside the public STUN entries; on any failure (offline relay, malformed grant, missing configuration) they fall back to STUN-only and linking proceeds as before. Web: new `src/sync/iceServers.ts` (strict grant validation + `resolveIceServers()`) feeding `createTransport({ iceServers })`; unit-tested in `src/sync/iceServers.test.ts`. Android: `WaveRelayClient.turnGrant()` + `WaveRtcTransport`. iOS: `WaveRelayClient.turnGrant()` + `WaveSyncTransport`. Windows: `SyncRelayClient.TurnGrant()` + `RtcLinkTransport` (fetch happens off the UI thread). Windows/Android/iOS remain CI-only - no toolchain on the development host, no device verification.
+- Verified and corrected an architectural fact rather than ship a no-op: Wave exchanges candidates inside the pairing SDP and the rendezvous rooms expire after two minutes, so **an ICE restart can never be signalled** - `restartIce()` only takes effect on the next `createOffer()`, which never happens after pairing. An earlier draft of this change set an ICE-restart flag on failure, which would have silently stranded the link in `connecting`; it was reverted, and all four transports keep the fail-closed behaviour (a permanently failed ICE closes the session and the devices pair again). What live sessions do get from TURN is that relayed candidates are gathered at pairing time, so ICE can switch between already-gathered pairs (host ↔ srflx ↔ relay) if the network changes mid-session - the extent of what is possible without a post-pairing signaling channel.
+- **TURN is not deployed yet.** Enabling it requires a coturn server (`use-auth-secret`) and the `TURN_SECRET` secret plus `TURN_HOST`/`TURN_PORT`/`TURN_TLS_PORT`/`TURN_TTL` variables on the `wave` Worker - see `docs/TURN.md` / `docs/TURN.es.md`. Until then, and on networks where STUN fails, linking cannot establish a connection; Wave does not and cannot guarantee connectivity across every pair of networks. No Bluetooth-like discovery exists; reconnection is limited to ICE restarts within a live session.
+- The documentation was re-framed to describe Wave 0.3.0 as the release shipped on 28 December 2026 (guide, release notes, changelog, README, privacy, platforms, roadmap, API reference, release readiness, generated help/docs-hub pages). Historical entries for 0.1.0–0.2.2 are unchanged.
+
+## CI reliability and documentation pass - 28 December 2026
+
+- Windows build fixed (two compile errors from the release-day hardening round, both caught by the Windows CI leg - this host has no .NET toolchain): `MainWindow.xaml` carried the `ToolTip` attribute twice on the dock Volume slider (MC3000; the English literal is removed, the localized `{local:Localize Volume}` stays), and `SendAsync` in `RtcLinkTransport.cs` declared `deadline` in the channel-open wait shadowing the method-scope buffer-wait local (CS0136; renamed to `openDeadline`).
+- All dispatch-only jobs across the five workflows now carry human-readable names ("iOS build (manual run only)", "iOS artifacts (manual run only)", "iOS captures (manual run only)", "Web checks (gate)", "Validate the tagged source"), so skipped or dormant legs are self-explanatory in the Actions UI instead of showing as unnamed ghost jobs. iOS legs remain manual-dispatch-only by design (hosted macOS-26 capacity); the `Native builds` workflow remains path-filtered; superseded runs of the same ref remain auto-cancelled by the `concurrency` policy; both are the expected behaviour, not failures.
+- Documentation was reviewed again on 28 December 2026 and now states its verification limits plainly, without the self-deprecating "honest" framing: the user guide (EN/ES), backup format (EN/ES), pairing (EN/ES), platforms, security, architecture, release readiness and the iOS/Android/Windows platform readmes all carry dated, factual verification statements; the generated help and docs-hub pages were regenerated (`npm run docs:guide`, `npm run docs:hub`).
+- `npm run format:check` is clean; the documentation edits in this pass had drifted from Prettier and were reformatted.
+
+## Release-day polish - 28 December 2026
+
+- Native crash logging: Android (WaveApplication) and Windows (App.OnStartup) append a bounded `wave-crash.log` next to the library (256 KB cap) and then hand off to the previous/default handler; logging never swallows the failure. Nothing is sent anywhere; the log stays on the device. iOS has no equivalent (no new third-party SDK, no on-device verification).
+- Native hardening (this round): closed the Android localization gaps in the shared table ("Searching LRCLIB…", "a device"), gave every Windows chrome button and both Seek/Volume sliders a screen-reader name (static `AutomationProperties.Name` plus a localized "Open artist {artist}" and a back-to-the-top dock name), added the missing Spanish `values-es/strings.xml` so the widget, shortcuts and QS tile describe themselves in Spanish, and removed dead code (an unused `saveVolume()` in `WaveApplication`).
+- Native correctness fixes: `wave://remix` now opens Remix on iOS instead of falling through to Home (the lock-screen widget targets it), the Android WebRTC open wait is bounded to 30 s (it could suspend forever), the iOS backup importer drops force casts in favor of a single `as?` guard, `hexDigit`/`hexValue` and the lyrics word validator no longer depend on force unwraps, the Windows channel-open wait polls asynchronously instead of blocking a thread for up to 30 s, TalkBack reads the dismiss glyph as "Descartar", and runs of 4+ blank lines were collapsed to 2 across the native sources. Nothing here is device-tested; CI builds and unit tests remain the gates.
+- Imports admit **Opus and WebM** in the web app and every app picker: `AUDIO_EXTENSIONS`/`accept` on the web, the folder scan set, the Windows file dialog (`.opus` was already admitted; `.webm` joins it), the Android picker/MediaStore extension check and the iOS document importer. The format wording in the apps and the guides matches ("MP3, WAV, M4A, OGG, FLAC, Opus and WebM"), the legacy-format messaging now covers AAC, AIFF and AIF only, and unit tests cover the new acceptance.
+- Backup documentation was brought to a single position everywhere: Windows, Android and iOS export and restore the same backup format into the existing library (merge, duplicate skip, rollback on failure); cross-platform round trips remain unverified end to end; iOS remains unverified. Removed the contradictory "native release track" / "not a native interchange format" claims from `PRIVACY.md`, `ARCHITECTURE.md`, `API_REFERENCE.md` and the public privacy pages. The guides also pointed native backups at "Settings → Storage"; the native apps actually expose backup under **Settings → Backup** (Windows) and **Settings → Library backup** (Android/iOS) - corrected in the guides (English and Spanish), `BACKUP_FORMAT*.md` and the generated help pages.
+- The docs hub was regenerated: public pages carried a stale "0.3.0, released on 23 December 2026" line that claimed a release that does not exist; they now read release candidate planned for 28 December 2026, not released yet. Sitemap `lastmod` re-dated; PLATFORMS.md banner moved to 0.3.0.
+- Dates in current-status documentation banners all read 28 December 2026; historical release dates (0.1.0–0.2.2) are unchanged on purpose.
+
+## Documentation refresh - 28 December 2026
+
+- All documentation was reviewed and dated 28 December 2026 and now states plainly what is not verified. The iPhone and iPad app is described everywhere as **not fully verified, because there is no Mac or Apple device available to development** - hosted CI (manual-dispatch-only/report-only) is the only evidence and is not a certification.
+- Linking documentation was restructured around the three things linking does: **Emparejar (pair)**, **Transferir (transfer/loan and consented library copies over the link)** and **Sincronizar (sync - web-only; native apps do not implement the sync frames)**. English and Spanish versions: `docs/PAIRING.md` / `docs/PAIRING.es.md`.
+- Backup documentation was expanded with explicit guarantees (confidentiality, integrity verified before any write, device-signature authenticity, all-or-nothing restore with rollback, consent before transfer, multilingual screens on all four platforms) and explicit non-guarantees (no independent audit, signatures do not prove identity, no cloud, cross-platform round trips unverified end to end). New bilingual references: `docs/BACKUP_FORMAT.md` / `docs/BACKUP_FORMAT.es.md`.
+- The user guide (English and Spanish) and the generated public help/docs pages were updated and regenerated accordingly; backup and linking sections now state the Windows-only, web-only and platform-limited pieces honestly, and the iOS caveat.
+- No user-facing code changed in this documentation refresh. The post-0.3.0 Windows continuity work (dock progress line, media-key handling, the Mixing cue) was committed on this branch as 22079ce during the release-candidate review; it is not built or run on the development host and is not part of any published release until a tagged build passes.
+
+## 0.3.0 - 30 December 2026
+
+**Wave 0.3.0 was released on 30 December 2026.** The entries below describe what shipped. The unslop pass and the final pre-release polish (30 December 2026) are part of this release: all prose machine-style (em dashes) was removed, the last unlocalized user-facing strings were translated, Windows crash paths were closed, and the Windows build warnings were fixed (WasapiOut replaced by the NAudio 3 WasapiPlayerBuilder pipeline, the legacy IncludeAllContentForSelfExtract single-file mode was dropped, and the upload-artifact action was bumped to v7). Release verification is recorded in `docs/VALIDATION.md`.
+
+- Harden the release across the apps: the Android widget receiver now requires
+  the system `BIND_APPWIDGET` permission, a force-unwrapped safety-code read was removed
+  from the Android pairing session, the pairing copy states plainly that native apps use
+  the six-digit code (QR is read by the web camera), and the sitemap lists every published
+  help and docs page.
+- Match the native chrome more closely to the web: the iOS palette is the same hue-226 HSL
+  tokens the browser and Android derive (no more hand-picked approximations), the Android
+  equalizer bars in lists use the palette primary instead of a one-off purple, and the
+  Windows immersive idle room glows with the current song's sleeve hue instead of a fixed
+  blue. Removed dead exports and a dead glyph from the web codebase (12 unreferenced
+  exports plus the unused Record/Disc3 glyphs); the shared native icon grids stay as they
+  are on purpose. The promo film, its workflow, capture/render tooling and packaged asset are
+  removed: the web client ships no video and the site no longer embeds or links one.
+- Snap the native Mix overlap to the bar: Android and Windows now compute the same pulse plan
+  the web's native engine uses (tempo tag or steady LRC timings, otherwise the bounded automatic
+  window takes over), so finished songs hand over on the beat when both sides expose grids instead
+  of on a plain seconds timer. Like iOS, the automatic Mix leaves the incoming song at its start;
+  the window is bar-aligned, not the entry point. Untested on devices; CI builds and unit tests cover it.
+- Recent searches now behave identically everywhere: cap 5, minimum 2 canonical characters, 80 max,
+  accent/case-insensitive folding dedupe on the web, Windows, Android and iOS (previously Windows/web/iOS/
+  Android drifted between five and eight entries and different thresholds).
+- Morph the idle listening scene out of the ordinary player instead of cutting to it: on the web
+  and in the Windows, Android and iOS apps the cover, eyebrow, title, artist, album, Mix cue,
+  timeline, lyrics surface and the ambient background now travel into the idle room (web FLIP
+  ghost layer, SwiftUI `matchedGeometryEffect`, Compose `SharedTransitionLayout`, WPF FLIP with a
+  deepened in-place background), and any input wakes the ordinary layout.
+- Port Fix Volume (BS.1770 LUFS loudness analysis with a balanced deadband and soft-knee peak
+  limiting, `-11.0 LUFS` target) to the Windows, Android and iOS apps, matching the web engine;
+  the apps analyse locally and boost quiet recordings without clipping. CI-built and unit-tested
+  (iOS passes its simulator suite), not yet listened to on real devices.
+- Make the onboarding import status a fused, non-interactive live-region footer on the option
+  that produced the result (files, folder or YouTube) instead of a separate surface below them.
+- Cancel superseded CI runs automatically for the same branch (web and macOS legs), so stale
+  branches stop competing for scarce hosted macOS runners; release tags are unique refs and are
+  never auto-cancelled.
+- Make the onboarding quicker to drive: pressing Enter in the welcome flow now advances to the
+  next step (or finishes, on the last one) from anywhere a text field, textarea or button does not
+  claim it, and the flow greets you by name as soon as you type it. The online step is titled "Song
+  details & lyrics" and the final step tells you linking works in every app.
+- Keep `/start` as a simple alias for the web home page; it carries no setup behaviour of its own.
+- Make web playlist covers directly frameable after choosing or dropping an image: drag to pan,
+  wheel or pinch to zoom, and arrows, plus, minus and 0 on the keyboard. Creating a playlist can
+  include songs inline through the same search-and-tick picker used elsewhere, and creating it
+  from a song starts with that song ticked. The create dialog is a short two-step flow (Details,
+  then the Add songs sub-step with its own indicator); Back keeps the draft, and an empty library
+  stays single-step.
+- Export web share clips as MP4 on every path: H.264/AAC when the browser can encode it,
+  otherwise H.264/Opus or VP8/Opus carried in the MP4 container; the MediaRecorder fallback now
+  re-muxes its capture into MP4 instead of returning a `.webm` file.
+- Let web album views reorder songs in place when Album order is selected and the search is
+  clear, with the same direct drag or Alt+Up/Down keyboard control as playlists. The saved album
+  order is used for later listings and backups. Album rows keep the raised card background they
+  had before the reordering work.
+- Replace the web Album artist single-line field with a multi-artist combobox: artists are shown
+  as removable chips with their locally known photo next to the name, suggestions come from
+  artists credited on songs in the same album, and commas or semicolons can delimit entries.
+  Songs still store credits in the established semicolon-separated format.
+- Fall back to Wikipedia for artist photos when Deezer has no match: the Worker fetches the
+  local-language article summary (English as a fallback) with a descriptive user agent and strict
+  validation - standard article pages, an artist-like description, a title matching the artist,
+  and a Wikimedia-hosted thumbnail over HTTPS. Matching on both services now tolerates accents
+  and featuring credits, and the missing-photo search button says the artist name is sent to
+  Deezer and Wikipedia.
+- Repair word-by-word lyrics for NetEase, whose search endpoint now answers with an encrypted
+  payload the app could not read. The Worker and the browser path search through the current
+  encrypted weapi flow; Kugou remains the secondary source and LRCLIB the line-synced fallback.
+- Port the web's line-art icon set into the Windows (`App.xaml`) and Android (`ui/WaveIcons.kt`)
+  apps, glyph for glyph on the same grid: the natives now draw the same home, search, library,
+  player, editing, folder, QR-code, device and status icons as the web, with identical stroke data.
+- Make device linking available on every app, not just the browser: Windows, Android and iOS all
+  carry the same v2 pairing protocol wired into Settings → Devices. The web implementation remains
+  the reference; the natives are CI-built and unit-tested (Windows also runs its contract runner
+  and WPF smoke). Documentation (`ARCHITECTURE`, `PAIRING`, `PLATFORMS`, `USER_GUIDE`, `PRIVACY`,
+  READMEs) was updated to match, and the user guide now covers linking beyond the web. Cross-app
+  transfers are being confirmed on real devices.
+- Reduce AutoPlay repetition by preferring unheard songs and recycling older songs first; small
+  libraries can still repeat once alternatives run out.
+- Make Daily Mix lengths vary by day and group while keeping the actual playlists stable for the
+  day. Correct half/double-time drift calculations and keep shortened vocal handovers near the
+  outgoing ending; native grid planning still depends on available metadata and timed lyrics.
+- Load the web Settings hub with the main app, refine the Home return transition, and provide
+  clearer, non-destructive recovery actions when a screen fails.
+
+- Show the personalised web greeting briefly in the Home heading, then return to the page name;
+  simplify the mobile collection shortcuts and reduce the space used by the welcome layout.
+- Improve web playlist migration with review, manual YouTube match correction, progress and
+  recoverable save errors; reuse existing YouTube tracks rather than duplicating them.
+- Require an explicit selection from YouTube search results, discard stale results, and handle
+  interrupted operations and duplicate player-end events more safely.
+- Share web motion listeners, keep large lists accessible without IntersectionObserver, pause
+  background lyric sampling and protect interrupted Windows player navigation. Remove invisible
+  native idle motion and avoid repeatedly parsing idle-view lyrics on iOS.
+- Refresh the English and Spanish presentation, contribution guidance and security reporting
+  information. Platform parity, live provider availability and real-device testing remain limited.
+- Cancel a running import on the web with a Cancel import button in the progress toast. Wave stops
+  reading new files, keeps every song already saved, and opens an import report.
+- List in the web import report the songs added, the files that were already in the library, the
+  files that failed with the reason, and the audio bytes added. Storage usage from Settings →
+  Storage is shown alongside. A Try the failed files again button retries only the failed files;
+  saved songs are recognised, so retrying never duplicates the library. Unit and Playwright coverage
+  included.
+- Align the Windows 11 app with the web import flow in this release: the import now reports
+  progress per file, can be cancelled from an overlay, keeps the songs already imported, rolls back
+  the copied file for the interrupted song, opens an import report listing added songs, duplicates
+  and failed files, and can retry only the failed files without duplicating anything. The Windows CI
+  job passes the contract runner, the Release build and the WPF smoke; treat the flow as CI-verified
+  there, not yet tried end to end on real hardware.
+- Add recent searches to the Windows 11 app search page, persisted on the device, capped at five,
+  with a Clear action; fills the box when a search is chosen.
+- Show storage byte totals in the Windows 11 app Storage settings (linked versus copied audio).
+- Add **Settings → Devices** to the Windows 11 app: web-compatible device linking (v2 pairing
+  protocol, `docs/PAIRING.md`). Link with another Wave device using a one-time code (via the
+  optional rendezvous service) or a pasted code, compare the six-digit safety code, and lend
+  songs to each other on request. Audio travels directly between the devices over WebRTC,
+  encrypted end to end with AES-256-GCM; nothing passes through the Wave service, and received
+  songs join the library only after you pick them. Received audio is verified by size and
+  SHA-256 and written into the managed audio folder. The Windows CI job runs the contract runner
+  (with the device-linking conformance and adversarial checks), the Release build and the WPF
+  smoke green, and publishes the Settings → Devices screenshot as
+  `docs/media/windows-devices.png`. The first real-machine pairing is being confirmed. This round also
+  hardens it: a dead WebRTC connection after pairing now fails visibly instead of leaving both
+  devices showing a pairing that cannot move bytes, the rendezvous poll tolerates a flaky pairing
+  service and the two-minute room expiry, song loans stop early when the link dies rather than
+  hashing the rest of the file, stale `.wave-receive-*.tmp` files are cleaned up, and the Devices
+  page re-renders when the actual selection changes, not just its size.
+
+- Organize GitHub community files, the backup module and historical guides; refresh Architecture and Development.
+- Add password-encrypted, device-signed web backups with fingerprint review, corruption checks and optional exact-duplicate handling. Legacy backups remain readable; the web restore adds the copy to the existing library without overwriting (the storage-layer default refuses a nonempty library unless merge is explicit). Web-to-native interoperability is not verified.
+- Improve LRC compatibility across Android, Windows and iOS; device playback validation remains necessary.
+
+- Refine web welcome, light surfaces, Storage and the player transition; welcome previews reflect selected settings and support Enter.
+- Add web library backup and restore (merges into the existing library without overwriting) and a confirmed local reset; originals and other devices are not erased.
+- Improve local search ranking and add optional manual MusicBrainz and Deezer metadata suggestions alongside Apple Music. Provider availability and real-device UI validation remain open.
+
+- Keep tagged Windows release builds fail-closed without a valid signing certificate: if the certificate is missing or cannot be imported (PFX format, password, private key, validity window), the release stops with an error instead of publishing an update-incompatible executable; branch-only builds record a warning and publish an unsigned `Wave.exe`, and the build prints the SHA-256 of the exact artifact.
+
+- Add native listening cards for sharing song details and the Wave website without sharing the audio file.
+- Improve the iOS simulator capture workflow and build fixes.
+- Serve a Content-Security-Policy and matching hardening headers from the Cloudflare asset rules
+  and the Worker (one policy, kept identical by `src/worker/headers.test.ts`, with a SHA-256 hash
+  of the page's single inline JSON-LD block); compare the device-linking safety code and the
+  received-file digests in constant time on web, Windows, Android and iOS; bound the device-linking
+  rendezvous responses while reading on web, Windows, Android and iOS; advertise real track durations
+  in the linking index; keep the manual pairing link available when the pairing link is too big for
+  a QR symbol (the QR is now best-effort and the copy/share fallback survives); translate the missing
+  interface strings (twelve, including one found by the new check) into Spanish and keep every
+  `t('…')` call honest with a test against `i18n/es.json`. The CSP is configuration,
+  verified locally, not yet observed on the deployed site.
+
+## 0.2.2 - 16 November 2026
 
 - Overhaul **Mix** into a studio-grade harmonic DJ transition engine: 12-bin spectral chroma & Krumhansl-Schmuckler Camelot musical key estimation (`harmonicCompatibility` & `transitionCompatibility`), dynamic 3-band EQ handover (`bass` low-shelf + `1.4 kHz` peaking `mid` vocal pocket carve + `air` low-pass fade-out and rising incoming air filter), key-clash tightening (earlier bass swap, tighter <=4-bar window), bar-aligned `outroStart` exit anchoring, stereo pan spread, incoming cue safety for short/rubato tracks and earlier next-track preloading.
 - Build a **100% local on-device Mood Engine** across Web, Windows 11 and Android: analyzes DSP features (tempo, brightness, energy, dynamic range, major/minor key mode), bilingual EN/ES genres & title/lyric cues, live dwell/completion/replay/consecutive-skip behavioral momentum and personal local circadian listening priors to steer AutoPlay and Home recommendations silently with zero external requests or UI clutter.
 - Refine **Daily Mixes** across Web, Windows 11 and Android: enforce complete-only mixes (**7–20 songs**, **max 3 mixes**), persist completed mixes locally so already-generated mixes appear instantaneously on launch, show a calm skeleton loader (_"Your daily mix is on its way"_) while building, lock cover artwork per calendar day (`covers`), and apply per-artist caps with 4-slot cooldown spacing, daily flow contours and mood-grouped fallbacks for untagged libraries.
 - Expand **Remix** across Web, Windows 11 and Android to smoothly animated **Weekly, Monthly and Yearly** recaps backed by a full 366-day local history window, interactive period switchers and saved playlist snapshots.
 - Polish **UI/UX & micro-interactions** across Web, Windows 11 and Android: strictly header-cleared, non-duplicating sticky section-heading bar, horizontally draggable Settings switches with clean pointer cursor, calm slowed-down ambient artwork lighting behind the workspace, click-only inner glyph animations (Shuffle uncross-to-parallel, Repeat arrows-only rotation keeping `1` steady, Filmstrip upward roll), smooth expanded-player compression down into the mini-player bar, and unified 6-tooth Settings gear.
-- Package native releases as **clean signed single files** with zero ZIPs, loose DLLs, or technical clutter exposed to users: **`Wave.exe`** (self-contained single-file Authenticode-signed WPF executable for Windows 11) and **`Wave.apk`** (`apksigner`-verified signed release APK for Android).
+- Planned single-file native packaging for **`Wave.exe`** and **`Wave.apk`**. The v0.2.2 public release contains an Android APK but no Windows executable; the current workflow prepares Windows releases without signing.
 - Overhaul **Fix Volume** with K-weighted BS.1770 LUFS loudness gating (`-11.0 LUFS` target), soft-knee peak limiting and a balanced deadband that leaves already-balanced tracks untouched while boosting quiet recordings.
 - Fix **YouTube search & import** end-to-end with CORS-free Worker endpoints (`/api/youtube-meta`, `/api/youtube-playlist`, `/api/youtube-search`), unified search + link input, automatic artwork thumbnails, Topic channel cleaning, IFrame `listening` handshake and clear offline badges + guardrails when disconnected.
 - Upgrade metadata detection, catalogue search and alignment with folder-path tag inference (`Artist/Album/Track`), cleaner multi-query fallback scoring, karaoke/live edition guards and an inline catalogue matcher inside Edit Song.
@@ -17,7 +230,7 @@
 - Harden **Native Windows 11** storage & playback (and resolve GitHub Issue #14): link imported files/folders in-place by default without copying to AppData, add Storage settings & watched-folder rescanning, lock-protected atomic `.bak` JSON writes with automatic corruption recovery & `.corrupt` quarantine, URI-safe file path encoding (`SafeFileUri`), missing-file deck guards, live Remix refresh and local mood-aware AutoPlay.
 - Harden **Native Android** storage, playback & Compose UI: crash-proof JSON deserialization, fast batched `importFiles` with safe copy fallback and rollback, `MediaStore.Audio.Media.GENRE` extraction on Android 11+, `SecurityException`-safe folder walks, real `content://` `AssetFileDescriptor` playability checks, MediaPlayer teardown guards, local mood-aware AutoPlay, animated Compose Canvas Bezier Shuffle icon, borderless sticky Home section handoff and a resizable Material 3 home-screen widget with rounded album art.
 
-## 0.2.1 — 6 November 2026
+## 0.2.1 - 6 November 2026
 
 Release candidate; publication and the final date are confirmed separately.
 
@@ -31,7 +244,7 @@ Release candidate; publication and the final date are confirmed separately.
 - Preserve exclusive non-destructive trim previews, original files, word timing and optional external lookup controls.
 - Require release smoke tests and fix native screenshot publishing from detached checkouts; publish native-only test APK/unsigned Windows packages with checksums.
 
-## 0.2.0 — 3 November 2026
+## 0.2.0 - 3 November 2026
 
 Wave 0.2.0 is the release where the Mix learned to behave, a videoclip became part of the player
 instead of a window inside it, and search stopped guessing. The web client is published at
@@ -45,16 +258,16 @@ desktop as well as in a tab.
   two play together for a few bars, and then the old one leaves with its low end closing and its top
   rolling off. Every part of that is playback: the files are untouched.
 - **No song is ever sped up or slowed down.** The two records meet on the bar, each at the tempo it
-  was recorded at, and the overlap is cut to however long the two pulses can share a room — twelve to
+  was recorded at, and the overlap is cut to however long the two pulses can share a room - twelve to
   twenty-four seconds when the tempos are close, shorter when they are far enough to drift.
 - The new song is brought in on a bar where it is already playing, not in the held chord or the
   filtered beat that so many intros end on.
-- Both decks are level-matched where the two songs are actually heard together — the outgoing song's
-  tail against the incoming song's opening — and the arriving deck is silent until the blend owns it.
+- Both decks are level-matched where the two songs are actually heard together - the outgoing song's
+  tail against the incoming song's opening - and the arriving deck is silent until the blend owns it.
   That last part is the burst at the start of a blend that took three attempts to find: the gain loop
   wrote a full level into both decks for the few frames before the blend existed.
 - In its last ten seconds a song stops when the music does. If the analysed end of the audio has
-  already arrived — a fade that has reached the floor, the gap before a hidden track — the next song
+  already arrived - a fade that has reached the floor, the gap before a hidden track - the next song
   comes in rather than the listener sitting in the nothing.
 - The two records separate slightly in the stereo field as they meet and come back to the centre.
 - **Mixing** is the word with one light travelling across it, the way it has always looked.
@@ -103,8 +316,8 @@ desktop as well as in a tab.
   finds _Midnight City_, for words of six letters or more, and a near miss always sorts under anything
   that was spelled correctly. Noise still finds nothing.
 - Artists, albums and playlists are ranked the same way instead of appearing in library order.
-- Lyrics are found for a title a service spells with an edition word the file left out — _Signal
-  (Radio Edit)_ for _Signal_ — while a live take or an acoustic version stays a different recording.
+- Lyrics are found for a title a service spells with an edition word the file left out - _Signal
+  (Radio Edit)_ for _Signal_ - while a live take or an acoustic version stays a different recording.
 - Looking a song up online also finds where it sits on its album, so an album saved from files with no
   track numbers plays in the right order.
 
@@ -160,13 +373,13 @@ desktop as well as in a tab.
   view's layout, added because a stylesheet cascade is not something a person can review; nine of its
   older tests remain flaky on a loaded runner and are tracked separately.
 
-## 0.1.1 — 2 November 2026
+## 0.1.1 - 2 November 2026
 
 ### The mix, the sleeve, and the two native builds
 
 - A blend now reads as two records trading places: the incoming sleeve settles in from slightly
   large, slightly low and a degree off upright, the outgoing one lifts away as it loses colour,
-  and exactly halfway through the overlap — where both songs are at the same level — the sleeve
+  and exactly halfway through the overlap - where both songs are at the same level - the sleeve
   gathers a little warmth. One progress number drives all of it, so the picture cannot drift from
   the sound.
 - Android's Now Playing puts the sleeve in the middle at the size of a record, with the title,
@@ -175,8 +388,8 @@ desktop as well as in a tab.
 - Windows is quieter and softer: navigation rows fade in and slide a hair under the pointer
   instead of switching colour on the spot, the scrollbar is thinner and lighter, and covers keep
   a hairline edge on both themes.
-- Android wears the site's clothes. Library categories are one scrolling row of rounded pills —
-  the chosen one filled with the accent and underlined by a short bar — the search boxes are the
+- Android wears the site's clothes. Library categories are one scrolling row of rounded pills -
+  the chosen one filled with the accent and underlined by a short bar - the search boxes are the
   site's filled pill with the magnifier inside it, and song rows lost their border for the wider
   corners the site uses. The fields in the edit and playlist dialogs are filled the same way
   rather than outlined. Tapping a row or a button now presses it in slightly under the finger.
@@ -184,14 +397,14 @@ desktop as well as in a tab.
   both of them in the accent.
 
 - Search stops being a list of songs and becomes a search. On Android it carries the site's five
-  kind tabs — All, Songs, Artists, Albums, Playlists — groups the answer by what matched, and opens
+  kind tabs - All, Songs, Artists, Albums, Playlists - groups the answer by what matched, and opens
   an artist, an album, an album's artist or a playlist straight from the results; the phrases
   searched lately wait under the box until they are cleared. On Windows a search now names the
   artists, albums and playlists it found above the songs, each row opening its collection, instead
   of leaving an album's name a dead end.
 
 - The camera in Settings → Devices is opened once. Passing the answer callback into the reader's
-  effect meant any re-render of the page behind it — a progress row, a copied badge — tore the
+  effect meant any re-render of the page behind it - a progress row, a copied badge - tore the
   stream down and asked for it again, which reads as a camera that blinks and never settles.
 - A song kept from a linked device now says so. "Add to library" either worked in silence or, when
   the copy was gone, did nothing at all; it answers in a line that fades by itself, names the file
@@ -199,17 +412,17 @@ desktop as well as in a tab.
   carried nothing.
 - The Devices page's main buttons are the app's accent buttons. "Link a device", "Send", "Scan a
   code" and "Confirm" were calling a class that was never defined, so they fell back to the
-  browser's grey default — on the one page the site had been least looked at.
+  browser's grey default - on the one page the site had been least looked at.
 - The YouTube-link form in Add Music uses the app's own link field and error line instead of two
   class names that were never styled, so a wrong address is red and the field matches the clip form.
 - A screen that throws now says so instead of leaving a blank page: the message, the promise that
-  the library is untouched, and two ways on — reload, or try the screen again.
+  the library is untouched, and two ways on - reload, or try the screen again.
 - The browser test report is published again. `continue-on-error` makes a step's conclusion a
   success, so the "report the failures" step and its artifact keyed on `if: failure()` never ran;
   they now key on the step's outcome, so a red browser suite lists its failing titles in the run.
   The suite's stale Settings expectations were re-baselined to the seven sections that exist.
 - Windows' library tabs are the site's pills: rounded, with their count, filled with the accent
-  when chosen and marked by a short bar under the selected one. The version number left the rail —
+  when chosen and marked by a short bar under the selected one. The version number left the rail -
   it was clipped at small window heights and Settings → About already says it.
 
 ### The scene that opens itself, and a Windows download that just runs
@@ -222,7 +435,7 @@ desktop as well as in a tab.
 - The Windows ZIP is self-contained. There is no .NET runtime to install before it runs, and no
   command to type: unzip and open `Wave.Windows.exe`.
 - The screenshots the workflows commit now carry `[skip ci]`, so refreshing them no longer starts
-  another run that refreshes them again — that loop is where most of the **Refresh the web
+  another run that refreshes them again - that loop is where most of the **Refresh the web
   screenshots** commits came from.
 - A YouTube jump no longer trusts the reports the embed sends for a moment afterwards: for under a
   second after a seek, a position nowhere near where we asked is the old one, not the new one, and
@@ -234,7 +447,7 @@ desktop as well as in a tab.
   rebuilding itself ten times a second on a phone.
 - The README opens on the whole wordmark and closes with the mark alone, and both the README and
   [Platforms](docs/PLATFORMS.md) say plainly that the iOS build is next, with the native builds'
-  remaining gap — YouTube songs and clips — written down in the [roadmap](docs/ROADMAP.md).
+  remaining gap - YouTube songs and clips - written down in the [roadmap](docs/ROADMAP.md).
 
 ### Home, Remix and the phone
 
@@ -271,7 +484,7 @@ desktop as well as in a tab.
   library, with no row touched, pruned to the newest two thousand plays. Android and
   Windows keep the same list in `history.json` next to the library.
 - **Remix** replaces the old Listening page. It shows one week: the time, the plays, the
-  songs and the artists, how that compares with the week before, and **Your Remix** — the
+  songs and the artists, how that compares with the week before, and **Your Remix** - the
   songs you played most, in order. Play Remix starts the list; Save as playlist keeps it as an
   ordinary playlist. The recent list and the artist tiles stay gone on purpose: a week is
   glanced at, not studied. Clearing the history is the only action near the numbers.
@@ -281,7 +494,7 @@ desktop as well as in a tab.
   place once instead of appearing, and the counts are the same plays counted four ways.
 - Home gains **Jump back in** on all three platforms: the songs that were actually played,
   newest first, rather than whatever was imported last.
-- A deleted song keeps its seconds in the total — the time was still spent — but leaves
+- A deleted song keeps its seconds in the total - the time was still spent - but leaves
   every list.
 
 ### The phone, and Windows
@@ -310,21 +523,21 @@ desktop as well as in a tab.
 
 ### The look, tightened
 
-- The sidebar wordmark is the Wave mark drawn as a word — one SVG path per letter, the same
-  stroke as the old symbol — so the whole name uses Wave's own letterforms instead of a symbol
+- The sidebar wordmark is the Wave mark drawn as a word - one SVG path per letter, the same
+  stroke as the old symbol - so the whole name uses Wave's own letterforms instead of a symbol
   next to type. It takes the current theme's accent and follows the song's colour with
   everything else.
 - Page chrome no longer repeats "Wave" above every screen: the name lives in the sidebar.
-- The wordmark itself was redrawn: the letters are now spaced and shaped as one word — a round
+- The wordmark itself was redrawn: the letters are now spaced and shaped as one word - a round
   `a` that meets its stem, a `v` that comes to a point, an `e` whose bar and bowl leave the stroke
-  open on the right — instead of four glyphs standing near each other. A wide rail shows the word;
+  open on the right - instead of four glyphs standing near each other. A wide rail shows the word;
   a narrow one shows the W alone, the same curves at a size that still reads.
 - The **Add music** and **Settings** buttons are back in the top-right corner of the page, level
   with the title rather than in a bar above it, so the header is one line instead of two.
 - Every **Add music** button opens the same chooser, offering **Import local files** and **Add
   from YouTube**. Local files stay the default; nothing in the app picks a source for you.
-- The song left playing while the app is idle keeps a real player bar — sleeve, title, transport
-  and seek — instead of a faded caption. The bar never goes away on its own.
+- The song left playing while the app is idle keeps a real player bar - sleeve, title, transport
+  and seek - instead of a faded caption. The bar never goes away on its own.
 - Motion is springier and just as quiet: buttons press, rows lift, notices arrive with one small
   overshoot. It is all off under `prefers-reduced-motion`.
 - Closing the big player now shows it closing: it shrinks and settles back towards the bar at the
@@ -352,7 +565,7 @@ desktop as well as in a tab.
 
 - The README is rewritten for someone deciding whether to install Wave: what it plays, how to
   start it, and what it looks like, before any of the engineering.
-- **Why Wave**, a new page, compares it honestly with Spotify, Apple Music and YouTube Music —
+- **Why Wave**, a new page, compares it honestly with Spotify, Apple Music and YouTube Music -
   including the four things those services do better.
 - Screenshots of all three platforms. The web ones come from `npm run capture:docs`; the Windows
   and Android ones are drawn by the builds themselves and committed by the CI job that ran them,
@@ -366,7 +579,7 @@ desktop as well as in a tab.
   focus away and gives it back. Rotation no longer restarts playback.
 - Two players instead of one: the next song is armed in silence while the current one
   plays, which is what makes the Mix blend possible on a phone.
-- Five destinations — Home, Search, Library, Remix, Settings — with the mini player
+- Five destinations - Home, Search, Library, Remix, Settings - with the mini player
   above the navigation and never hiding.
 - The library screen is one collection with shelves for songs, albums, artists, playlists
   and favourites, and the same search across all of them. An album or a playlist opens on
@@ -377,7 +590,7 @@ desktop as well as in a tab.
   untouched.
 - The home-screen widget shows what is playing with one button; a quick-settings tile
   plays or pauses; long-pressing the icon offers Search, Remix and Favourites. Every one of
-  them, and the playback service itself, is declared in the manifest — which had lost the lot
+  them, and the playback service itself, is declared in the manifest - which had lost the lot
   and has been put back.
 
 ### Mix
@@ -402,7 +615,7 @@ desktop as well as in a tab.
 - Real DJ material no longer breaks it. Tempo is folded into the range where two records are
   actually the same speed, so 174 BPM against 87 BPM reads as the same tempo at double time
   instead of a 100 % stretch; a genuine gap is left alone and a short note says so.
-- A song that drifts instead of holding a grid — a live drummer, a rubato piano intro — is no
+- A song that drifts instead of holding a grid - a live drummer, a rubato piano intro - is no
   longer forced onto a beat. Below half the expected steadiness the handover becomes a long
   equal-power blend, twelve seconds wide, and the grid only decides where to begin.
 - Long intros are entered, not skipped. When the first body of the incoming song starts well
@@ -498,7 +711,7 @@ desktop as well as in a tab.
 ### Details that fill themselves in
 
 - A song that only knows its filename is no longer stuck that way. Wave looks up the artist, album,
-  year, genre and cover for songs with gaps — quiet, one at a time, never for a song that is already
+  year, genre and cover for songs with gaps - quiet, one at a time, never for a song that is already
   complete and never over something typed by hand. The switch lives in Settings → Library, is on
   unless turned off, and stops entirely without a connection.
 - The lookup only ever fills a hole: an artist the file already carries is not "corrected" by
@@ -509,7 +722,7 @@ desktop as well as in a tab.
   cross-origin frame, and Wave treated the refusal the same way as the listener closing the
   chooser, so the click did nothing at all. A refusal now falls through to the browser's folder
   input, the import is no longer held up by remembering the folder, and Windows gained the folder
-  choice it never had — files or a whole folder, from the same button.
+  choice it never had - files or a whole folder, from the same button.
 - A folder no longer stops at its first bad file. One truncated download, one tag this browser
   cannot read or one zero-byte placeholder used to end the whole import; each file is now its own
   attempt and the message counts the ones that could not be read. Running out of storage still
@@ -517,8 +730,8 @@ desktop as well as in a tab.
 - Finding a video clip got the VEVO case right. A channel that glues the act's name together
   ("NilsFrahmVEVO") is recognised as the artist's own, which is where most official videos live,
   and an official upload titled "Artist - Song" is no longer punished for naming the artist.
-- Clip and lyric searches both ignore edition words — "(Remastered 2011)", "[Deluxe Edition]",
-  "- Radio Edit" — while keeping a featured artist, so the searches ask for the song rather than
+- Clip and lyric searches both ignore edition words - "(Remastered 2011)", "[Deluxe Edition]",
+  "- Radio Edit" - while keeping a featured artist, so the searches ask for the song rather than
   for one pressing of it.
 - Fewer words before the music: the Add music and playlist sheets lost their explanatory
   paragraphs and their per-option subtitles, keeping one short line each.
@@ -528,8 +741,8 @@ desktop as well as in a tab.
 - Windows pages rise into place instead of swapping: the incoming page fades in while it lifts a
   few pixels, and the outgoing one only fades. A change on the page you are already looking at
   keeps the gentler fade, so a favourite toggled does not replay the entrance.
-- A new song's cover in Now Playing settles from just under its size with a small overshoot —
-  weight, not a bounce — and the same song's metadata edits do not replay it.
+- A new song's cover in Now Playing settles from just under its size with a small overshoot -
+  weight, not a bounce - and the same song's metadata edits do not replay it.
 - Windows' own "show animations" system setting and the in-app Animations switch both turn all of
   it off, including the new movement; when either is off nothing animates and no page waits for an
   animation to finish.
@@ -551,7 +764,7 @@ desktop as well as in a tab.
   build still works from a subpath, so the repository Pages copy and the domain are one site.
 - The release is dated 2 November 2026.
 
-## 0.1.0 — 17 October 2026
+## 0.1.0 - 17 October 2026
 
 - Keep both Mix covers full-size in expanded Now Playing, including narrow phones with lyrics collapsed, without changing compact-player artwork or the audio path.
 - Check web/Android/Windows version identity and release notes before publication; pin web/Pages runners to Ubuntu 24.04 and use current checkout/Node action runtimes.
@@ -575,7 +788,7 @@ desktop as well as in a tab.
 - Repair native build checks: import Windows I/O types and use the Android SDK provided by the pinned Ubuntu runner. Improve native diagnostics, Windows dark edit-field contrast, rounded controls, long-label containment and wrapping playback actions.
 - Native feature parity and physical-device certification are not claimed.
 
-### Pre-release implementation — focused settings and mobile library (web)
+### Pre-release implementation - focused settings and mobile library (web)
 
 - Remove catalogue lookup, verification consent UI and online cover completion; keep local checks, original audio, prior saved data and independent lyric search. Update the metadata privacy section with approval.
 - Replace the long Settings sheet with six focused menus, contextual Back and keyboard focus return.
@@ -583,7 +796,7 @@ desktop as well as in a tab.
 - Contain long/unbroken text with shrinkable grid/flex children, safe wrapping, two-line song/card labels and compact-credit ellipsis, without changing stored strings.
 - Replace ornamental playlist defaults with flat list/note labels, restrained tones, member-color spines and contrast-aware glyph ink. Resolve member artwork through a memoized ID map; retain custom covers.
 
-### Pre-release implementation — verified imports and automatic listening (web)
+### Pre-release implementation - verified imports and automatic listening (web)
 
 - Inspect and normalize local metadata during import, validate embedded front covers, retain year/genre and report missing fields. Parse tags in a reusable same-origin worker, preserving immediate original-byte storage and duplicate rules.
 - Replace manual overlap duration and mode controls with one **Mix** switch that chooses a bounded per-pair window automatically. Retain native decoders, staged gains, safe cue fallback and original pitch/tempo/bytes.
@@ -592,7 +805,7 @@ desktop as well as in a tab.
 - Bound root playback rerenders, memoize seek geometry/Search/artwork, defer search filtering, cancel hidden/unfocused visual RAF, avoid heavy row layout animation for large collections and add rendering containment.
 - Add restrained row entrance staggering, tonal hover feedback, paged metadata review and larger phone queue/context targets. Native projects remain unchanged.
 
-### Pre-release implementation — illumination, queue control and mixing (web)
+### Pre-release implementation - illumination, queue control and mixing (web)
 
 - Replace background wave silhouettes with three soft radial light fields, preserving spectral response and motion/pause/mute safeguards. The curved seek remains a progress control, not background decoration.
 - Reorder the active queue using drag handles, arrows or Alt-arrow keys; retain native playback position/identity, save the order and reset its shuffle baseline.
@@ -602,7 +815,7 @@ desktop as well as in a tab.
 - Blend artwork palette colors along the actual audio overlap with a restrained stage light animation; honor motion opt-out, avoid stale updates and persist the final palette without a second reveal.
 - Retain existing storage and legal notices; native projects are unchanged.
 
-### Pre-release implementation — matte spectral listening and queue refinement (web)
+### Pre-release implementation - matte spectral listening and queue refinement (web)
 
 - Replace bright tonal lights with three matte, independently moving frequency-driven fields; do not claim voice/instrument stem isolation or alter audio output.
 - Share the curved seek across compact/full playback, including narrow phone bars, and smooth supported path-state changes.
@@ -613,7 +826,7 @@ desktop as well as in a tab.
 - Cancel stale palette callbacks, transition top-layer listening surfaces, respect animation opt-out, and follow Wave appearance changes on Privacy & Rights without editing its legal text.
 - Fit/recenter active lyrics in one layout pass with bounded search, reduce unnecessary lyric-row redraws, reset timing and recover controls after save failure.
 
-### Pre-release implementation — bounded player stage and measured light (web)
+### Pre-release implementation - bounded player stage and measured light (web)
 
 - Replace fixed-width seek art with a full-width responsive Material-style wavy track, separated bounded thumb, continuous travel and native keyboard seeking.
 - Isolate the record/reader/transport layout, remove obsolete competing player rules and bound cover/icon geometry across narrow, short, landscape and wide viewports.
@@ -622,7 +835,7 @@ desktop as well as in a tab.
 - Retry browser network failures with a safelisted GET to LRCLIB, normalize apostrophe/music-video identities and underscore-delimited filenames, and invalidate pre-fix cached misses without replacing saved lyrics.
 - Preserve consent, local/embedded precedence, recording/duration checks and provider cooldowns. Live LRCLIB access remains unverified from this restricted workspace.
 
-### Pre-release implementation — expressive playback and lyric recovery (web)
+### Pre-release implementation - expressive playback and lyric recovery (web)
 
 - Open Now Playing from all compact song information, including the artist; retain independent bar controls and expanded-only metadata navigation.
 - Group enlarged-player cover/credits into a centered responsive record surface beside a rounded tonal lyric reader and separate transport. Make the large cover a playback action; animate record positioning and preserve short-screen control fit.
@@ -633,7 +846,7 @@ desktop as well as in a tab.
 - Fall back from rejected exact lyric requests to structured search, search directly without known duration, improve featured-credit handling and accept additional common LRC formatting variants.
 - Leave native source projects, audio storage and legal/consent documents unchanged. No native binaries or feature-parity claim.
 
-### Pre-release implementation — discovery and album-first playback (web)
+### Pre-release implementation - discovery and album-first playback (web)
 
 - Add a centered local Wave mark and repository documentation links to the README.
 - Give Search its own composer, category chips, browse shortcuts and grouped songs/artists/albums/playlists. Remove search from Home and relocate desktop collection filters below the library header.
@@ -644,7 +857,7 @@ desktop as well as in a tab.
 - Replace stacked-initial playlist covers with deterministic musical symbols, member-color gradients and a name signature; custom covers still win.
 - These changes are web-only; native builds and feature parity remain pending.
 
-### Pre-release implementation — visual listening redesign (web)
+### Pre-release implementation - visual listening redesign (web)
 
 - Recompose Now Playing into artwork/metadata, a full lyric reader and a separate interactive bottom transport; keep the outer viewport fixed.
 - Show complete active lyric text with soft-focus neighboring verses; improve short and narrow layouts.
@@ -653,7 +866,7 @@ desktop as well as in a tab.
 - Generate deterministic playlist icons and mix local member-cover colors; preserve uploaded covers and original audio storage.
 - Restyle and expand Privacy & Rights with owner-approved local session/appearance explanations, without new restrictions or consent/license changes.
 
-### Pre-release implementation — listening stage and session restoration (web)
+### Pre-release implementation - listening stage and session restoration (web)
 
 - Bound Now Playing to the viewport, including narrow phones and landscape; keep essential controls reachable without outer scrolling.
 - Persist selected song, queue/order, repeat/shuffle and playback positions, restoring paused after library hydration.
@@ -663,7 +876,7 @@ desktop as well as in a tab.
 - Remove the standalone legal-analysis document and dangling links as requested. Leave existing privacy/license/lookup-consent behavior in place; new legally motivated changes require owner approval.
 - Leave audio storage, conversion and deduplication behavior unchanged. Native feature parity remains pending.
 
-### Pre-release implementation — three-platform update
+### Pre-release implementation - three-platform update
 
 - Open Home initially; replace Settings modal with a responsive page and focus-restoring Back action.
 - Replace generic waveform branding with an original curved W vector mark.
@@ -674,7 +887,7 @@ desktop as well as in a tab.
 - Add repository-path GitHub Pages workflow and independent Kotlin/Compose Android and C#/WPF Windows source projects plus native CI. Native builds/runtime and feature parity remain unverified/incomplete; no release packages are claimed.
 - Add platform build/status matrix, privacy notice and native dependency-notice inventories.
 
-All notable changes to Wave are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases will follow [Semantic Versioning](https://semver.org/).
+All notable changes to Wave are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 

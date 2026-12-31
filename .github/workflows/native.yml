@@ -1,9 +1,21 @@
 name: Native builds
 on:
   push:
-    paths: ['platforms/**', 'scripts/publish-native-screenshots.sh', '.github/workflows/native.yml']
+    paths:
+      [
+        'platforms/**',
+        'scripts/publish-native-screenshots.sh',
+        'scripts/validate-ios-capture.swift',
+        '.github/workflows/native.yml',
+      ]
   pull_request:
-    paths: ['platforms/**', 'scripts/publish-native-screenshots.sh', '.github/workflows/native.yml']
+    paths:
+      [
+        'platforms/**',
+        'scripts/publish-native-screenshots.sh',
+        'scripts/validate-ios-capture.swift',
+        '.github/workflows/native.yml',
+      ]
   workflow_call:
     inputs:
       tag:
@@ -12,8 +24,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Superseded pushes cancel their own runs, so stale branches do not
+  # hold scarce hosted macOS runners hostage. Releases are unique refs.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
+    name: Android APK (ubuntu)
     runs-on: ubuntu-24.04
     # The screens this job renders are documentation assets, published at the end.
     # A pull request from a fork gets a read-only token and skips that step.
@@ -53,12 +72,32 @@ jobs:
           set -euo pipefail
           KEYSTORE_PATH="$RUNNER_TEMP/wave-release.keystore.p12"
           if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
-            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+            if [[ -z "${ANDROID_KEYSTORE_PASSWORD:-}" ]]; then
+              echo "::error::ANDROID_KEYSTORE_PASSWORD is missing but ANDROID_KEYSTORE_BASE64 is set."
+              exit 1
+            fi
+            # Strip all whitespace: secrets pasted from wrapped base64 (e.g. `base64` without -w0) otherwise fail to decode.
+            if ! printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$KEYSTORE_PATH"; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 is not valid base64. Paste the single-line base64 of the keystore (e.g. base64 -w0 wave-release.jks)."
+              exit 1
+            fi
+            # The keystore must load with the supplied password - named sub-cause, same treatment the Windows PFX path got.
+            if ! KEYTOOL_OUT=$(keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>&1); then
+              echo "::error::Could not load the Android keystore with ANDROID_KEYSTORE_PASSWORD. The password may be wrong, or ANDROID_KEYSTORE_BASE64 does not hold a valid keystore. keytool said: $KEYTOOL_OUT"
+              exit 1
+            fi
+            WAVE_KEY_ALIAS="${ANDROID_KEY_ALIAS:-wave}"
+            if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$WAVE_KEY_ALIAS" > /dev/null 2>&1; then
+              echo "::error::The keystore does not contain the alias '$WAVE_KEY_ALIAS' (ANDROID_KEY_ALIAS). Check the secret."
+              exit 1
+            fi
+            FINGERPRINT=$(keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$WAVE_KEY_ALIAS" -v | grep -m1 'SHA256:' | sed 's/^[[:space:]]*SHA256: //' | tr -d '[:space:]')
             echo "WAVE_ANDROID_KEYSTORE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
             echo "WAVE_ANDROID_KEYSTORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
-            echo "WAVE_ANDROID_KEY_ALIAS=${ANDROID_KEY_ALIAS:-wave}" >> "$GITHUB_ENV"
+            echo "WAVE_ANDROID_KEY_ALIAS=${WAVE_KEY_ALIAS}" >> "$GITHUB_ENV"
             echo "WAVE_ANDROID_KEY_PASSWORD=${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
-            echo "Android APK signing: repository release keystore." >> "$GITHUB_STEP_SUMMARY"
+            echo "Android APK signing: repository release keystore (SHA-256 fingerprint ${FINGERPRINT})." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::Android signer SHA-256 fingerprint: $FINGERPRINT (compare against the v0.2.2 signer before publishing)"
           else
             if [[ -n "${RELEASE_TAG:-}" ]]; then
               echo "::error::A persistent Android release keystore is required to publish an update-compatible APK."
@@ -81,12 +120,24 @@ jobs:
             echo "WAVE_ANDROID_KEY_PASSWORD=$EPHEMERAL_PASS" >> "$GITHUB_ENV"
             echo "Android APK signing: generated PKCS12 release signing key (configure ANDROID_KEYSTORE_BASE64 secret for a persistent upload key)." >> "$GITHUB_STEP_SUMMARY"
           fi
+      - name: Test Android core contracts
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle -p platforms/android testDebugUnitTest --tests io.github.jaimegaming.wave.ContractsTest --console=plain 2>&1 | tee android-build.log
       - name: Test, lint and assemble signed Android APK
         shell: bash
         run: |
           set -o pipefail
           # -Dwave.screenshots also renders the documentation screenshots, from the app itself.
-          gradle -p platforms/android testDebugUnitTest lintDebug assembleRelease -Dwave.screenshots=app/build/wave-screenshots --console=plain --stacktrace 2>&1 | tee android-build.log
+          # Robolectric resolves its Android runtime images from Google's Maven mirror at
+          # test time; the mirror drops out intermittently on hosted runners, which failed
+          # NativeStorageSafetyTest twice in a single run. Re-running absorbs that one
+          # flake; a genuine failure fails the retry too and the run stays red.
+          if ! gradle -p platforms/android testDebugUnitTest lintDebug assembleRelease -Dwave.screenshots=app/build/wave-screenshots --console=plain --stacktrace 2>&1 | tee android-build.log; then
+            echo '::warning::The Android build failed once; retrying once to absorb the intermittent Robolectric image download.'
+            gradle -p platforms/android testDebugUnitTest lintDebug assembleRelease -Dwave.screenshots=app/build/wave-screenshots --console=plain --stacktrace 2>&1 | tee -a android-build.log
+          fi
       - name: Report the failing Android tests
         if: failure()
         shell: bash
@@ -101,9 +152,9 @@ jobs:
             tail -n 100 android-build.log >> "$GITHUB_STEP_SUMMARY"
             while IFS= read -r line; do
               echo "::error::$line"
-            done < <(grep -E '^e: |^Error: |^/.*: Error: |[Ff][Aa][Ii][Ll][Ee][Dd]|expected:' android-build.log || true)
+            done < <(grep -E '^e: |^Error: |^/.*: Error: |[Ff][Aa][Ii][Ll][Ee][Dd]|expected:|Could not |Unable to |Connection |timed out|Caused by:' android-build.log || true)
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: wave-android-diagnostics
@@ -111,7 +162,7 @@ jobs:
             android-build.log
             platforms/android/app/build/reports/
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: wave-android-screenshots
@@ -123,17 +174,38 @@ jobs:
         run: bash scripts/publish-native-screenshots.sh platforms/android/app/build/wave-screenshots '' platforms/android
       - name: Package and verify signed single-file Wave.apk
         shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
           mkdir -p artifacts/android
           cp platforms/android/app/build/outputs/apk/release/app-release.apk artifacts/android/Wave.apk
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose artifacts/android/Wave.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs artifacts/android/Wave.apk
+          CERT_DIGEST=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs artifacts/android/Wave.apk | grep -i 'SHA-256 digest' | head -1 | grep -oE '[0-9A-Fa-f]{64}')
+          echo "::notice::Wave.apk signer SHA-256 digest: ${CERT_DIGEST:-unknown}"
           {
             echo "### Android package"
             echo "- File: \`Wave.apk\` (signed single-file APK)"
+            echo "- Size: $(stat -c '%s' artifacts/android/Wave.apk) bytes"
             echo "- SHA-256: \`$(sha256sum artifacts/android/Wave.apk | awk '{print $1}')\`"
+            echo "- Signer SHA-256: \`${CERT_DIGEST:-unknown}\`"
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+          # On the tagged path, refuse to publish an APK that Android would reject as an in-place
+          # update over v0.2.2 (uninstalling deletes the app's stored copies).
+          if [[ -n "${RELEASE_TAG:-}" ]]; then
+            if ! curl -fsSL -o /tmp/wave-v0.2.2.apk https://github.com/jaime-gaming/Wave/releases/download/v0.2.2/Wave.apk; then
+              echo "::error::Could not download the v0.2.2 Wave.apk to compare signers."
+              exit 1
+            fi
+            OLD_DIGEST=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs /tmp/wave-v0.2.2.apk | grep -i 'SHA-256 digest' | head -1 | grep -oE '[0-9A-Fa-f]{64}')
+            echo "v0.2.2 signer SHA-256 digest: ${OLD_DIGEST:-unknown}"
+            if [[ -z "$OLD_DIGEST" || -z "$CERT_DIGEST" || "$OLD_DIGEST" != "$CERT_DIGEST" ]]; then
+              echo "::error::The release APK is signed with a different key than v0.2.2. Android refuses in-place updates across signing keys, and uninstalling deletes the app's stored copies. Re-sign with the v0.2.2 upload key (ANDROID_KEYSTORE_BASE64) or deliberately accept a clean-install release."
+              exit 1
+            fi
+            echo "Signer matches v0.2.2 ($CERT_DIGEST); in-place updates are possible." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
         with:
           name: wave-android-apk
           path: artifacts/android/Wave.apk
@@ -147,6 +219,7 @@ jobs:
           gh release upload "$RELEASE_TAG" artifacts/android/Wave.apk --clobber
 
   windows:
+    name: Windows build (windows-latest)
     runs-on: windows-latest
     permissions:
       contents: write
@@ -161,13 +234,56 @@ jobs:
       - name: Run the Windows contract runner
         shell: pwsh
         run: |
-          dotnet run --project platforms/windows/Wave.Contracts.Tests -c Release 2>&1 | Tee-Object -FilePath contracts.log
-          if ($LASTEXITCODE -ne 0) {
-            Get-Content contracts.log | Select-String -Pattern 'Unhandled exception|^PASS ' -Context 0,2 |
-              ForEach-Object { Write-Host "::error::$($_.Line)" }
+          # A pipe, not a file redirect: when the runner dies abruptly,
+          # .NET's buffered stdout to a file is lost with the process, which
+          # emptied the log. The pipe delivers every line to the log file.
+          #
+          # CA1416 (Windows-only APIs reachable on off-Windows TFMs) prints
+          # seven warnings here and GitHub keeps only the first ten
+          # annotations of the job, which crowded out the crash diagnostics.
+          # The test project links Windows-only sources into net10.0 on
+          # purpose; silence the analyzer so failures stay visible.
+          $env:NoWarn = 'CA1416'
+          dotnet run --project platforms/windows/Wave.Contracts.Tests -c Release 2>&1 |
+            Tee-Object -FilePath contracts.log
+          $code = $LASTEXITCODE
+          $size = if (Test-Path contracts.log) { (Get-Item contracts.log).Length } else { -1 }
+          Write-Host "::notice::contract runner exit code: $code; log bytes: $size"
+          # GitHub keeps only the first few annotations per step, so print
+          # the newest context first: the crash text sits at the end of the
+          # log (e.g. "Unhandled exception. ..." or, for a managed abort, the
+          # CONTRACT-CRASH marker the test program prints itself).
+          if ($code -ne 0) {
+            $grep = Select-String -Path contracts.log -Pattern 'Unhandled exception|CONTRACT-CRASH|terminated due to' |
+              Select-Object -Last 4
+            foreach ($hit in $grep) { Write-Host "::error::$($hit.Line -replace '%', '%25')" }
+            Get-Content contracts.log -Tail 4 | Select-Object -Reverse |
+              ForEach-Object { Write-Host "::error::$($_ -replace '%', '%25')" }
             exit 1
           }
-      - run: dotnet build platforms/windows/Wave.Windows/Wave.Windows.csproj -c Release
+      - name: Upload the contract runner log
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-contract-log
+          path: contracts.log
+      - name: Build the Windows app
+        shell: pwsh
+        run: |
+          # Tee to a file and surface the compiler errors as annotations: the
+          # external log storage truncates on this runner, so a bare failing
+          # `dotnet build` leaves nothing to read. Same pattern as the
+          # contract runner above.
+          dotnet build platforms/windows/Wave.Windows/Wave.Windows.csproj -c Release 2>&1 |
+            Tee-Object -FilePath windows-build.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Get-Content windows-build.log |
+              Select-String -Pattern 'error|FAILED' |
+              Select-Object -Last 25 |
+              ForEach-Object { Write-Host "::error::$($_.Line -replace '%', '%25')" }
+            exit $code
+          }
       - name: Exercise native Windows interface
         shell: pwsh
         run: |
@@ -180,7 +296,7 @@ jobs:
             Write-Output "::error title=Windows smoke failure::$details"
             exit 1
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: wave-windows-ui-smoke
@@ -193,7 +309,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          dotnet publish platforms/windows/Wave.Windows/Wave.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:PublishReadyToRun=false -p:DebugType=none -p:DebugSymbols=false -o artifacts/windows-raw
+          dotnet publish platforms/windows/Wave.Windows/Wave.Windows.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:PublishReadyToRun=false -p:DebugType=none -p:DebugSymbols=false -o artifacts/windows-raw
           New-Item artifacts/windows -ItemType Directory -Force | Out-Null
           Copy-Item artifacts/windows-raw/Wave.exe artifacts/windows/Wave.exe
           # Confirm the release folder exposes only the single Wave.exe binary and zero technical sidecars.
@@ -201,7 +317,7 @@ jobs:
           if ($files.Count -ne 1 -or $files[0].Name -ne 'Wave.exe') {
             throw "Expected a single Wave.exe deliverable; found: $($files.Name -join ', ')"
           }
-      - name: Sign single-file Wave.exe
+      - name: Sign or record Windows package
         shell: pwsh
         env:
           WINDOWS_SIGNING_CERT_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_BASE64 }}
@@ -211,29 +327,44 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $exe = (Resolve-Path artifacts/windows/Wave.exe).Path
-          if (-not [string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_BASE64)) {
-            $pfxPath = Join-Path $env:RUNNER_TEMP 'wave-codesign.pfx'
-            [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($env:WINDOWS_SIGNING_CERT_BASE64))
-            $password = ConvertTo-SecureString -String $env:WINDOWS_SIGNING_CERT_PASSWORD -Force -AsPlainText
-            $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $password
-            $timestamp = if ([string]::IsNullOrWhiteSpace($env:WINDOWS_TIMESTAMP_URL)) { 'https://timestamp.digicert.com' } else { $env:WINDOWS_TIMESTAMP_URL }
-            & platforms/windows/scripts/Sign-Release.ps1 -ExecutablePath $exe -CertificateThumbprint $cert.Thumbprint -TimestampServer $timestamp
-            Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
-            "Windows signing: Authenticode SHA-256 with trusted repository certificate." | Add-Content $env:GITHUB_STEP_SUMMARY
-          } else {
+          $signed = $false
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_SIGNING_CERT_BASE64)) {
             if (-not [string]::IsNullOrWhiteSpace($env:RELEASE_TAG)) {
-              throw 'A trusted Windows signing certificate is required for release publication.'
+              Write-Output '::error::A Windows release signing certificate is required to publish an update-compatible executable.'
+              exit 1
             }
-            $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Wave, O=Jaime Gaming" -KeyAlgorithm RSA -KeyLength 4096 -HashAlgorithm SHA256 -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(3)
-            $sig = Set-AuthenticodeSignature -FilePath $exe -Certificate $cert -HashAlgorithm SHA256
-            if ($null -eq $sig.SignerCertificate -or $sig.Status -eq 'HashMismatch') {
-              throw "Wave.exe Authenticode signing failed: $($sig.Status)"
+            Write-Output '::notice::No Windows certificate provided; this branch-only build is unsigned.'
+          } else {
+            # Release builds must be signed; branch-only builds publish an unsigned artifact with a warning instead.
+            try {
+              if ([string]::IsNullOrEmpty($env:WINDOWS_SIGNING_CERT_PASSWORD)) { throw 'Windows signing certificate password is missing (WINDOWS_SIGNING_CERT_PASSWORD).' }
+              $pfxPath = Join-Path $env:RUNNER_TEMP 'wave-codesign.pfx'
+              try {
+                # Strip all whitespace: GitHub secrets pasted from wrapped base64 (e.g. `base64` without -w0) would otherwise fail to decode.
+                $cleaned = ($env:WINDOWS_SIGNING_CERT_BASE64 -replace '\s', '')
+                [System.IO.File]::WriteAllBytes($pfxPath, [System.Convert]::FromBase64String($cleaned))
+              }
+              catch { throw 'WINDOWS_SIGNING_CERT_BASE64 is not valid base64. Paste the single-line base64 of the .pfx/.p12 file (e.g. `base64 -w0 wave-codesign.pfx`).' }
+              try {
+                $timestamp = if ([string]::IsNullOrWhiteSpace($env:WINDOWS_TIMESTAMP_URL)) { 'https://timestamp.digicert.com' } else { $env:WINDOWS_TIMESTAMP_URL }
+                & platforms/windows/scripts/Sign-Release.ps1 -ExecutablePath $exe -PfxPath $pfxPath -TimestampServer $timestamp
+                $signed = $true
+              } finally {
+                Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
+              }
+            } catch {
+              $message = $_.Exception.Message -replace '%', '%25'
+              if (-not [string]::IsNullOrWhiteSpace($env:RELEASE_TAG)) {
+                Write-Output "::error::Windows signing failed: $message"
+                exit 1
+              }
+              Write-Output "::warning::Windows signing failed; this branch publishes an unsigned executable. $message"
             }
-            "Windows signing: Authenticode SHA-256 signed (configure WINDOWS_SIGNING_CERT_BASE64 and WINDOWS_SIGNING_CERT_PASSWORD secrets for publicly trusted SmartScreen signing)." | Add-Content $env:GITHUB_STEP_SUMMARY
           }
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
-          "### Windows package`n- File: ``Wave.exe`` (signed single-file executable)`n- SHA-256: ``$hash``" | Add-Content $env:GITHUB_STEP_SUMMARY
-      - name: Scan signed Wave.exe when Defender is available
+          $status = if ($signed) { 'signed and verified' } else { 'unsigned branch build' }
+          "### Windows package`n- File: ``Wave.exe`` ($status single-file executable)`n- SHA-256: ``$hash``" | Add-Content $env:GITHUB_STEP_SUMMARY
+      - name: Scan Wave.exe when Defender is available
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -250,11 +381,11 @@ jobs:
           }
           if (-not $result.scanned) { Write-Output '::warning::Wave.exe was not scanned: Defender is unavailable or inactive.' }
           $result | ConvertTo-Json | Add-Content $env:GITHUB_STEP_SUMMARY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wave-windows-exe
           path: artifacts/windows/Wave.exe
-      - name: Attach signed Wave.exe to release
+      - name: Attach Wave.exe to release
         if: inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
@@ -263,3 +394,129 @@ jobs:
         run: |
           gh release upload "$env:RELEASE_TAG" artifacts/windows/Wave.exe --clobber
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  ios-captures:
+    name: iOS captures (manual run only)
+    # Never on push/PR: the macos-26 queue is starved often enough that the
+    # job sits un-acquired, and every superseded run gets cancelled - which
+    # paints the whole Native builds run red and emails the failure
+    # (continue-on-error does not cover a cancelled job). On this branch it
+    # ran to a cancellation, never to a green or red result, every push.
+    # Releases (workflow_call) and manual dispatch still take the screenshots.
+    if: github.event_name != 'push' && github.event_name != 'pull_request'
+    runs-on: macos-26
+    # Like Windows and Android, these are photographs of the running native
+    # client on a seeded library. The job publishes only PNGs to the branch;
+    # no signed device build or distribution package is produced.
+    #
+    # Keep it non-blocking: hosted macos-26 runners are scarce and this job
+    # has repeatedly sat in the queue for ~15 minutes and been cancelled
+    # with zero steps (android/windows pass, the run went red, every push
+    # notified "Native builds workflow run failed"). It is a documentation
+    # screenshot publisher, not a quality gate - the iOS compile gate lives in
+    # the Checks and iOS build workflows. If it fails or is cancelled, the
+    # screenshots are just stale until the next run; don't block the branch.
+    continue-on-error: true
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag || github.sha }}
+          persist-credentials: ${{ !inputs.tag }}
+      - name: Select Xcode 26
+        shell: bash
+        run: |
+          set -euo pipefail
+          XCODE=$(python3 -c 'from pathlib import Path; import re; apps=[p for p in Path("/Applications").glob("Xcode_26*.app") if (p/"Contents/Developer").is_dir()]; key=lambda p: tuple(map(int, re.search(r"Xcode_([\d.]+)\.app", p.name).group(1).split("."))) if re.search(r"Xcode_([\d.]+)\.app", p.name) else (0,); print(max(apps, key=key)/"Contents/Developer" if apps else "", end="")')
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Capture the SwiftUI app on a simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep useful diagnostics in the job annotations when log storage is unavailable.
+          LOG="$RUNNER_TEMP/wave-ios-capture.log"
+          exec 3>&1 4>&2
+          exec > >(tee "$LOG") 2>&1
+          tee_pid=$!
+          report_capture_failure() {
+            status=$?
+            exec 1>&3 2>&4
+            wait "$tee_pid" || true
+            if [[ $status -ne 0 ]]; then
+              # Compiler diagnostics first: the log can be huge and the raw tail
+              # buries the actual error between xcodebuild epilogues.
+              grep -Ei 'error:|failure:|cannot|unable|undefined|unsupported|SwiftCompile.*fail' "$LOG" | tail -25 | while IFS= read -r line; do
+                echo "::error::${line//'%'/'%25'}"
+              done || true
+              recent=$(tail -15 "$LOG" || true)
+              echo "::error::iOS capture failed; the last output lines follow."
+              while IFS= read -r line; do
+                echo "::error::${line//'%'/'%25'}"
+              done <<< "$recent"
+            fi
+          }
+          trap report_capture_failure EXIT
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin).get("devices",{}); found=[device for runtime,devices in d.items() if "iOS" in runtime for device in devices if device.get("isAvailable") and "iPhone" in device.get("name","")]; print(found[0]["udid"] if found else "", end="")')
+          if [[ -z "$DEVICE" ]]; then
+            RUNTIME=$(xcrun simctl list runtimes -j | python3 -c 'import json,sys; r=json.load(sys.stdin).get("runtimes",[]); ios=[x for x in r if x.get("isAvailable") and (x.get("platform")=="iOS" or "iOS" in x.get("identifier",""))]; print(ios[0]["identifier"] if ios else "", end="")')
+            TYPE=$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys; d=json.load(sys.stdin).get("devicetypes",[]); phones=[x for x in d if "iPhone" in x.get("name","")]; best=next((x for x in phones if "iPhone 16 Pro" in x.get("name","")), phones[0] if phones else None); print(best["identifier"] if best else "", end="")')
+            test -n "$RUNTIME" && test -n "$TYPE"
+            DEVICE=$(xcrun simctl create 'Wave Capture' "$TYPE" "$RUNTIME")
+          fi
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl ui "$DEVICE" appearance dark
+          DERIVED="$RUNNER_TEMP/WaveCaptureDerivedData"
+          xcodebuild \
+            -project platforms/ios/Wave.xcodeproj \
+            -scheme Wave \
+            -destination "platform=iOS Simulator,id=$DEVICE,arch=arm64" \
+            -derivedDataPath "$DERIVED" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+          APP=$(find "$DERIVED/Build/Products" -maxdepth 3 -type d -name Wave.app -print -quit)
+          test -n "$APP" && test -f "$APP/Info.plist"
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
+          test -n "$BUNDLE"
+          xcrun simctl install "$DEVICE" "$APP"
+          mkdir -p artifacts/ios-ui
+          swiftc scripts/validate-ios-capture.swift -o "$RUNNER_TEMP/validate-ios-capture"
+          "$RUNNER_TEMP/validate-ios-capture" --self-test
+          for page in home library search remix settings now-playing; do
+            # Launch with an isolated in-memory fixture. Opening a URL can show
+            # an iOS confirmation dialog instead of navigating the app.
+            xcrun simctl terminate "$DEVICE" "$BUNDLE" 2>/dev/null || true
+            SIMCTL_CHILD_WAVE_CAPTURE_PAGE="$page" xcrun simctl launch "$DEVICE" "$BUNDLE"
+            # A successful simctl screenshot can still be the white launch screen.
+            # Retry briefly and fail rather than publishing an obviously blank page.
+            shot="artifacts/ios-ui/$page.png"
+            for attempt in {1..8}; do
+              sleep 5
+              rm -f "$shot"
+              xcrun simctl io "$DEVICE" screenshot "$shot"
+              if "$RUNNER_TEMP/validate-ios-capture" "$shot"; then break; fi
+              echo "Waiting for $page to render (attempt $attempt)"
+            done
+            "$RUNNER_TEMP/validate-ios-capture" "$shot"
+          done
+          for shot in artifacts/ios-ui/*.png; do
+            test -s "$shot"
+            sips -g pixelWidth -g pixelHeight "$shot" > /dev/null
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: wave-ios-ui
+          path: artifacts/ios-ui/
+      - name: Publish the iOS screenshots
+        if: github.event_name == 'push' && success()
+        shell: bash
+        run: bash scripts/publish-native-screenshots.sh artifacts/ios-ui ios- platforms/ios
+      - name: Note a missing iOS capture
+        if: failure() || cancelled()
+        shell: bash
+        run: |
+          echo '### iOS captures unavailable' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The macos-26 runner did not start or the capture failed; the published iOS screenshots are stale. android/windows remain the hard gates of this workflow.' >> "$GITHUB_STEP_SUMMARY"

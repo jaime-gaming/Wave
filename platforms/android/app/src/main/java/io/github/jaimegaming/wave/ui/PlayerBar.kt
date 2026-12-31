@@ -1,5 +1,6 @@
 package io.github.jaimegaming.wave.ui
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,12 +32,12 @@ import androidx.compose.ui.unit.dp
 import io.github.jaimegaming.wave.Player
 import io.github.jaimegaming.wave.Song
 
-/** A compact bar that stays visible above the four navigation destinations. */
+
 @Composable
 fun MiniPlayer(player: Player, song: Song, onOpen: () -> Unit, onQueue: () -> Unit) {
     val duration = song.duration.coerceAtLeast(1.0)
-    // The line follows the song rather than stepping with the clock: the position
-    // arrives a few times a second, and a bar that jumps in steps looks broken.
+
+
     val fraction by animateFloatAsState(
         targetValue = (player.time / duration).coerceIn(0.0, 1.0).toFloat(),
         animationSpec = tween(durationMillis = if (waveMotionEnabled()) 260 else 0, easing = LinearEasing),
@@ -55,11 +56,16 @@ fun MiniPlayer(player: Player, song: Song, onOpen: () -> Unit, onQueue: () -> Un
             modifier = Modifier.padding(start = 8.dp, end = 5.dp, top = 6.dp, bottom = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Cover(song, size = 42.dp, radius = 10.dp)
+            val motion = waveMotionEnabled()
+            Crossfade(targetState = song, animationSpec = tween(if (motion) 300 else 0), label = "song artwork") { current ->
+                Cover(current, size = 42.dp, radius = 10.dp)
+            }
             Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text(song.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(song.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Crossfade(targetState = song, modifier = Modifier.weight(1f), animationSpec = tween(if (motion) 300 else 0), label = "song details") { current ->
+                Column {
+                    Text(current.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(current.artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             ChromeButton(
                 icon = if (player.playing) "pause" else "play",
@@ -96,7 +102,7 @@ fun MiniPlayer(player: Player, song: Song, onOpen: () -> Unit, onQueue: () -> Un
     }
 }
 
-/** The same previous/play/next transport in the full player. */
+
 @Composable
 fun Transport(player: Player) {
     Row(
@@ -123,7 +129,7 @@ fun Transport(player: Player) {
     }
 }
 
-/** Minutes and seconds, as a clock reads them. */
+
 fun clockTime(seconds: Double): String {
     if (!seconds.isFinite() || seconds <= 0) return "0:00"
     val total = seconds.toInt()

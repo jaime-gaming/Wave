@@ -1,5 +1,7 @@
 package io.github.jaimegaming.wave.ui
 
+import io.github.jaimegaming.wave.BuildConfig
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -19,15 +21,21 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -52,28 +60,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.jaimegaming.wave.DailyMix
 import io.github.jaimegaming.wave.DaySlice
-import io.github.jaimegaming.wave.count
 import io.github.jaimegaming.wave.Playlist
 import io.github.jaimegaming.wave.Song
+import io.github.jaimegaming.wave.WavePerformance
 import io.github.jaimegaming.wave.WeekRecap
-import io.github.jaimegaming.wave.listeningTime
 import io.github.jaimegaming.wave.matchesSearch
 import io.github.jaimegaming.wave.monthRange
 import io.github.jaimegaming.wave.rankNames
+import io.github.jaimegaming.wave.remixMetrics
 import io.github.jaimegaming.wave.weekRange
 import io.github.jaimegaming.wave.yearRange
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// One calm card while the mix is built; motion follows system and app preferences.
+
 @Composable
 private fun DailyMixLoadingCard() {
     val pulse = if (waveMotionEnabled()) {
@@ -99,9 +110,7 @@ private fun DailyMixLoadingCard() {
     }
 }
 
-// --- Home ------------------------------------------------------------------
-
-/** The same Home composition as the mobile site, backed by the native library. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> Unit) {
     if (state.open is Open.Mix) {
@@ -126,7 +135,7 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
     val buildingMixes = state.busy && songs.size >= 7 && mixes.isEmpty()
     val stickySection by remember(mixes.size, buildingMixes, albums.size, added.size) {
         derivedStateOf {
-            // Never show the sticky bar while the top Home header + collection card is still visible.
+
             val idx = listState.firstVisibleItemIndex
             if (idx < 1) null
             else {
@@ -137,7 +146,7 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                 val albumIdx = if (albums.isNotEmpty()) cursor else -1
                 if (albums.isNotEmpty()) cursor += 1
                 val addedHeaderIdx = cursor
-                // Bind a section ONLY after the user has scrolled past its heading item so titles never duplicate.
+
                 when {
                     added.isNotEmpty() && idx > addedHeaderIdx -> Loc.t("Recently added songs")
                     albumIdx >= 0 && idx > albumIdx -> Loc.t("Recently added albums")
@@ -171,9 +180,10 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                     )
                     Row(
                         modifier = Modifier
+                            .heightIn(min = 48.dp)
                             .clip(RoundedCornerShape(18.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer)
-                            .clickable(onClick = onAddMusic)
+                            .clickable(role = Role.Button, onClick = onAddMusic)
                             .padding(horizontal = 14.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -182,14 +192,25 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                         Text(Loc.t("Add music"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
-                // The five places the collection can be seen. On a phone the site
-                // gives each one a row that says its number rather than a box with air
-                // in it, and the first is tinted; this is the same row.
-                shortcuts.forEachIndexed { index, (shelf, icon, amount) ->
-                    ShortcutRow(shelf, icon, amount, first = index == 0) {
-                        state.shelf = shelf
-                        state.destination = Destination.Library
-                        state.open = null
+
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
+                    val columns = if (maxWidth < 560.dp) 2 else if (maxWidth < 800.dp) 3 else 5
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        maxItemsInEachRow = columns,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        shortcuts.forEachIndexed { index, (shelf, icon, amount) ->
+                            ShortcutCard(shelf, icon, amount, first = index == 0, modifier = Modifier.weight(1f)) {
+                                state.shelf = shelf
+                                state.destination = Destination.Library
+                                state.open = null
+                            }
+                        }
+                        repeat((columns - shortcuts.size % columns) % columns) {
+                            Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -210,14 +231,16 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                         state.shelf = Shelf.Albums
                         state.destination = Destination.Library
                     }
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(end = 14.dp)) {
                         items(albums.take(6), key = { "album-" + it.key }) { entry ->
+                            val (interaction, pressed) = rememberPress()
                             Column(
                                 modifier = Modifier
                                     .width(144.dp)
+                                    .pressScale(pressed)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                                .clickable {
+                                .clickable(interactionSource = interaction, indication = null) {
                                     state.destination = Destination.Library
                                     state.shelf = Shelf.Albums
                                     state.open = Open.Album(entry.key)
@@ -225,8 +248,9 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                                 .padding(8.dp),
                         ) {
                             Cover(entry.value.first(), size = 128.dp, radius = 13.dp)
-                            Text(entry.key, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                            Text(entry.value.first().album.ifBlank { "Unknown album" }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                             Text(entry.value.first().artist, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(count(entry.value.size, "song"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
                         }
                     }
                 }
@@ -240,7 +264,7 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
             if (songs.isEmpty()) {
                 EmptyState(
                     title = "Your library is empty",
-                    body = "Add music from this device to get started.",
+                    body = "Wave does not come with songs. Add music from this device to get started.",
                     actionLabel = "Add music",
                     onAction = onAddMusic,
                 )
@@ -250,13 +274,14 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                 SongRow(
                     song = song,
                     playing = state.player.current?.id == song.id,
+                sounding = state.player.current?.id == song.id && state.player.playing,
                     onPlay = { onOpenSong(song) },
                     onFavorite = { state.toggleFavorite(song) },
                     onMore = { state.options = song },
                 )
             }
         }
-        // Borderless top sticky section heading handoff — scrolls smoothly to top on tap.
+
         stickySection?.let { heading ->
             Row(
                 modifier = Modifier
@@ -280,8 +305,10 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable(onClick = onAddMusic)
-                        .padding(8.dp),
+                        .clickable(role = Role.Button, onClick = onAddMusic)
+                        .semantics { contentDescription = Loc.t("Add music") }
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
                     WaveIcon("plus", 16.dp, MaterialTheme.colorScheme.onSurface)
                 }
@@ -290,39 +317,27 @@ fun HomeScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> U
     }
 }
 
-/**
- * One collection shortcut. On a phone the site lays these out as a single column
- * — drawn icon, name, count at the right — with the first one tinted, so this is
- * the same row rather than five empty boxes.
- */
 @Composable
-private fun ShortcutRow(shelf: Shelf, icon: String, amount: Int, first: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 6.dp)
+private fun ShortcutCard(shelf: Shelf, icon: String, amount: Int, first: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier = modifier
+            .heightIn(min = 84.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(if (first) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        WaveIcon(icon, 18.dp, MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = Loc.t(shelf.label),
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = amount.toString(),
-            fontSize = 19.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            WaveIcon(icon, 18.dp, MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.weight(1f))
+            Text(amount.toString(), style = MaterialTheme.typography.titleLarge,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(Loc.t(shelf.label), style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -355,24 +370,12 @@ private fun DailyMixRow(mix: DailyMix, number: Int, onOpen: () -> Unit) {
     }
 }
 
-// --- Search ----------------------------------------------------------------
-
-/** The categories a search can be narrowed to, in the site's order. */
 private val SearchKinds = listOf("All", "Songs", "Artists", "Albums", "Playlists")
 
-/**
- * Search that answers while it is being typed, and says where a match was found.
- *
- * The list is ranked, not filtered: a title that starts with what was typed comes
- * before one that contains it, and an artist match says so instead of silently
- * appearing under a song whose title has nothing to do with the words. The kinds
- * above it narrow the answer to one place, the groups name what matched, and the
- * last few searches stay within reach — the same three things the site offers.
- */
 @Composable
 fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
-    // A collection opened from a result takes the page, and Back returns to the
-    // search with the words still in the box.
+
+
     if (state.open != null) {
         CollectionScreen(state, onOpenSong)
         return
@@ -380,28 +383,25 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
     var kind by rememberSaveable { mutableStateOf("All") }
     val words = state.query
     val songs = state.visible()
-    // Ranked like the songs: the artist, album or playlist whose name was typed
-    // comes first, instead of whatever the library happened to hold first. A
-    // collection is also found by who made it, so typing an artist's name reaches
-    // the albums under it rather than a dead end. Both lists are entry lists, the
-    // shape the rows below read.
+
     val allArtists = state.artists()
     val allAlbums = state.albums()
     val artists = rankNames(allArtists.keys.toList(), words)
         .associateWith { name -> allArtists.getValue(name) }
         .entries.toList()
-    val albumsByName = rankNames(allAlbums.keys.toList(), words)
-    val albumsByArtist = allAlbums.keys
-        .filter { key -> key !in albumsByName && allAlbums.getValue(key).any { matchesSearch(it.artist, words) } }
-        .sortedBy { it.lowercase() }
-    val albums = (albumsByName + albumsByArtist)
-        .associateWith { key -> allAlbums.getValue(key) }
-        .entries.toList()
+    val albumNames = rankNames(allAlbums.values.map { it.first().album.ifBlank { "Unknown album" } }.distinct(), words)
+    val albums = allAlbums.entries.filter { (_, songs) ->
+        val first = songs.first()
+        first.album.ifBlank { "Unknown album" } in albumNames || matchesSearch(first.artist, words)
+    }.sortedBy { entry ->
+        val rank = albumNames.indexOf(entry.value.first().album.ifBlank { "Unknown album" })
+        if (rank < 0) Int.MAX_VALUE else rank
+    }
     val playlists = rankNames(state.playlists.map { it.name }, words).mapNotNull { name ->
         state.playlists.firstOrNull { it.name == name }
     }
-    // A search is remembered once it settles, not on every letter typed, so the
-    // list holds phrases rather than prefixes.
+
+
     LaunchedEffect(words) {
         if (words.trim().length >= 3) {
             delay(1200)
@@ -430,6 +430,7 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
                     .fillMaxWidth()
                     .padding(top = 10.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(end = 14.dp),
             ) {
                 items(SearchKinds) { label ->
                     val selected = kind == label
@@ -448,6 +449,9 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
                     )
                 }
             }
+        }
+        if (words.isNotBlank()) {
+            item { YouTubeSearch(words, state.player.playing) { state.player.pause() } }
         }
         if (words.isBlank()) {
             item {
@@ -482,7 +486,7 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
             }
             if (state.recentSearches.isNotEmpty()) {
                 item {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(end = 14.dp)) {
                         items(state.recentSearches) { term ->
                             val (interaction, pressed) = rememberPress()
                             Text(
@@ -528,7 +532,7 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
             item { SectionTitle(count(albums.size, "album")) }
             items(albums, key = { "album-" + it.key }) { entry ->
                 CollectionRow(
-                    title = entry.key,
+                    title = entry.value.first().album.ifBlank { "Unknown album" },
                     detail = "${count(entry.value.size, "song")} · ${entry.value.first().artist}",
                     song = entry.value.first(),
                     onOpen = { state.open = Open.Album(entry.key) },
@@ -553,6 +557,7 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
                     SongRow(
                         song = song,
                         playing = state.player.current?.id == song.id,
+                        sounding = state.player.current?.id == song.id && state.player.playing,
                         onPlay = { onOpenSong(song) },
                         onFavorite = { state.toggleFavorite(song) },
                         onMore = { state.options = song },
@@ -563,15 +568,6 @@ fun SearchScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
     }
 }
 
-// --- Library ---------------------------------------------------------------
-
-/**
- * The collection, one shelf at a time.
- *
- * A shelf is a filter, not a page: songs, albums, artists, playlists and the
- * favourites, with the same search over all of them. Opening an album or a
- * playlist comes back to the same shelf, so the library remembers where you were.
- */
 @Composable
 fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -> Unit) {
     val target = state.open
@@ -593,12 +589,11 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
                     else -> "${state.visible().size} of ${state.songs.size} songs"
                 },
             )
-            // One scrolling row of pills, as on the phone site: the chosen one is
-            // filled with the accent and carries a small bar under it, the rest
-            // stay on the page's own surface.
+
             LazyRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(end = 14.dp),
             ) {
                 items(Shelf.values().toList()) { shelf ->
                     val selected = state.shelf == shelf
@@ -617,13 +612,13 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(32.dp))
                                 .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
-                                .clickable(interactionSource = interaction, indication = null) { state.shelf = shelf }
+                                .selectable(selected = selected, role = Role.Tab, interactionSource = interaction, indication = null) { state.shelf = shelf }
                                 .padding(horizontal = 20.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                shelf.label,
+                                Loc.t(shelf.label),
                                 color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                                 fontSize = 14.sp,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
@@ -659,12 +654,12 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
         }
         when (state.shelf) {
             Shelf.Albums -> {
-                val albums = state.albums().filter { (name, list) ->
-                    state.query.isBlank() || name.contains(state.query, ignoreCase = true) || list.isNotEmpty()
+                val albums = state.albums().filter { (_, list) ->
+                    state.query.isBlank() || list.any { matchesSearch(it.title, state.query) || matchesSearch(it.album, state.query) || matchesSearch(it.artist, state.query) }
                 }
                 items(albums.entries.toList(), key = { "album-" + it.key }) { entry ->
                     CollectionRow(
-                        title = entry.key,
+                        title = entry.value.first().album.ifBlank { "Unknown album" },
                         detail = "${count(entry.value.size, "song")} · ${entry.value.first().artist}",
                         song = entry.value.first(),
                         onOpen = { state.open = Open.Album(entry.key) },
@@ -672,7 +667,9 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
                 }
             }
             Shelf.Artists -> {
-                val artists = state.artists()
+                val artists = state.artists().filter { (name, list) ->
+                    state.query.isBlank() || matchesSearch(name, state.query) || list.any { matchesSearch(it.title, state.query) }
+                }
                 items(artists.entries.toList(), key = { "artist-" + it.key }) { entry ->
                     CollectionRow(
                         title = entry.key,
@@ -737,6 +734,7 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
                     SongRow(
                         song = song,
                         playing = state.player.current?.id == song.id,
+                        sounding = state.player.current?.id == song.id && state.player.playing,
                         onPlay = { onOpenSong(song) },
                         onFavorite = { state.toggleFavorite(song) },
                         onMore = { state.options = song },
@@ -749,11 +747,13 @@ fun LibraryScreen(state: WaveState, onAddMusic: () -> Unit, onOpenSong: (Song) -
 
 @Composable
 private fun CollectionRow(title: String, detail: String, song: Song, onOpen: () -> Unit) {
+    val (interaction, pressed) = rememberPress()
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(pressed)
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpen)
+            .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
             .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
@@ -781,25 +781,18 @@ private fun CollectionRow(title: String, detail: String, song: Song, onOpen: () 
 
 @Composable
 private fun PlaylistRow(playlist: Playlist, songs: List<Song>, onOpen: () -> Unit, onMore: () -> Unit) {
+    val (interaction, pressed) = rememberPress()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpen)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
+            .pressScale(pressed)
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(interactionSource = interaction, indication = null, onClick = onOpen)
+            .padding(vertical = 10.dp, horizontal = 10.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
-        if (songs.isNotEmpty()) {
-            Cover(songs.first(), size = 52.dp, radius = 12.dp)
-        } else {
-            Box(
-                Modifier
-                    .width(52.dp)
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            )
-        }
+        PlaylistCover(playlist.id, playlist.name, songs, size = 52.dp, radius = 12.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -821,13 +814,15 @@ private fun PlaylistRow(playlist: Playlist, songs: List<Song>, onOpen: () -> Uni
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .clip(RoundedCornerShape(10.dp))
-                .clickable(onClick = onMore)
+                .semantics { contentDescription = Loc.t("Playlist options") }
+                .clickable(role = Role.Button, onClick = onMore)
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
 }
 
-/** An album, an artist, a playlist or a mix, opened as a list of its songs. */
+
 @Composable
 private fun CollectionScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
     val songs = state.openSongs()
@@ -862,6 +857,15 @@ private fun CollectionScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
                         Body(count(songs.size, "song"))
                     }
                 }
+            } else if (playlist != null) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PlaylistCover(playlist.id, playlist.name, songs, size = 120.dp, radius = 18.dp)
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(Loc.t("Playlist"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Body(if (songs.isEmpty()) "Empty" else count(songs.size, "song"))
+                    }
+                }
             } else {
                 Body(if (songs.isEmpty()) "Empty" else count(songs.size, "song"), Modifier.padding(vertical = 10.dp))
             }
@@ -881,16 +885,27 @@ private fun CollectionScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primary)
-                            .clickable { state.playAll(songs) }.padding(horizontal = 8.dp, vertical = 12.dp),
+                            .clickable(role = Role.Button) { state.playAll(songs) }.padding(horizontal = 8.dp, vertical = 12.dp),
                     )
-                    Text(
-                        text = Loc.t("Shuffle"),
-                        style = MaterialTheme.typography.labelLarge,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer)
-                            .clickable { state.shuffleAll(songs) }.padding(horizontal = 8.dp, vertical = 12.dp),
-                    )
+                    if (playlist != null) {
+                        Box(
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable(role = Role.Button) { state.shuffleAll(songs) }
+                                .semantics { contentDescription = Loc.t("Shuffle") },
+                            contentAlignment = Alignment.Center,
+                        ) { WaveIcon("shuffle", 20.dp, MaterialTheme.colorScheme.primary) }
+                    } else {
+                        Text(
+                            text = Loc.t("Shuffle"),
+                            style = MaterialTheme.typography.labelLarge,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer)
+                                .clickable(role = Role.Button) { state.shuffleAll(songs) }.padding(horizontal = 8.dp, vertical = 12.dp),
+                        )
+                    }
                     if (mix != null) {
                         Text(
                             text = Loc.t("Save as playlist"),
@@ -908,6 +923,7 @@ private fun CollectionScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
             SongRow(
                 song = song,
                 playing = state.player.current?.id == song.id,
+                sounding = state.player.current?.id == song.id && state.player.playing,
                 onPlay = { onOpenSong(song) },
                 onFavorite = { state.toggleFavorite(song) },
                 onMore = { state.options = song; state.optionsPlaylist = playlist },
@@ -916,9 +932,6 @@ private fun CollectionScreen(state: WaveState, onOpenSong: (Song) -> Unit) {
     }
 }
 
-// --- Remix ----------------------------------------------------------------
-
-/** Weekly, Monthly & Yearly Remix recaps and playable selection, matching Web 0.2.2. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RemixScreen(state: WaveState) {
@@ -928,6 +941,14 @@ fun RemixScreen(state: WaveState) {
         "yearly" -> state.yearlyRecap
         else -> state.recap
     }
+    val configuration = LocalConfiguration.current
+    val profile = LocalWaveProfile.current
+    val metrics = remixMetrics(
+        configuration.screenWidthDp,
+        configuration.screenHeightDp,
+        configuration.fontScale,
+        profile,
+    )
     val songs = recap.songs
     val rangeLabel = when (period) {
         "monthly" -> monthRange(recap.start)
@@ -941,15 +962,21 @@ fun RemixScreen(state: WaveState) {
     }
     var confirming by remember { mutableStateOf(false) }
     LazyColumn(
-        modifier = Modifier.wavePage(),
-        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, bottom = 24.dp),
+        modifier = Modifier.wavePage().testTag("remix-list"),
+        contentPadding = PaddingValues(
+            start = metrics.paddingDp.dp,
+            end = metrics.paddingDp.dp,
+            bottom = (metrics.gapDp * 2).dp,
+        ),
     ) {
         item {
             ScreenTitle(title = "Remix", subtitle = subtitle)
             val motionOn = waveMotionEnabled()
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(bottom = 14.dp),
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy((metrics.gapDp * .6f).dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                maxItemsInEachRow = maxOf(3, metrics.columns),
+                modifier = Modifier.fillMaxWidth().padding(bottom = metrics.gapDp.dp),
             ) {
                 listOf("weekly" to "Weekly", "monthly" to "Monthly", "yearly" to "Yearly").forEach { (id, label) ->
                     val selected = period == id
@@ -1019,8 +1046,8 @@ fun RemixScreen(state: WaveState) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                         )
-                        // Clearing is asked twice, in the page rather than in a dialog:
-                        // the second thought belongs where the first one was.
+
+
                         if (confirming) {
                             Text(
                                 Loc.t("Yes, clear"),
@@ -1049,18 +1076,19 @@ fun RemixScreen(state: WaveState) {
                             )
                         }
                     }
-                    // The week in one figure, with the sleeve of the song that earned it.
+
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = metrics.gapDp.dp),
                         verticalAlignment = Alignment.Bottom,
                     ) {
                         Column(Modifier.weight(1f).padding(bottom = 4.dp)) {
                             Text(
-                                text = listeningTime(shownRecap.seconds),
-                                fontSize = 52.sp,
-                                lineHeight = 56.sp,
+                                text = time(shownRecap.seconds),
+                                fontSize = metrics.heroSp.sp,
+                                lineHeight = (metrics.heroSp * 1.08f).sp,
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                letterSpacing = (-2).sp,
+                                letterSpacing = (-metrics.heroSp * 0.035f).sp,
+                                maxLines = 2,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                             Text(
@@ -1072,7 +1100,7 @@ fun RemixScreen(state: WaveState) {
                             val delta = shownRecap.seconds - shownRecap.previousSeconds
                             if (shownRecap.previousSeconds > 0) {
                                 Text(
-                                    text = (if (delta >= 0) "+" else "−") + listeningTime(kotlin.math.abs(delta)) + " vs last week",
+                                    text = (if (delta >= 0) "+" else "−") + Loc.t("{time} vs last week", mapOf("time" to time(kotlin.math.abs(delta)))),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (delta >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 6.dp),
@@ -1084,7 +1112,7 @@ fun RemixScreen(state: WaveState) {
                                 horizontalAlignment = Alignment.End,
                                 modifier = Modifier.padding(start = 16.dp),
                             ) {
-                                Cover(hero, size = 92.dp, radius = 18.dp)
+                                Cover(hero, size = metrics.coverDp.dp, radius = (metrics.coverDp * .18f).dp)
                                 Text(
                                     Loc.t("Most played"),
                                     style = MaterialTheme.typography.labelSmall,
@@ -1099,8 +1127,8 @@ fun RemixScreen(state: WaveState) {
         }
         item { WeekBars(recap.days) }
         item {
-            // Three things worth knowing, as one line of type rather than three
-            // cards: the genre, the hour, the artist that carried the week.
+
+
             val peakHour = recap.hours.indices.maxByOrNull { recap.hours[it] }
             NotesLine(recap, peakHour) { artist ->
                 state.destination = Destination.Library
@@ -1114,7 +1142,7 @@ fun RemixScreen(state: WaveState) {
                     Text(
                         Loc.t("Your Remix"),
                         style = MaterialTheme.typography.titleLarge,
-                        fontSize = 20.sp,
+                        fontSize = metrics.titleSp.sp,
                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                     )
                     Text(
@@ -1165,10 +1193,11 @@ fun RemixScreen(state: WaveState) {
         }
         if (recap.topArtists.isNotEmpty()) {
             item {
-                // Quiet chips rather than a leaderboard.
+
                 androidx.compose.foundation.layout.FlowRow(
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = maxOf(4, metrics.columns * 3),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     recap.topArtists.forEach { (artist, plays) ->
@@ -1197,6 +1226,8 @@ fun RemixScreen(state: WaveState) {
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            Spacer(Modifier.width(6.dp))
+                            Text("↗", color = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -1219,7 +1250,7 @@ fun RemixScreen(state: WaveState) {
                     Column(Modifier.weight(1f)) {
                         Text(weekRange(week.start, week.end), style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            listeningTime(week.seconds) + " · " + count(week.plays, "play"),
+                            time(week.seconds) + " · " + count(week.plays, "play"),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1240,8 +1271,10 @@ fun RemixScreen(state: WaveState) {
         }
         item {
             Text(
-                text = "${listeningTime(state.summary.totalSeconds)} listened all time · " +
-                    "${count(state.plays.size, "play")} · counted on this device, never uploaded.",
+                text = Loc.t(
+                    "{time} listened all time · {plays} · counted on this device, never uploaded.",
+                    mapOf("time" to time(state.summary.totalSeconds), "plays" to count(state.plays.size, "play")),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
@@ -1249,11 +1282,7 @@ fun RemixScreen(state: WaveState) {
         }
     }
 }
-/**
- * The genre, the hour and the artist that carried the week. On a phone the site
- * stacks them as three short lines, and the artist is the only part that goes
- * anywhere, so it is the only part coloured like a link.
- */
+
 @Composable
 private fun NotesLine(recap: WeekRecap, peakHour: Int?, onArtist: (String) -> Unit) {
     Column(
@@ -1288,13 +1317,6 @@ private fun NotesLine(recap: WeekRecap, peakHour: Int?, onArtist: (String) -> Un
     }
 }
 
-/**
- * The week as seven bars.
- *
- * One column per day, height in proportion to the day's minutes, grown once when
- * the screen opens with the same spring the web page uses. Quiet days keep a
- * stub so the week never changes width.
- */
 @Composable
 private fun WeekBars(days: List<DaySlice>) {
     if (days.isEmpty()) return
@@ -1320,7 +1342,7 @@ private fun WeekBars(days: List<DaySlice>) {
                     modifier = Modifier
                         .weight(1f)
                         .height(64.dp)
-                        .semantics { contentDescription = "$dayName: ${listeningTime(day.seconds)}" }
+                        .semantics { contentDescription = "$dayName: ${time(day.seconds)}" }
                         .clickable { selected = index },
                     contentAlignment = Alignment.BottomCenter,
                 ) {
@@ -1346,26 +1368,27 @@ private fun WeekBars(days: List<DaySlice>) {
         val day = selected?.let { days.getOrNull(it) } ?: days.maxByOrNull { it.seconds }
         if (day != null && day.seconds > 0) {
             val label = java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()).format(java.util.Date(day.at))
-            Body(if (selected == null) "Most on $label, ${listeningTime(day.seconds)}" else "$label · ${listeningTime(day.seconds)} · ${count(day.plays, "play")}", Modifier.padding(top = 10.dp))
+            Body(if (selected == null) Loc.t("Most on {day}, {time}", mapOf("day" to label, "time" to time(day.seconds))) else "$label · ${time(day.seconds)} · ${count(day.plays, "play")}", Modifier.padding(top = 10.dp))
         }
     }
 }
 
-/** "M", "T", "W" — the first letter of the local weekday. */
+
 private fun weekdayLetter(at: Long): String =
     java.text.SimpleDateFormat("EEEEE", java.util.Locale.getDefault())
         .format(java.util.Date(at))
         .take(1)
         .uppercase(java.util.Locale.getDefault())
 
-/** One song of the Remix: its place, its count, and a way in. */
+
 @Composable
 private fun RemixRow(song: Song, position: Int, plays: Int?, playing: Boolean, onPlay: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onPlay)
+            .semantics { contentDescription = Loc.t("Play {title} by {artist}", mapOf("title" to song.title, "artist" to song.artist)) }
+            .clickable(role = Role.Button, onClick = onPlay)
             .padding(vertical = 6.dp, horizontal = 4.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
@@ -1405,8 +1428,6 @@ private fun RemixRow(song: Song, position: Int, plays: Int?, playing: Boolean, o
     }
 }
 
-// --- Settings --------------------------------------------------------------
-
 @Composable
 fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, onBack: () -> Unit) {
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -1438,7 +1459,10 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                 Triple("Playback", "Mix and local Autoplay", "sliders"),
                 Triple("Lyrics", "Optional automatic lyric search", "lyrics"),
                 Triple("Library", "Song information and cover editing", "library"),
+                Triple("Privacy", "Online lyrics and documentation", "info"),
                 Triple("Storage", "Your original local files", "storage"),
+                Triple("Library backup", "Export and restore your Wave backup", "storage"),
+                Triple("Link devices", "Pair with another Wave device", "link"),
                 Triple("About", "Version, source and privacy", "info"),
             )
             items(sections, key = { it.first }) { (title, note, icon) ->
@@ -1462,9 +1486,11 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                 SectionTitle(selected.orEmpty())
                 when (selected) {
                     "Appearance" -> {
+                        SettingSwitch("Colors from album artwork", "", appearance?.artworkColors != false) { appearance?.setArtworkColors?.invoke(it) }
+                        Divider()
                         SettingSwitch("Animations", "Gentle movement and interaction feedback.", motionChoice?.enabled != false) { motionChoice?.select?.invoke(it) }
                         Divider()
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
                             listOf("dark", "light", "system").forEach { mode ->
                                 val active = appearance?.mode == mode
                                 Text(
@@ -1474,15 +1500,15 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                                     style = MaterialTheme.typography.labelLarge,
                                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
                                         .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
-                                        .clickable { appearance?.select?.invoke(mode) }.padding(vertical = 12.dp),
+                                        .selectable(selected = active, role = Role.RadioButton) { appearance?.select?.invoke(mode) }.padding(vertical = 12.dp),
                                 )
                             }
                         }
                         Divider()
                         SectionTitle("Language")
-                        // Sistema · English · Español, exactly like the row on the site:
-                        // follow the device, or pin one language; the pin is remembered.
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().selectableGroup()) {
                             listOf("system", "en", "es").forEach { option ->
                                 val active = Loc.choice == option
                                 Text(
@@ -1492,7 +1518,7 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                                     style = MaterialTheme.typography.labelLarge,
                                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
                                         .background(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer)
-                                        .clickable { Loc.setChoice(languageContext, option) }.padding(vertical = 12.dp),
+                                        .selectable(selected = active, role = Role.RadioButton) { Loc.setChoice(languageContext, option) }.padding(vertical = 12.dp),
                                 )
                             }
                         }
@@ -1501,6 +1527,8 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                         SettingSwitch("Mix", "One song blends into the next instead of stopping between them.", state.mixEnabled) { state.setMix(it) }
                         Divider()
                         SettingSwitch("Autoplay", "Continue with another song from your local library when the queue ends.", state.autoplayEnabled) { state.setAutoplay(it) }
+                        Divider()
+                        SettingSwitch("Fix volume", if (state.fixVolumeBusy) "Balancing your library…" else "Gently raises quiet recordings to a balanced listening level while leaving loud tracks untouched.", state.fixVolumeEnabled) { state.setFixVolume(it) }
                         Divider()
                         SectionTitle("Sleep timer")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1524,28 +1552,44 @@ fun SettingsScreen(state: WaveState, version: String, onAddMusic: () -> Unit, on
                     }
                     "Lyrics" -> SettingSwitch(
                         "Look up lyrics online",
-                        "Off by default. Wave asks a lyric service for the song that is playing.",
+                        "Look up missing lyrics for the song you play. Its title and artist are sent to LRCLIB; your audio stays here.",
                         state.onlineLyrics,
                     ) { state.setLyricsOnline(it) }
+                    "Privacy" -> {
+                        SettingSwitch("Look up lyrics online", "Shares song names to find lyrics; never audio.", state.onlineLyrics) { state.setLyricsOnline(it) }
+                        Body("Manual searches and YouTube still connect when you choose them.")
+                        Text(Loc.t("Documentation"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/docs/") }.padding(vertical = 14.dp))
+                    }
                     "Library" -> {
                         StatRow(state.songs.size.toString() to "songs", state.albums().size.toString() to "albums", state.favorites().size.toString() to "favorites")
                         Text(Loc.t("Add music"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable(onClick = onAddMusic).padding(vertical = 14.dp))
                     }
+                    "Link devices" -> LinkDevicesSection(state)
+                    "Library backup" -> BackupSection(state)
                     "Storage" -> {
                         Body("Your music and listening history stay on this device.")
                         Text(Loc.t("Manage listening history"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { state.destination = Destination.Remix }.padding(vertical = 14.dp))
                     }
                     "About" -> {
                         Body("Wave $version")
+                        Body("${BuildConfig.WAVE_TECHNICAL_VERSION} · ${BuildConfig.WAVE_NATIVE_VERSION}")
                         Body("Your files stay on this phone. Mix changes only how playback is joined.")
                         Text(Loc.t("Wave on the web"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/") }.padding(vertical = 14.dp))
-                        Text(Loc.t("Link devices in the web player"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/Settings") }.padding(vertical = 14.dp))
-                        Body("Each app keeps its own library. Device linking currently uses the web player.")
+                        Body("Link devices in Settings to lend songs to another device on request.")
                         Text(Loc.t("Wave for Windows"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://github.com/jaime-gaming/Wave/releases/latest") }.padding(vertical = 14.dp))
-                        Text(Loc.t("Privacy & rights"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/privacy.html") }.padding(vertical = 14.dp))
+                        Text(Loc.t("Documentation"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { uriHandler.openUri("https://wave.jaime-gaming.com/docs/") }.padding(vertical = 14.dp))
                     }
                 }
             }
         }
     }
 }
+
+// Localized "N noun" for the library shelves and section headers; the plain
+// English counterpart in Contracts.kt stays for non-UI callers.
+private fun count(value: Int, singular: String, plural: String = singular + "s"): String =
+    "$value ${Loc.t(if (value == 1) singular else plural)}"
+
+// Composed durations pass through Loc.t untouched; only the English phrase
+// for sub-minute listening has a dictionary entry.
+private fun time(seconds: Int): String = Loc.t(io.github.jaimegaming.wave.listeningTime(seconds))

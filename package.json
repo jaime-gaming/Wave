@@ -1,6 +1,6 @@
 {
   "name": "wave",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,17 +14,20 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "release:check": "node scripts/check-release.mjs",
-    "test:release": "node --test scripts/check-release.test.mjs scripts/native-release.test.mjs scripts/app-surface.test.mjs",
+    "test:release": "node --test scripts/check-release.test.mjs scripts/native-release.test.mjs scripts/app-surface.test.mjs scripts/shell.test.mjs scripts/ios-release.test.mjs scripts/responsive-layout.test.mjs scripts/documentation.test.mjs scripts/technical-version.test.mjs",
     "build:i18n": "node scripts/build-i18n.mjs",
     "capture:docs": "node --experimental-strip-types scripts/capture-docs.ts",
     "dev:worker": "wrangler dev --ip 0.0.0.0",
     "deploy:check": "wrangler deploy --dry-run",
-    "test:smoke": "playwright test tests/quality-021.spec.ts tests/player-actions.spec.ts tests/settings-motion.spec.ts tests/motion-polish.spec.ts tests/mobile-ergonomics.spec.ts tests/release-candidate.spec.ts --workers=1"
+    "test:smoke": "playwright test tests/quality-021.spec.ts tests/player-actions.spec.ts tests/settings-motion.spec.ts tests/settings-recovery.spec.ts tests/home-return.spec.ts tests/motion-polish.spec.ts tests/mobile-ergonomics.spec.ts tests/device-link.spec.ts tests/privacy-pairing-polish.spec.ts tests/user-guide.spec.ts tests/artist-credits.spec.ts tests/release-candidate.spec.ts tests/backup-v2.spec.ts --workers=1",
+    "docs:guide": "node scripts/generate-user-guide.mjs",
+    "docs:hub": "node scripts/generate-docs-hub.mjs"
   },
   "dependencies": {
     "@fontsource-variable/nunito-sans": "^5.3.0",
     "idb": "^8.0.4",
     "jsqr": "^1.4.0",
+    "mediabunny": "^1.66.5",
     "motion": "^14.2.0",
     "music-metadata": "^12.2.0",
     "qrcode": "^1.5.4",
@@ -59,6 +62,6 @@
     "node": "^22.12.0 || >=24.0.0"
   },
   "overrides": {
-    "minimatch": "^11.0.4"
+    "minimatch": "^11.0.7"
   }
 }

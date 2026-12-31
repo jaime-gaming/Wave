@@ -6,20 +6,68 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import java.text.Normalizer
+import java.util.Locale
+
+// Length-prefix the artist so same-named albums by different artists remain separate.
+fun albumIdentity(artist: String, album: String): String = "${artist.length}:$artist$album"
+
+// Hide artist-name album placeholders without altering the song metadata.
+fun albumIsArtist(artist: String, album: String): Boolean {
+    fun key(value: String) = Normalizer.normalize(value, Normalizer.Form.NFKC)
+        .lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+    val name = key(album)
+    return name.isNotEmpty() && name == key(artist)
+}
+
+// Match the web artist-credit rules without treating band names joined by & as collaborations.
+fun artistCredits(artist: String): List<String> {
+    val original = artist.trim()
+    if (original.isEmpty()) return listOf(original)
+    val protectedNames = mutableListOf<String>()
+    var text = original
+    var marker = "\uE000"
+    while (original.contains(marker)) marker += "\uE000"
+    val names = listOf("crosby, stills, nash & young", "marilyn manson, the beautiful people", "crosby, stills & nash", "earth, wind & fire", "tyler, the creator")
+    for (name in names) {
+        text = Regex(Regex.escape(name), RegexOption.IGNORE_CASE).replace(text) { match ->
+            protectedNames.add(match.value)
+            "$marker${protectedNames.lastIndex}\uE001"
+        }
+    }
+    text = Regex("""\s*[\(\[]\s*(?:feat(?:uring)?\.?|ft\.?)\s+([^\]\)]+)[\]\)]\s*""", RegexOption.IGNORE_CASE).replace(text, "; $1")
+    val separator = Regex("""\s*(?:[,;](?![^\(\)\[\]]*[\)\]])|\b(?:feat(?:uring)?\.?|ft\.?)\s+)\s*""", RegexOption.IGNORE_CASE)
+    val placeholder = Regex(Regex.escape(marker) + """(\d+)\uE001""")
+    val parts = separator.split(text).map { part ->
+        placeholder.replace(part) { match -> match.groupValues[1].toIntOrNull()?.let { protectedNames.getOrNull(it) } ?: match.value }.trim()
+    }.filter { it.isNotEmpty() }.distinctBy { it.lowercase(java.util.Locale.ROOT) }
+    return parts.ifEmpty { listOf(original) }
+}
+
+fun groupArtistSongs(songs: List<Song>): Map<String, List<Song>> {
+    val groups = sortedMapOf<String, MutableList<Song>>(String.CASE_INSENSITIVE_ORDER)
+    songs.forEach { song ->
+        artistCredits(song.artist.ifBlank { "Unknown artist" }).forEach { name ->
+            groups.getOrPut(name) { mutableListOf() }.add(song)
+        }
+    }
+    return groups
+}
 
 data class LyricWord(val time: Double, val text: String, val end: Double? = null)
 data class LyricLine(val time: Double, val text: String, val words: List<LyricWord> = emptyList())
 
-/** Enhanced LRC keeps real word timestamps; ordinary LRC stays line-synchronised. */
+
 fun parseLrc(raw: String): List<LyricLine> {
+    val source = raw.removePrefix("\uFEFF").take(100000)
     val offset = Regex("\\[offset:\\s*([+-]?\\d+)\\s*\\]", RegexOption.IGNORE_CASE)
-        .find(raw)?.groupValues?.get(1)?.toDoubleOrNull()?.div(1000) ?: 0.0
+        .find(source)?.groupValues?.get(1)?.toDoubleOrNull()?.div(1000) ?: 0.0
+    if (!offset.isFinite() || abs(offset) > 10) return emptyList()
     val stamp = Regex("\\[(\\d{1,4}):([0-5]?\\d)(?:[.,:](\\d{1,3}))?\\]")
     val wordStamp = Regex("<(\\d{1,4}):([0-5]?\\d)(?:[.,:](\\d{1,3}))?>")
     fun time(match: MatchResult): Double = match.groupValues[1].toDouble() * 60 +
         match.groupValues[2].toDouble() + ("0." + match.groupValues[3].ifEmpty { "0" }).toDouble()
 
-    return raw.take(100000).lineSequence().flatMap { row ->
+    return source.lineSequence().flatMap { row ->
         val stamps = stamp.findAll(row).toList()
         if (stamps.isEmpty()) return@flatMap emptySequence()
         val content = stamp.replace(row, "")
@@ -54,57 +102,67 @@ fun parseLrc(raw: String): List<LyricLine> {
         }
     }.take(2000).sortedBy { it.time }.toList()
 }
-/** The bar shows tenths of a second, so a position is published when it moves one. */
-// A tenth of a second, minus a hair: 10.1 - 10.0 is 0.09999999999999964 in
-// binary floating point, and the bar still has to move at ten past ten.
+
 fun shouldPublishTime(last: Double, next: Double, fading: Boolean) =
     fading || kotlin.math.abs(next - last) >= .1 - 1e-9
-fun powerGains(progress: Double): Pair<Float,Float> { val angle=progress.coerceIn(0.0,1.0)*Math.PI/2; return cos(angle).toFloat() to sin(angle).toFloat() }
-/** A blend long enough to be a mix: an arrival, a passage together and a departure. */
+
 const val BLEND_SECONDS = 24.0
-/** The shortest a blend gets on material that is long enough to have one. */
+
 const val MIX_FLOOR_SECONDS = 12.0
-/**
- * How long two songs overlap, in seconds.
- *
- * The same rule the web client uses: the shorter song gets a fifth of itself, no
- * less than twelve seconds and no more than twenty-four, and never more than half
- * of it. The phone has no beat analysis, so it lines the two up on the seconds
- * rather than on the bar — but the length and the curve are the same ones, which
- * is what makes a mix sound like the same feature on both screens.
- */
+
 fun automaticBlendSeconds(outgoing: Double, incoming: Double): Double {
     if (!outgoing.isFinite() || !incoming.isFinite() || outgoing <= 0 || incoming <= 0) return 0.0
     val shortest = minOf(outgoing, incoming)
     return minOf(BLEND_SECONDS, maxOf(minOf(MIX_FLOOR_SECONDS, shortest / 4), shortest * 0.12), shortest / 2)
 }
-/** Smooth 0..1 ramp; the handover uses it so no level ever steps. */
+
 fun smoothstep(value: Double): Double { val t=value.coerceIn(0.0,1.0);return t*t*(3-2*t) }
-/**
- * Staged handover, kept in step with the web build: the incoming song is at level
- * by a quarter of the blend and holds, the outgoing song only leaves in the second
- * half. Constant power throughout, so the join never dips.
- */
+
 fun handoverGains(progress: Double): Pair<Float,Float> {
     val p=progress.coerceIn(0.0,1.0)
     val phase=when { p<.28 -> .5*smoothstep(p/.28); p<.62 -> .5+.06*smoothstep((p-.28)/.34); else -> .56+.44*smoothstep((p-.62)/.38) }
     val angle=phase*Math.PI/2
     return cos(angle).toFloat() to sin(angle).toFloat()
 }
+
+enum class EndingShape { FADE, ECHO_CUT }
+
+fun detectEnding(song: Song): EndingShape {
+    if (!song.duration.isFinite() || song.duration < 8) return EndingShape.FADE
+    val lastLyric = parseLrc(song.lyrics).lastOrNull()?.time ?: return EndingShape.FADE
+    val bar = song.bpm?.takeIf { it.isFinite() && it in 60.0..200.0 }?.let { 240.0 / it } ?: 2.0
+    val shortTail = maxOf(4.0, minOf(8.0, 2.0 * bar))
+    return if (song.duration - lastLyric <= shortTail) EndingShape.ECHO_CUT else EndingShape.FADE
+}
+
+@Suppress("UNUSED_PARAMETER")
+fun endingCut(shape: EndingShape): Double = 1.0
+
+
+@Suppress("UNUSED_PARAMETER")
+fun endingGains(progress: Double, shape: EndingShape): Pair<Float,Float> =
+    handoverGains(progress.coerceIn(0.0, 1.0))
+
 fun canonical(value:String) = Normalizer.normalize(value,Normalizer.Form.NFKD).replace(Regex("\\p{M}"),"").lowercase().replace(Regex("[^\\p{L}\\p{N}]+")," ").trim()
 
-/**
- * Searching the library, ranked the way a person means it.
- *
- * The order answers "what did you type" before "what contains what": the exact
- * title first, then titles that start with the words, then a word inside a title,
- * then names that merely contain the letters, and only then the artist, the album
- * and the file name. `null` means no match at all.
- */
-/**
- * One letter away: typed too quickly, spelled by ear, or two letters the wrong
- * way round. Never lets noise in, because every word of the query has to land.
- */
+private val PSEUDO_GENRE = Regex(
+    "^(?:unknown(?:\\s+artist|\\s+genre)?|untitled|n/?a|null|undefined|other|misc|miscellaneous|general|genre|daily\\s*mix(?:\\s*\\d+)?)$",
+    RegexOption.IGNORE_CASE,
+)
+
+private fun aggregateGenre(genres: MutableMap<String, GenreSlice>, raw: String, seconds: Int) {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty() || PSEUDO_GENRE.matches(trimmed)) return
+    val key = canonical(trimmed)
+    if (key.isEmpty()) return
+    val seen = genres[key]
+    genres[key] = GenreSlice(
+        genre = seen?.genre ?: trimmed,
+        seconds = (seen?.seconds ?: 0) + seconds,
+        plays = (seen?.plays ?: 0) + 1,
+    )
+}
+
 private fun oneEditApart(a: String, b: String): Boolean {
     if (a == b) return true
     val longer = if (a.length >= b.length) a else b
@@ -120,12 +178,6 @@ private fun oneEditApart(a: String, b: String): Boolean {
     return longer.substring(at + 1) == shorter.substring(at)
 }
 
-/**
- * Every word of the query accounted for: the text already has it, or it is a word
- * of at least six letters one letter away. The floor keeps the tolerance from
- * swallowing the library — "light" and "night" are one letter apart and have
- * nothing to do with each other.
- */
 private fun nearWords(text: String, parts: List<String>): Boolean {
     if (parts.isEmpty()) return false
     val words = text.split(' ').filter { it.isNotEmpty() }
@@ -145,9 +197,7 @@ fun searchRank(song: Song, query: String): Int? {
     val artist = canonical(song.artist)
     val album = canonical(song.album)
     val file = canonical(song.filename.substringBeforeLast('.'))
-    // Every word of the query starting a word of the title is a real answer —
-    // "city mid" for Midnight City — while the same letters buried inside a word
-    // are not, and rank below who made the song.
+
     val starts = { text: String -> needle.split(' ').filter { it.isNotEmpty() }.let { parts ->
         parts.isNotEmpty() && parts.all { part -> text.split(' ').any { word -> word.startsWith(part) } }
     } }
@@ -163,20 +213,11 @@ fun searchRank(song: Song, query: String): Int? {
         starts(album) -> 5
         album.contains(needle) -> 5
         file.contains(needle) -> 6
-        // A search that answers with nothing because a letter moved is read as
-        // the library not holding the song, so one typo still finds it — under
-        // everything that was actually spelled that way.
+
         else -> if (nearWords("$title $artist $album $file", needle.split(' ').filter { it.isNotEmpty() })) 7 else null
     }
 }
 
-/**
- * The same ladder for names that carry no ranking of their own: artists, albums
- * and playlists. The name that was typed comes first, then one that starts with
- * it, then one holding that word, then any that merely contains the letters, and
- * a shorter name wins a tie because Night answers "night" more closely than
- * Nightcall (Deluxe).
- */
 fun rankNames(values: List<String>, query: String): List<String> {
     val needle = canonical(query)
     if (needle.isEmpty()) return values
@@ -200,12 +241,6 @@ fun rankNames(values: List<String>, query: String): List<String> {
         .map { it.third }
 }
 
-/**
- * Whether a name answers to what was typed, the way the site decides it: every
- * word has to be somewhere in the name, in any order, accents and punctuation
- * aside. Used for the collections — artists, albums, playlists — which have no
- * ranking of their own.
- */
 fun matchesSearch(value: String, query: String): Boolean {
     val words = canonical(query).split(' ').filter { it.isNotEmpty() }
     if (words.isEmpty()) return true
@@ -213,7 +248,7 @@ fun matchesSearch(value: String, query: String): Boolean {
     return words.all { text.contains(it) }
 }
 
-/** Every song that matches, closest first; the tie is broken by title. */
+
 fun rankSongs(songs: List<Song>, query: String): List<Song> {
     if (canonical(query).isEmpty()) return songs
     return songs
@@ -222,18 +257,18 @@ fun rankSongs(songs: List<Song>, query: String): List<Song> {
         .map { it.first }
 }
 
-/** Minimum, maximum tracks per Daily Mix and maximum simultaneous mixes, synced with Web 0.2.2. */
+
 const val MIN_DAILY_MIX_TRACKS = 7
 const val MAX_DAILY_MIX_TRACKS = 20
 const val MAX_DAILY_MIXES = 3
 
-/** A mix of one kind of music, rebuilt each morning with day-locked cover sleeves. */
+
 data class DailyMix(val label: String, val songs: List<Song>, val covers: List<Song> = songs.take(3))
 
-/** 4-axis local musical mood vector (0..1 per dimension), computed strictly on-device. */
+
 data class MoodVector(val energy: Double, val valence: Double, val intensity: Double, val intimacy: Double)
 
-/** Behavioral dwell / quick-skip sample for live on-device mood detection. */
+
 data class MoodSignal(
     val songId: String,
     val seconds: Int,
@@ -268,9 +303,9 @@ private val MOOD_LEXICAL_CUES: List<Pair<List<String>, MoodVector>> = listOf(
     listOf("fire", "run", "power", "electric", "storm", "rush", "fuego", "fuerza", "tormenta", "velocidad", "energia") to MoodVector(0.22, 0.0, 0.22, -0.16),
 )
 
-/** 100% on-device mood analysis combining EN/ES genres, title/album cues and duration contour. */
+
 fun analyzeSongMood(song: Song): MoodVector {
-    var e = 0.20; var v = 0.20; var i = 0.20; var n = 0.20; var w = 0.40
+    var e = 0.50; var v = 0.50; var i = 0.50; var n = 0.50; var w = 0.40
     val genre = song.genre.trim().lowercase()
     if (genre.isNotEmpty()) {
         val hit = MOOD_GENRE_PROFILES.firstOrNull { (tokens, _) -> tokens.any { genre.contains(it) } }
@@ -306,12 +341,18 @@ fun classifyMood(vec: MoodVector): String = when {
 }
 
 fun dwellEngagement(seconds: Int, duration: Double, completed: Boolean): Double {
-    val ratio = if (duration > 0) (seconds / duration).coerceIn(0.0, 1.0) else 0.0
+    val heard = maxOf(0, seconds).toDouble()
+    val len = if (duration.isFinite() && duration > 0) duration else 0.0
+    val ratio = if (len > 0) (heard / len).coerceIn(0.0, 1.0) else 0.0
+    val credible = completed && if (len > 0) ratio >= 0.5 else heard >= 30
     return when {
-        completed || ratio >= 0.85 || seconds >= 180 -> 1.35
-        seconds >= 25 || (ratio >= 0.35 && seconds >= 12) -> 0.55 + ratio * 0.65
-        seconds >= 12 -> 0.22
-        seconds >= 2 -> -(0.40 - (seconds / 12.0) * 0.24)
+        credible || (len > 0 && ratio >= 0.85) || heard >= 180 -> 1.35
+        heard >= 25 || (len > 0 && ratio >= 0.35 && heard >= 12) -> {
+            val progress = if (len > 0) ratio else ((heard - 25) / 140).coerceIn(0.0, 1.0)
+            0.55 + progress * 0.65
+        }
+        heard >= 12 || (len > 0 && ratio >= 0.2) -> 0.12 + ((heard - 12) / 13).coerceIn(0.0, 1.0) * 0.28
+        heard >= 1.5 -> -(0.42 - (heard / 12) * 0.28)
         else -> 0.0
     }
 }
@@ -324,10 +365,6 @@ fun moodSimilarity(a: MoodVector, b: MoodVector): Double {
     return (1.0 - sqrt(de * de + dv * dv + di * di + dn * dn) / 2.2).coerceIn(0.0, 1.0)
 }
 
-/**
- * Infers the listener's live automatic session mood from local dwell/skip signals,
- * current playback, and local time-of-day prior. Never leaves the device.
- */
 fun inferListeningMood(
     songs: List<Song>,
     signals: List<MoodSignal>,
@@ -377,7 +414,7 @@ fun inferListeningMood(
     return MoodVector(ve.coerceIn(0.0, 1.0), vv.coerceIn(0.0, 1.0), vi.coerceIn(0.0, 1.0), vn.coerceIn(0.0, 1.0))
 }
 
-/** Local mood-aware Autoplay picker for Android when the queue ends. */
+
 fun pickAutoplayNext(
     library: List<Song>,
     current: Song,
@@ -385,10 +422,13 @@ fun pickAutoplayNext(
     signals: List<MoodSignal>,
     draw: Double = Math.random(),
 ): Song? {
-    val avoid = recentIds.takeLast(12).toSet()
-    val all = library.filter { it.id != current.id }
+    val history = recentIds.takeLast(32)
+    val avoid = history.toSet()
+    val all = library.distinctBy { it.id }.filter { it.id != current.id }
     if (all.isEmpty()) return null
-    val candidates = all.filterNot { it.id in avoid }.ifEmpty { all }
+    val fresh = all.filterNot { it.id in avoid }
+    val candidates = if (fresh.isNotEmpty()) fresh else
+        all.sortedBy { history.lastIndexOf(it.id) }.take(maxOf(1, (all.size + 1) / 2))
     val session = inferListeningMood(library, signals, current)
     val curMood = analyzeSongMood(current)
     val weighted = candidates.map { song ->
@@ -413,7 +453,7 @@ fun pickAutoplayNext(
     return weighted.first().first
 }
 
-/** Locks up to 3 distinct cover songs for the calendar day so covers never flicker. */
+
 fun mixCovers(pool: List<Song>, day: String, label: String): List<Song> {
     val ordered = pool.distinctBy { it.id }.sortedBy { mixDayHash("cover:$day:${label.lowercase()}:${it.id}") }
     val picked = ArrayList<Song>(3)
@@ -443,37 +483,107 @@ private fun mixDayHash(seed: String): Int {
     return h.toInt()
 }
 
-private fun curateMixSongs(pool: List<Song>, day: String, label: String, limit: Int): List<Song> {
-    val maxCount = limit.coerceIn(0, 20)
-    if (maxCount == 0 || pool.isEmpty()) return emptyList()
-    val shuffled = pool.distinctBy { it.id }.sortedBy { mixDayHash("$day:$label:${it.id}") }
-    val distinctArtists = shuffled.map { it.artist.trim().lowercase() }.distinct().size
-    val maxPerArtist = when {
-        distinctArtists >= 6 -> 2
-        distinctArtists >= 3 -> 3
-        else -> maxCount
+private fun webHash(value: String): Long {
+    var h = 2166136261L
+    for (c in value) {
+        h = (h xor c.code.toLong()) * 16777619L
+        h = h and 0xffffffffL
     }
+    return h
+}
 
-    val picked = ArrayList<Song>(maxCount)
-    val overflow = ArrayList<Song>()
+private fun <T> webSeededOrder(items: List<T>, seed: Long): List<T> {
+    val order = items.toMutableList()
+    var state = if (seed == 0L) 1L else seed
+    for (i in order.size - 1 downTo 1) {
+        state = (state * 1664525L + 1013904223L) and 0xffffffffL
+        val j = (state % (i + 1)).toInt()
+        val tmp = order[i]
+        order[i] = order[j]
+        order[j] = tmp
+    }
+    return order
+}
+
+private val BRACKET_FEAT = Regex("\\s*[(\\[]\\s*(?:feat(?:uring)?\\.?|ft\\.?)\\s*[^)\\]]+[)\\]]", RegexOption.IGNORE_CASE)
+private val INLINE_FEAT = Regex("\\s+(?:feat(?:uring)?\\.?|ft\\.?|featuring)\\s+.+$", RegexOption.IGNORE_CASE)
+
+fun mainArtist(value: String): String =
+    INLINE_FEAT.replace(BRACKET_FEAT.replace(value, ""), "").trim()
+
+fun artistKeyOf(song: Song): String {
+    val main = mainArtist(song.artist)
+    val key = canonical(main)
+    return if (key.isNotEmpty()) key else canonical(song.artist)
+}
+
+private fun shapeDailyFlow(items: List<Song>, dayKey: String, groupKey: String): List<Song> {
+    val seed = webHash("$dayKey:$groupKey")
+    fun bpmOf(song: Song) = song.bpm?.takeIf { it.isFinite() && it > 0 } ?: 0.0
+    val byIntensity = items.sortedBy { bpmOf(it) }
+    return when ((seed % 4).toInt()) {
+        0 -> byIntensity
+        1 -> byIntensity.reversed()
+        2 -> {
+            val left = mutableListOf<Song>()
+            val right = mutableListOf<Song>()
+            byIntensity.forEachIndexed { index, track ->
+                if (index % 2 == 0) left.add(track) else right.add(0, track)
+            }
+            left + right
+        }
+        else -> {
+            val half = (byIntensity.size + 1) / 2
+            val low = byIntensity.take(half)
+            val high = byIntensity.drop(half)
+            val mixedLow = webSeededOrder(low, seed xor 0x9e3779b9L)
+            val mixedHigh = webSeededOrder(high, seed xor 0x85ebca6bL)
+            val waveOut = mutableListOf<Song>()
+            for (i in 0 until maxOf(mixedLow.size, mixedHigh.size)) {
+                if (i < mixedHigh.size) waveOut.add(mixedHigh[i])
+                if (i < mixedLow.size) waveOut.add(mixedLow[i])
+            }
+            waveOut
+        }
+    }
+}
+
+private fun balanceArtists(items: List<Song>, limit: Int): List<Song> {
+    val keys = items.map { artistKeyOf(it) }
+    val distinct = keys.filter { it.isNotEmpty() }.toHashSet().size
+    if (distinct <= 1) return items.take(limit)
+    val softCap = if (distinct >= 7) 3 else maxOf(2, Math.ceil(limit.toDouble() / distinct).toInt() + 1)
     val counts = HashMap<String, Int>()
-    for (song in shuffled) {
-        val key = song.artist.trim().lowercase()
+    val primary = mutableListOf<Song>()
+    val overflow = mutableListOf<Song>()
+    items.forEachIndexed { index, song ->
+        val key = keys[index]
         val seen = counts[key] ?: 0
-        if (seen < maxPerArtist) {
-            picked.add(song)
+        if (key.isEmpty() || seen < softCap) {
             counts[key] = seen + 1
+            primary.add(song)
         } else {
             overflow.add(song)
         }
-        if (picked.size >= maxCount) break
     }
-    for (song in overflow) {
-        if (picked.size >= maxCount) break
-        picked.add(song)
-    }
+    if (primary.size >= limit) return primary.take(limit)
+    val needed = minOf(limit, items.size) - primary.size
+    return primary + overflow.take(maxOf(0, needed))
+}
 
-    // Spread artists widely (4-slot cooldown) to avoid repeating any artist back-to-back.
+private fun curateMixSongs(pool: List<Song>, day: String, groupKey: String, limit: Int): List<Song> {
+    val seed = webHash("$day:$groupKey")
+    val poolList = pool.distinctBy { it.id }
+    val shuffled = webSeededOrder(poolList.sortedBy { it.id }, seed)
+
+    val maxCount = minOf(limit.coerceIn(0, 20), poolList.size, 14 + (webHash("size:$day:$groupKey").rem(7)).toInt())
+    if (maxCount == 0 || pool.isEmpty()) return emptyList()
+    val balanced = balanceArtists(shuffled, maxCount)
+
+    val measured = poolList.count { it.bpm?.let { bpm -> bpm.isFinite() && bpm in 60.0..200.0 } == true }
+    val picked = if (measured >= (poolList.size + 1) / 2) shapeDailyFlow(balanced, day, groupKey) else balanced
+
+
     val remaining = picked.toMutableList()
     val ordered = ArrayList<Song>(picked.size)
     val recentArtists = ArrayDeque<String>()
@@ -481,10 +591,10 @@ private fun curateMixSongs(pool: List<Song>, day: String, label: String, limit: 
         var bestIdx = 0
         var bestPenalty = Int.MAX_VALUE
         for (i in remaining.indices) {
-            val key = remaining[i].artist.trim().lowercase()
-            val lastPos = recentArtists.lastIndexOf(key)
+            val key = artistKeyOf(remaining[i])
+            val lastPos = recentArtists.indexOfLast { it == key }
             var penalty = if (lastPos < 0) 0 else (lastPos + 1) * 100
-            if (ordered.isNotEmpty() && ordered.last().artist.trim().lowercase() == key) {
+            if (ordered.isNotEmpty() && artistKeyOf(ordered.last()) == key) {
                 penalty += 10000
             }
             if (penalty < bestPenalty) {
@@ -495,61 +605,89 @@ private fun curateMixSongs(pool: List<Song>, day: String, label: String, limit: 
         }
         val chosen = remaining.removeAt(bestIdx)
         ordered.add(chosen)
-        recentArtists.addLast(chosen.artist.trim().lowercase())
+        recentArtists.addLast(artistKeyOf(chosen))
         if (recentArtists.size > 4) recentArtists.removeFirst()
     }
     return ordered
 }
 
-/**
- * Up to three complete Daily Mixes (min 7 songs, max 20 songs, max 3 mixes),
- * rebuilt each morning with day-locked covers, per-artist caps, wide spacing
- * and mood grouping for untagged libraries.
- */
 fun dailyMixes(songs: List<Song>, day: String, limit: Int = MAX_DAILY_MIX_TRACKS): List<DailyMix> {
-    val unique = songs.distinctBy { it.id }
-    val byGenre = unique
-        .filter { it.genre.isNotBlank() }
-        .groupBy { it.genre.trim() }
-        .filterValues { it.size >= MIN_DAILY_MIX_TRACKS }
-        .entries
-        .sortedWith(compareByDescending<Map.Entry<String, List<Song>>> { it.value.size }.thenBy { it.key.lowercase() })
+    val unique = songs.distinctBy { it.id }.sortedBy { it.id }
 
-    val chosenGroups: List<Pair<String, List<Song>>> = when {
-        byGenre.isNotEmpty() -> {
-            val primary = byGenre.first().toPair()
-            val rotated = byGenre.drop(1)
-                .sortedBy { mixDayHash("$day:slot:${it.key.lowercase()}") }
-                .take(MAX_DAILY_MIXES - 1)
-                .map { it.toPair() }
-            listOf(primary) + rotated
+    data class Group(val id: String, val label: String, val songs: List<Song>)
+
+    fun rankAndPick(groups: List<Group>): List<Group> {
+        val ranked = groups.sortedWith(
+            compareByDescending<Group> { g -> g.songs.any { it.favorite } }
+                .thenByDescending { it.songs.size }
+                .thenBy { it.id },
+        )
+        if (ranked.size <= MAX_DAILY_MIXES) return ranked
+        return listOf(ranked.first()) + webSeededOrder(ranked.drop(1), webHash("picks:$day")).take(MAX_DAILY_MIXES - 1)
+    }
+
+    val byGenre = unique
+        .mapNotNull { song ->
+            val genre = song.genre.trim()
+            if (genre.isEmpty() || PSEUDO_GENRE.matches(genre)) null
+            else canonical(genre).takeIf { it.isNotEmpty() }?.let { key -> key to (genre to song) }
         }
+        .groupBy({ it.first }, { it.second.first to it.second.second })
+        .mapNotNull { (key, pairs) ->
+            if (pairs.size < MIN_DAILY_MIX_TRACKS) return@mapNotNull null
+            val label = pairs.map { it.first.trim() }.distinct().minWith(String.CASE_INSENSITIVE_ORDER)
+            Group("genre:$key", label, pairs.map { it.second })
+        }
+
+    val chosenGroups: List<Group> = when {
+        byGenre.isNotEmpty() -> rankAndPick(byGenre)
         unique.size >= MIN_DAILY_MIX_TRACKS -> {
-            val byMood = unique
-                .groupBy { classifyMood(analyzeSongMood(it)) }
-                .filterValues { it.size >= MIN_DAILY_MIX_TRACKS }
-                .entries
-                .sortedWith(compareByDescending<Map.Entry<String, List<Song>>> { it.value.size }.thenBy { it.key.lowercase() })
-                .take(MAX_DAILY_MIXES)
-                .map { it.toPair() }
-            if (byMood.isNotEmpty()) byMood else listOf("Daily Mix" to unique)
+            val valid = unique.filter { artistKeyOf(it).isNotEmpty() }
+            val distinctArtists = valid.map { artistKeyOf(it) }.toHashSet().size
+            if (valid.size >= MIN_DAILY_MIX_TRACKS && distinctArtists >= 2) {
+                val byMood = valid
+                    .groupBy { classifyMood(analyzeSongMood(it)) }
+                    .filterValues { it.size >= MIN_DAILY_MIX_TRACKS }
+                    .map { (label, group) -> Group("mood:" + label.lowercase(), label, group) }
+                if (byMood.isNotEmpty()) {
+                    rankAndPick(byMood)
+                } else {
+                    val byArtist = valid
+                        .mapNotNull { song ->
+                            val artist = mainArtist(song.artist).trim()
+                            if (artist.isEmpty() || PSEUDO_GENRE.matches(artist)) null
+                            else canonical(artist).takeIf { it.isNotEmpty() }?.let { key -> Triple(key, artist, song) }
+                        }
+                        .groupBy({ it.first }, { it.second to it.third })
+                        .mapNotNull { (key, pairs) ->
+                            if (pairs.size < MIN_DAILY_MIX_TRACKS) return@mapNotNull null
+                            val label = pairs.map { it.first.trim() }.distinct().minWith(String.CASE_INSENSITIVE_ORDER)
+                            Group("artist:$key", label, pairs.map { it.second })
+                        }
+                    if (byArtist.isNotEmpty()) rankAndPick(byArtist) else listOf(Group("daily:everything", "Daily Mix", valid))
+                }
+            } else if (valid.isNotEmpty()) {
+                listOf(Group("daily:everything", "Daily Mix", valid))
+            } else {
+                emptyList()
+            }
         }
         else -> emptyList()
     }
 
     return chosenGroups
         .take(MAX_DAILY_MIXES)
-        .map { (label, group) ->
+        .map { group ->
             DailyMix(
-                label = label,
-                songs = curateMixSongs(group, day, label, limit.coerceAtMost(MAX_DAILY_MIX_TRACKS)),
-                covers = mixCovers(group, day, label),
+                label = group.label,
+                songs = curateMixSongs(group.songs, day, group.id, limit.coerceAtMost(MAX_DAILY_MIX_TRACKS)),
+                covers = mixCovers(group.songs, day, group.id),
             )
         }
         .filter { it.songs.size >= MIN_DAILY_MIX_TRACKS }
 }
 
-/** One listen, as it was heard. */
+
 data class Play(
     val songId: String,
     val at: Long,
@@ -557,31 +695,40 @@ data class Play(
     val completed: Boolean,
 )
 
-/** Seconds after which a listen is counted as a play. */
+
 const val PLAY_THRESHOLD_SECONDS = 30
 
-/** Full year of local history survives so Weekly, Monthly and Yearly Remix stay complete. */
+
 const val HISTORY_DAYS = 366
 const val HISTORY_PLAYS = 20000
 
-/** The oldest plays above this count fall away first. */
+
 const val MAX_PLAYS = 2000
 
-/** Half the song, at most thirty seconds, and never less than five. */
+
 fun playThreshold(duration: Double): Int =
     if (!duration.isFinite() || duration <= 0) PLAY_THRESHOLD_SECONDS
     else maxOf(5, minOf(PLAY_THRESHOLD_SECONDS, (duration / 2).toInt()))
 
 fun countsAsPlay(seconds: Int, duration: Double): Boolean = seconds >= playThreshold(duration)
 
-/** One history event per playback, excluding pauses, stalls and seek jumps. */
+
 class ListeningCounter {
     private var serial: Long? = null
     private var songId: String? = null
     private var startedAt = 0L
     private var heard = 0.0
     private var last: Double? = null
-    private var recorded = false
+    private var savedSeconds = 0
+    private var savedCompleted = false
+
+    fun reset(now: Long) {
+        startedAt = maxOf(now, startedAt + 1)
+        heard = 0.0
+        last = null
+        savedSeconds = 0
+        savedCompleted = false
+    }
 
     fun sample(serial: Long, songId: String?, playing: Boolean, position: Double, duration: Double, now: Long): Play? {
         if (this.serial != serial || this.songId != songId) {
@@ -590,13 +737,18 @@ class ListeningCounter {
             startedAt = now
             heard = 0.0
             last = null
-            recorded = false
+            savedSeconds = 0
+            savedCompleted = false
         }
         if (!playing || songId == null) {
             last = null
+            if (songId != null && savedSeconds > 0 && heard.toInt() > savedSeconds) {
+                savedSeconds = heard.toInt()
+                return Play(songId, startedAt, savedSeconds, savedCompleted)
+            }
             return null
         }
-        if (recorded || !position.isFinite() || position < 0) return null
+        if (!position.isFinite() || position < 0) return null
         val previous = last
         if (previous != null) {
             val step = position - previous
@@ -604,17 +756,15 @@ class ListeningCounter {
         }
         last = position
         if (heard < playThreshold(duration)) return null
-        recorded = true
-        return Play(songId, startedAt, heard.toInt(), duration > 0 && position >= duration - 1)
+        val seconds = heard.toInt()
+        val completed = duration > 0 && position >= duration - 1
+        if (savedSeconds > 0 && seconds - savedSeconds < 10 && !(completed && !savedCompleted)) return null
+        savedSeconds = seconds
+        savedCompleted = completed
+        return Play(songId, startedAt, seconds, completed)
     }
 }
 
-/**
- * What the listening page shows.
- *
- * A deleted song keeps its seconds in the total — the time was still spent — but
- * every list is built from the songs that are still here, so nothing dangles.
- */
 data class ListeningSummary(
     val totalSeconds: Int,
     val weekSeconds: Int,
@@ -632,16 +782,28 @@ fun listeningSummary(plays: List<Play>, songs: List<Song>, now: Long): Listening
     val live = plays.filter { byId.containsKey(it.songId) }
     val week = plays.filter { now - it.at in 0..WEEK }
     val weekLive = week.filter { byId.containsKey(it.songId) }
-    val countBySong = live.groupingBy { it.songId }.eachCount()
-    val topSongs = countBySong.entries
+    val statsBySong = mutableMapOf<String, Triple<Int, Int, Long>>()
+    for (play in live) {
+        val st = statsBySong[play.songId] ?: Triple(0, 0, 0L)
+        statsBySong[play.songId] = Triple(st.first + 1, st.second + play.seconds, maxOf(st.third, play.at))
+    }
+    val countBySong = statsBySong.mapValues { it.value.first }
+    val topSongs = statsBySong.entries
         .mapNotNull { entry -> byId[entry.key]?.let { it to entry.value } }
-        .sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenBy { canonical(it.first.title) })
+        .sortedWith(
+            compareByDescending<Pair<Song, Triple<Int, Int, Long>>> { it.second.first }
+                .thenByDescending { it.second.second }
+                .thenByDescending { it.second.third },
+        )
+        .map { it.first to it.second.first }
         .take(5)
-    val topArtists = live
-        .mapNotNull { play -> byId[play.songId]?.artist?.ifBlank { "Unknown artist" } }
-        .groupingBy { it }
-        .eachCount()
-        .entries
+    val artistCounts = sortedMapOf<String, Int>(String.CASE_INSENSITIVE_ORDER)
+    live.forEach { play ->
+        artistCredits(byId.getValue(play.songId).artist.ifBlank { "Unknown artist" }).forEach { name ->
+            artistCounts[name] = (artistCounts[name] ?: 0) + 1
+        }
+    }
+    val topArtists = artistCounts.entries
         .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key.lowercase() })
         .take(5)
         .map { it.key to it.value }
@@ -661,17 +823,10 @@ fun listeningSummary(plays: List<Play>, songs: List<Song>, now: Long): Listening
     )
 }
 
-/**
- * "1 song", "12 songs": a count and its word, singular when it should be.
- *
- * A summary reading "1 albums" is the kind of small wrongness that makes an app
- * look unfinished, and there are enough counts in the interface to be worth one
- * helper for all of them.
- */
 fun count(value: Int, singular: String, plural: String = singular + "s"): String =
     "$value ${if (value == 1) singular else plural}"
 
-/** Time in words: "3 min" reads better than "0:03:00" on a listening page. */
+
 fun listeningTime(seconds: Int): String {
     if (seconds < 60) return "less than a minute"
     val minutes = seconds / 60
@@ -681,7 +836,7 @@ fun listeningTime(seconds: Int): String {
     return if (rest == 0) "$hours h" else "$hours h $rest min"
 }
 
-/** A position or a length, as a clock reads it. */
+
 fun formatTime(seconds: Double): String {
     if (!seconds.isFinite() || seconds <= 0) return "0:00"
     val total = seconds.toInt()
@@ -692,19 +847,9 @@ fun formatTime(seconds: Double): String {
     return if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:${rest.toString().padStart(2, '0')}" else tail
 }
 
-/**
- * The week as one card, and the list it earns.
- *
- * The window is the last seven local days, today included, and the comparison is
- * the seven before it. A recap is only about a real week: nothing here is a taste
- * profile or a guess at what to play next, it is what this device saw being heard.
- * "Remix" is the week's songs, most played first, topped up from the all-time
- * list when a week is thin, with no repeats.
- */
-/** One day of the week, so the recap can be drawn as bars rather than described. */
 data class DaySlice(val at: Long, val seconds: Int, val plays: Int)
 
-/** The week split by the genre tag on the files. */
+
 data class GenreSlice(val genre: String, val seconds: Int, val plays: Int)
 
 data class WeekRecap(
@@ -718,19 +863,19 @@ data class WeekRecap(
     val topSongs: List<Pair<Song, Int>>,
     val topArtists: List<Pair<String, Int>>,
     val songs: List<Song>,
-    /** Seven entries, oldest first, quiet days included. */
+
     val days: List<DaySlice> = emptyList(),
-    /** Plays per hour of the local day, 0–23. */
+
     val hours: List<Int> = emptyList(),
-    /** Biggest first; untagged songs are counted in the week but in no slice. */
+
     val genres: List<GenreSlice> = emptyList(),
 )
 
-/** The last four weeks, newest first, quiet ones included. */
+
 fun weeklyRecaps(plays: List<Play>, songs: List<Song>, now: Long, weeks: Int = 4): List<WeekRecap> =
     (0 until weeks.coerceIn(1, 52)).map { weekRecap(plays, songs, now, it) }
 
-/** How long a Remix list is. */
+
 const val REMIX_LENGTH = 12
 
 private fun startOfDay(at: Long): Long {
@@ -743,49 +888,55 @@ private fun startOfDay(at: Long): Long {
     return calendar.timeInMillis
 }
 
+private fun calendarDay(at: Long, offset: Int): Long = java.util.Calendar.getInstance().run {
+    timeInMillis = startOfDay(at)
+    add(java.util.Calendar.DAY_OF_MONTH, offset)
+    timeInMillis
+}
+
 fun weekRecap(plays: List<Play>, songs: List<Song>, now: Long, weeksAgo: Int = 0): WeekRecap {
     val byId = songs.associateBy { it.id }
-    val end = startOfDay(now) - 7L * 24 * 60 * 60 * 1000 * weeksAgo.coerceAtLeast(0)
-    val start = end - 6 * 24 * 60 * 60 * 1000L
-    val finish = end + 24 * 60 * 60 * 1000L
-    val previousStart = start - 7 * 24 * 60 * 60 * 1000L
-    // Bounded on both sides: a week before this one must not swallow the plays
-    // that belong to the week after it.
+    val end = calendarDay(now, -7 * weeksAgo.coerceIn(0, 52))
+    val start = calendarDay(end, -6)
+    val finish = calendarDay(end, 1)
+    val previousStart = calendarDay(start, -7)
+
+
     val week = plays.filter { it.at >= start && it.at < finish }
     val previous = plays.filter { it.at in previousStart until start }
 
-    val counts = mutableMapOf<String, Int>()
-    val artists = mutableMapOf<String, Int>()
+    val counts = mutableMapOf<String, Triple<Int, Int, Long>>()
+    val artists = sortedMapOf<String, Int>(String.CASE_INSENSITIVE_ORDER)
     val daySeconds = IntArray(7)
     val dayPlays = IntArray(7)
     val hours = IntArray(24)
     val genres = mutableMapOf<String, GenreSlice>()
-    val day = 24L * 60 * 60 * 1000
+    val dayStarts = (0 until 7).map { calendarDay(start, it) }
     for (play in week) {
-        // The shape of the week first: it counts every play, deleted songs too.
-        val dayIndex = (((startOfDay(play.at) - start) / day).toInt()).coerceIn(0, 6)
+
+        val dayIndex = dayStarts.indexOf(startOfDay(play.at))
+        if (dayIndex < 0) continue
         daySeconds[dayIndex] += play.seconds
         dayPlays[dayIndex] += 1
         val hour = java.util.Calendar.getInstance().apply { timeInMillis = play.at }
             .get(java.util.Calendar.HOUR_OF_DAY)
         hours[hour] += 1
         val song = byId[play.songId] ?: continue
-        counts[song.id] = (counts[song.id] ?: 0) + 1
-        val name = song.artist.ifBlank { "Unknown artist" }
-        artists[name] = (artists[name] ?: 0) + 1
-        val genre = song.genre.trim()
-        if (genre.isNotEmpty()) {
-            val seen = genres[genre]
-            genres[genre] = GenreSlice(
-                genre = genre,
-                seconds = (seen?.seconds ?: 0) + play.seconds,
-                plays = (seen?.plays ?: 0) + 1,
-            )
+        val stats = counts[song.id] ?: Triple(0, 0, 0L)
+        counts[song.id] = Triple(stats.first + 1, stats.second + play.seconds, maxOf(stats.third, play.at))
+        artistCredits(song.artist.ifBlank { "Unknown artist" }).forEach { name ->
+            artists[name] = (artists[name] ?: 0) + 1
         }
+        aggregateGenre(genres, song.genre, play.seconds)
     }
     val top = counts.entries
         .mapNotNull { entry -> byId[entry.key]?.let { it to entry.value } }
-        .sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenBy { canonical(it.first.title) })
+        .sortedWith(
+            compareByDescending<Pair<Song, Triple<Int, Int, Long>>> { it.second.first }
+                .thenByDescending { it.second.second }
+                .thenByDescending { it.second.third },
+        )
+        .map { it.first to it.second.first }
     val mix = top.map { it.first }.toMutableList()
     if (mix.size < REMIX_LENGTH) {
         val seen = mix.map { it.id }.toMutableSet()
@@ -800,8 +951,8 @@ fun weekRecap(plays: List<Play>, songs: List<Song>, now: Long, weeksAgo: Int = 0
     return WeekRecap(
         start = start,
         end = end,
-        // Every play this week, including songs that have since been deleted:
-        // they were listened to, and the bars have to add up to the headline.
+
+
         seconds = week.sumOf { it.seconds },
         plays = week.size,
         tracks = counts.size,
@@ -814,14 +965,14 @@ fun weekRecap(plays: List<Play>, songs: List<Song>, now: Long, weeksAgo: Int = 0
             .map { it.key to it.value },
         songs = mix.take(REMIX_LENGTH),
         days = (0 until 7).map { index ->
-            DaySlice(at = start + index * day, seconds = daySeconds[index], plays = dayPlays[index])
+            DaySlice(at = dayStarts[index], seconds = daySeconds[index], plays = dayPlays[index])
         },
         hours = hours.toList(),
         genres = genres.values.sortedByDescending { it.seconds },
     )
 }
 
-/** "23 – 29 Oct", or "28 Oct – 3 Nov" when the week crosses a month. */
+
 fun weekRange(start: Long, end: Long): String {
     val locale = java.util.Locale.US
     val first = java.util.Calendar.getInstance().apply { timeInMillis = start }
@@ -852,8 +1003,8 @@ private fun rangeRecap(
     val bucketSeconds = IntArray(bucketCount)
     val bucketPlays = IntArray(bucketCount)
     val hours = IntArray(24)
-    val counts = mutableMapOf<String, Int>()
-    val artists = mutableMapOf<String, Int>()
+    val counts = mutableMapOf<String, Triple<Int, Int, Long>>()
+    val artists = sortedMapOf<String, Int>(String.CASE_INSENSITIVE_ORDER)
     val genres = mutableMapOf<String, GenreSlice>()
     val totalMs = (finish - start).coerceAtLeast(1L)
     for (play in span) {
@@ -864,18 +1015,21 @@ private fun rangeRecap(
             .get(java.util.Calendar.HOUR_OF_DAY)
         hours[hour] += 1
         val song = byId[play.songId] ?: continue
-        counts[song.id] = (counts[song.id] ?: 0) + 1
-        val name = song.artist.ifBlank { "Unknown artist" }
-        artists[name] = (artists[name] ?: 0) + 1
-        val genre = song.genre.trim()
-        if (genre.isNotEmpty()) {
-            val seen = genres[genre]
-            genres[genre] = GenreSlice(genre, (seen?.seconds ?: 0) + play.seconds, (seen?.plays ?: 0) + 1)
+        val stats = counts[song.id] ?: Triple(0, 0, 0L)
+        counts[song.id] = Triple(stats.first + 1, stats.second + play.seconds, maxOf(stats.third, play.at))
+        artistCredits(song.artist.ifBlank { "Unknown artist" }).forEach { name ->
+            artists[name] = (artists[name] ?: 0) + 1
         }
+        aggregateGenre(genres, song.genre, play.seconds)
     }
     val top = counts.entries
         .mapNotNull { entry -> byId[entry.key]?.let { it to entry.value } }
-        .sortedWith(compareByDescending<Pair<Song, Int>> { it.second }.thenBy { canonical(it.first.title) })
+        .sortedWith(
+            compareByDescending<Pair<Song, Triple<Int, Int, Long>>> { it.second.first }
+                .thenByDescending { it.second.second }
+                .thenByDescending { it.second.third },
+        )
+        .map { it.first to it.second.first }
     val mix = top.map { it.first }.toMutableList()
     if (mix.size < REMIX_LENGTH) {
         val seen = mix.map { it.id }.toMutableSet()
@@ -905,7 +1059,7 @@ private fun rangeRecap(
     )
 }
 
-/** Monthly Remix recap for a calendar month (0 = current month). */
+
 fun monthlyRecap(plays: List<Play>, songs: List<Song>, now: Long, monthsAgo: Int = 0): WeekRecap {
     val cal = java.util.Calendar.getInstance().apply {
         timeInMillis = startOfDay(now)
@@ -918,7 +1072,7 @@ fun monthlyRecap(plays: List<Play>, songs: List<Song>, now: Long, monthsAgo: Int
     return rangeRecap(plays, songs, start, finish, prevStart, start, now, buckets = 8)
 }
 
-/** Yearly Remix recap for a calendar year (0 = current year). */
+
 fun yearlyRecap(plays: List<Play>, songs: List<Song>, now: Long, yearsAgo: Int = 0): WeekRecap {
     val cal = java.util.Calendar.getInstance().apply {
         timeInMillis = startOfDay(now)

@@ -9,10 +9,10 @@ import {
   OPEN_AIR_HZ,
 } from './mixGraph';
 
-/** Minimal AudioContext double: enough to verify wiring and automation. */
 class FakeParam {
   value = 0;
   targets: number[] = [];
+  cancelScheduledValues() {}
   setTargetAtTime(value: number) {
     this.value = value;
     this.targets.push(value);
@@ -83,12 +83,10 @@ describe('mix graph', () => {
     expect(filters[0].type).toBe('lowshelf');
     expect(filters[0].frequency.value).toBe(BASS_SHELF_HZ);
     expect(gains[0].gain.value).toBe(1);
-    // The chain reaches the speakers.
+
     const shelf = filters[0] as unknown as FakeNode;
     expect(shelf.connections[0]).toBe(gains[0] as unknown as FakeNode);
 
-    // Normalization is independent of crossfade gain; new sources set their
-    // own attenuation before play rather than emitting a loud first frame.
     graph!.setNormalization(element, 0.2, true);
     expect(gains[1].gain.value).toBe(0.2);
     expect(gains[0].gain.value).toBe(1);
@@ -103,7 +101,7 @@ describe('mix graph', () => {
     graph!.setGain(element, Number.NaN);
     expect(gains[0].gain.value).toBe(0);
     graph!.setBass(element, -6, 0.5);
-    // Scheduled with a short ramp, which is what avoids a click.
+
     expect(filters[0].gain.targets.length).toBeGreaterThan(0);
     expect(filters[0].gain.value).toBe(-6);
     graph!.setBass(element, -999);
@@ -169,7 +167,7 @@ describe('the outgoing filter', () => {
     expect(filterOutHz(0)).toBe(OPEN_AIR_HZ);
     expect(filterOutHz(0.4)).toBe(OPEN_AIR_HZ);
     expect(filterOutHz(1)).toBe(CLOSED_AIR_HZ);
-    // Monotonic, so the sweep is heard as one movement instead of pumping.
+
     let previous = OPEN_AIR_HZ;
     for (let step = 0; step <= 100; step++) {
       const value = filterOutHz(step / 100);
@@ -193,5 +191,92 @@ describe('the outgoing filter', () => {
     expect(air.frequency.value).toBe(CLOSED_AIR_HZ);
     graph.setAir(element, Number.NaN);
     expect(air.frequency.value).toBe(OPEN_AIR_HZ);
+  });
+});
+
+describe('mix graph per-section envelope', () => {
+  const sections = [
+    { start: 0, end: 2, gain: 3.2 },
+    { start: 2, end: 4, gain: 1 },
+    { start: 4, end: 6, gain: 2.1 },
+  ];
+
+  function envelopeFixture() {
+    const { context, gains } = fakeContext();
+    vi.stubGlobal('AudioContext', function AudioContext() {
+      return context;
+    });
+    const graph = MixGraph.create();
+    const element = document.createElement('audio');
+    Object.defineProperty(element, 'duration', { value: 8, configurable: true });
+    Object.defineProperty(element, 'currentTime', { value: 0, configurable: true, writable: true });
+    graph!.chain(element);
+    return { graph: graph!, element, gains, context };
+  }
+
+  it('schedules a gain curve instead of a constant when sections are present', () => {
+    const { graph, element, gains } = envelopeFixture();
+    const param = gains[1].gain as unknown as FakeParam & {
+      curves: { values: Float32Array; start: number; duration: number }[];
+      setValueCurveAtTime: (values: Float32Array, start: number, duration: number) => void;
+    };
+    param.curves = [];
+    param.setValueCurveAtTime = function setValueCurveAtTime(
+      this: typeof param,
+      values: Float32Array,
+      start: number,
+      duration: number,
+    ) {
+      this.curves.push({ values, start, duration });
+    };
+    graph.setNormalization(element, 1, false, sections);
+    expect(param.curves).toHaveLength(1);
+    expect(param.curves[0].values.length).toBeGreaterThan(100);
+    expect(param.curves[0].values[0]).toBeCloseTo(3.2, 4);
+    expect(param.curves[0].duration).toBeCloseTo(8, 4);
+    // past-the-end of sections the curve holds unity
+    const tail = param.curves[0].values[param.curves[0].values.length - 1];
+    expect(tail).toBe(1);
+  });
+
+  it('replacing a live envelope with a scalar gain does not overlap the curve', () => {
+    const { graph, element, gains } = envelopeFixture();
+    const param = gains[1].gain as unknown as {
+      value: number;
+      targets: number[];
+      cancelScheduledValues: (time?: number) => void;
+      setTargetAtTime: (value: number, when: number) => void;
+      setValueCurveAtTime: (values: Float32Array, start: number, duration: number) => void;
+      curve: { start: number; duration: number } | null;
+    };
+    param.curve = { start: 8, duration: 16 };
+    param.setValueCurveAtTime = function setValueCurveAtTime(
+      this: typeof param,
+      _values,
+      start,
+      duration,
+    ) {
+      if (this.curve) throw new Error('NotSupportedError: overlapping setValueCurveAtTime');
+      this.curve = { start, duration };
+    };
+    param.cancelScheduledValues = function cancelScheduledValues(this: typeof param, time = 0) {
+      if (this.curve && this.curve.start >= time) this.curve = null;
+    };
+    param.setTargetAtTime = function setTargetAtTime(this: typeof param, value, when) {
+      if (this.curve && when >= this.curve.start && when < this.curve.start + this.curve.duration)
+        throw new Error('NotSupportedError: overlapping setTargetAtTime');
+      this.value = value;
+      this.targets.push(value);
+    };
+    expect(() => graph.setNormalization(element, 1, false)).not.toThrow();
+    expect(param.curve).toBeNull();
+    expect(param.targets.at(-1)).toBe(1);
+  });
+
+  it('drops back to a scalar gain when the sections go away', () => {
+    const { graph, element, gains } = envelopeFixture();
+    graph.setNormalization(element, 1, true, sections);
+    graph.setNormalization(element, 2, true);
+    expect(gains[1].gain.value).toBe(2);
   });
 });

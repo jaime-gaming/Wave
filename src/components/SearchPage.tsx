@@ -1,5 +1,6 @@
+import { availableArtwork, useOnlineFeatures } from '../ui/network';
 import { memo, useDeferredValue, useEffect, useMemo, useState, type RefObject } from 'react';
-import { Search, X, Music2, Disc3, Users, ListMusic, ArrowUpRight } from './Glyphs';
+import { Search, X, Music2, Albums, Users, ListMusic, ArrowUpRight } from './Glyphs';
 import { motion } from 'motion/react';
 import type { Track, Playlist, LibraryView } from '../domain/types';
 import { collectAlbums, collectArtists, initials } from '../domain/collections';
@@ -19,6 +20,7 @@ import { useT } from '../i18n';
 type Props = {
   tracks: Track[];
   playlists: Playlist[];
+  activePlaylistId?: string;
   query: string;
   onQuery: (q: string) => void;
   inputRef: RefObject<HTMLInputElement | null>;
@@ -42,6 +44,7 @@ export const SearchPage = memo(function SearchPage({
   tracks,
   query,
   playlists: allPlaylists,
+  activePlaylistId,
   onQuery,
   onBrowse,
   loading,
@@ -59,8 +62,8 @@ export const SearchPage = memo(function SearchPage({
   onCreatePlaylist,
 }: Props) {
   const t = useT();
-  // The filter is a stable id, never a translated label: the comparisons below
-  // must keep working whichever language the chips are drawn in.
+  const onlineFeatures = useOnlineFeatures();
+
   const [kind, setKind] = useState<'All' | 'Songs' | 'Artists' | 'Albums' | 'Playlists'>('All');
   const [recent, setRecent] = useState<string[]>(loadRecentSearches);
   useEffect(() => {
@@ -68,19 +71,15 @@ export const SearchPage = memo(function SearchPage({
   }, [inputRef]);
   const animation = useWaveMotion();
   const deferredQuery = useDeferredValue(query);
-  // Ranked, not filtered: the song you meant belongs at the top of the list.
+
   const songs = useMemo(() => rankTracks(tracks, deferredQuery), [tracks, deferredQuery]);
-  /**
-   * A search is remembered when it settles — the library already narrowed —
-   * not on every keystroke, so the list holds phrases rather than prefixes.
-   */
+
   useEffect(() => {
     if (deferredQuery.trim().length < 3) return;
     const timer = setTimeout(() => setRecent(rememberSearch(deferredQuery)), 1200);
     return () => clearTimeout(timer);
   }, [deferredQuery]);
-  // Ranked like the songs are: the collection whose name you typed comes first,
-  // not whichever one was alphabetically in the way.
+
   const albums = useMemo(
     () =>
       rankNames(
@@ -95,8 +94,7 @@ export const SearchPage = memo(function SearchPage({
     () => rankNames(collectArtists(tracks), deferredQuery, (artist) => artist.name),
     [tracks, deferredQuery],
   );
-  // The ranking already drops what does not answer, including the near miss, so
-  // filtering first only removed results twice.
+
   const playlists = useMemo(
     () =>
       rankNames(
@@ -140,7 +138,7 @@ export const SearchPage = memo(function SearchPage({
             }
             if (event.key !== 'Enter' || !query.trim()) return;
             event.preventDefault();
-            // Resolve the current input, not an older deferred render, and honor its category.
+
             rememberSearch(query);
             setRecent(loadRecentSearches());
             if (kind === 'Artists') {
@@ -199,7 +197,11 @@ export const SearchPage = memo(function SearchPage({
       {!query.trim() ? (
         <div className="search-start">
           <h2>{t('Browse your collection')}</h2>
-          <p>{t('Accents and word order do not matter. The closest name comes first.')}</p>
+          <p>
+            {t(
+              'Search names, genres, years or a phrase from saved lyrics. Accents and word order do not matter for names.',
+            )}
+          </p>
           {!!recent.length && (
             <div className="search-recent">
               <div className="search-recent-head">
@@ -236,7 +238,7 @@ export const SearchPage = memo(function SearchPage({
                 {
                   id: 'albums',
                   label: t('Albums'),
-                  icon: Disc3,
+                  icon: Albums,
                   count: collectAlbums(tracks).length,
                 },
                 {
@@ -309,14 +311,15 @@ export const SearchPage = memo(function SearchPage({
                 {artists.map((a) => (
                   <motion.button
                     key={a.name}
+                    data-artist-name={a.name}
                     onClick={() => onArtist(a.name)}
                     whileHover={animation.hoverEnabled ? { y: -2 } : undefined}
                     whileTap={animation.enabled ? { scale: 0.975 } : undefined}
                     transition={animation.fast}
                   >
                     <span className="search-artist-image">
-                      {photos.get(a.name) ? (
-                        <img src={photos.get(a.name)} alt="" />
+                      {availableArtwork(photos.get(a.name), onlineFeatures) ? (
+                        <img src={availableArtwork(photos.get(a.name), onlineFeatures)} alt="" />
                       ) : (
                         initials(a.name)
                       )}
@@ -335,7 +338,7 @@ export const SearchPage = memo(function SearchPage({
               </h2>
               <div className="group-grid">
                 {albums.map((a) => (
-                  <AlbumCard key={a.id} album={a} onOpen={onAlbum} />
+                  <AlbumCard key={a.id} album={a} onOpen={onAlbum} onArtist={onArtist} />
                 ))}
               </div>
             </section>
@@ -344,6 +347,8 @@ export const SearchPage = memo(function SearchPage({
             <PlaylistCollection
               playlists={playlists}
               tracks={tracks}
+              activePlaylistId={activePlaylistId}
+              playing={playing}
               query=""
               onOpen={onPlaylist}
               onCreate={onCreatePlaylist}

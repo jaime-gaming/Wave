@@ -1,9 +1,13 @@
 import { AudioTrimEditor } from './AudioTrimEditor';
-import { useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { RotateCcw, Save, Search, SlidersHorizontal, AudioLines } from './Glyphs';
 import { formatTime, type Track, type TrackMetadata } from '../domain/types';
+import { artistCaseKey, artistCredits } from '../domain/collections';
+import { AlbumArtistsField, type AlbumArtistSuggestion } from './AlbumArtistsField';
+import { ArtistSuggestField } from './ArtistSuggestField';
 import { catalogueQuery, scoreRelease, type CatalogueRelease } from '../domain/catalogue';
 import { downloadCover, preferredCountry, searchCatalogue } from '../services/catalogue';
+import { searchDeezer, searchMusicBrainz } from '../services/musicBrainz';
 import { readArtwork } from '../data/artwork';
 import { useOnline } from '../ui/network';
 import { Modal } from './Modal';
@@ -13,6 +17,7 @@ import { ClipSection } from './ClipSection';
 import { useT } from '../i18n';
 export function TrackEditor({
   track,
+  tracks,
   onClose,
   onSave,
   onRestore,
@@ -22,6 +27,8 @@ export function TrackEditor({
   previewVolume,
   onBalance,
   balanceSupported = true,
+  artistPhotos,
+  onCreateArtist,
 }: {
   onPreview?: () => void;
   onBalance?: () => void;
@@ -29,10 +36,16 @@ export function TrackEditor({
   previewVolume?: number;
   onTrim?: (bounds: { start: number; end: number }) => Promise<void>;
   track: Track;
+  /** The library, used to suggest the artists it already knows. */
+  tracks?: Track[];
+  /** Locally known profile photos by artist name (or its case-insensitive key). */
+  artistPhotos?: Map<string, string | undefined>;
+  /** Creates a local artist profile for a name the library does not know yet. */
+  onCreateArtist?: (name: string) => void | Promise<void>;
   onClose: () => void;
   onSave: (id: string, metadata: TrackMetadata) => Promise<boolean>;
   onRestore: (id: string) => Promise<boolean>;
-  /** Gives the silent edges back, leaving every byte of the file as it was. */
+
   onRestoreSilence?: (id: string) => Promise<void>;
 }) {
   const t = useT();
@@ -41,8 +54,55 @@ export function TrackEditor({
     title: track.title,
     artist: track.artist,
     album: track.album,
+    albumArtist: track.albumArtist,
     artwork: track.artwork,
   });
+  const albumArtistFieldId = useId();
+  const artistFieldId = useId();
+  const artistSuggestions = useMemo<AlbumArtistSuggestion[]>(() => {
+    if (!tracks) return [];
+    const byKey = new Map<string, AlbumArtistSuggestion>();
+    for (const song of tracks) {
+      for (const credit of artistCredits(song.artist)) {
+        const name = credit.trim();
+        if (!name) continue;
+        const key = artistCaseKey(name);
+        if (!byKey.has(key)) {
+          byKey.set(key, {
+            name,
+            photo:
+              artistPhotos?.get(key) ??
+              artistPhotos?.get(name) ??
+              artistPhotos?.get(name.toLocaleLowerCase()),
+          });
+        }
+      }
+    }
+    return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name));
+  }, [tracks, artistPhotos]);
+  const albumArtistSuggestions = useMemo<AlbumArtistSuggestion[]>(() => {
+    if (!tracks) return [];
+    const album = metadata.album.trim().toLocaleLowerCase();
+    if (!album) return [];
+    const names = new Map<string, string>();
+    for (const song of tracks) {
+      if (song.album.trim().toLocaleLowerCase() !== album) continue;
+      for (const credit of artistCredits(song.artist)) {
+        if (!credit.trim()) continue;
+        const key = artistCaseKey(credit);
+        if (!names.has(key)) names.set(key, credit);
+      }
+    }
+    return [...names.values()]
+      .sort((a, b) => a.localeCompare(b))
+      .map((name) => ({
+        name,
+        photo:
+          artistPhotos?.get(artistCaseKey(name)) ??
+          artistPhotos?.get(name) ??
+          artistPhotos?.get(name.trim().toLocaleLowerCase()),
+      }));
+  }, [tracks, metadata.album, artistPhotos]);
   const [trimming, setTrimming] = useState(false);
   const [balanceRequested, setBalanceRequested] = useState(false);
   const [bounds, setBounds] = useState<{ start: number; end: number } | null>(null);
@@ -52,6 +112,8 @@ export function TrackEditor({
   const [matchingOpen, setMatchingOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState(() => catalogueQuery(track));
   const [searching, setSearching] = useState(false);
+  const catalogueRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => catalogueRequest.current?.abort(), []);
   const [matches, setMatches] = useState<Array<{ release: CatalogueRelease; score: number }>>([]);
   const [searchNote, setSearchNote] = useState('');
   const [applyingCover, setApplyingCover] = useState(false);
@@ -65,8 +127,11 @@ export function TrackEditor({
 
   const runCatalogueSearch = async (termOverride?: string) => {
     const query = (termOverride ?? searchTerm).trim();
-    if (!query || searching) return;
+    if (!query || searching || !online) return;
+    const controller = new AbortController();
+    catalogueRequest.current = controller;
     setSearching(true);
+    setMatches([]);
     setSearchNote('');
     const previewTrack: Track = {
       ...track,
@@ -74,19 +139,36 @@ export function TrackEditor({
       artist: metadata.artist,
       album: metadata.album,
     };
-    const results = await searchCatalogue(query, { country: preferredCountry() });
-    const ranked = results
-      .map((release) => ({ release, score: scoreRelease(previewTrack, release) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 4);
-    setMatches(ranked);
-    if (!ranked.length) {
+    let results: CatalogueRelease[] = [];
+    const add = (releases: CatalogueRelease[]) => {
+      if (controller.signal.aborted) return;
+      results = [...results, ...releases];
+      setMatches(
+        results
+          .map((release) => ({ release, score: scoreRelease(previewTrack, release) }))
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 9),
+      );
+    };
+    await Promise.allSettled([
+      searchCatalogue(query, { country: preferredCountry(), signal: controller.signal }).then(
+        (releases) =>
+          add(releases.map((release) => ({ ...release, provider: 'Apple Music' as const }))),
+      ),
+      searchMusicBrainz(query, controller.signal).then(add),
+      searchDeezer(query, controller.signal).then(add),
+    ]);
+    if (controller.signal.aborted) return;
+    catalogueRequest.current = null;
+    if (!results.length)
       setSearchNote(t('No matching releases found. Try adjusting the artist or title.'));
-    }
     setSearching(false);
   };
 
   const applyMatch = async (release: CatalogueRelease) => {
+    catalogueRequest.current?.abort();
+    catalogueRequest.current = null;
+    setSearching(false);
     setMetadata((current) => ({
       ...current,
       title: release.title || current.title,
@@ -102,7 +184,6 @@ export function TrackEditor({
           setMetadata((current) => ({ ...current, artwork }));
         }
       } catch {
-        /* Text fields are already aligned even if cover download fails. */
       } finally {
         setApplyingCover(false);
       }
@@ -115,7 +196,10 @@ export function TrackEditor({
       closeDisabled={busy}
       className="editor-modal"
       onClose={() => {
-        if (!busy) onClose();
+        if (!busy) {
+          catalogueRequest.current?.abort();
+          onClose();
+        }
       }}
     >
       {!trimming && (
@@ -158,116 +242,174 @@ export function TrackEditor({
               onChange={(artwork) => setMetadata((current) => ({ ...current, artwork }))}
               onBusy={setImageBusy}
             />
-            {(['title', 'artist', 'album'] as const).map((field) => (
-              <label className="form-field" key={field}>
-                {field[0].toUpperCase() + field.slice(1)}
-                <input
-                  value={metadata[field]}
-                  required={field === 'title'}
-                  maxLength={200}
-                  disabled={busy}
-                  onChange={(event) =>
-                    setMetadata((current) => ({ ...current, [field]: event.target.value }))
+            <label className="form-field" key="title">
+              Title
+              <input
+                value={metadata.title}
+                required
+                maxLength={200}
+                disabled={busy}
+                onChange={(event) =>
+                  setMetadata((current) => ({ ...current, title: event.target.value }))
+                }
+              />
+            </label>
+            <div className="form-field artist-field-wrapper">
+              <span id={`${artistFieldId}-label`}>{t('Artist')}</span>
+              <ArtistSuggestField
+                id={artistFieldId}
+                labelledBy={`${artistFieldId}-label`}
+                value={metadata.artist}
+                suggestions={artistSuggestions}
+                disabled={busy}
+                onChange={(artist) => setMetadata((current) => ({ ...current, artist }))}
+                onCreateArtist={onCreateArtist}
+              />
+            </div>
+            <label className="form-field" key="album">
+              Album
+              <input
+                value={metadata.album}
+                maxLength={200}
+                disabled={busy}
+                onChange={(event) =>
+                  setMetadata((current) => ({ ...current, album: event.target.value }))
+                }
+              />
+            </label>
+            <div className="form-field album-artists-field-wrapper">
+              <span id={`${albumArtistFieldId}-label`}>{t('Album artist (optional)')}</span>
+              <AlbumArtistsField
+                id={albumArtistFieldId}
+                value={metadata.albumArtist ?? ''}
+                suggestions={albumArtistSuggestions}
+                disabled={busy}
+                onChange={(albumArtist) => setMetadata((current) => ({ ...current, albumArtist }))}
+              />
+              <small>
+                {t('Use the same album artist for songs by different artists on the same album.')}
+              </small>
+            </div>
+            <div className="metadata-matcher">
+              <button
+                type="button"
+                className="editor-submenu-button"
+                disabled={busy || !online}
+                onClick={() => {
+                  const nextOpen = !matchingOpen;
+                  setMatchingOpen(nextOpen);
+                  if (!nextOpen) {
+                    catalogueRequest.current?.abort();
+                    catalogueRequest.current = null;
+                    setSearching(false);
                   }
-                />
-              </label>
-            ))}
-            {online && (
-              <div className="metadata-matcher">
-                <button
-                  type="button"
-                  className="editor-submenu-button"
-                  disabled={busy}
-                  onClick={() => {
-                    const nextOpen = !matchingOpen;
-                    setMatchingOpen(nextOpen);
-                    if (nextOpen && !matches.length) {
-                      const nextTerm = catalogueQuery({
-                        ...track,
-                        title: metadata.title,
-                        artist: metadata.artist,
-                      });
-                      setSearchTerm(nextTerm);
-                      void runCatalogueSearch(nextTerm);
-                    }
-                  }}
-                >
-                  <span>
-                    <strong>{t('Find song details')}</strong>
-                    <small>{t('Search and align title, artist, album and cover')}</small>
-                  </span>
-                  <Search size={18} aria-hidden="true" />
-                </button>
-                {matchingOpen && (
-                  <div className="metadata-matcher-panel">
-                    <div className="metadata-matcher-bar">
-                      <input
-                        type="search"
-                        value={searchTerm}
-                        placeholder={t('Artist and song title')}
-                        onChange={(event) => setSearchTerm(event.target.value)}
-                        onKeyDown={(event) => {
-                          if (event.key === 'Enter') {
-                            event.preventDefault();
-                            void runCatalogueSearch();
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="tonal-button"
-                        disabled={searching || !searchTerm.trim()}
-                        onClick={() => void runCatalogueSearch()}
-                      >
-                        {searching ? t('Searching…') : t('Search')}
-                      </button>
-                    </div>
-                    {searchNote && <p className="metadata-matcher-note">{searchNote}</p>}
-                    {!!matches.length && (
-                      <div className="metadata-matcher-list">
-                        {matches.map(({ release, score }, index) => {
-                          const delta =
-                            track.duration > 0 && release.duration
-                              ? Math.abs(release.duration - track.duration)
-                              : null;
-                          const aligned = delta !== null && delta <= 4;
-                          return (
-                            <button
-                              key={`${release.title}-${release.artist}-${index}`}
-                              type="button"
-                              className="metadata-match-row"
-                              disabled={busy}
-                              onClick={() => void applyMatch(release)}
-                            >
-                              {release.artworkUrl && (
-                                <img src={release.artworkUrl} alt="" loading="lazy" />
-                              )}
-                              <span className="metadata-match-info">
-                                <strong>{release.title}</strong>
-                                <small>
-                                  {release.artist}
-                                  {release.album ? ` · ${release.album}` : ''}
-                                  {release.year ? ` (${release.year})` : ''}
-                                </small>
-                              </span>
-                              <span className="metadata-match-meta">
-                                {release.duration ? formatTime(release.duration) : ''}
-                                {aligned && (
-                                  <em className="metadata-match-badge">{t('Exact match')}</em>
-                                )}
-                                {!aligned && score >= 0.72 && (
-                                  <em className="metadata-match-badge">{t('Close match')}</em>
-                                )}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+                  if (nextOpen && !matches.length) {
+                    const nextTerm = catalogueQuery({
+                      ...track,
+                      title: metadata.title,
+                      artist: metadata.artist,
+                    });
+                    setSearchTerm(nextTerm);
+                    void runCatalogueSearch(nextTerm);
+                  }
+                }}
+              >
+                <span>
+                  <strong>{t(online ? 'Find song details' : 'Waiting for a connection')}</strong>
+                  <small>
+                    {t('Search Apple Music, MusicBrainz and Deezer using the song details.')}
+                  </small>
+                </span>
+                <Search size={18} aria-hidden="true" />
+              </button>
+              {matchingOpen && (
+                <div className="metadata-matcher-panel">
+                  <div className="metadata-matcher-bar">
+                    <input
+                      type="search"
+                      value={searchTerm}
+                      placeholder={t('Artist and song title')}
+                      onChange={(event) => setSearchTerm(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          void runCatalogueSearch();
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="tonal-button"
+                      disabled={searching || !searchTerm.trim() || !online}
+                      onClick={() => void runCatalogueSearch()}
+                    >
+                      {searching ? t('Searching…') : t('Search')}
+                    </button>
                   </div>
-                )}
-              </div>
-            )}
+                  {searching && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        catalogueRequest.current?.abort();
+                        catalogueRequest.current = null;
+                        setSearching(false);
+                        setSearchNote(t('Search canceled. Results already found are kept.'));
+                      }}
+                    >
+                      {t('Cancel search')}
+                    </button>
+                  )}
+                  {searchNote && (
+                    <p className="metadata-matcher-note" role="status">
+                      {searchNote}
+                    </p>
+                  )}
+                  {!!matches.length && (
+                    <div className="metadata-matcher-list">
+                      {matches.map(({ release, score }, index) => {
+                        const delta =
+                          track.duration > 0 && release.duration
+                            ? Math.abs(release.duration - track.duration)
+                            : null;
+                        const aligned = delta !== null && delta <= 4;
+                        return (
+                          <button
+                            key={`${release.title}-${release.artist}-${index}`}
+                            type="button"
+                            className="metadata-match-row"
+                            disabled={busy}
+                            onClick={() => void applyMatch(release)}
+                          >
+                            {online && release.artworkUrl && (
+                              <img src={release.artworkUrl} alt="" loading="lazy" />
+                            )}
+                            <span className="metadata-match-info">
+                              <strong>{release.title}</strong>
+                              <small>
+                                {release.artist}
+                                {release.provider ? ` · ${release.provider}` : ''}
+                                {release.album ? ` · ${release.album}` : ''}
+                                {release.year ? ` (${release.year})` : ''}
+                              </small>
+                            </span>
+                            <span className="metadata-match-meta">
+                              {release.duration ? formatTime(release.duration) : ''}
+                              {aligned && (
+                                <em className="metadata-match-badge">{t('Similar duration')}</em>
+                              )}
+                              {!aligned && score >= 0.72 && (
+                                <em className="metadata-match-badge">{t('Close match')}</em>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
             {onBalance && (
               <button
                 type="button"
@@ -307,11 +449,7 @@ export function TrackEditor({
                 <AudioLines size={18} aria-hidden="true" />
               </button>
             )}
-            {/*
-             * Silent edges, offered once they have been measured. The original file
-             * is never altered: skipping silence is a pair of bounds, and undoing it
-             * gives the song back exactly as it arrived.
-             */}
+            {}
             {track.trim && (
               <button
                 type="button"

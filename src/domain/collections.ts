@@ -1,4 +1,5 @@
 import type { Track } from './types';
+import { albumIsArtist } from './albumNames';
 
 export interface AlbumGroup {
   id: string;
@@ -14,12 +15,13 @@ export interface ArtistGroup {
   albums: AlbumGroup[];
   duration: number;
 }
-export function albumKey(track: Pick<Track, 'artist' | 'album'>): string {
-  return JSON.stringify([track.artist, track.album]);
+export function albumKey(track: Pick<Track, 'artist' | 'album' | 'albumArtist'>): string {
+  return JSON.stringify([track.albumArtist?.trim() || track.artist, track.album]);
 }
 export function collectAlbums(tracks: Track[]): AlbumGroup[] {
   const groups = new Map<string, AlbumGroup>();
   for (const track of tracks) {
+    if (albumIsArtist(track.album, track.artist)) continue;
     const id = albumKey(track);
     const group = groups.get(id);
     if (group) {
@@ -30,7 +32,7 @@ export function collectAlbums(tracks: Track[]): AlbumGroup[] {
       groups.set(id, {
         id,
         name: track.album,
-        artist: track.artist,
+        artist: track.albumArtist?.trim() || track.artist,
         tracks: [track],
         cover: track,
         addedAt: track.addedAt,
@@ -38,19 +40,7 @@ export function collectAlbums(tracks: Track[]): AlbumGroup[] {
   }
   return [...groups.values()];
 }
-/**
- * The acts named in one artist tag.
- *
- * A duet is usually written "A, B" or "A; B", and treating that as one string
- * hides both artists: neither profile exists, and neither is found by search.
- * Each name therefore becomes its own profile, and the song appears in both.
- *
- * Three things are deliberately not split. The words a file uses for a
- * collaboration stay part of the name ("A feat. B" is one credit line, not two
- * artists), an ampersand stays because it is as often a band as it is a duet,
- * and a handful of well-known act names contain a comma — a list of exceptions,
- * kept short and readable, beats mangling them.
- */
+
 const COMMA_NAMES = new Set([
   'earth, wind & fire',
   'crosby, stills & nash',
@@ -62,37 +52,56 @@ const COMMA_NAMES = new Set([
 export function artistCredits(artist: string): string[] {
   const value = artist.trim();
   if (!value) return [value];
-  if (COMMA_NAMES.has(value.toLowerCase())) return [value];
-  // A semicolon or a comma names two acts. A slash does not: AC/DC, Simon/Funk
-  // and a hundred other names contain one, and splitting them invented artists
-  // nobody has.
-  const parts = value
-    .split(/\s*[;,]\s*(?![^()]*\))/u)
-    .map((part) => part.trim())
-    .filter(Boolean)
-    // A trailing fragment that starts in lowercase is part of the name, not a
-    // second act: "Tyler, the Creator", "Belle and Sebastian" style tags.
-    .filter((part, index) => index === 0 || /^[\p{Lu}\p{N}]/u.test(part));
-  return parts.length > 1 ? parts : [value];
+  // Protect known names even when they occur inside a longer credit. Ambiguous
+  // joiners such as “&” and “and” are deliberately left intact: they often
+  // form part of a band's name.
+  const protectedNames: string[] = [];
+  let protectedValue = value;
+  for (const name of [...COMMA_NAMES].sort((a, b) => b.length - a.length)) {
+    const escaped = name
+      .replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')
+      .replace(/\s*,\s*/gu, '\\s*,\\s*')
+      .replace(/\s+/gu, '\\s+');
+    protectedValue = protectedValue.replace(new RegExp(escaped, 'giu'), (match) => {
+      protectedNames.push(match);
+      return `\uE000${protectedNames.length - 1}\uE001`;
+    });
+  }
+  const parts = protectedValue
+    .replace(/\s*[([]\s*(?:feat(?:uring)?\.?|ft\.?)\s+([^\])]+)[\])]\s*/giu, '; $1')
+    .split(/\s*(?:[;,](?![^()[\]]*[)\]])|\b(?:feat(?:uring)?\.?|ft\.?)\s+)\s*/giu)
+    .map((part) =>
+      part
+        .replace(/\uE000(\d+)\uE001/gu, (_, index: string) => protectedNames[Number(index)])
+        .trim(),
+    )
+    .filter(Boolean);
+  const unique = parts.filter(
+    (part, index) =>
+      parts.findIndex((other) => other.toLocaleLowerCase() === part.toLocaleLowerCase()) === index,
+  );
+  return unique.length ? unique : [value];
 }
 
-/** The first name in the tag: who a song is opened as. */
 export function primaryArtist(artist: string): string {
   return artistCredits(artist)[0] || artist;
 }
 
+// Case-only aliases share a presentation group; punctuation and accents remain significant.
+export const artistCaseKey = (name: string) => name.trim().normalize('NFC').toLowerCase();
+
 export function collectArtists(tracks: Track[]): ArtistGroup[] {
-  const groups = new Map<string, Track[]>();
+  const groups = new Map<string, { name: string; songs: Track[] }>();
   for (const track of tracks) {
     for (const name of artistCredits(track.artist)) {
-      const songs = groups.get(name);
-      if (songs) {
-        if (!songs.includes(track)) songs.push(track);
-      } else groups.set(name, [track]);
+      const key = artistCaseKey(name);
+      const group = groups.get(key);
+      if (group) group.songs.push(track);
+      else groups.set(key, { name, songs: [track] });
     }
   }
   return [...groups]
-    .map(([name, songs]) => ({
+    .map(([, { name, songs }]) => ({
       name,
       tracks: songs,
       albums: collectAlbums(songs),

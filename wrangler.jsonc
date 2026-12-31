@@ -5,6 +5,15 @@
   "name": "wave",
   "compatibility_date": "2026-11-03",
   "observability": { "enabled": true },
+  "durable_objects": {
+    "bindings": [
+      { "name": "PAIR_ROOMS", "class_name": "PairingRoom" },
+      { "name": "PAIR_LIMITS", "class_name": "PairingRateLimit" },
+    ],
+  },
+  "migrations": [
+    { "tag": "pairing-v1", "new_sqlite_classes": ["PairingRoom", "PairingRateLimit"] },
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

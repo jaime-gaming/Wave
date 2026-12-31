@@ -60,8 +60,7 @@ const LyricRow = memo(function LyricRow({
     ...word,
     fill: timedWordProgress(word, seconds, offsetMs, nextLine, duration),
   }));
-  // Word-by-word timing: provider timestamps when the file has them, otherwise
-  // a deterministic estimate derived from the line window.
+
   const karaokeTokens = useMemo(() => {
     if (!karaoke || line.time === undefined) return null;
     const words = karaokeWords(line, nextLine, duration);
@@ -160,7 +159,7 @@ export function LyricsPanel({
   playing?: boolean;
   stage?: boolean;
   cinematic?: boolean;
-  /** Word-by-word highlighting; estimated timings are labelled as such. */
+
   karaoke?: boolean;
   track: Track;
   time: number;
@@ -179,55 +178,112 @@ export function LyricsPanel({
     let frame = 0,
       last = 0;
     const sample = (now: number) => {
-      // ~12 Hz is smooth for a word fill and keeps the reader off the main
-      // thread's critical path on a slow device; the seek bar has its own clock.
-      if (!document.hidden && now - last >= 80) {
+      frame = 0;
+      if (document.hidden) return;
+      if (now - last >= 80) {
         setNativeTime(readTime());
         last = now;
       }
       frame = requestAnimationFrame(sample);
     };
-    frame = requestAnimationFrame(sample);
-    return () => cancelAnimationFrame(frame);
+    const visibility = () => {
+      if (document.hidden) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else if (!frame) {
+        // Catch up immediately after a background tab becomes visible.
+        setNativeTime(readTime());
+        frame = requestAnimationFrame(sample);
+      }
+    };
+    document.addEventListener('visibilitychange', visibility);
+    visibility();
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      cancelAnimationFrame(frame);
+    };
   }, [readTime, playing]);
   const time = playing && readTime ? nativeTime : reportedTime;
   const pane = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(true),
     [adjusting, setAdjusting] = useState(false);
   const animation = useWaveMotion();
+  const resumeTimer = useRef<number | undefined>(undefined);
+  const cancelResume = useCallback(() => {
+    window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = undefined;
+  }, []);
+  const scheduleResume = useCallback(() => {
+    cancelResume();
+    resumeTimer.current = window.setTimeout(() => setFollow(true), 2000);
+  }, [cancelResume]);
+  useEffect(() => cancelResume, [cancelResume]);
   const lyrics = track.lyrics,
     index = lyrics ? activeLyricIndex(lyrics, time) : -1,
     activeTime = index >= 0 ? lyrics?.lines[index].time : undefined;
+  // Provider attribution for LRCLIB results, as promised in THIRD_PARTY_NOTICES.md:
+  // the player links back to the entry the lyrics came from.
+  const numericProviderId = Number(lyrics?.providerId);
+  const lrclibProviderId =
+    lyrics?.source === 'lrclib' && Number.isSafeInteger(numericProviderId) && numericProviderId > 0
+      ? numericProviderId
+      : undefined;
   const synchronized = lyrics?.lines[0]?.time !== undefined;
   const lineProgress = lyrics ? lyricFillProgress(lyrics, time, duration) : 0;
   const seek = useCallback(
     (seconds: number) => {
       onSeek(Math.max(0, seconds + (lyrics?.offsetMs ?? 0) / 1000));
+      cancelResume();
       setFollow(true);
     },
-    [onSeek, lyrics?.offsetMs],
+    [onSeek, lyrics?.offsetMs, cancelResume],
   );
   useLayoutEffect(() => {
     const el = pane.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    // Only the scroll is adjusted. Lyrics are never shrunk to fit: a line that is
-    // too long wraps, and the reader scrolls, because small lyrics are unreadable
-    // lyrics — this is the size the type is set to and it stays there.
-    //
-    // The cinema view follows too: a lyric page that stops on the first verse is
-    // not a lyric page, and the long listen is exactly where it matters most.
-    const fit = (smooth: boolean) => {
+    let frame = 0;
+    const fit = (animate: boolean) => {
       const line = el.querySelector<HTMLElement>('.lyric-line.active');
       if (!line || (!follow && !cinematic)) return;
-      el.scrollTo({
-        top: line.offsetTop - el.clientHeight / 2 + line.clientHeight / 2,
-        behavior: smooth && animation.enabled ? 'smooth' : 'instant',
-      });
+      cancelAnimationFrame(frame);
+      const target = Math.max(
+        0,
+        Math.min(
+          el.scrollHeight - el.clientHeight,
+          line.offsetTop - el.clientHeight / 2 + line.clientHeight / 2,
+        ),
+      );
+      if (!animate || !animation.enabled || Math.abs(target - el.scrollTop) < 1) {
+        el.scrollTo({ top: target, behavior: 'instant' });
+        return;
+      }
+      const start = el.scrollTop;
+      let started: number | undefined;
+      const move = (now: number) => {
+        started ??= now;
+        const progress = Math.min(1, (now - started) / 650);
+        // A small overshoot settles back on the active line.
+        const x = progress - 1;
+        const ease = 1 + 2.25 * x * x * x + 1.25 * x * x;
+        el.scrollTo({ top: start + (target - start) * ease, behavior: 'instant' });
+        if (progress < 1) frame = requestAnimationFrame(move);
+      };
+      frame = requestAnimationFrame(move);
     };
-    const observer = new ResizeObserver(() => fit(false));
+    let initial = true;
+    const observer = new ResizeObserver(() => {
+      if (initial) {
+        initial = false;
+        return;
+      }
+      fit(false);
+    });
     observer.observe(el);
     fit(true);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [cinematic, activeTime, lyrics?.raw, lyrics?.offsetMs, follow, animation.enabled]);
   const [timingError, setTimingError] = useState('');
   const adjustOffset = async (delta: number) => {
@@ -285,8 +341,18 @@ export function LyricsPanel({
           <div
             ref={pane}
             className="lyrics-scroll"
-            onWheel={() => setFollow(false)}
-            onTouchMove={() => setFollow(false)}
+            onMouseEnter={cancelResume}
+            onWheel={() => {
+              cancelResume();
+              setFollow(false);
+            }}
+            onTouchMove={() => {
+              cancelResume();
+              setFollow(false);
+            }}
+            onMouseLeave={scheduleResume}
+            onTouchEnd={scheduleResume}
+            onTouchCancel={scheduleResume}
           >
             {lyrics.lines.map((line, i) =>
               line.time !== undefined ? (
@@ -322,13 +388,26 @@ export function LyricsPanel({
                 <button
                   className="text-button"
                   aria-pressed={follow}
-                  onClick={() => setFollow((value) => !value)}
+                  onClick={() => {
+                    cancelResume();
+                    setFollow((value) => !value);
+                  }}
                 >
                   <LocateFixed size={18} />
                   <span className="sr-only">
                     {follow ? t('Following playback') : t('Follow playback')}
                   </span>
                 </button>
+              )}
+              {lrclibProviderId !== undefined && (
+                <a
+                  className="text-button lyrics-provider"
+                  href={`https://lrclib.net/lyrics/${lrclibProviderId}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  LRCLIB
+                </a>
               )}
               {synchronized && onOffset && (
                 <details className="lyrics-timing">
@@ -338,19 +417,22 @@ export function LyricsPanel({
                   <div className="lyrics-offset" aria-label={t('Lyric timing adjustment')}>
                     <button
                       className="icon-button"
-                      aria-label={t('Show lyrics 100 milliseconds earlier')}
+                      aria-label={t('Show lyrics a little earlier')}
                       disabled={adjusting || lyrics.offsetMs <= -10000}
                       onClick={() => void adjustOffset(-100)}
                     >
                       <Minus size={16} />
                     </button>
                     <span aria-live="polite" aria-atomic="true">
-                      {lyrics.offsetMs > 0 ? '+' : ''}
-                      {lyrics.offsetMs} ms
+                      {lyrics.offsetMs < 0
+                        ? t('Earlier')
+                        : lyrics.offsetMs > 0
+                          ? t('Later')
+                          : t('On time')}
                     </span>
                     <button
                       className="icon-button"
-                      aria-label={t('Show lyrics 100 milliseconds later')}
+                      aria-label={t('Show lyrics a little later')}
                       disabled={adjusting || lyrics.offsetMs >= 10000}
                       onClick={() => void adjustOffset(100)}
                     >
@@ -398,36 +480,38 @@ export function LyricsPanel({
             )}
           </motion.div>
           <h3>
-            {!online
-              ? t('No connection')
-              : cooldown
-                ? t('Taking a breath')
-                : loading
-                  ? t('Looking for lyrics')
-                  : status === 'instrumental'
-                    ? t('Instrumental')
+            {status === 'instrumental' && !loading
+              ? t('Instrumental')
+              : !online
+                ? t('No connection')
+                : cooldown
+                  ? t('Taking a breath')
+                  : loading
+                    ? t('Looking for lyrics')
                     : t('No lyrics yet')}
           </h3>
           <p>
-            {!online
-              ? t('Lyrics search needs a connection. Anything already saved still shows.')
-              : cooldown
-                ? `Try again in ${cooldown} seconds.`
-                : loading
-                  ? t('Searching for this song.')
-                  : status === 'instrumental'
-                    ? t('This song is marked instrumental.')
+            {status === 'instrumental' && !loading
+              ? t('Enjoy the music.')
+              : !online
+                ? t('Lyrics search needs a connection. Anything already saved still shows.')
+                : cooldown
+                  ? t('Try again in {seconds} seconds.', { seconds: cooldown })
+                  : loading
+                    ? t('Searching for this song.')
                     : status === 'error'
                       ? t('The lyrics service did not answer.')
                       : t('Nothing matched this song.')}
           </p>
-          <span>
-            {automatic
-              ? !canLookup(track)
-                ? t('Add a title and artist in the song details to search for lyrics.')
-                : t('You can add your own lyrics if nothing matches.')
-              : ''}
-          </span>
+          {status !== 'instrumental' && (
+            <span>
+              {automatic
+                ? !canLookup(track)
+                  ? t('Add a title and artist in the song details to search for lyrics.')
+                  : t('You can add your own lyrics if nothing matches.')
+                : ''}
+            </span>
+          )}
           {!cinematic && (
             <div className="lyrics-empty-actions">
               {onRetry && (
@@ -442,7 +526,7 @@ export function LyricsPanel({
                 </button>
               )}
               <button className="text-button" onClick={onEdit}>
-                Add lyrics
+                {t('Add lyrics')}
               </button>
             </div>
           )}

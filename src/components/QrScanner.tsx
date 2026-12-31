@@ -7,18 +7,6 @@ interface Detector {
   detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]>;
 }
 
-/**
- * The reader, inside the app.
- *
- * A camera appears only when the button is pressed, and only for as long as the
- * panel is open: no permission is requested on page load, and the track is
- * stopped the moment the sheet closes or a code is read.
- *
- * Detection uses the browser's own `BarcodeDetector` where it exists, and a
- * small pure-JS decoder otherwise, so the same button works on desktop Chrome,
- * Android and iOS. Each frame is drawn small — a QR reads perfectly at 480 px —
- * which keeps the loop at a few per cent of one core.
- */
 export function QrScanner({
   onResult,
   onCancel,
@@ -30,10 +18,7 @@ export function QrScanner({
   const video = useRef<HTMLVideoElement>(null);
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
-  // The answer is read through a ref, so the camera starts once. Depending on
-  // the callback itself restarted the stream on every render of the page behind
-  // it — a permission prompt blinking, a black frame, and a scanner that could
-  // never settle while the page it sits on was busy.
+
   const answer = useRef(onResult);
   useEffect(() => {
     answer.current = onResult;
@@ -51,7 +36,8 @@ export function QrScanner({
       if (stopped) return;
       const element = video.current;
       if (element && element.readyState >= 2 && context) {
-        const width = 480;
+        // Preserve detail in dense connection codes while bounding work per frame.
+        const width = Math.min(960, element.videoWidth || 960);
         const height = Math.round((element.videoHeight / element.videoWidth) * width) || 480;
         if (canvas.width !== width || canvas.height !== height) {
           canvas.width = width;
@@ -103,12 +89,16 @@ export function QrScanner({
           video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
           audio: false,
         });
+        if (stopped) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
         if (video.current) {
           video.current.srcObject = stream;
           await video.current.play().catch(() => undefined);
           setReady(true);
         }
-        // Frames start only once the picture is actually there.
+
         frame = requestAnimationFrame(() => void scan());
       } catch {
         setError(
@@ -133,15 +123,15 @@ export function QrScanner({
       </div>
       {error ? (
         <p className="qr-scanner-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       ) : (
         <p className="qr-scanner-hint">
-          <Camera size={16} aria-hidden="true" /> Point at the code on the other device.
+          <Camera size={16} aria-hidden="true" /> {t('Point at the code on the other device.')}
         </p>
       )}
       <button className="tonal-button" onClick={onCancel}>
-        <X size={16} /> Close
+        <X size={16} /> {t('Close')}
       </button>
     </div>
   );

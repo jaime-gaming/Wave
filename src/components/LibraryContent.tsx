@@ -1,6 +1,8 @@
+import { albumDisplay } from '../domain/albumNames';
+import { ArtistCredits } from './ArtistCredits';
 import { PlayerActionButton } from './PlayerActionButton';
 import { memo } from 'react';
-import { collectAlbums, albumKey } from '../domain/collections';
+import { collectAlbums, artistCredits } from '../domain/collections';
 import { AlbumCard } from './CollectionCard';
 import { AnimatePresence } from 'motion/react';
 import { AnimatedListItem } from './AnimatedListItem';
@@ -9,7 +11,7 @@ import { PlayingIndicator } from './PlayingIndicator';
 import {
   AudioLines,
   ArrowLeft,
-  Disc3,
+  Albums,
   FolderOpen,
   Heart,
   MoreVertical,
@@ -17,6 +19,7 @@ import {
   Play,
   Plus,
   Search,
+  YouTube,
 } from './Glyphs';
 import { Artwork } from './Artwork';
 import { EmptyState } from './EmptyState';
@@ -67,15 +70,16 @@ export const LibraryContent = memo(function LibraryContent({
   const t = useT();
   const online = useOnline();
   const grouped = (view === 'albums' || view === 'artists') && !group;
-  // Only the rows near the viewport exist at any moment; the rest arrive on scroll.
+
   const rows = useIncrementalRows(tracks.length);
   const groups = new Map<string, Track[]>();
   if (grouped && view === 'artists')
     for (const track of tracks) {
-      const key = view === 'artists' ? track.artist : albumKey(track);
-      const songs = groups.get(key);
-      if (songs) songs.push(track);
-      else groups.set(key, [track]);
+      for (const key of artistCredits(track.artist)) {
+        const songs = groups.get(key);
+        if (songs) songs.push(track);
+        else groups.set(key, [track]);
+      }
     }
   if (loading)
     return (
@@ -90,7 +94,7 @@ export const LibraryContent = memo(function LibraryContent({
         icon={<FolderOpen size={42} strokeWidth={1.4} />}
         title={t('No songs yet')}
         description={t('Import your own files, or add a song from YouTube by link.')}
-        hint={t('MP3, WAV, M4A, OGG and FLAC')}
+        hint={t('MP3, WAV, M4A, OGG, FLAC, Opus and WebM')}
         actions={
           <button className="filled-button" disabled={busy} onClick={onAdd}>
             <Plus size={20} />
@@ -141,19 +145,19 @@ export const LibraryContent = memo(function LibraryContent({
     );
   return (
     <>
-      {group && !hideGroupHeader && (
+      {view !== 'albums' && group && !hideGroupHeader && (
         <div className="group-heading">
           <button
             className="icon-button"
             onClick={() => onGroup(null)}
-            aria-label={`Back to ${view}`}
+            aria-label={t('Back to {view}', { view: t(view) })}
           >
             <ArrowLeft size={22} />
           </button>
           <div>
-            <h2>{view === 'albums' ? (tracks[0]?.album ?? t('Album')) : group}</h2>
+            <h2>{group}</h2>
             <p>
-              {tracks.length} {tracks.length === 1 ? 'song' : 'songs'}
+              {tracks.length} {t(tracks.length === 1 ? 'song' : 'songs')}
             </p>
           </div>
         </div>
@@ -162,13 +166,20 @@ export const LibraryContent = memo(function LibraryContent({
         <div className={`group-grid ${view === 'artists' ? 'artist-grid' : ''}`}>
           {view === 'albums'
             ? collectAlbums(tracks).map((album) => (
-                <AlbumCard key={album.id} album={album} onOpen={onGroup} />
+                <AlbumCard key={album.id} album={album} onOpen={onGroup} onArtist={onArtist} />
               ))
             : [...groups].map(([name, songs]) => (
-                <button className="group-card" key={name} onClick={() => onGroup(name)}>
+                <button
+                  className="group-card"
+                  key={name}
+                  onClick={() => onGroup(name)}
+                  aria-label={`${name} · ${songs.length} ${t(songs.length === 1 ? 'song' : 'songs')}`}
+                >
                   <Artwork track={songs[0]} />
                   <strong>{name}</strong>
-                  <span>{songs.length} songs</span>
+                  <span>
+                    {songs.length} {t(songs.length === 1 ? 'song' : 'songs')}
+                  </span>
                 </button>
               ))}
         </div>
@@ -180,8 +191,7 @@ export const LibraryContent = memo(function LibraryContent({
             <span>{t('Duration')}</span>
             <span />
           </div>
-          {/* Long libraries: rows outside the viewport are not laid out or
-              painted until they are needed. */}
+          {}
           <ol
             className="song-list"
             data-virtual={tracks.length > 40 ? 'true' : undefined}
@@ -194,15 +204,14 @@ export const LibraryContent = memo(function LibraryContent({
                   <AnimatedListItem
                     key={track.id}
                     trackId={track.id}
-                    // Only the first rows are worth an entrance animation; animating
-                    // hundreds of them costs more than it shows.
+
                     animateLayout={index < 12}
                     index={index}
                     className={`song-row ${currentId === track.id ? 'current' : ''}${offlineTrack ? ' is-offline-track' : ''}`}
                     aria-disabled={offlineTrack || undefined}
                     onClick={(event) => {
                       if (offlineTrack) return;
-                      if (!(event.target as HTMLElement).closest('button,a,input'))
+                      if (!(event.target as HTMLElement).closest('button,a,input,.artist-credits'))
                         onPlay(tracks, track.id);
                     }}
                   >
@@ -230,7 +239,7 @@ export const LibraryContent = memo(function LibraryContent({
                     <div className="song-title-button">
                       <button
                         className="song-cover-play"
-                        aria-label={`Play artwork for ${track.title}`}
+                        aria-label={t('Play artwork for {title}', { title: track.title })}
                         disabled={offlineTrack}
                         onClick={() => {
                           if (!offlineTrack) onPlay(tracks, track.id);
@@ -245,39 +254,44 @@ export const LibraryContent = memo(function LibraryContent({
                           onClick={() => {
                             if (!offlineTrack) onPlay(tracks, track.id);
                           }}
-                          aria-label={
+                          aria-label={`${
                             offlineTrack
                               ? t('{title} by {artist} (offline)', {
                                   title: track.title,
                                   artist: track.artist,
                                 })
-                              : `Play ${track.title} by ${track.artist}`
-                          }
+                              : t('Play {title} by {artist}', {
+                                  title: track.title,
+                                  artist: track.artist,
+                                })
+                          }${isYouTubeTrack(track) ? ' · YouTube' : ''}`}
                           title={offlineTrack ? t('Needs an internet connection') : track.title}
                         >
                           <strong>{track.title}</strong>
+                          {isYouTubeTrack(track) && (
+                            <span className="youtube-track-mark" aria-hidden="true" title="YouTube">
+                              <YouTube size={15} />
+                            </span>
+                          )}
                           {offlineTrack && (
                             <span className="offline-track-pill">{t('Offline')}</span>
                           )}
                         </button>
-                        <button
-                          className="metadata-link song-artist-link"
-                          onClick={() => onArtist?.(track.artist)}
-                          aria-label={`Open artist ${track.artist}`}
-                          title={track.artist}
-                        >
-                          {track.artist}
-                        </button>
+                        <ArtistCredits
+                          artist={track.artist}
+                          onArtist={onArtist}
+                          className="song-artist-link"
+                        />
                       </div>
                     </div>
                     <button
                       className="album-name metadata-link"
                       onClick={() => onAlbum?.(track)}
-                      aria-label={`Open album ${track.album}`}
+                      aria-label={t('Open album {album}', { album: track.album })}
                       title={track.album}
                     >
-                      <Disc3 size={15} />
-                      <span>{track.album}</span>
+                      <Albums size={15} />
+                      <span>{albumDisplay(track.album).name}</span>
                     </button>
                     <span className="song-duration">
                       {track.duration ? formatTime(track.duration) : '-'}
@@ -287,7 +301,9 @@ export const LibraryContent = memo(function LibraryContent({
                         action="favorite"
                         value={track.favorite}
                         className={`icon-button row-favorite ${track.favorite ? 'active' : ''}`}
-                        aria-label={`${track.favorite ? t('Unfavorite') : t('Favorite')} ${track.title}`}
+                        aria-label={t(track.favorite ? 'Unfavorite {title}' : 'Favorite {title}', {
+                          title: track.title,
+                        })}
                         aria-pressed={track.favorite}
                         onClick={() => onFavorite(track)}
                       >
@@ -295,7 +311,7 @@ export const LibraryContent = memo(function LibraryContent({
                       </PlayerActionButton>
                       <button
                         className="icon-button mobile-more"
-                        aria-label={`Options for ${track.title}`}
+                        aria-label={t('Options for {title}', { title: track.title })}
                         onClick={() => onMore(track)}
                       >
                         <MoreVertical size={23} />

@@ -1,3 +1,4 @@
+import { useOnline } from '../ui/network';
 import { useEffect, useState } from 'react';
 import { ExternalLink, Film, Link2, Loader2, Trash2 } from './Glyphs';
 import { searchClips, chooseClip } from '../services/clipSearch';
@@ -8,16 +9,10 @@ import type { ClipCandidate } from '../domain/clipSearch';
 import type { Track } from '../domain/types';
 
 import { useT } from '../i18n';
-/**
- * The clip for this song, and a way to change your mind.
- *
- * Automatic discovery is a guess, and a guess you cannot correct is worse than
- * no guess: this shows which video was picked, offers the runners-up, lets the
- * clip start a few seconds in when it has an intro, and can remove it entirely.
- * Everything is stored on this device and keyed by the song; nothing is uploaded.
- */
+
 export function ClipSection({ track }: { track: Track }) {
   const t = useT();
+  const online = useOnline();
   const [clip, setClip] = useState(() => getClip(track.id, loadClips()));
   const [status, setStatus] = useState<'idle' | 'searching' | 'empty' | 'unavailable'>('idle');
   const [candidates, setCandidates] = useState<ClipCandidate[]>([]);
@@ -36,6 +31,7 @@ export function ClipSection({ track }: { track: Track }) {
   }, [track.id]);
 
   const search = async () => {
+    if (!online) return;
     setStatus('searching');
     setCandidates([]);
     const result = await searchClips({
@@ -57,8 +53,7 @@ export function ClipSection({ track }: { track: Track }) {
     }
     setLinkError(false);
     setLink('');
-    // Nothing is known about this upload's length, so it starts where it starts;
-    // the offset field below is right there if it needs a nudge.
+
     pick({ videoId: parsed.videoId, title: '', author: '', duration: 0 }, parsed.startAt ?? 0);
   };
 
@@ -80,7 +75,9 @@ export function ClipSection({ track }: { track: Track }) {
       {clip ? (
         <>
           <div className="clip-current">
-            <img src={youtubeThumbnailUrl(clip.videoId)} alt="" width={72} height={40} />
+            {online && (
+              <img src={youtubeThumbnailUrl(clip.videoId)} alt="" width={72} height={40} />
+            )}
             <span>
               <small>{t('Playing behind this song')}</small>
               <a
@@ -109,8 +106,7 @@ export function ClipSection({ track }: { track: Track }) {
             <span>{t('Clip starts at')}</span>
             <input
               type="number"
-              // Either side of zero: positive when the upload has an intro before
-              // the music, negative when the picture begins before the song does.
+
               min={-3600}
               max={3600}
               step={1}
@@ -136,7 +132,7 @@ export function ClipSection({ track }: { track: Track }) {
         <button
           type="button"
           className="text-button"
-          disabled={status === 'searching'}
+          disabled={!online || status === 'searching'}
           onClick={() => void search()}
         >
           {status === 'searching' ? <Loader2 size={16} className="spin" /> : null}
@@ -169,7 +165,12 @@ export function ClipSection({ track }: { track: Track }) {
             }}
           />
         </label>
-        <button type="button" onClick={applyLink} className="text-button" disabled={!link.trim()}>
+        <button
+          type="button"
+          onClick={applyLink}
+          className="text-button"
+          disabled={!online || !link.trim()}
+        >
           Use this video
         </button>
       </div>
@@ -178,7 +179,7 @@ export function ClipSection({ track }: { track: Track }) {
           That is not a YouTube video link.
         </p>
       )}
-      {!!candidates.length && (
+      {online && !!candidates.length && (
         <ul className="clip-choices">
           {candidates.map((candidate) => (
             <li key={candidate.videoId}>

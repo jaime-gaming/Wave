@@ -23,7 +23,7 @@ import { makeTrack } from '../test/fixtures';
 
 const track = makeTrack();
 const next = makeTrack({ id: 'next', title: 'Next song', artist: 'Someone else' });
-/** Fixed local time so the day buckets do not depend on when the suite runs. */
+
 const now = new Date(2026, 9, 29, 20, 0, 0).getTime();
 const at = (daysAgo: number, hour = 12) => new Date(2026, 9, 29 - daysAgo, hour, 30, 0).getTime();
 
@@ -81,15 +81,15 @@ describe('the listening summary', () => {
   it('adds up the seconds and keeps a window of days', () => {
     expect(summary.totalSeconds).toBe(345);
     expect(summary.totalPlays).toBe(4);
-    // The 20-day-old play is outside the week but inside the month.
+
     expect(summary.weekSeconds).toBe(255);
     expect(summary.weekPlays).toBe(3);
     expect(summary.monthSeconds).toBe(345);
     expect(summary.days).toHaveLength(14);
-    // Yesterday, the 28th: two plays, and today has nothing yet.
+
     expect(summary.days.at(-2)).toMatchObject({ key: '2026-10-28', seconds: 165, plays: 2 });
     expect(summary.days.at(-1)).toMatchObject({ key: '2026-10-29', seconds: 0 });
-    // A day with nothing played is still a day, with a zero.
+
     expect(summary.days[0]).toMatchObject({ seconds: 0, plays: 0 });
   });
 
@@ -163,19 +163,18 @@ describe('the weekly recap', () => {
     expect(recap.plays).toBe(3);
     expect(recap.tracks).toBe(2);
     expect(recap.artists).toBe(2);
-    // The nine-day-old play falls in the seven days before this one, so it is
-    // the comparison, not the week.
+
     expect(recap.previousSeconds).toBe(300);
   });
 
-  it('builds Your Remix from the week, most played first, then tops it up', () => {
+  it('builds Your Remix from the week, most played first', () => {
     expect(recap.topTracks[0].track.id).toBe('signal');
     expect(recap.mix[0].id).toBe('signal');
     expect(recap.mix).toHaveLength(2);
     expect(recap.mix.length).toBeLessThanOrEqual(REMIX_LENGTH);
   });
 
-  it('pads a thin week from the all-time list without repeating a song', () => {
+  it('keeps other weeks out of a thin weekly remix', () => {
     const library = Array.from({ length: 6 }, (_, index) =>
       makeTrack({ id: `t${index}`, title: `Song ${index}` }),
     );
@@ -191,13 +190,12 @@ describe('the weekly recap', () => {
     );
     expect(mixed.mix[0].id).toBe('t0');
     expect(new Set(mixed.mix.map((song) => song.id)).size).toBe(mixed.mix.length);
-    expect(mixed.mix.length).toBe(4);
+    expect(mixed.mix.length).toBe(1);
   });
 
   it('draws the week as seven days, gaps and all', () => {
     expect(recap.days).toHaveLength(7);
-    // Every day of the window is present, so the chart never changes width,
-    // and the seconds in the bars add up to the week's total.
+
     expect(recap.days.reduce((total, day) => total + day.seconds, 0)).toBe(recap.seconds);
     expect(recap.days.reduce((total, day) => total + day.plays, 0)).toBe(recap.plays);
     expect(recap.days[6].seconds).toBeGreaterThan(0);
@@ -227,7 +225,7 @@ describe('the weekly recap', () => {
     expect(week.genres[0].genre).toBe('Ambient');
     expect(week.genres[0].seconds).toBe(160);
     expect(week.genres.find((slot) => slot.genre === 'Electronic')?.seconds).toBe(100);
-    // The untagged song is still counted in the week, just not in a slice.
+
     expect(week.genres.reduce((total, slot) => total + slot.seconds, 0)).toBe(260);
     expect(week.seconds).toBe(360);
   });
@@ -264,10 +262,9 @@ describe('four weeks of history', () => {
       [track('a')],
       now,
     );
-    // The play on the boundary belongs to the later week, the one just before it
-    // to the earlier: no week counts the same play twice.
+
     expect(around.map((week) => week.plays)).toEqual([0, 1, 1, 0]);
-    // Nothing is counted twice anywhere in the four weeks.
+
     expect(around.reduce((sum, week) => sum + week.plays, 0)).toBe(2);
   });
 
@@ -307,5 +304,54 @@ describe('four weeks of history', () => {
     expect(years[0].buckets).toHaveLength(12);
     expect(years[0].plays).toBe(2);
     expect(years[1].plays).toBe(1);
+  });
+});
+
+it('credits each collaborator in every recap without changing listening time', () => {
+  const duet = makeTrack({ id: 'duet', artist: 'A, B' });
+  const solo = makeTrack({ id: 'solo', artist: 'a' });
+  const band = makeTrack({ id: 'band', artist: 'Earth, Wind & Fire' });
+  const items = [duet, solo, band];
+  const events = items.map((item) => makePlay(item.id, at(1), 60, true));
+  const reports = [
+    listeningSummary(events, items, now),
+    weeklyRecap(events, items, now),
+    monthlyRecaps(events, items, now)[0],
+    yearlyRecaps(events, items, now)[0],
+  ];
+  for (const report of reports) {
+    expect(report.topArtists.find((artist) => artist.artist.toLowerCase() === 'a')?.plays).toBe(2);
+    expect(report.topArtists.some((artist) => artist.artist === 'B')).toBe(true);
+    expect(report.topArtists.some((artist) => artist.artist === 'Earth, Wind & Fire')).toBe(true);
+  }
+  expect(listeningSummary(events, items, now).totalSeconds).toBe(180);
+});
+
+describe('calendar days and Remix selection', () => {
+  it('keeps each local day once when clocks change', () => {
+    const previous = process.env.TZ;
+    process.env.TZ = 'Europe/Madrid';
+    try {
+      for (const date of [new Date(2026, 2, 31, 12), new Date(2026, 9, 27, 12)]) {
+        const plays = Array.from({ length: 7 }, (_, index) => {
+          const local = new Date(date.getFullYear(), date.getMonth(), date.getDate() - index, 12);
+          return makePlay('signal', local.getTime(), 60, false);
+        });
+        const recap = weeklyRecap(plays, [track], date.getTime());
+        expect(new Set(recap.days.map((day) => day.key)).size).toBe(7);
+        expect(recap.days.map((day) => day.plays)).toEqual([1, 1, 1, 1, 1, 1, 1]);
+        expect(
+          listeningSummary(plays, [track], date.getTime(), 7).days.map((day) => day.plays),
+        ).toEqual([1, 1, 1, 1, 1, 1, 1]);
+      }
+    } finally {
+      process.env.TZ = previous;
+    }
+  });
+
+  it('does not fill an empty weekly mix with older songs', () => {
+    const songs = Array.from({ length: 12 }, (_, index) => makeTrack({ id: `old-${index}` }));
+    const plays = songs.map((song, index) => makePlay(song.id, at(20) + index * 1000, 60, false));
+    expect(weeklyRecap(plays, songs, now).mix).toHaveLength(0);
   });
 });

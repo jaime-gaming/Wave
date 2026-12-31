@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './helpers/returning-user';
 import { wav } from './helpers/audio';
 for (const preference of ['enabled', 'system-reduced', 'app-disabled']) {
   test(`player action icons respond without moving their controls: ${preference}`, async ({
@@ -37,14 +37,24 @@ for (const preference of ['enabled', 'system-reduced', 'app-disabled']) {
       await button.evaluate((button) => {
         const glyph = button.querySelector('.player-action-symbol')!;
         const sample = { moved: false, done: false },
-          start = performance.now();
+          samplingMs = 420;
         Object.defineProperty(window, '__actionSample', { value: sample, configurable: true });
-        const frame = () => {
-          sample.moved ||= !new DOMMatrixReadOnly(getComputedStyle(glyph).transform).isIdentity;
-          if (performance.now() - start < 420) requestAnimationFrame(frame);
-          else sample.done = true;
-        };
-        requestAnimationFrame(frame);
+        // Start sampling on the click itself instead of at evaluate time: the
+        // actionability checks may consume (and then exceed) a pre-armed
+        // sampling window before the click actually dispatches.
+        button.addEventListener(
+          'click',
+          () => {
+            const start = performance.now();
+            const frame = () => {
+              sample.moved ||= !new DOMMatrixReadOnly(getComputedStyle(glyph).transform).isIdentity;
+              if (performance.now() - start < samplingMs) requestAnimationFrame(frame);
+              else sample.done = true;
+            };
+            requestAnimationFrame(frame);
+          },
+          { once: true },
+        );
       });
       await button.click();
       await expect

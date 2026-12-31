@@ -3,12 +3,20 @@ name: Checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  # Superseded pushes cancel their own runs, so stale branches do not
+  # hold scarce hosted macOS runners hostage. Releases are unique refs.
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   web:
+    name: Web checks (gate)
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -29,35 +37,28 @@ jobs:
         id: smoke
         run: npm run test:smoke
       - name: Report failing release smoke checks
-        if: failure() && steps.smoke.outcome == 'failure'
+        if: always() && steps.smoke.conclusion == 'failure'
         run: node scripts/e2e-failures.mjs
-      - uses: actions/upload-artifact@v4
-        if: failure() && steps.smoke.outcome == 'failure'
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.smoke.conclusion == 'failure'
         with:
           name: release-smoke-report
           path: |
             playwright-report/
             test-results/
           retention-days: 7
-      # The browser suite is known red and tracked on its own: it was already failing
-      # before this release and the failures are a mix of stale selectors, tests that
-      # wait on a real audio clock and lookups this runner cannot reach. It runs on
-      # every push and reports, but it does not paint the whole check red while that
-      # work is outstanding — that is what made every run look broken. The report is
-      # still written and uploaded, and docs/VALIDATION.md says the suite is red.
-      # `continue-on-error` makes the step's conclusion a success, so `failure()`
-      # is never true after it — the report and the artifact below were skipped
-      # every single run. They key off the step's outcome instead, which is still
-      # "failure" and is the only thing that says what actually went red.
-      - name: Browser suite (known red, tracked separately)
+      # The browser suite is a hard gate (flipped from continue-on-error on
+      # 28 December 2026). The report and the artifact below key off the step's
+      # conclusion with always(), so a red suite always names its failing tests
+      # in the run and uploads the Playwright report instead of painting green.
+      - name: Browser suite
         id: e2e
-        continue-on-error: true
         run: npm run test:e2e
       - name: Report the failing browser tests
-        if: steps.e2e.outcome == 'failure'
+        if: always() && steps.e2e.conclusion == 'failure'
         run: node scripts/e2e-failures.mjs
-      - uses: actions/upload-artifact@v4
-        if: steps.e2e.outcome == 'failure'
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.e2e.conclusion == 'failure'
         with:
           name: browser-test-report
           path: |
@@ -66,13 +67,14 @@ jobs:
           retention-days: 7
       # The images the README and the docs pages show are photographs of the
       # built app. Taking them here, from the same code the checks just ran on,
-      # means they cannot describe a layout that no longer exists — and it means
+      # means they cannot describe a layout that no longer exists - and it means
       # a design change can be looked at in a browser even when the person making
       # it has none.
       - name: Photograph the built site
         if: github.event_name == 'push' && always()
         run: |
           set -euo pipefail
+          rm -f artifacts/capture/failed
           npm run build
           # The capture launches the headless shell, which the test runner does not
           # install for itself.
@@ -110,10 +112,14 @@ jobs:
             echo "No images were captured; nothing to publish."
             exit 0
           fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.name 'jaime-gaming'
+          git config user.email '250595486+jaime-gaming@users.noreply.github.com'
           git add docs/media
-          if [[ -f artifacts/capture/failed ]]; then git add -f artifacts/capture/capture.log artifacts/capture/failed; fi
+          if [[ -f artifacts/capture/failed ]]; then
+            git add -f artifacts/capture/capture.log artifacts/capture/failed
+          else
+            git rm -f --ignore-unmatch -- artifacts/capture/capture.log artifacts/capture/failed
+          fi
           if git diff --cached --quiet; then
             echo "Images unchanged."
             exit 0
@@ -134,3 +140,70 @@ jobs:
           done
           echo "Could not publish the images; the next run will photograph them again."
           exit 0
+
+  ios:
+    name: iOS build (manual run only)
+    # Report-only by decision (docs/VALIDATION.md), and as of 23 December
+    # 2026 manual-dispatch-only: failures here do not redden the run or
+    # email a failure. The hosted macos-26 queue is starved often enough
+    # that the job is cancelled before it ever starts, and a cancelled
+    # job still concludes the whole run as failed even with
+    # continue-on-error - so it no longer runs on push or pull requests.
+    # Releases are unique refs and never auto-cancelled; dispatch it from
+    # the Actions tab when a runner is available to get the Swift core
+    # tests, the simulator playback tests and the unsigned build. The web
+    # leg remains the hard gate of this workflow.
+    if: github.event_name == 'workflow_dispatch'
+    continue-on-error: true
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: iOS source contracts
+        run: node --test scripts/ios-release.test.mjs
+      - name: Select Xcode 26
+        run: |
+          set -euo pipefail
+          XCODE=$(python3 -c 'from pathlib import Path; import re; apps=[p for p in Path("/Applications").glob("Xcode_26*.app") if (p/"Contents/Developer").is_dir()]; key=lambda p: tuple(map(int, re.search(r"Xcode_([\d.]+)\.app", p.name).group(1).split("."))) if re.search(r"Xcode_([\d.]+)\.app", p.name) else (0,); print(max(apps, key=key)/"Contents/Developer" if apps else "", end="")')
+          test -n "$XCODE"
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Show the Apple toolchain
+        run: swift --version && xcodebuild -version
+      - name: Test the shared WaveCore
+        id: core
+        run: |
+          set +e
+          swift test --package-path platforms/ios 2>&1 | tee /tmp/wave-core-test.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            # External log storage (blob.core.windows.net) truncates on this runner,
+            # so surface the actual compiler/XCTest output as annotations instead.
+            grep -EI 'error:|failure:|xctest|failed|Timed out|Crash|Fatal|panic|dyld|signal' /tmp/wave-core-test.log | tail -40 | while IFS= read -r line; do
+              printf '::error::%s\n' "${line//%/%25}"
+            done || true
+          fi
+          exit "$status"
+      - name: Test iOS playback on a simulator
+        run: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin).get("devices",{}); found=[device for runtime,devices in d.items() if "iOS" in runtime for device in devices if device.get("isAvailable") and "iPhone" in device.get("name","")]; print(found[0]["udid"] if found else "", end="")')
+          test -n "$DEVICE"
+          set +e
+          xcodebuild -project platforms/ios/Wave.xcodeproj -scheme Wave -destination "platform=iOS Simulator,id=$DEVICE,arch=arm64" -derivedDataPath /tmp/WaveTestData ARCHS=arm64 ONLY_ACTIVE_ARCH=YES ENABLE_TESTABILITY=YES CODE_SIGNING_ALLOWED=NO test 2>&1 | tee /tmp/wave-ios-test.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [[ $status -ne 0 ]]; then
+            # Surface diagnostics even if the external log storage is unavailable.
+            grep -Ei 'error:|failed|testing failed|unable to|timed out' /tmp/wave-ios-test.log | tail -20 | while IFS= read -r line; do
+              echo "::error::${line//'%'/'%25'}"
+            done || true
+          fi
+          exit "$status"
+      - name: Build the unsigned iOS app
+        # No signing identity, team or App Store upload is configured: the
+        # simulator build is the proof that the SwiftUI app compiles.
+        run: xcodebuild -project platforms/ios/Wave.xcodeproj -scheme Wave -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/WaveDerivedData ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build

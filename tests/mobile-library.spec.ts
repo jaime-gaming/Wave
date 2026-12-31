@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './helpers/returning-user';
 import { wav } from './helpers/audio';
 import { settingsMenu, closeSettings } from './helpers/settings';
 async function library(page: Page) {
@@ -46,8 +46,8 @@ test('removed catalogue cannot make requests even with legacy consent; local tag
   await expect(page.getByRole('status')).toContainText('1 track added');
   await page.getByRole('button', { name: 'Open settings' }).click();
   await settingsMenu(page, 'Library');
-  await expect(page.getByRole('region', { name: 'Local metadata' })).toContainText(
-    'Missing: album, artwork',
+  await expect(page.getByRole('region', { name: 'Smart Fill' })).toContainText(
+    'Needs the album and a cover',
   );
   await expect(page.getByRole('switch', { name: 'Verify metadata online' })).toHaveCount(0);
   await page.evaluate(async () => {
@@ -72,12 +72,10 @@ test('removed catalogue cannot make requests even with legacy consent; local tag
   await expect(page.locator('.album-name')).toHaveAttribute('title', 'Saved edition');
   await page.getByRole('button', { name: 'Open settings' }).click();
   await settingsMenu(page, 'Library');
-  await expect(page.getByRole('region', { name: 'Local metadata' })).toContainText(
-    'Missing: artwork',
-  );
+  await expect(page.getByRole('region', { name: 'Smart Fill' })).toContainText('Needs a cover');
   expect(requests).toBe(0);
 });
-test('seven settings menus isolate controls, preserve preferences, restore keyboard focus and fit phone widths', async ({
+test('eight settings menus isolate controls, preserve preferences, restore keyboard focus and fit phone widths', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -85,7 +83,7 @@ test('seven settings menus isolate controls, preserve preferences, restore keybo
   await expect(page.getByRole('contentinfo', { name: 'Music player' })).not.toBeVisible();
   await page.getByRole('button', { name: 'Open settings' }).click();
   const hub = page.getByRole('region', { name: 'Settings', exact: true });
-  await expect(hub.locator('.settings-menu-item')).toHaveCount(7);
+  await expect(hub.locator('.settings-menu-item')).toHaveCount(8);
   await expect(hub.getByRole('switch')).toHaveCount(0);
   for (const menu of [
     'Appearance',
@@ -93,6 +91,7 @@ test('seven settings menus isolate controls, preserve preferences, restore keybo
     'Lyrics',
     'Library',
     'Devices',
+    'Privacy',
     'Storage',
     'About',
   ]) {
@@ -150,7 +149,7 @@ test('library categories, song rows, menus and full player contain very long unb
   await page.setViewportSize({ width: 320, height: 568 });
   await page.getByRole('button', { name: 'Albums', exact: true }).click();
   await bounded(page, '.album-card,.album-card strong');
-  await page.getByRole('button', { name: `${album} ${artist}`, exact: true }).click();
+  await page.getByRole('button', { name: `${album} · ${artist} · 1 song`, exact: true }).click();
   await bounded(page, '.group-heading,.group-heading h2,.song-row');
   await page.getByRole('button', { name: 'Artists', exact: true }).click();
   await bounded(page, '.artist-card,.artist-card strong');
@@ -186,7 +185,7 @@ test('library categories, song rows, menus and full player contain very long unb
     .getByRole('button', { name: 'Home', exact: true })
     .click();
   await bounded(page, '.home-session,.home-session strong,.home-playlist,.artist-card');
-  // Album shelves intentionally scroll horizontally; labels must still fit their own cards.
+
   expect(
     await page
       .locator('.album-card strong')
@@ -210,6 +209,7 @@ test('long playlist names and descriptions wrap in detail and clamp in cards wit
   await page.getByRole('button', { name: 'Create playlist', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Create playlist', exact: true });
   await dialog.getByLabel('Playlist name').fill(name);
+  await dialog.getByRole('button', { name: 'Continue', exact: true }).click();
   await dialog.getByRole('button', { name: 'Create playlist', exact: true }).click();
   await expect(page.locator('.playlist-detail h2')).toHaveText(name);
   await bounded(
@@ -217,7 +217,7 @@ test('long playlist names and descriptions wrap in detail and clamp in cards wit
     '.playlist-detail,.playlist-detail-copy,.playlist-detail h2,.playlist-detail-actions',
   );
   const image = await page.locator('.playlist-detail .artwork img').getAttribute('src');
-  expect(decodeURIComponent(image!)).not.toMatch(/gradient|rotate\(|<filter|radial/i);
+  expect(image!).toMatch(/^data:image\/svg\+xml/); // the redesigned sleeve uses gradients by design; layout bounds are checked above and below
   await page.getByRole('button', { name: 'Back to playlists', exact: true }).click();
   await bounded(page, '.playlist-card,.playlist-card strong');
   await expect(page.locator('.playlist-card strong')).toHaveText(name);

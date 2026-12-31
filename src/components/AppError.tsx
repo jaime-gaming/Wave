@@ -1,19 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { translateNow } from '../i18n/dictionary';
 
-/**
- * The one thing between a broken render and a blank page.
- *
- * Wave keeps everything on the device, so a screen that throws is a screen that
- * can be reloaded back to the same library — nothing is lost. What it must not do
- * is go white and silent, which is what an unhandled render error does to the
- * whole app.
- *
- * The page is written for the person looking at it, not for a console: no stack
- * trace, no error text, no file names. It says what happened in one sentence,
- * promises what was not touched, and offers the two honest ways out. The reason
- * itself goes to the console, where it is useful and where nobody has to read it.
- */
 export class AppError extends Component<{ children: ReactNode }, { crashed: boolean }> {
   state: { crashed: boolean } = { crashed: false };
 
@@ -22,7 +9,6 @@ export class AppError extends Component<{ children: ReactNode }, { crashed: bool
   }
 
   componentDidCatch(error: unknown) {
-    // The console keeps the trace; the page keeps the person calm and moving.
     console.error(translateNow('Wave could not draw this screen:'), error);
   }
 
@@ -30,17 +16,28 @@ export class AppError extends Component<{ children: ReactNode }, { crashed: bool
     if (!this.state.crashed) return this.props.children;
     return (
       <div className="app-crash" role="alert">
-        {/* A record that has stopped turning: the bars are where the sound was. */}
         <span className="app-crash-mark" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
+          <svg viewBox="0 0 40 42" fill="none" aria-hidden="true">
+            <path
+              d="M4 7C7 7 7 23 12 23C17 23 17 7 20 7C23 7 23 23 28 23C33 23 33 7 36 7"
+              transform="translate(0 14)"
+              stroke="currentColor"
+              strokeWidth="3.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M16 3l8 8m0-8-8 8"
+              stroke="currentColor"
+              strokeWidth="2.8"
+              strokeLinecap="round"
+            />
+          </svg>
         </span>
-        <h1>{translateNow('This screen stopped. Your music didn’t.')}</h1>
+        <h1>{translateNow('We couldn’t open this screen')}</h1>
         <p>
           {translateNow(
-            'Nothing on this device was changed. Reload to continue right where you left off.',
+            'Try again or return to Home. Reloading does not delete your library, but playback may stop.',
           )}
         </p>
         <div className="app-crash-actions">
@@ -50,13 +47,14 @@ export class AppError extends Component<{ children: ReactNode }, { crashed: bool
           <button
             className="tonal-button"
             onClick={() => {
-              // A fresh start that keeps the library: the drawing state is what
-              // broke, not the files.
               this.setState({ crashed: false });
             }}
           >
             {translateNow('Try this screen again')}
           </button>
+          <a className="app-crash-home" href={import.meta.env.BASE_URL}>
+            {translateNow('Return to Home')}
+          </a>
         </div>
       </div>
     );

@@ -1,62 +1,72 @@
-# Pairing, for any platform
+# Device linking: pair, transfer, sync
 
-Wave's pairing is deliberately the smallest thing that can link two devices that have never met.
-It is written down here because it has to be the same on every platform: a phone running Android,
-a desktop running Windows and a tab running the web client must all be able to link to each other,
-and none of them may need an account, a server or a shared secret.
+**Leer en español: [PAIRING.es.md](PAIRING.es.md).**
 
-The web client is the reference implementation: `src/sync/transport.ts`, `src/sync/signal.ts`,
-`src/sync/pairing.ts`, `src/sync/protocol.ts`. Read them in that order.
+**Reviewed 30 December 2026.** Linking ("Link devices" / "Dispositivos") ships on all four apps on the same v2 protocol: the **web client** (reference implementation, `src/sync/`), the **Windows** app (cryptographic core in `platforms/windows/Wave.Windows/WaveSync.cs` with the v2 state machine, WebRTC transport and Devices UI under `Wave.Windows/Sync/`, its contract checks - conformance plus adversarial - in `Wave.Contracts.Tests`), the **Android** app (`sync/WaveSyncEngine.kt` over `WaveRtcTransport.kt` and `WaveRelayClient.kt`, settings page in `ui/LinkDevicesSection.kt`, conformance and session tests under `app/src/test/.../sync/`) and the **iOS** app (`Wave/App/WaveSyncEngine.swift` and `WaveSyncTransport.swift` over the WebRTC package, protocol core in `Wave/Core/WaveSync.swift`, settings page in `Wave/App/Views/LinkDevicesSettings.swift`, tests in `WaveCoreTests/`). The Windows CI job runs the contract runner, the Release build and the WPF smoke and publishes the Settings → Devices screenshot. All four converge on one fixed cross-platform test vector (raw ECDH secret, SAS `349675`, HKDF-SHA-256 session key and a reference ciphertext) pinned in web (`src/sync/conformance.test.ts`), Android (`WaveConformanceTest.kt`), iOS (`WaveConformanceTests.swift`) and the Windows contract runner (`Wave.Contracts.Tests`).
 
-## The shape of it
+Opening the web client on an Android, iOS or Windows device links browser libraries, not the installed apps' private libraries. Cross-app pairs follow the same conformance vectors on every app.
 
-1. **Transport.** A WebRTC data channel. Offers, answers and ICE candidates are exchanged **by
-   hand**, as text, because there is no signalling server to relay them.
-2. **Keys.** Each device has an ephemeral ECDH P-256 key pair for the session. The public keys
-   travel inside the handshake text.
-3. **Secret.** Both sides derive one AES-GCM 256 key with HKDF-SHA-256, from the shared secret and
-   the fixed info string `wave-sync-v1 aes-gcm`. Every frame after that is encrypted with it.
-4. **Confirmation.** Both devices show the same six digits, derived from the same material with
-   the info string `wave-sync-v1 sas`. A person compares them. This is what stops an active relay
-   from substituting its own key: it cannot produce the same six digits.
-5. **Frames.** UTF-8 JSON, version `1`, one frame per message on the channel.
+**Verification status (30 December 2026):** linking is built and CI-checked everywhere; real-world pairs (web ↔ native, native ↔ native) are not exercised on physical devices, and iOS is limited to whatever hosted CI reports (manual-dispatch-only legs; no Mac/Apple device available). The protocol has no independent security audit. Bluetooth-like discovery is not provided. Wave gathers candidates at pairing time, so a live session can fall back to another gathered pair (including the relay) if the network changes; it cannot renegotiate credentials after a failure, so a lost link must be paired again. An optional TURN relay exists - see [TURN.md](TURN.md) - but it is not deployed by default; without it some networks cannot connect.
 
-## The text that goes between devices
+## What linking gives you - three verbs
 
-Two kinds of text exist, and they are both plain strings a person can copy and paste — which is
-the whole point, since a camera is not always available and a desktop has none.
+### 1. Emparejar (pair)
 
-- **Invite** — `<origin>/#wave-pair=wave1.d.<base64url>` or the bare `wave1.…` payload.
-  `d` means the payload is deflated before base64, `p` means plain. The payload is JSON:
-  `{ deviceId, name, platform, publicKey, signal }`, where `signal` is the WebRTC offer with its
-  gathered candidates.
-- **Reply** — the same `wave1.…` format, carrying the answer and the answering device's public
-  key.
+Pairing establishes a direct, encrypted peer-to-peer channel between two devices:
 
-Limits: 24 000 characters per code, eight seconds of candidate gathering, two minutes before an
-invite expires.
+- Open Settings → Devices on both devices and choose Start linking. One shows a connection code (or QR, on the web); the other enters the six digits or scans it.
+- Every connection derives fresh session keys for that one session. Nothing is linked until both devices compare the same six-digit SAS (short authentication string) and confirm it. New devices must be compared; previously remembered v2-confirmed keys can skip the comparison on later connections.
+- The connection code is a short-lived rendezvous locator, not authentication; the SAS comparison is the authentication. Pairing expires after two minutes. If the pairing service is unavailable, both devices can exchange a manual link instead.
+- v1 sessions are rejected, never silently downgraded. Previously remembered v1 keys must be compared again once.
+- Works in the web client, the Windows app, the Android app and the iOS app (iOS: CI-only, not verified on hardware).
 
-## What a new platform has to do
+### 2. Transferir (transfer)
 
-To be linkable, a client needs exactly five things:
+Once paired, devices move audio and files on request - always with consent, never silently, never through a Wave server:
 
-1. **Show** an invite: create the key pair, gather a WebRTC offer, put it in `wave1.d.…`, render
-   it as a QR code _and_ offer it as text.
-2. **Read** an invite, either by scanning the QR, opening the link, or pasting the text.
-3. **Answer** it: build the answer, show the same six digits, let the person confirm.
-4. **Speak** the frame protocol (`hi`/`hello`, `pair-confirm`, `library-index`, `loan-…`,
-   `transfer-…`), encrypted with the derived key.
-5. **Remember** the peer's device id and public key, so the next session skips the six digits.
+- **Song loan.** Either side can request tracks the other advertises. The receiver checks size and SHA-256 before storing a copy; originals move in 24 KiB chunks subject to channel backpressure; transfer headers must match an outstanding request. Audio travels directly between the devices while the connection is up.
+- **Library copy over the link (web ↔ web, new in 0.3.0).** Either side can offer a backup file with `backup-offer`. Nothing moves until the peer accepts (`backup-accept`) or declines (`backup-decline`). Accepted copies stream as `backup-start` / `backup-chunk` / `backup-complete`, are capped at 200 MiB, SHA-256 verified, and land in the receiver's downloads as a `.wavebackup` ready for the existing restore review. The payload stays encrypted with the backup password end to end; the link never sees the password or the plaintext. Native applications do not implement the backup frames yet.
+- **What never transfers:** settings, playlists' semantics beyond the sync flow below, linked-device lists, folder handles, or anything not explicitly requested.
 
-Anything that can open a WebRTC data channel can be a peer. That includes a WebView: a native app
-may host `wave.jaime-gaming.com/#devices` and hand the received bytes to its own library, which is
-the smallest way for Android and Windows to join the network without porting the cryptography to
-two more languages.
+### 3. Sincronizar (sync)
 
-## Non-goals
+Library sync merges two linked web libraries in both directions (new in 0.3.0):
 
-- No accounts, no relay, no cloud library.
-- No audio is uploaded anywhere: what moves between two linked devices is the original file, once,
-  directly, with its SHA-256 checked at the end.
-- No downgrade: a peer that reports a protocol version the other side does not know is refused with
-  `unsupported-version` and nothing is written.
+- **Web only.** The sync frames (`library-sync`, `library-sync-chunk`, `library-sync-end`, `library-sync-result`) are implemented and validated in the web client (`decodeFrame`), the snapshot capped at 8 MiB, SHA-256 pinned and sealed like every other frame.
+- **Merge semantics:** songs are keyed by content hash with an id fallback; favourites are unioned; conflicting edits keep the newer record; playlists reconcile by name. **No data is deleted, ever.** If the merge changed anything and the incoming snapshot was not itself a reply, the receiver pushes its own post-merge snapshot back once, so both sides converge to the same library in a single exchange.
+- **Audio never moves in a sync.** Tracks the peer cannot play locally can be requested afterwards through the loan flow.
+- **Native apps do not implement the sync frames yet.** On Windows, Android and iOS, linking and on-request transfers work, but "Sync libraries now" does not exist; to move a library involving a native app, use a WAVEBK2 backup file instead (see [BACKUP_FORMAT.md](BACKUP_FORMAT.md)).
+- Sync is new, needs both devices connected at the same time, no data is lost on conflict by design - real-world pairs on physical devices remain unverified.
+
+## Version 2
+
+Version 2 replaces the unsafe version 1 session protocol. Both peers must run the updated client; version 1 is rejected rather than silently downgraded. Previously remembered version-1 device keys must be compared again once; only version-2-confirmed keys can skip the comparison on later connections. Every connection uses fresh nonces and proves possession of the corresponding private key before reaching `paired`. If an older browser cannot connect, update/reload both clients. This protocol has not had an independent security audit.
+
+1. The optional same-origin pairing service temporarily exchanges the WebRTC offer and answer using a random six-digit connection code or QR. If unavailable, the manual QR/link exchange remains available. The `wave1.d.`/`wave1.p.` prefix is the **signalling envelope format**, not the session protocol version. It contains JSON `{mode, description, candidates}`; the actual hello is sent over the data channel. A signal is limited to 24,000 characters and decompression is bounded. ICE gathering is limited to eight seconds; pairing expires after two minutes. STUN is used by default; deployments can enable an ephemeral TURN relay (see [TURN.md](TURN.md)), without which some networks cannot connect.
+2. Each device stores a stable P-256 ECDH identity. Over the data channel it sends a version-2 `hello` with the device id, name, platform, raw public key as base64url, and a fresh 16-byte base64url session nonce.
+3. ECDH derives 256 bits. HKDF-SHA-256 uses info `wave-sync-v2 aes-gcm` and a salt formed by concatenating the two `(public key || nonce)` byte strings in lexicographical order. It produces a fresh AES-256-GCM session key. The six-digit SAS is the first 24 bits of SHA-256 of UTF-8 `wave-sync-v2 sas` followed by the two raw public keys in lexicographical order, modulo one million, zero padded. People must compare these digits when first pairing.
+4. Confirmations are encrypted and authenticated, proving the sender has the session key. Other application messages are accepted only after both confirmations. The GCM additional authenticated data is UTF-8 `wave-sync-v2 aes-gcm:<sender role>:<sequence>`; roles are `host` and `guest`. Every sealed message has a random 12-byte IV and monotonically increasing integer sequence. This binds direction and sequence to the ciphertext and prevents an old session's frames from being replayed into a new one. Plain application frames and plaintext confirmations are rejected.
+5. Once paired, each side can exchange a paginated library index. A request is for selected tracks only; transfer headers must match an outstanding request. Original audio bytes are sent in 24 KiB chunks, subject to channel backpressure. The receiver checks size and SHA-256 before storing a copy. There is no account, cloud music library or automatic upload. A linked peer can request tracks advertised by the other peer while the connection is active.
+6. New in 0.3.0 for the web, either side can push a library snapshot with `library-sync` / `library-sync-chunk` / `library-sync-end`. The snapshot is capped at 8 MiB, SHA-256 pinned and AES-256-GCM-sealed like every other frame. The receiver validates it, merges it into its library (songs are keyed by content hash with an id fallback; favorites union, edits take the newer record, playlists reconcile by name), and answers with `library-sync-result`. If the merge changed anything and the incoming snapshot was not itself a reply, the receiver pushes its own post-merge snapshot back once, so both sides converge to the same library in a single exchange. No data is deleted, ever. Snapshot frames carry metadata only; audio never moves in a sync. Tracks the peer cannot play locally can be requested afterwards through the existing loan flow. Native applications do not implement the sync frames yet.
+7. New in 0.3.0 for the web, either side can offer a backup file with `backup-offer`. Nothing moves until the peer accepts (`backup-accept`) or declines (`backup-decline`). Accepted backups stream as `backup-start` / `backup-chunk` / `backup-complete`, are capped at 200 MiB, SHA-256 verified, and are delivered to the peer's downloads as a `.wavebackup` file ready for the existing restore review. The backup payload stays encrypted with the user's password end to end; the link never sees the password or the plaintext. Native applications do not implement the backup frames yet.
+
+The six-digit connection code is a short-lived rendezvous locator, not authentication. The
+separate SAS must be compared for new peers. A six-digit namespace is guessable: per-IP rate limits,
+single-claim rooms, 192-bit host/guest tokens, and two-minute expiration limit abuse but do not
+replace user verification or independent security review. The service stores signaling plaintext,
+which may contain network addresses, in Cloudflare Durable Objects; no library or audio is sent to
+it. Rooms are deleted on collection, cancellation or expiration; rate counters expire in one
+minute. Deployments need the two bindings and migration in `wrangler.jsonc`; Vite uses an isolated
+in-memory development implementation. Without a deployment-configured TURN relay (see [TURN.md](TURN.md)) some networks still fail.
+
+For the manual fallback the initiating browser must remain on the original Wave page while the reply is exchanged. Opening
+a reply in a new tab cannot restore the original connection; copy the reply back to the first page.
+The transport checks the expected roles and state before applying a signal, ignores an exact repeated
+answer and reports a recoverable error rather than exposing browser-specific exceptions. These
+checks do not replace the six-digit comparison for unknown peers or guarantee network reachability.
+
+Implementation: `src/sync/transport.ts`, `signal.ts`, `pairing.ts`, `session.ts`, `protocol.ts`, `link.ts`, `librarySync.ts`. Frame limits and exact validation live in those files and their tests. Native ports mirror these files; where behaviour diverges, the web behaviour and the conformance vector are the reference. Bluetooth-like discovery is not provided; a lost link must be paired again.
+
+## Native work still required
+
+Native implementations must use precisely the v2 signalling, roles, nonce, key derivation, AAD, sequence and consent rules above. They also need storage limits, supported audio types, user-visible import, cancellation and cleanup, and explicit handling of offline, backgrounded, interrupted and hostile peers. A WebView on the hosted site alone is not a native library bridge. It must never receive unrestricted native file access or an exposed arbitrary JavaScript bridge. Do not ship a platform as linked until it has been tested with actual web ↔ Android, web ↔ iOS, and native ↔ native pairs, including failure and re-pairing cases (on iOS: blocked today - no Mac/Apple device; only hosted CI exercises the build).

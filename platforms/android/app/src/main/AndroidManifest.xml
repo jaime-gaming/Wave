@@ -14,7 +14,8 @@
   <application
     android:name=".WaveApplication"
     android:label="@string/app_name"
-    android:icon="@drawable/wave_mark"
+    android:icon="@mipmap/ic_launcher"
+    android:roundIcon="@mipmap/ic_launcher_round"
     android:theme="@style/WaveTheme"
     android:allowBackup="false"
     android:usesCleartextTraffic="false"
@@ -34,6 +35,15 @@
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
     </activity>
 
+    <!-- Only generated listening-card images in the cache can be shared. -->
+    <provider
+      android:name="androidx.core.content.FileProvider"
+      android:authorities="${applicationId}.listening-cards"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/listening_share_paths"/>
+    </provider>
+
     <!-- The player outlives the screen: a media session, so the lock screen, the
          shade, a watch and a car all show the same song. -->
     <service
@@ -44,7 +54,8 @@
     <!-- Headset and notification buttons, delivered as plain broadcasts. -->
     <receiver android:name=".PlaybackActionReceiver" android:exported="false"/>
 
-    <receiver android:name=".WaveWidgetProvider" android:exported="true">
+    <receiver android:name=".WaveWidgetProvider" android:exported="true"
+              android:permission="android.permission.BIND_APPWIDGET">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
       </intent-filter>

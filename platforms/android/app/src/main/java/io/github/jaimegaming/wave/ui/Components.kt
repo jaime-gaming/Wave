@@ -1,7 +1,14 @@
 package io.github.jaimegaming.wave.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,12 +33,13 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -43,12 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.jaimegaming.wave.Song
+import io.github.jaimegaming.wave.remixMetrics
 
-/**
- * The web's press: a card or a pill gives a little when it is pushed, and eases
- * back when it is let go. 0.97 is the same number `src/styles.css` uses, so the
- * phone feels like the site rather than merely similar to it.
- */
 @Composable
 fun Modifier.pressScale(pressed: Boolean, amount: Float = 0.972f): Modifier {
     val enabled = waveMotionEnabled()
@@ -60,7 +64,7 @@ fun Modifier.pressScale(pressed: Boolean, amount: Float = 0.972f): Modifier {
     return this.scale(scale)
 }
 
-/** The interaction source and its pressed flag, for a clickable that squashes. */
+
 @Composable
 fun rememberPress(): Pair<MutableInteractionSource, Boolean> {
     val source = remember { MutableInteractionSource() }
@@ -68,10 +72,6 @@ fun rememberPress(): Pair<MutableInteractionSource, Boolean> {
     return source to pressed
 }
 
-/**
- * The site's other inputs: a filled block with its own rounded corners and no
- * rule around it. Used where a field needs a label that stays put.
- */
 @Composable
 fun WaveTextField(
     value: String,
@@ -105,11 +105,6 @@ fun WaveTextField(
     )
 }
 
-/**
- * The search field, as the site draws it: a filled pill with the magnifier on
- * its left and no rule under it. Material's outlined field reads as a form; this
- * reads as the same page, which is the point of the port.
- */
 @Composable
 fun WaveSearchField(
     value: String,
@@ -137,7 +132,7 @@ fun WaveSearchField(
     )
 }
 
-/** The Wave mark: two crests, drawn rather than shipped as an asset. */
+
 @Composable
 fun WaveMark(size: Int = 28) {
     val color = MaterialTheme.colorScheme.primary
@@ -149,7 +144,7 @@ fun WaveMark(size: Int = 28) {
             cubicTo(23f, 7f, 23f, 23f, 28f, 23f)
             cubicTo(33f, 23f, 33f, 7f, 36f, 7f)
         }
-        // `this.size` is the canvas; the outer `size` is the mark's size in dp.
+
         scale(this.size.width / 40f, this.size.height / 32f, pivot = Offset.Zero) {
             drawPath(path, color, style = Stroke(4.5f, cap = StrokeCap.Round))
         }
@@ -159,20 +154,28 @@ fun WaveMark(size: Int = 28) {
 @Composable
 fun ScreenTitle(title: String, subtitle: String? = null, trailing: (@Composable () -> Unit)? = null) {
     val actions = LocalChromeActions.current
+    val configuration = LocalConfiguration.current
+    val metrics = remixMetrics(
+        configuration.screenWidthDp,
+        configuration.screenHeightDp,
+        configuration.fontScale,
+        LocalWaveProfile.current,
+    )
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 20.dp, bottom = 24.dp),
+            .padding(top = metrics.paddingDp.dp, bottom = metrics.gapDp.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = Loc.t(title),
                 style = MaterialTheme.typography.displaySmall,
-                fontSize = 40.sp,
-                lineHeight = 44.sp,
+                fontSize = metrics.titleSp.sp,
+                lineHeight = (metrics.titleSp * 1.08f).sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-1).sp,
+                letterSpacing = (-0.6).sp,
+                maxLines = 2,
                 color = MaterialTheme.colorScheme.primary,
             )
             if (subtitle != null) {
@@ -223,33 +226,43 @@ fun SectionTitle(text: String, action: String? = null, onAction: (() -> Unit)? =
     }
 }
 
-/** A song row uses the same compact rounded surface as the web list. */
+
 @Composable
 fun SongRow(
     song: Song,
     playing: Boolean,
+    sounding: Boolean = false,
     onPlay: () -> Unit,
     onFavorite: () -> Unit,
     onMore: () -> Unit,
     modifier: Modifier = Modifier,
     trailing: String? = null,
 ) {
-    // The web row is a plain card on the page's own surface — no hairline, wider
-    // corners — and it gives a little when it is pushed.
+
+
     val shape = RoundedCornerShape(22.dp)
     val (interaction, pressed) = rememberPress()
+    val rowColor by animateColorAsState(
+        if (playing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        animationSpec = tween(if (waveMotionEnabled()) 220 else 0),
+        label = "playing row",
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 6.dp)
             .pressScale(pressed)
             .clip(shape)
-            .background(if (playing) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
+            .background(rowColor)
             .semantics { contentDescription = Loc.t("Play {title} by {artist}", mapOf("title" to song.title, "artist" to song.artist)) }
             .clickable(interactionSource = interaction, indication = null, onClick = onPlay)
             .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (sounding) {
+            PlayingEqualizer(Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(10.dp))
+        }
         Cover(song, size = 48.dp, radius = 10.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -281,7 +294,43 @@ fun SongRow(
     }
 }
 
-/** One shape for every absence: what happened, and what to do about it. */
+
+@Composable
+private fun PlayingEqualizer(modifier: Modifier, tint: Color) {
+    val animate = waveMotionEnabled()
+    val transition = rememberInfiniteTransition(label = "eq")
+    val durations = listOf(720, 650, 950, 700)
+    val bars = List(4) { index ->
+        transition.animateFloat(
+            initialValue = 0.25f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = durations[index], easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+                initialStartOffset = androidx.compose.animation.core.StartOffset(
+                    offsetMillis = listOf(0, 300, 550, 150)[index],
+                    offsetType = androidx.compose.animation.core.StartOffsetType.FastForward,
+                ),
+            ),
+            label = "eq-bar-$index",
+        )
+    }
+    Canvas(modifier) {
+        val heights = if (animate) bars.map { it.value } else listOf(.35f, .7f, 1f, .55f)
+        heights.forEachIndexed { index, height ->
+            val x = size.width * (index + 1) / 5f
+            drawLine(
+                tint,
+                Offset(x, size.height * (1f - height) / 2),
+                Offset(x, size.height * (1f + height) / 2),
+                strokeWidth = size.width / 10,
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
+
 @Composable
 fun EmptyState(title: String, body: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
     Column(
@@ -318,7 +367,7 @@ fun EmptyState(title: String, body: String, actionLabel: String? = null, onActio
     }
 }
 
-/** A quiet note under a heading; never a dialog for something that is not one. */
+
 @Composable
 fun Notice(text: String, onDismiss: () -> Unit) {
     if (text.isBlank()) return
@@ -338,7 +387,7 @@ fun Notice(text: String, onDismiss: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        Text("×", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("×", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.semantics { contentDescription = Loc.t("Dismiss") })
     }
 }
 
@@ -356,14 +405,15 @@ fun SettingSwitch(title: String, detail: String, checked: Boolean, onChange: (Bo
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            Text(
+            if (detail.isNotEmpty()) Text(
                 text = Loc.t(detail),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Spacer(Modifier.width(12.dp))
-        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
+        val label = Loc.t(title)
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.semantics { contentDescription = label })
     }
 }
 

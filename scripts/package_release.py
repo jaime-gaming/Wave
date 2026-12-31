@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import json
 import re
-import shutil
 import subprocess
 import zipfile
 from datetime import UTC, datetime
@@ -52,7 +51,7 @@ def package_release(root: Path, output: Path) -> list[Path]:
         + "\n"
     ).encode()
     entries["README.txt"] = (
-        f"Wave {version} — web client\n\n"
+        f"Wave {version} - web client\n\n"
         "Serve this directory with a static HTTP(S) server; do not open index.html directly.\n"
         "Assets use relative URLs, supporting root and subdirectory hosting.\n"
         "Libraries belong to a browser profile and site origin; retain that origin when updating.\n"
@@ -68,17 +67,10 @@ def package_release(root: Path, output: Path) -> list[Path]:
             info.external_attr = 0o100644 << 16
             info.compress_type = zipfile.ZIP_DEFLATED
             zipped.writestr(info, content, compresslevel=9)
-    # The Promo film workflow commits the current film as `wave-promo.mp4`; a
-    # versioned copy beside it is accepted too. The packaged asset always
-    # carries the version, so two releases never hand out the same filename.
-    film = root / "docs" / "media" / f"wave-{version}-promo.mp4"
-    if not film.is_file():
-        film = root / "docs" / "media" / "wave-promo.mp4"
-    if not film.is_file():
-        raise ValueError("The product film is missing from docs/media")
-    packaged_film = output / f"wave-{version}-promo.mp4"
-    shutil.copyfile(film, packaged_film)
-    assets = [archive, packaged_film]
+
+
+
+    assets = [archive]
     checksums = output / "SHA256SUMS.txt"
     checksums.write_text(
         "".join(

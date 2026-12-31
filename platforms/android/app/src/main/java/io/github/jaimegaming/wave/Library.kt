@@ -14,14 +14,6 @@ import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
 
-/**
- * A song, as this device knows it.
- *
- * `id` is the SHA-256 of the audio bytes for an imported file and a hash of the
- * content URI for music that stays where the system keeps it, so importing the
- * same file twice cannot make two rows. `path` is a real path for a copied file
- * and a `content://` URI for one that was left in place; both play.
- */
 data class Song(
     val id: String,
     val title: String,
@@ -37,9 +29,63 @@ data class Song(
     val addedAt: Long = 0,
     val playCount: Int = 0,
     val lastPlayed: Long = 0,
+
+    val bpm: Double? = null,
+    val barOffset: Double? = null,
+
+    val volumeFix: VolumeFix? = null,
 )
 
-/** A list of songs in an order of the listener's choosing. */
+
+internal fun parseVolumeFix(o: JSONObject?): VolumeFix? {
+    if (o == null) return null
+    val gain = o.optDouble("gain", Double.NaN).takeIf { it.isFinite() } ?: return null
+    return VolumeFix(
+        gain = gain,
+        rmsDb = o.optDouble("rmsDb", 0.0).takeIf { it.isFinite() } ?: 0.0,
+        peakDb = o.optDouble("peakDb", 0.0).takeIf { it.isFinite() } ?: 0.0,
+        lufs = o.optDouble("lufs", -70.0).takeIf { it.isFinite() } ?: -70.0,
+        applied = o.optBoolean("applied", false),
+        limiterAssisted = o.optBoolean("limiterAssisted", false),
+        action = o.optString("action", "balanced"),
+        algorithmVersion = o.optInt("algorithmVersion", VOLUME_FIX_VERSION),
+        measuredAt = o.optLong("measuredAt", 0L),
+        sections = o.optJSONArray("sections")?.let { array ->
+            (0 until array.length()).mapNotNull { i ->
+                array.optJSONObject(i)?.let { section ->
+                    val start = section.optDouble("start", Double.NaN)
+                    val end = section.optDouble("end", Double.NaN)
+                    val gain = section.optDouble("gain", Double.NaN)
+                    if (start.isFinite() && end.isFinite() && gain.isFinite() && end > start) {
+                        VolumeFixSection(start, end, gain)
+                    } else null
+                }
+            }.ifEmpty { null }
+        },
+    )
+}
+
+internal fun encodeVolumeFix(fix: VolumeFix): JSONObject {
+    val json = JSONObject()
+        .put("gain", fix.gain).put("rmsDb", fix.rmsDb).put("peakDb", fix.peakDb)
+        .put("lufs", fix.lufs).put("applied", fix.applied)
+        .put("limiterAssisted", fix.limiterAssisted).put("action", fix.action)
+        .put("algorithmVersion", fix.algorithmVersion).put("measuredAt", fix.measuredAt)
+    fix.sections?.let { sections ->
+        val array = org.json.JSONArray()
+        sections.forEach { section ->
+            array.put(
+                JSONObject()
+                    .put("start", section.start)
+                    .put("end", section.end)
+                    .put("gain", section.gain),
+            )
+        }
+        json.put("sections", array)
+    }
+    return json
+}
+
 data class Playlist(
     val id: String,
     val name: String,
@@ -47,21 +93,11 @@ data class Playlist(
     val createdAt: Long = 0,
 )
 
-/**
- * Everything Wave keeps on the phone, in three files.
- *
- * `library.json` is the collection, `playlists.json` the lists built over it and
- * `history.json` what was heard. All three are written through [AtomicFile]: a
- * phone that dies mid-write loses the last change instead of the whole library,
- * which is the one guarantee a local app has to keep.
- */
 class Library(private val context: Context) {
     private val index = AtomicFile(File(context.filesDir, "library.json"))
     private val lists = AtomicFile(File(context.filesDir, "playlists.json"))
     private val history = AtomicFile(File(context.filesDir, "history.json"))
     private val audio = File(context.filesDir, "audio").apply { mkdirs() }
-
-    // --- the collection ----------------------------------------------------
 
     @Synchronized
     fun load(): List<Song> {
@@ -85,6 +121,9 @@ class Library(private val context: Context) {
                 addedAt = o.optLong("addedAt"),
                 playCount = o.optInt("playCount"),
                 lastPlayed = o.optLong("lastPlayed"),
+                bpm = o.optDouble("bpm", Double.NaN).takeIf { it.isFinite() && it in 60.0..200.0 },
+                barOffset = o.optDouble("barOffset", Double.NaN).takeIf { it.isFinite() },
+                volumeFix = parseVolumeFix(o.optJSONObject("volumeFix")),
             )
         }
     }
@@ -100,20 +139,22 @@ class Library(private val context: Context) {
                     .put("duration", s.duration).put("favorite", s.favorite)
                     .put("lyrics", s.lyrics).put("checkedAt", s.checkedAt)
                     .put("genre", s.genre).put("addedAt", s.addedAt)
-                    .put("playCount", s.playCount).put("lastPlayed", s.lastPlayed),
+                    .put("playCount", s.playCount).put("lastPlayed", s.lastPlayed)
+                    .put("bpm", s.bpm ?: JSONObject.NULL).put("barOffset", s.barOffset ?: JSONObject.NULL)
+                    .put("volumeFix", s.volumeFix?.let { encodeVolumeFix(it) } ?: JSONObject.NULL),
             )
         }
         write(index, array)
     }
 
-    /** Forgets a song, its copied file and any playlist entry that pointed at it. */
+
     @Synchronized
     fun delete(songId: String) {
         val song = load().find { it.id == songId } ?: return
         val remaining = load().filterNot { it.id == songId }
         save(remaining)
-        // Only copies inside Wave's own audio directory are ours to remove.
-        // A legacy absolute path, URI, or symlink must never delete an original.
+
+
         val owned = runCatching { File(song.path).canonicalFile }.getOrNull()
         val audioDirectory = runCatching { audio.canonicalFile }.getOrNull()
         val stillReferenced = owned != null && remaining.any { entry ->
@@ -124,8 +165,6 @@ class Library(private val context: Context) {
             if (songId in playlist.trackIds) updatePlaylist(playlist.copy(trackIds = playlist.trackIds - songId))
         }
     }
-
-    // --- playlists ---------------------------------------------------------
 
     @Synchronized
     fun loadPlaylists(): List<Playlist> {
@@ -179,9 +218,6 @@ class Library(private val context: Context) {
         savePlaylists(loadPlaylists().filterNot { it.id == playlistId })
     }
 
-    // --- listening ---------------------------------------------------------
-
-    /** The newest 2000 listens, oldest first. Older ones fall off the end. */
     @Synchronized
     fun loadPlays(): List<Play> {
         val values = readArray(history)
@@ -193,10 +229,16 @@ class Library(private val context: Context) {
     }
 
     @Synchronized
-    fun addPlay(play: Play) {
-        val plays = loadPlays() + play
-        // Four weeks are kept whatever the count, and the count caps the rest, so
-        // a Remix can still compare a week with the one before it.
+    fun addPlay(play: Play): Boolean {
+        val existing = loadPlays()
+        val previous = existing.find { it.songId == play.songId && it.at == play.at }
+        val latest = if (previous == null) play else play.copy(
+            seconds = maxOf(previous.seconds, play.seconds),
+            completed = previous.completed || play.completed,
+        )
+        val plays = (existing.filterNot { it.songId == play.songId && it.at == play.at } + latest).sortedBy { it.at }
+
+
         val recentFrom = System.currentTimeMillis() - HISTORY_DAYS * 24L * 60 * 60 * 1000
         val recent = plays.filter { it.at >= recentFrom }.takeLast(HISTORY_PLAYS)
         val room = (MAX_PLAYS - recent.size).coerceAtLeast(0)
@@ -209,6 +251,7 @@ class Library(private val context: Context) {
             )
         }
         write(history, array)
+        return previous == null
     }
 
     @Synchronized
@@ -216,15 +259,19 @@ class Library(private val context: Context) {
         write(history, JSONArray())
     }
 
-    // --- importing ---------------------------------------------------------
+    /** Replaces the listening history wholesale. Used by backup restore so a failed restore can roll back atomically. */
+    @Synchronized
+    fun savePlays(plays: List<Play>) {
+        val array = JSONArray()
+        plays.sortedBy { it.at }.forEach { p ->
+            array.put(
+                JSONObject().put("songId", p.songId).put("at", p.at)
+                    .put("seconds", p.seconds).put("completed", p.completed),
+            )
+        }
+        write(history, array)
+    }
 
-    /**
-     * Copies the chosen files into the app's own storage.
-     *
-     * A file is read once: the bytes are hashed as they stream past, and the hash
-     * is what decides whether it is new. Nothing is re-encoded — the copy is the
-     * file, byte for byte — so the audio that came in is the audio that plays.
-     */
     @Synchronized
     fun importFiles(uris: List<Uri>): Int {
         val songs = load().toMutableList()
@@ -281,15 +328,6 @@ class Library(private val context: Context) {
         return added
     }
 
-    /**
-     * Adds what the system already indexes, without copying a byte.
-     *
-     * The file stays where the listener put it, so a playlist of the phone's music
-     * costs nothing and stays in step with the rest of the phone. Entries the
-     * library already has are skipped by id.
-     */
-    // The interface asks for the audio permission before it calls this, and says
-    // so plainly when it is refused; the query itself cannot check that here.
     @SuppressLint("MissingPermission")
     @Synchronized
     fun importFromMediaStore(): Int {
@@ -353,16 +391,10 @@ class Library(private val context: Context) {
         return added
     }
 
-    /**
-     * Imports every audio file in a folder the listener picked, at any depth.
-     *
-     * The tree is walked through the document provider, so it works the same for
-     * internal storage, an SD card and a cloud folder the phone has mounted.
-     */
     @Synchronized
     fun importFolder(tree: Uri): Int {
         val uris = mutableListOf<Uri>()
-        // Document ids to visit, starting at the picked folder itself.
+
         val queue = ArrayDeque(listOf(DocumentsContract.getTreeDocumentId(tree)))
         while (queue.isNotEmpty() && uris.size < MAX_FILES) {
             val documentId = queue.removeFirst()
@@ -401,7 +433,62 @@ class Library(private val context: Context) {
             ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
             ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Audio"
 
-    /** Reads the tags once, when the file arrives, and never again. */
+
+    fun audioDirectory(): File = audio
+
+    /** Promote a verified received file into the library. Returns 1 if stored, 0 if it was already here. */
+    @Synchronized
+    fun importReceivedAudio(
+        source: File,
+        sha256: String,
+        title: String?,
+        artist: String?,
+        album: String?,
+        extension: String,
+    ): Int {
+        val extensionSafe = extension.lowercase().takeIf { it.matches(Regex("[a-z0-9]{1,8}")) } ?: "audio"
+        val songs = load().toMutableList()
+        if (songs.any { it.id == sha256 }) {
+            source.delete()
+            return 0
+        }
+        val target = File(audio, "$sha256.$extensionSafe")
+        val moved = source.renameTo(target) || run {
+            source.copyTo(target, overwrite = true)
+            source.delete()
+            true
+        }
+        check(moved) { "Cannot store the song." }
+        val name = "$sha256.$extensionSafe"
+        var song = read(target, sha256, name, target.path)
+        if (!title.isNullOrBlank() && song.title == name.substringBeforeLast('.')) {
+            song = song.copy(title = title.take(200))
+        }
+        if (!artist.isNullOrBlank() && song.artist == "Unknown artist") {
+            song = song.copy(artist = artist.take(200))
+        }
+        if (!album.isNullOrBlank() && song.album == "Unknown album") {
+            song = song.copy(album = album.take(200))
+        }
+        songs.add(song)
+        save(songs)
+        return 1
+    }
+
+    /** Streaming SHA-256 hex digest of a local file. */
+    fun sha256Of(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     private fun read(file: File, id: String, name: String, path: String): Song {
         var title = name.substringBeforeLast('.')
         var artist = "Unknown artist"
@@ -417,7 +504,7 @@ class Library(private val context: Context) {
             genre = metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_GENRE)?.takeIf { it.isNotBlank() } ?: ""
             duration = (metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toDoubleOrNull() ?: 0.0) / 1000
         } catch (_: Exception) {
-            // A file with no tags is still a file; the name is a fine title.
+
         } finally {
             metadata.release()
         }
@@ -442,8 +529,8 @@ class Library(private val context: Context) {
         return try {
             JSONArray(file.openRead().bufferedReader().use { it.readText() })
         } catch (_: Exception) {
-            // A half-written file from an older build must not lock the app out
-            // of its own library; an empty list is recoverable, a crash is not.
+
+
             JSONArray()
         }
     }
@@ -462,6 +549,6 @@ class Library(private val context: Context) {
     private companion object {
         const val MAX_BYTES = 200L * 1024 * 1024
         const val MAX_FILES = 2000
-        val AUDIO_EXTENSIONS = setOf("mp3", "wav", "m4a", "ogg", "flac", "opus", "aac")
+        val AUDIO_EXTENSIONS = setOf("mp3", "wav", "m4a", "ogg", "flac", "opus", "aac", "webm")
     }
 }

@@ -1,24 +1,19 @@
 import type { LoanRequest } from './loan';
 
-/**
- * Wave sync protocol, version 1.
- *
- * Frames are plain JSON text so the same contract can be implemented by the web
- * client, the Android client and a future relay. Everything except the initial
- * `hello` exchange is sealed with AES-GCM (see pairing.ts). Audio never leaves a
- * device unless the user explicitly grants a loan, and a loan is always a
- * complete, verified file.
- */
-export const SYNC_PROTOCOL_VERSION = 1;
-/** Upper bound for any single transport message, including base64 overhead. */
+export const SYNC_PROTOCOL_VERSION = 2;
+
 export const MAX_FRAME_BYTES = 96 * 1024;
-/** Raw bytes per audio chunk. Base64 keeps the envelope under MAX_FRAME_BYTES. */
-export const DEFAULT_CHUNK_BYTES = 48 * 1024;
-/** Same ceiling as a local import: 200 MB per stored file. */
+
+export const DEFAULT_CHUNK_BYTES = 24 * 1024;
+
 export const MAX_LOAN_TRACK_BYTES = 200 * 1024 * 1024;
 export const MAX_LIBRARY_ENTRIES = 50_000;
+export const MAX_SYNC_SNAPSHOT_BYTES = 8 * 1024 * 1024;
+export const SYNC_SNAPSHOT_TRACK_ID = 'wave-library-sync';
+export const MAX_BACKUP_BYTES = MAX_LOAN_TRACK_BYTES;
+export const BACKUP_TRACK_ID = 'wave-library-backup';
 
-export type Platform = 'web' | 'android' | 'windows';
+export type Platform = 'web' | 'android' | 'ios' | 'windows';
 
 export interface DeviceInfo {
   deviceId: string;
@@ -34,6 +29,7 @@ export interface LibraryEntry {
   album: string;
   duration: number;
   size: number;
+  contentHash?: string;
 }
 
 export interface TransferMetadata {
@@ -43,10 +39,11 @@ export interface TransferMetadata {
   sha256: string;
   chunkSize: number;
   chunkCount: number;
+  mime?: string;
 }
 
 export type SyncFrame =
-  | ({ type: 'hello' } & DeviceInfo & { publicKey: string })
+  | ({ type: 'hello' } & DeviceInfo & { publicKey: string; nonce: string })
   | { type: 'pair-confirm'; sas: string }
   | { type: 'pair-reject'; reason: string }
   | { type: 'library-index'; entries: LibraryEntry[]; complete: boolean }
@@ -58,6 +55,41 @@ export type SyncFrame =
   | { type: 'transfer-complete'; loanId: string; sha256: string }
   | { type: 'transfer-abort'; loanId: string; reason: string }
   | { type: 'revoke-loan'; loanId: string }
+  | {
+      type: 'library-sync';
+      syncId: string;
+      size: number;
+      sha256: string;
+      chunkSize: number;
+      chunkCount: number;
+      replyTo?: string;
+    }
+  | { type: 'library-sync-chunk'; syncId: string; index: number; data: string }
+  | { type: 'library-sync-end'; syncId: string }
+  | {
+      type: 'library-sync-result';
+      syncId: string;
+      tracksAdded: number;
+      tracksUpdated: number;
+      tracksUnchanged: number;
+      playlistsAdded: number;
+      playlistsMerged: number;
+    }
+  | { type: 'backup-offer'; backupId: string; name: string; size: number }
+  | { type: 'backup-accept'; backupId: string }
+  | { type: 'backup-decline'; backupId: string }
+  | {
+      type: 'backup-start';
+      backupId: string;
+      name: string;
+      size: number;
+      sha256: string;
+      chunkSize: number;
+      chunkCount: number;
+    }
+  | { type: 'backup-chunk'; backupId: string; index: number; data: string }
+  | { type: 'backup-complete'; backupId: string }
+  | { type: 'backup-status'; backupId: string; state: 'saved' | 'aborted'; reason?: string }
   | { type: 'ping'; at: number }
   | { type: 'pong'; at: number }
   | { type: 'error'; code: string; message: string };
@@ -101,7 +133,8 @@ function readDevice(value: Record<string, unknown>): DeviceInfo | null {
   const platform = value.platform;
   const protocolVersion = count(value.protocolVersion, 1000);
   if (!deviceId || name === null || protocolVersion === null) return null;
-  if (platform !== 'web' && platform !== 'android' && platform !== 'windows') return null;
+  if (platform !== 'web' && platform !== 'android' && platform !== 'ios' && platform !== 'windows')
+    return null;
   return { deviceId, name: name.trim() || 'Wave device', platform, protocolVersion };
 }
 
@@ -112,10 +145,16 @@ function readTransferMetadata(value: Record<string, unknown>): TransferMetadata 
   const sha256 = string(value.sha256, 64);
   const chunkSize = count(value.chunkSize, MAX_FRAME_BYTES);
   const chunkCount = count(value.chunkCount, Math.ceil(MAX_LOAN_TRACK_BYTES / 1024));
+  const mime = value.mime === undefined ? undefined : string(value.mime, 100);
+  if (
+    mime === null ||
+    (mime !== undefined && !/^(audio\/[a-z0-9.+-]+|application\/octet-stream)$/u.test(mime))
+  )
+    return null;
   if (!loanId || !trackId || !size || !sha256 || !SHA256.test(sha256)) return null;
   if (!chunkSize || chunkSize < 1 || !chunkCount) return null;
   if (Math.ceil(size / chunkSize) !== chunkCount) return null;
-  return { loanId, trackId, size, sha256, chunkSize, chunkCount };
+  return { loanId, trackId, size, sha256, chunkSize, chunkCount, ...(mime ? { mime } : {}) };
 }
 
 function readEntries(value: unknown): LibraryEntry[] | null {
@@ -132,7 +171,18 @@ function readEntries(value: unknown): LibraryEntry[] | null {
     const size = count(item.size, MAX_LOAN_TRACK_BYTES);
     if (!trackId || title === null || artist === null || album === null) return null;
     if (duration === null || size === null) return null;
-    entries.push({ trackId, title, artist, album, duration, size });
+    const contentHash = item.contentHash === undefined ? undefined : string(item.contentHash, 64);
+    if (contentHash !== undefined && (contentHash === null || !SHA256.test(contentHash)))
+      return null;
+    entries.push({
+      trackId,
+      title,
+      artist,
+      album,
+      duration,
+      size,
+      ...(contentHash ? { contentHash } : {}),
+    });
   }
   return entries;
 }
@@ -165,7 +215,6 @@ function readLoanRequests(value: unknown): LoanRequest[] | null {
   return requests;
 }
 
-/** Validates and parses a frame. Unknown or malformed input is never applied. */
 export function decodeFrame(raw: string): DecodeResult {
   if (typeof raw !== 'string') return fail('invalid-json', 'Frame is not text.');
   const bytes = new TextEncoder().encode(raw).byteLength;
@@ -188,8 +237,10 @@ export function decodeFrame(raw: string): DecodeResult {
     case 'hello': {
       const device = readDevice(frame);
       const publicKey = string(frame.publicKey, 200);
-      if (!device || !publicKey) return fail('invalid-field', 'Malformed hello frame.');
-      return { ok: true, frame: { type: 'hello', ...device, publicKey } };
+      const nonce = string(frame.nonce, 22);
+      if (!device || !publicKey || !nonce || !/^[A-Za-z0-9_-]{22}$/u.test(nonce))
+        return fail('invalid-field', 'Malformed hello frame.');
+      return { ok: true, frame: { type: 'hello', ...device, publicKey, nonce } };
     }
     case 'pair-confirm': {
       const sas = string(frame.sas, 16);
@@ -270,6 +321,151 @@ export function decodeFrame(raw: string): DecodeResult {
         ? { ok: true, frame: { type: 'revoke-loan', loanId } }
         : fail('invalid-field', 'Malformed revocation.');
     }
+    case 'backup-offer': {
+      const backupId = id(frame.backupId);
+      const name = string(frame.name, 200);
+      const size = count(frame.size, MAX_BACKUP_BYTES);
+      if (!backupId || name === null || size === null || size < 1)
+        return fail('invalid-field', 'Malformed backup offer.');
+      return {
+        ok: true,
+        frame: { type: 'backup-offer', backupId, name: sanitizeBackupName(name), size },
+      };
+    }
+    case 'backup-accept':
+    case 'backup-decline':
+    case 'backup-complete': {
+      const backupId = id(frame.backupId);
+      return backupId
+        ? {
+            ok: true,
+            frame: {
+              type: type as 'backup-accept' | 'backup-decline' | 'backup-complete',
+              backupId,
+            },
+          }
+        : fail('invalid-field', 'Malformed backup marker.');
+    }
+    case 'backup-start': {
+      const backupId = id(frame.backupId);
+      const name = string(frame.name, 200);
+      const size = count(frame.size, MAX_BACKUP_BYTES);
+      const sha256 = string(frame.sha256, 64);
+      const chunkSize = count(frame.chunkSize, MAX_FRAME_BYTES);
+      const chunkCount = count(frame.chunkCount, Math.ceil(MAX_BACKUP_BYTES / 1024));
+      if (!backupId || name === null) return fail('invalid-field', 'Malformed backup header.');
+      if (size === null || size < 1 || sha256 === null || !SHA256.test(sha256))
+        return fail('invalid-field', 'Malformed backup header.');
+      if (!chunkSize || chunkSize < 1 || !chunkCount || chunkCount < 1)
+        return fail('invalid-field', 'Malformed backup header.');
+      if (Math.ceil(size / chunkSize) !== chunkCount)
+        return fail('invalid-field', 'Malformed backup chunk count.');
+      return {
+        ok: true,
+        frame: {
+          type: 'backup-start',
+          backupId,
+          name: sanitizeBackupName(name),
+          size,
+          sha256,
+          chunkSize,
+          chunkCount,
+        },
+      };
+    }
+    case 'backup-chunk': {
+      const backupId = id(frame.backupId);
+      const index = count(frame.index, Math.ceil(MAX_BACKUP_BYTES / 1024));
+      const data = string(frame.data, MAX_FRAME_BYTES);
+      if (!backupId || index === null || data === null)
+        return fail('invalid-field', 'Malformed backup chunk.');
+      if (!BASE64.test(data)) return fail('invalid-field', 'Backup chunk is not base64.');
+      return { ok: true, frame: { type: 'backup-chunk', backupId, index, data } };
+    }
+    case 'backup-status': {
+      const backupId = id(frame.backupId);
+      const detail = frame.reason === undefined ? undefined : string(frame.reason, 200);
+      if (!backupId || detail === null) return fail('invalid-field', 'Malformed backup status.');
+      if (frame.state !== 'saved' && frame.state !== 'aborted')
+        return fail('invalid-field', 'Malformed backup status.');
+      return {
+        ok: true,
+        frame: {
+          type: 'backup-status',
+          backupId,
+          state: frame.state,
+          ...(detail ? { reason: detail } : {}),
+        },
+      };
+    }
+    case 'library-sync': {
+      const syncId = id(frame.syncId);
+      const size = count(frame.size, MAX_SYNC_SNAPSHOT_BYTES);
+      const sha256 = string(frame.sha256, 64);
+      const chunkSize = count(frame.chunkSize, MAX_FRAME_BYTES);
+      const chunkCount = count(frame.chunkCount, Math.ceil(MAX_SYNC_SNAPSHOT_BYTES / 1024));
+      const replyTo = frame.replyTo === undefined ? undefined : id(frame.replyTo);
+      if (replyTo === null) return fail('invalid-field', 'Malformed sync reply marker.');
+      if (!syncId || size === null || size < 1 || sha256 === null || !SHA256.test(sha256))
+        return fail('invalid-field', 'Malformed sync header.');
+      if (!chunkSize || chunkSize < 1 || !chunkCount || chunkCount < 1)
+        return fail('invalid-field', 'Malformed sync header.');
+      if (Math.ceil(size / chunkSize) !== chunkCount)
+        return fail('invalid-field', 'Malformed sync chunk count.');
+      return {
+        ok: true,
+        frame: {
+          type: 'library-sync',
+          syncId,
+          size,
+          sha256,
+          chunkSize,
+          chunkCount,
+          ...(replyTo ? { replyTo } : {}),
+        },
+      };
+    }
+    case 'library-sync-chunk': {
+      const syncId = id(frame.syncId);
+      const index = count(frame.index, Math.ceil(MAX_SYNC_SNAPSHOT_BYTES / 1024));
+      const data = string(frame.data, MAX_FRAME_BYTES);
+      if (!syncId || index === null || data === null)
+        return fail('invalid-field', 'Malformed sync chunk.');
+      if (!BASE64.test(data)) return fail('invalid-field', 'Sync chunk is not base64.');
+      return { ok: true, frame: { type: 'library-sync-chunk', syncId, index, data } };
+    }
+    case 'library-sync-end': {
+      const syncId = id(frame.syncId);
+      return syncId
+        ? { ok: true, frame: { type: 'library-sync-end', syncId } }
+        : fail('invalid-field', 'Malformed sync marker.');
+    }
+    case 'library-sync-result': {
+      const syncId = id(frame.syncId);
+      const counters = [
+        frame.tracksAdded,
+        frame.tracksUpdated,
+        frame.tracksUnchanged,
+        frame.playlistsAdded,
+        frame.playlistsMerged,
+      ].map((value) => count(value, 1_000_000));
+      if (!syncId || counters.some((value) => value === null))
+        return fail('invalid-field', 'Malformed sync result.');
+      const [tracksAdded, tracksUpdated, tracksUnchanged, playlistsAdded, playlistsMerged] =
+        counters as number[];
+      return {
+        ok: true,
+        frame: {
+          type: 'library-sync-result',
+          syncId,
+          tracksAdded,
+          tracksUpdated,
+          tracksUnchanged,
+          playlistsAdded,
+          playlistsMerged,
+        },
+      };
+    }
     case 'ping':
     case 'pong': {
       const at = count(frame.at, Number.MAX_SAFE_INTEGER);
@@ -295,7 +491,6 @@ export function encodeFrame(frame: SyncFrame): string {
   return raw;
 }
 
-/** UTF-8 byte length of a frame, used to enforce transport limits. */
 export function frameBytes(text: string): number {
   return new TextEncoder().encode(text).byteLength;
 }
@@ -326,7 +521,20 @@ export async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** Splits a file into the fixed-size chunks announced by `transfer-start`. */
+/**
+ * Length-independent comparison for secrets and digests: it walks the whole
+ * string instead of bailing out at the first difference, so it does not leak
+ * which prefix matched. Lengths of the two inputs are not secret.
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let index = 0; index < a.length; index++) {
+    diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
+  }
+  return diff === 0;
+}
+
 export function planTransfer(
   loanId: string,
   trackId: string,
@@ -346,11 +554,59 @@ export function planTransfer(
   return meta;
 }
 
-/**
- * Splits a library index into frames that fit the transport. A 50 000-song
- * library cannot travel in one 96 KiB message, so the sender pages it and marks
- * only the final frame `complete`.
- */
+export function planBackupTransfer(
+  backupId: string,
+  size: number,
+  sha256: string,
+  chunkSize = DEFAULT_CHUNK_BYTES,
+): TransferMetadata {
+  if (!Number.isSafeInteger(size) || size < 1 || size > MAX_BACKUP_BYTES)
+    throw new SyncError('invalid-backup', 'The backup size is invalid.');
+  const meta = readTransferMetadata({
+    loanId: backupId,
+    trackId: BACKUP_TRACK_ID,
+    size,
+    sha256,
+    chunkSize,
+    chunkCount: Math.ceil(size / chunkSize),
+  });
+  if (!meta) throw new SyncError('invalid-backup', 'Invalid backup metadata.');
+  return meta;
+}
+
+// Backup file names travel inside encrypted frames but the receiving device
+// will use the name for the saved file: strip anything file-system hostile.
+export function sanitizeBackupName(value: unknown): string {
+  if (typeof value !== 'string') return 'Wave-library.wavebackup';
+  const base = value.split(/[\\/]/u).pop() ?? '';
+  const cleaned = base
+    .replace(/[^A-Za-z0-9._ -]/gu, '_')
+    .trim()
+    .slice(0, 120);
+  if (!cleaned || cleaned === '.' || cleaned === '..') return 'Wave-library.wavebackup';
+  return cleaned.endsWith('.wavebackup') ? cleaned : `${cleaned}.wavebackup`;
+}
+
+export function planLibrarySync(
+  syncId: string,
+  size: number,
+  sha256: string,
+  chunkSize = DEFAULT_CHUNK_BYTES,
+): TransferMetadata {
+  if (!Number.isSafeInteger(size) || size < 1 || size > MAX_SYNC_SNAPSHOT_BYTES)
+    throw new SyncError('invalid-sync', 'The sync snapshot size is invalid.');
+  const meta = readTransferMetadata({
+    loanId: syncId,
+    trackId: SYNC_SNAPSHOT_TRACK_ID,
+    size,
+    sha256,
+    chunkSize,
+    chunkCount: Math.ceil(size / chunkSize),
+  });
+  if (!meta) throw new SyncError('invalid-sync', 'Invalid sync metadata.');
+  return meta;
+}
+
 export function paginateLibraryIndex(
   entries: LibraryEntry[],
   budgetBytes = MAX_FRAME_BYTES - 1024,
@@ -362,7 +618,7 @@ export function paginateLibraryIndex(
   const encoder = new TextEncoder();
   const pages: LibraryEntry[][] = [];
   let page: LibraryEntry[] = [];
-  let used = 128; // frame envelope allowance
+  let used = 128;
   for (const entry of entries) {
     const size = encoder.encode(JSON.stringify(entry)).byteLength + 1;
     if (size > budgetBytes - 128)
@@ -384,7 +640,6 @@ export function paginateLibraryIndex(
   }));
 }
 
-/** Receives chunks, rejecting gaps, duplicates, oversized data and wrong digests. */
 export class TransferAssembler {
   readonly meta: TransferMetadata;
   private readonly buffer: Uint8Array;
@@ -424,7 +679,6 @@ export class TransferAssembler {
     this.bytes += data.byteLength;
   }
 
-  /** Verifies the announced digest; the caller decides whether to persist. */
   async finish(): Promise<Uint8Array> {
     if (!this.complete) throw new SyncError('incomplete', 'Transfer is incomplete.');
     const digest = await sha256Hex(this.buffer);
@@ -433,7 +687,6 @@ export class TransferAssembler {
   }
 }
 
-/** Sends chunks one at a time so the transport can apply backpressure. */
 export class TransferSender {
   readonly meta: TransferMetadata;
   private readonly bytes: Uint8Array;
@@ -455,7 +708,6 @@ export class TransferSender {
     return this.index >= this.meta.chunkCount;
   }
 
-  /** Returns the next chunk frame, or null when everything has been sent. */
   next(): SyncFrame | null {
     if (this.done) return null;
     const index = this.index++;

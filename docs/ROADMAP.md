@@ -1,8 +1,96 @@
+# Wave roadmap
+
+**0.3.0 (released 30 December 2026); documentation reviewed 30 December 2026.** Nothing on this page should be read as work shipped in 0.3.0; items marked done ship in 0.3.0, the rest are plans. This is a prioritized plan,
+not a release schedule. Features described here may still need real-device validation.
+[Platform status](PLATFORMS.md) is the source of truth for differences between clients;
+[the changelog](../CHANGELOG.md) records release history.
+
+## The experience
+
+Wave is a private home for the music people already own. The priorities are dependable
+playback, a library that is easy to understand, and a coherent interface that feels at
+home on every screen. Features should be understandable without technical knowledge.
+
+## Playback and music
+
+- [x] Local playback, queue, playlists, shuffle and repeat on the web and native projects.
+- [x] Web Mix with local analysis and two decks; transitions depend on source readiness and browser behavior and are not guaranteed gapless.
+- [x] Local recommendations, Daily Mixes, listening history and Remix recaps, with
+      differences between clients documented in the platform matrix.
+- [ ] Listen to transitions on real devices with short tracks, quiet intros, live albums,
+      different codecs, interruptions, slow storage and a next file that cannot be opened.
+- [ ] Improve gapless playback and graceful recovery from unavailable or damaged files.
+- [ ] Bring web Mix, Fix Volume, lyrics and catalogue capabilities to native clients.
+- [ ] Investigate YouTube Mix without skipping the incoming beginning, respecting player policies
+      and platform autoplay restrictions. It is currently disabled for embedded playback; see
+      the platform limits it tracks.
+
+## Library, privacy and safety
+
+- [x] Local import, metadata editing, search and playlists; the web backup restore merges into
+      the existing library without overwriting and excludes settings, links and folder permissions.
+- [x] Web reset asks for confirmation and clears Wave's local data before restarting.
+      Closing other Wave tabs may be necessary; a failed reset can be partial and retried.
+- [ ] Validate backup and reset with large libraries, interrupted writes, blocked tabs,
+      limited storage and offline restarts, across the web and the native implementations.
+      Cross-platform round trips have not been verified end to end; keep testing them with
+      real files before claiming parity.
+- [x] Web import cancellation with an import report (added songs, duplicates, failed files and
+      reasons, added bytes) and safe retry of failed files without duplicating the library.
+      Windows alignment is CI-verified (contract runner, Release build, WPF smoke) as of 0.3.0.
+- [ ] Complete provider rights, privacy and distribution review before production release.
+
+## One coherent interface
+
+- [x] Step-by-step web setup, local preferences, reduced motion and a responsive player.
+- [ ] Validate the two-way player morph and its live state during rapid track changes,
+      resizing, rotation, interruption and reduced-motion settings on real browsers.
+- [ ] Refine spacing, touch targets, keyboard and screen-reader behavior across every view.
+- [ ] Bring setup, settings, interactions, animations and core functions to the native apps;
+      use native conventions where needed without claiming parity prematurely.
+- [ ] Profile large libraries, slow devices, memory and battery use.
+
+## Shared experience across platforms
+
+The goal is a coherent core for every listener, not a WebView wrapper or identical platform chrome.
+Prioritize library and playback first, then YouTube, playlist migration, lyrics and catalogue,
+Fix Volume, clips, mood-aware recommendations, and comparable settings and accessible motion.
+Each native capability needs its own privacy and provider-rights review, resource limits and
+platform-specific device tests. Keep storage and UI modules small, reuse contracts where practical,
+and record gaps in the platform matrix rather than implying an unfinished feature exists.
+
+## Platforms and delivery
+
+- [x] Independent web, Android, Windows and iOS source projects; they keep separate libraries.
+- [ ] Complete the [platform matrix](PLATFORMS.md) feature gaps and validate real-device playback,
+      accessibility, background audio, OS integrations and mobile layouts.
+- [ ] Verify installation and the offline shell in mobile browsers.
+- [ ] Release Windows as the configured unsigned `Wave.exe`, with its warning clearly explained;
+      Android updates require the same signing key.
+- [ ] Decide on iOS distribution only when signing and provisioning are available; the present
+      iOS project is source-only and does not publish an IPA.
+
+## Possible later additions
+
+Equalizer and playback speed, additional library filters, optional casting, portable
+cross-platform backup, and better offline/import diagnostics are candidates, not promises.
+Account-based streaming and social features require a separate privacy and product decision.
+
+## Contributing
+
+Propose work in the [issue tracker](https://github.com/jaime-gaming/Wave/issues), including
+its user benefit, privacy impact, platform limitations and test plan. See
+[CONTRIBUTING](../.github/CONTRIBUTING.md).
+
+## Earlier roadmap and release history
+
+The following is the complete earlier roadmap, retained for historical context. Its version, completion claims, future plans and links reflect the time it was written and do not describe current platform parity. The current plan and platform matrix above take precedence.
+
 # Wave Roadmap
 
-**Version: 0.2.2 · Release date: 16 November 2026.**
+**Wave 0.3.0 was released on 30 December 2026.** Items below track what ships after it.
 
-Wave 0.2.2 delivers studio-grade harmonic 3-band EQ Mix transitions, a 100% local on-device Mood Engine across Web/Windows/Android, complete-only Daily Mixes (7–20 tracks, max 3, day-locked covers), Weekly/Monthly/Yearly Remix recaps, BS.1770 LUFS Fix Volume, unified YouTube search & link import with offline awareness, Windows 11 in-place library linking (Issue #14) and crash-proof atomic storage, and full native Windows/Android UI & playback parity.
+Wave includes local Mix and mood features, Daily Mixes, Remix recaps, optional YouTube lookup and native app projects. Native parity, real-device behavior and cross-platform interoperability are not complete; see [PLATFORMS](PLATFORMS.md).
 
 ## Vision
 
@@ -10,7 +98,7 @@ Build a welcoming, private home for local music: quick browsing, reliable playba
 
 This is a prioritized plan, not a release schedule. Checked items describe the current implementation; unchecked items are not available yet. A completed code item does not imply universal browser compatibility or a stable release.
 
-## Milestone 1 — Local web player
+## Milestone 1 - Local web player
 
 Implemented for the first development milestone:
 
@@ -38,7 +126,7 @@ Before declaring this milestone stable:
 - [ ] Review keyboard interaction, screen readers, contrast, and touch targets.
 - [ ] Validate real-device background interruption and media-key behavior.
 
-## Milestone 2 — Essential organization and reliability
+## Milestone 2 - Essential organization and reliability
 
 High priority after the initial player:
 
@@ -49,36 +137,38 @@ High priority after the initial player:
 - [x] Drag/button/keyboard song reordering in playlists and albums, persisted separately.
 - [x] Version-1 library migration and atomic pruning of deleted playlist references.
 - [x] Add unique tracks to the current queue without replacing it.
-- [ ] Drag-and-drop queue reordering.
-- [ ] Library/playlist backup and restore with clear file ownership.
-- [ ] Storage usage, quota information, and persistence requests.
-- [ ] Import cancellation and metadata work in a worker.
+- [x] Drag-and-drop queue reordering on web.
+- [x] Web library backup and restore, including original local audio, playlists and history; settings, device links and folder permissions are excluded. The restore merges into the existing library without overwriting; the storage-layer default is empty-library-only and merge is explicit. Windows backup export and restore (into the existing library) landed in 0.3.0; Android and iOS backup export and restore are implemented on the same format (the native workflows run their unit tests on each push).
+- [x] Web storage usage, quota information, and persistence requests (subject to browser support).
+- [x] Import cancellation on the web; metadata work still runs on the main thread. A worker
+      remains optional. Windows cancellation is CI-verified as of 0.3.0.
 - [x] Folder import with explicit permission and browser fallbacks: directory picker first,
       directory input next, remembered handles stored locally and re-requested only from a click.
 - [ ] Additional filters and sorting options.
 - [x] Remember volume and last audible level, including mute/reload/unmute.
-- [ ] Optionally restore the queue/position.
-- [ ] Better codec diagnostics and import failure details.
+- [x] Optionally restore the web queue and position.
+- [x] Import failure details: the web report names each failed file with a reason (format,
+      legacy, too large, empty, unreadable). Codec diagnostics beyond that remain open.
 - [x] Installable web app: manifest, maskable and Apple icons, standalone display, and an offline cache of the interface (never audio).
 - [ ] Verify installation and the offline shell on real Android and iOS devices.
 
 Automatic device-wide scanning is not possible through ordinary browser file access. Any folder workflow must remain user-initiated.
 
-## Milestone 3 — Listening experience
+## Milestone 3 - Listening experience
 
 Subject to feasibility and performance testing:
 
 - [x] Full-viewport desktop/tablet/mobile now-playing view and local artwork-driven colors.
 - [x] Dedicated Home overview and artist collection/detail with owned albums/songs.
 - [x] Source codec/sample-rate/bit-depth details where available, native original-Blob playback, and selected-order shuffle restoration.
-- [ ] Listening history and local statistics.
+- [x] Web listening history and local statistics; real-device validation remains open.
 - [x] Embedded/local LRC and plain lyrics, native-clock line highlighting, seeking, timing offsets and a friendly missing-lyrics state.
 - [ ] Equalizer and playback speed through browser audio APIs.
-- [ ] Volume normalization.
+- [x] Web Fix Volume with local analysis and reversible playback gain; native parity and real-device validation remain open.
 - [x] A dual-decoder overlap of twelve to twenty-four seconds, chosen per pair and cancelled back to the plain next song when a deck will not start; nothing about its length is configurable.
-- [x] One automatic Mix switch, per-pair bounded timing and silence-safe cues; no manual overlap duration or mode selector and no beat/tempo matching.
+- [x] One automatic Mix switch with bounded timing, silence-safe cues and local tempo-aware planning where analysis is available.
 - [x] Local patterned Autoplay continuation with repeat/pause priority and recent-song alternatives.
-- [x] Local import metadata validation with worker parsing and paged local review; no external catalogue or cover requests.
+- [x] Local import metadata validation and review; optional online catalogue and cover lookup is separately disclosed.
 - [x] Reorder the playback queue with drag, buttons and keyboard, retaining source/time and saved order.
 - [x] Contextual right-click actions, with keyboard support and native editing/selection escape hatches.
 - [x] Soft spectral illumination, complete absence hiding and media-clocked palette blending.
@@ -90,7 +180,7 @@ Subject to feasibility and performance testing:
 
 These features must not upload audio or introduce undisclosed remote processing. Online lyrics sends metadata only and has a visible opt-out.
 
-## Milestone 4 — Optional integrations and platforms
+## Milestone 4 - Optional integrations and platforms
 
 Ideas requiring separate product and technical decisions:
 
@@ -120,20 +210,23 @@ Local smart mixes and advanced search may be explored after library and playback
 
 ## Contributing and status updates
 
-Use the [issue tracker](https://github.com/jaime-gaming/Wave/issues) to propose or discuss work. Include the user benefit, browser constraints, privacy impact, and a test plan. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+Use the [issue tracker](https://github.com/jaime-gaming/Wave/issues) to propose or discuss work. Include the user benefit, browser constraints, privacy impact, and a test plan. See [CONTRIBUTING.md](../.github/CONTRIBUTING.md).
 
 Release 0.2.0 is dated 3 November 2026; published assets and tag identity are recorded on the GitHub Release. There is no released 1.0.0 or completed Android parity.
 
-Immediate import persistence, exact-byte renamed-file deduplication, compact covers/lyrics and browser-controlled eviction protection are implemented. Portable backup/export and lossless reduction of original audio storage are not implemented; original bytes necessarily occupy their original size.
+Immediate import persistence, exact-byte renamed-file deduplication, compact covers/lyrics and browser-controlled eviction protection are implemented. Web backup/export is implemented with a merge-into-existing-library restore; lossless reduction of original audio storage is not implemented and original bytes occupy their original size.
 
 ## Three-platform update
 
 Home is the initial web page; Settings is now a full page, not a dialog. Lyrics starts open in a collapsible section each time Now Playing expands or the song changes. Redundant source/playback status text is removed. The original curved W mark replaces generic waveform bars. Online automatic lyrics is optional/off initially, while manual one-song lookup remains available. Exact/search requests validate artist/title/duration, identify the client, and honor provider cooldowns; availability cannot be guaranteed. Crossfade uses incoming media time and equal-power gains, not elapsed wall time. Duplicate cleanup merges only confirmed byte-identical records, preserving references; same-name groups are reviewed non-destructively.
 
-Separate native Android (Kotlin/Compose) and Windows (C#/WPF) source implementations exist; prior web-only scope statements apply to the web architecture, not the entire project. Hosted compilation now passes. Windows has additional contract and isolated WPF layout smoke tests, but native device/audio validation and full parity remain outstanding. [PLATFORMS](PLATFORMS.md) is the authoritative build/status matrix. [Privacy](../PRIVACY.md) describes data flows, rights and unresolved public-release obligations.
+Separate native Android (Kotlin/Compose), Windows (C#/WPF) and iOS (Swift/SwiftUI) source implementations exist; prior web-only scope statements apply to the web architecture, not the entire project. Hosted compilation now passes. Device linking for Windows, Android and iOS is now wired into each app's Settings → Devices and built in CI (the Windows CI job also runs the contract runner and WPF smoke, and Android and iOS run their unit/test suites). [PLATFORMS](PLATFORMS.md) is the authoritative build/status matrix. [Privacy](../PRIVACY.md) describes data flows, rights and unresolved public-release obligations.
 
 ## Native delivery gates
 
+- [x] Windows stays on C#/WPF: a Rust rewrite was considered (popularity alone is not a reason to discard
+      a working, CI-verified codebase) and rejected. Revisit only when a concrete blocker appears that C#/WPF
+      cannot solve, not for trend reasons. Android stays on Kotlin/Compose and iOS on Swift/SwiftUI.
 - [x] Independent Android Kotlin/Compose and Windows C#/WPF source projects (no web wrappers).
 - [x] Explicit SDK build workflows and reduced-functionality platform matrix.
 - [x] Run native build/unit/lint checks remotely.
@@ -141,10 +234,12 @@ Separate native Android (Kotlin/Compose) and Windows (C#/WPF) source implementat
 - [x] Search parity on both native builds: the site's five kind tabs and its collection groups on Android, the
       artists/albums/playlists matches on Windows, and recent searches kept on the phone.
 - [ ] Bring artwork/profile editing and lyric glyph fill to native parity (playlists, ordering and queue operations are done on both).
-- [ ] Bring the remaining web-only features to the native builds: YouTube songs, video clips and device linking.
-      The first two need an embedded player inside WPF and an Android WebView respectively, plus the same drift
-      correction the web uses; linking needs a camera reader and a transport on both. None is started yet, and
-      nothing in the app pretends otherwise.
+- [ ] Bring the remaining web-only features to the native builds: YouTube songs and video clips.
+      Both need an embedded player inside WPF and an Android WebView respectively, plus the same drift
+      correction the web uses. Not started, and nothing in the app pretends otherwise.
+- [x] Port device linking to all four apps: the same v2 pairing protocol, wired into Settings → Devices in the web app,
+      Windows (Wave.Windows/Sync), Android (sync/WaveSyncEngine.kt) and iOS (WaveSyncEngine.swift). Written and covered by
+      unit/contract tests and CI builds; never exercised between real machines, and nothing may be described as tested.
 - [x] Add Android foreground service/audio focus/media session and rotation-safe playback lifecycle.
 - [x] Add Windows contract tests, playlists/queue/session persistence and WPF layout smoke tests.
 - [ ] Complete Windows system integration and trusted release signing/installer.
@@ -167,7 +262,7 @@ Separate native Android (Kotlin/Compose) and Windows (C#/WPF) source implementat
 - [ ] Statistics over longer windows (months, a year) once a real library has been listened to
       for long enough for the numbers to mean something.
 
-## Milestone 5 — Wave 1.1: sync, YouTube and playlist import
+## Milestone 5 - Wave 1.1: sync, YouTube and playlist import
 
 Planned scope agreed on 2 November 2026 and specified in
 [SPEC_1.1](SPEC_1.1.md). Foundation modules, protocol and tests are implemented;
@@ -196,10 +291,10 @@ no interface, provider client or Android port exists yet.
 - [x] AES-GCM sealed frames, chunked transfer and SHA-256 verification before storage.
 - [x] Temporary loans bounded by **space** (default 2 GB / 2 000 songs), least-recently-used eviction of unpinned loans and per-device summaries.
 - [x] Separate `wave-sync` IndexedDB store; library schema untouched.
-- [x] WebRTC data channel with hand-exchanged signalling codes (compressed, single paste each way, STUN for cross-network), so no relay and no server are needed.
+- [x] WebRTC data channel and manual signaling fallback. The development source also has an optional temporary short-code signaling service; it carries connection details, not music.
 - [x] Settings → Devices: make or join a code, six-digit confirmation, the peer's library as a browsable list, per-song requests, live transfer progress, remembered devices, borrowed-space budget and removal.
 - [ ] On-demand streaming of a song that stays on a paired device instead of copying it.
-- [ ] A signalling relay for the networks that cannot connect peer to peer (symmetric NAT), carrying SDP and never audio.
+- [ ] A TURN service for networks that cannot connect peer to peer; the signaling service alone cannot traverse every network.
 - [ ] Resuming an interrupted transfer instead of restarting it.
 - [ ] Android port of the protocol, loan store and foreground transfer.
 - [ ] Real two-device transfer, interrupted-transfer recovery and TURN/privacy review.
@@ -208,7 +303,7 @@ no interface, provider client or Android port exists yet.
 
 - [x] Link parsing for watch/youtu.be/shorts/embed/live/music, playlists and start times.
 - [x] Privacy-enhanced embed URL and validated player-event handling.
-- [x] Provider row type (`source: youtube`) stored in the existing `tracks` store — no schema change, `blob` is simply absent, so existing playlist membership is untouched.
+- [x] Provider row type (`source: youtube`) stored in the existing `tracks` store - no schema change, `blob` is simply absent, so existing playlist membership is untouched.
 - [x] Embedded playback mode: the native element is released, Mix analysis and blending are skipped, and lyrics keep working against the embed clock.
 - [x] Explicit provider labelling and an "open on YouTube" link; no extraction, proxying or downloading of audio.
 - [ ] Offline-unavailable messaging for a YouTube song played without a connection.
@@ -247,7 +342,7 @@ downloads Spotify audio. YouTube audio is never extracted.
       details say what is missing in words.
 - [x] Online lookups off until switched on, and better at what they accept when they are on, down to
       finding where a song sits on its album.
-- [x] Search ranked everywhere: exact, prefix, word, letters, artist, album, file name — plus one
+- [x] Search ranked everywhere: exact, prefix, word, letters, artist, album, file name - plus one
       letter in the wrong place still finding the song, on the web, the phone and the Windows window.
 - [x] Lyrics matched across edition words a file did not keep, with live and acoustic takes still
       refused.
@@ -301,7 +396,7 @@ downloads Spotify audio. YouTube audio is never extracted.
 - [x] Daily mixes open browsable playlist views and save independent ordered snapshots.
 - [x] Mobile Home shows all collection destinations without hidden horizontal shortcuts.
 - [x] Windows native navigation, collections, six Settings menus and expanded/compact player redesign.
-- [x] User-oriented README, actual screenshots and captioned MP4 promotion.
+- [x] User-oriented README and actual screenshots.
 - [x] Publish the merged revision as tag/Release v0.1.0; documentation/media alone do not publish it.
 
 ## Mobile design parity

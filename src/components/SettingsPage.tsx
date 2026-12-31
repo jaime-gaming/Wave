@@ -9,6 +9,7 @@ import {
   HardDrive,
   Info,
   Smartphone,
+  ShieldCheck,
 } from './Glyphs';
 import { motion } from 'motion/react';
 import { useWaveMotion } from '../ui/motion';
@@ -18,29 +19,31 @@ const sections = [
   {
     id: 'playback',
     title: 'Playback',
-    note: 'Mix, volume and local Autoplay',
+    note: 'Mix, volume and what plays next',
     icon: SlidersHorizontal,
   },
   { id: 'lyrics', title: 'Lyrics', note: 'Optional automatic lyric search', icon: Captions },
   { id: 'library', title: 'Library', note: 'Song information and cover editing', icon: Library },
   { id: 'devices', title: 'Devices', note: 'Link a phone, a desktop or a tab', icon: Smartphone },
+  { id: 'privacy', title: 'Privacy', note: 'Mood and feedback choices', icon: ShieldCheck },
   { id: 'storage', title: 'Storage', note: 'Your original local files', icon: HardDrive },
   { id: 'about', title: 'About', note: 'Version, source and privacy', icon: Info },
 ] as const;
 type Section = (typeof sections)[number]['id'];
-/** The id of a Settings section, for anything that opens Settings on one. */
+
 export type SettingsSection = Section;
 export function SettingsPage(
   props: Record<Section, ReactNode> & {
     onBack: () => void;
-    /** Opens straight into one section, used by a `#wave-pair=` or `/Settings/<Section>` link. */
+
     initialSection?: Section | null;
-    /** Optional callback so deep routes stay in sync as sections open and close. */
+
     onSectionChange?: (section: Section | null) => void;
   },
 ) {
   const t = useT();
-  const [selected, setSelectedState] = useState<Section | null>(props.initialSection ?? null);
+  const [uncontrolled, setSelectedState] = useState<Section | null>(props.initialSection ?? null);
+  const selected = props.onSectionChange ? (props.initialSection ?? null) : uncontrolled;
   const setSelected = (next: Section | null) => {
     setSelectedState(next);
     props.onSectionChange?.(next);
@@ -121,7 +124,7 @@ export function SettingsPage(
         </motion.div>
       )}
       <footer className="settings-hub-footer">
-        <a href={`${import.meta.env.BASE_URL}privacy.html`}>{t('Privacy & rights')}</a>
+        <a href={`${import.meta.env.BASE_URL}docs/`}>{t('Documentation')}</a>
         <span>Wave {__WAVE_VERSION__}</span>
       </footer>
     </section>
